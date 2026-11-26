@@ -1,3 +1,4 @@
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import cx from 'classnames'
 import { toJS } from 'mobx'
 import { observer } from 'mobx-react-lite'
@@ -6,11 +7,14 @@ import Dropzone from 'react-dropzone'
 import OrgInviteAcceptedBanner from '#/account/organization/invites/OrgInviteAcceptedBanner'
 import OrgInviteModalWrapper from '#/account/organization/invites/OrgInviteModalWrapper'
 import { fetchPostUrl, handleApiFail } from '#/api'
+import { INFINITE_QUERY_KEY_MARKER } from '#/api/mutation-defaults/common'
+import { fetchWithAuth } from '#/api/orval.mutator'
 import { useOrganizationAssumed } from '#/api/useOrganizationAssumed'
 import Button from '#/components/common/button'
 import Icon from '#/components/common/icon'
 import ProjectOwnershipTransferModalWithBanner from '#/components/permissions/transferProjects/projectOwnershipTransferModalWithBanner'
 import LimitNotifications from '#/components/usageLimits/limitNotifications.component'
+import type { AssetResponse, PaginatedResponse, ProjectViewAsset } from '#/dataInterface'
 import { dropImportXLSForms } from '#/dropzone.utils'
 import ProjectsTable from '#/projects/projectsTable/projectsTable'
 import { useProfile } from '#/stores/useProfile'
@@ -54,18 +58,48 @@ function UniversalProjectsRoute(props: UniversalProjectsRouteProps) {
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const profile = useProfile()
   const [organization] = useOrganizationAssumed()
+  const routeKey = `${props.viewUid}:${props.baseUrl}`
+  const [configuredRouteKey, setConfiguredRouteKey] = useState<string>()
+
+  // Keep the loaded pages together so the list can restart after an import
+  const queryClient = useQueryClient()
+  const params = customView.constructFullQueryParams(new URL(props.baseUrl))
+  const queryString = params.toString()
+  // We need to update the search params for the initial page
+  const firstPageUrl = new URL(props.baseUrl)
+  firstPageUrl.search = queryString
+  const queryKey = ['project-assets', props.viewUid, props.baseUrl, queryString, INFINITE_QUERY_KEY_MARKER] as const
+
+  const assetsQuery = useInfiniteQuery({
+    queryKey,
+    enabled: configuredRouteKey === routeKey,
+    // Start with the first page
+    initialPageParam: firstPageUrl.toString(),
+    queryFn: async ({ pageParam, signal }) => {
+      const response = await fetchWithAuth<{
+        data: PaginatedResponse<AssetResponse | ProjectViewAsset>
+      }>(pageParam, { method: 'GET', signal })
+      return response.data
+    },
+    getNextPageParam: (lastPage) => lastPage.next ?? undefined,
+  })
+
+  const assets = assetsQuery.data?.pages.flatMap((page) => page.results) ?? []
+
+  const onImportComplete = () => {
+    // Restart the list so imported projects appear at the top
+    void queryClient.resetQueries({ queryKey: ['project-assets', props.viewUid] })
+  }
 
   useEffect(() => {
     customView.setUp(props.viewUid, props.baseUrl, props.defaultVisibleFields, props.includeTypeFilter)
-  }, [customView, props.viewUid, props.baseUrl, props.defaultVisibleFields, props.includeTypeFilter])
+    setConfiguredRouteKey(routeKey)
+  }, [customView, props.viewUid, props.baseUrl, props.defaultVisibleFields, props.includeTypeFilter, routeKey])
 
-  // Whenever we do a full page (of results) reload, we need to clear up
-  // `selectedRows` to not end up with a project selected (e.g. on page of
-  // results that wasn't loaded/scrolled down into yet) and user not knowing
-  // about it.
+  // Clear selected rows when the current list changes
   useEffect(() => {
     setSelectedRows([])
-  }, [customView.isFirstLoadComplete])
+  }, [props.viewUid, props.baseUrl, queryString])
 
   /** Returns a list of names for fields that have at least 1 filter defined. */
   const getFilteredFieldsNames = () => {
@@ -92,13 +126,16 @@ function UniversalProjectsRoute(props: UniversalProjectsRouteProps) {
     }
   }
 
-  const selectedAssets = customView.assets.filter((asset) => selectedRows.includes(asset.uid))
+  const selectedAssets = assets.filter((asset) => selectedRows.includes(asset.uid))
 
   const onDrop = (
     acceptedFiles: Parameters<typeof dropImportXLSForms>[0],
     rejectedFiles: Parameters<typeof dropImportXLSForms>[1],
   ) => {
-    dropImportXLSForms(acceptedFiles, rejectedFiles, { feedbackMode: 'toast' })
+    dropImportXLSForms(acceptedFiles, rejectedFiles, {
+      feedbackMode: 'toast',
+      onImportComplete,
+    })
   }
 
   /** Filters out excluded fields */
@@ -179,22 +216,21 @@ function UniversalProjectsRoute(props: UniversalProjectsRouteProps) {
             </header>
 
             <ProjectsTable
-              assets={customView.assets}
-              // refreshing session will result in refreshing table, so while that is pending
-              // we want to show a loading spinner
-              isLoading={!customView.isFirstLoadComplete || profile.isPending}
+              assets={assets}
+              isLoading={assetsQuery.isPending || profile.isPending}
               highlightedFields={getFilteredFieldsNames()}
               visibleFields={getTableVisibleFields()}
               orderableFields={props.defaultOrderableFields}
               order={customView.order}
               onChangeOrderRequested={customView.setOrder.bind(customView)}
               onHideFieldRequested={customView.hideField.bind(customView)}
-              onRequestLoadNextPage={customView.fetchMoreAssets.bind(customView)}
-              hasMorePages={customView.hasMoreAssets}
-              isLoadingNextPage={customView.isLoadingNextPage}
-              hasNextPageError={customView.hasNextPageError}
-              // For a list that fits in a single page the end of it is obvious, so don't state the obvious.
-              showEndMessage={customView.assets.length > PAGE_SIZE}
+              onRequestLoadNextPage={() => {
+                void assetsQuery.fetchNextPage()
+              }}
+              hasMorePages={assetsQuery.hasNextPage ?? false}
+              isLoadingNextPage={assetsQuery.isFetchingNextPage}
+              hasNextPageError={assetsQuery.isFetchNextPageError}
+              showEndMessage={assets.length > PAGE_SIZE}
               selectedRows={selectedRows}
               onRowsSelected={setSelectedRows}
             />
