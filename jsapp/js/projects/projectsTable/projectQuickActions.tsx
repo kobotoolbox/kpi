@@ -1,5 +1,6 @@
 import React from 'react'
 
+import { useQueryClient } from '@tanstack/react-query'
 import { MemberRoleEnum } from '#/api/models/memberRoleEnum'
 import { useOrganizationAssumed } from '#/api/useOrganizationAssumed'
 import { archiveAsset, manageAssetSharing, unarchiveAsset } from '#/assetQuickActions'
@@ -8,8 +9,7 @@ import { openDeleteAssetModal } from '#/components/DeleteAssetModal/openDeleteAs
 import Button from '#/components/common/button'
 import { userCan } from '#/components/permissions/utils'
 import { ASSET_TYPES } from '#/constants'
-import type { AssetResponse, DeploymentResponse, ProjectViewAsset } from '#/dataInterface'
-import customViewStore from '#/projects/customViewStore'
+import type { AssetResponse, ProjectViewAsset } from '#/dataInterface'
 import styles from './projectActions.module.scss'
 
 interface ProjectQuickActionsProps {
@@ -24,6 +24,7 @@ interface ProjectQuickActionsProps {
  * instead.
  */
 const ProjectQuickActions = ({ asset }: ProjectQuickActionsProps) => {
+  const queryClient = useQueryClient()
   const [organization] = useOrganizationAssumed()
   // The `userCan` method requires `permissions` property to be present in the
   // `asset` object. For performance reasons `ProjectViewAsset` doesn't have
@@ -39,19 +40,10 @@ const ProjectQuickActions = ({ asset }: ProjectQuickActionsProps) => {
   // MMO members are checked for manage_asset (their deletion gate); non-MMO for delete_asset.
   const canOpenDeleteFlow = isAdmin || (isMmoMember ? userCan('manage_asset', asset) : userCan('delete_asset', asset))
 
+  const resetProjectList = () => void queryClient.resetQueries({ queryKey: ['project-assets'] })
+
   function handleDelete() {
-    openDeleteAssetModal(
-      asset,
-      getAssetDisplayName(asset).final,
-      (deletedAssetUid: string) => {
-        customViewStore.handleAssetsDeleted([deletedAssetUid])
-      },
-      () => {
-        // On fail, lets update project list so the user has a feedback of fail reason.
-        // e.g: a last minute submission, or the project was deleted by someone else.
-        customViewStore.fetchAssets()
-      },
-    )
+    openDeleteAssetModal(asset, getAssetDisplayName(asset).final, resetProjectList, resetProjectList)
   }
 
   return (
@@ -64,11 +56,7 @@ const ProjectQuickActions = ({ asset }: ProjectQuickActionsProps) => {
           type='secondary'
           size='s'
           startIcon='archived'
-          onClick={() =>
-            archiveAsset(asset, (response: DeploymentResponse) => {
-              customViewStore.handleAssetChanged(response.asset)
-            })
-          }
+          onClick={() => archiveAsset(asset, resetProjectList)}
           tooltip={t('Archive project')}
           tooltipPosition='right'
         />
@@ -80,11 +68,7 @@ const ProjectQuickActions = ({ asset }: ProjectQuickActionsProps) => {
           type='secondary'
           size='s'
           startIcon='archived'
-          onClick={() =>
-            unarchiveAsset(asset, (response: DeploymentResponse) => {
-              customViewStore.handleAssetChanged(response.asset)
-            })
-          }
+          onClick={() => unarchiveAsset(asset, resetProjectList)}
           tooltip={t('Unarchive project')}
           tooltipPosition='right'
         />

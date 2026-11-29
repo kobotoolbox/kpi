@@ -2,19 +2,14 @@ import { useState } from 'react'
 
 import { Group, Stack, Text } from '@mantine/core'
 import { modals } from '@mantine/modals'
-import { fetchPost, handleApiFail } from '#/api'
-import { endpoints } from '#/api.endpoints'
+import { useQueryClient } from '@tanstack/react-query'
+import { onErrorDefaultHandler, type OrvalFetchError } from '#/api/onErrorDefaultHandler'
+import { useAssetsBulkCreate } from '#/api/react-query/manage-projects-and-library-content'
 import ButtonNew from '#/components/common/ButtonNew'
 import Checkbox from '#/components/common/checkbox'
-import customViewStore from '#/projects/customViewStore'
 import { invalidateSidebarQueries } from '#/sidebar/SidebarFormsList'
 import { useProfile } from '#/stores/useProfile'
 import { notify } from '#/utils'
-
-type AssetsBulkAction = 'archive' | 'delete' | 'unarchive'
-interface AssetsBulkResponse {
-  detail: string
-}
 
 export interface BulkDeleteModalProps {
   assetUids: string[]
@@ -23,43 +18,36 @@ export interface BulkDeleteModalProps {
 }
 
 export function BulkDeleteModal({ assetUids, modalId, onRequestClose }: BulkDeleteModalProps) {
+  const queryClient = useQueryClient()
   const profile = useProfile()
   const orgUid = profile.currentLoggedAccount?.organization?.uid
 
   const [isDataChecked, setIsDataChecked] = useState(false)
   const [isFormChecked, setIsFormChecked] = useState(false)
   const [isRecoverChecked, setIsRecoverChecked] = useState(false)
-  const [isConfirmDeletePending, setIsConfirmDeletePending] = useState(false)
+
+  const bulkDelete = useAssetsBulkCreate<OrvalFetchError>({
+    mutation: {
+      onSuccess: (response) => {
+        invalidateSidebarQueries(orgUid)
+        void queryClient.resetQueries({ queryKey: ['project-assets'] })
+        notify(response.data.detail)
+      },
+      onError: (error, variables, context) => {
+        invalidateSidebarQueries(orgUid)
+        void queryClient.resetQueries({ queryKey: ['project-assets'] })
+        onErrorDefaultHandler(error, variables, context)
+      },
+      onSettled: () => onRequestClose(),
+    },
+  })
 
   function onConfirmDelete() {
-    setIsConfirmDeletePending(true)
-    // Updates the modal to prevent closing while the delete request is being processed
     modals.updateModal({ modalId, withCloseButton: false, closeOnEscape: false, closeOnClickOutside: false })
-
-    const payload: { asset_uids: string[]; action: AssetsBulkAction } = {
-      asset_uids: assetUids,
-      action: 'delete',
-    }
-
-    // Using notifyAboutError = false to avoid double toast.
-    // Calling handleApiFail in catch block to handle all errors unconditionally (error 400 is excluded by default in fetchPost)
-    fetchPost<AssetsBulkResponse>(endpoints.ASSETS_BULK_URL, { payload: payload }, { notifyAboutError: false })
-      .then((response) => {
-        // Ensure sidebar will refresh after bulk deletion is done.
-        // In future we will use react-query for bulk deletion and then this invalidation will be done elsewhere.
-        invalidateSidebarQueries(orgUid)
-        customViewStore.handleAssetsDeleted(assetUids)
-        notify(response.detail)
-      })
-      .catch((err) => {
-        handleApiFail(err)
-        invalidateSidebarQueries(orgUid)
-        customViewStore.fetchAssets()
-      })
-      .finally(() => {
-        setIsConfirmDeletePending(false)
-        onRequestClose()
-      })
+    // TODO: The Orval-generated type for `asset_uids` is `AssetBulkRequestWithUidsAssetUids` (a nested object),
+    // but the API actually expects a plain `string[]`. We need to fix the spec so Orval regenerates the correct type
+    // then remove this cast.
+    bulkDelete.mutate({ data: { asset_uids: assetUids, action: 'delete' } as any })
   }
 
   const count = String(assetUids.length)
@@ -89,7 +77,7 @@ export function BulkDeleteModal({ assetUids, modalId, onRequestClose }: BulkDele
       </strong>
 
       <Group justify='flex-end' mt='lg'>
-        <ButtonNew variant='light' size='md' onClick={onRequestClose} disabled={isConfirmDeletePending}>
+        <ButtonNew variant='light' size='md' onClick={onRequestClose} disabled={bulkDelete.isPending}>
           {t('Cancel')}
         </ButtonNew>
         <ButtonNew
@@ -97,7 +85,7 @@ export function BulkDeleteModal({ assetUids, modalId, onRequestClose }: BulkDele
           size='md'
           onClick={onConfirmDelete}
           disabled={!isDataChecked || !isFormChecked || !isRecoverChecked}
-          loading={isConfirmDeletePending}
+          loading={bulkDelete.isPending}
         >
           {t('Delete')}
         </ButtonNew>
