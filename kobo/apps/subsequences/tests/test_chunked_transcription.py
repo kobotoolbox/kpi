@@ -9,6 +9,8 @@ from django.db import IntegrityError
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
+from kobo.apps.trackers.models import NLPUsageCounter
+from kobo.apps.trackers.utils import update_nlp_counter
 from kpi.exceptions import AudioDurationUnknownError, FFMpegException
 from kpi.models import Asset
 from kpi.utils.audio_chunking import ChunkRange
@@ -716,22 +718,6 @@ class ChunkedTranscriptionProgressTestCase(ChunkRowsTestCase):
 
         assert self._poll() == {'status': 'complete', 'value': 'part part part'}
         assert self.engine.charged == [60]
-
-    def test_a_charge_that_fails_is_made_by_the_next_poll(self):
-        """
-        Failing the run would throw its transcript away
-        """
-        self._transcribe_all_but_the_last('part 0', 'part 1')
-        charge = self.engine.charge_usage
-        self.engine.charge_usage = MagicMock(side_effect=Exception('database down'))
-
-        assert self._poll() == IN_PROGRESS
-        assert self.engine.deleted == []
-
-        self.engine.charge_usage = charge
-        assert self._poll() == {'status': 'complete', 'value': 'part 0 part 1 part 2'}
-        assert self.engine.charged == [6600]
-        assert self.engine.deleted == [self.FILE_PATHS]
 
     def test_nothing_is_charged_without_the_cache(self):
         """

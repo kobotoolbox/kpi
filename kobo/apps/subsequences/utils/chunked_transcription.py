@@ -127,6 +127,11 @@ class ChunkedTranscriptionEngine(ABC):
 
         Called once per run, once every chunk is transcribed: a run that ends
         any other way is never charged
+
+        It runs in a database transaction, and a failure must raise: whatever
+        it wrote is then undone, and the run is charged again on the next
+        poll. So it should only write to the database, never to a service
+        that a rollback cannot undo
         """
 
     @abstractmethod
@@ -494,9 +499,13 @@ class ChunkedTranscriptionRun:
             claimed = cache.add(lock_key, 1, timeout=CHARGE_LOCK_TIMEOUT)
             if claimed:
                 _, _, converted_length = rows[-1]
-                engine.charge_usage(
-                    self._billable_seconds(converted_length=converted_length)
-                )
+                seconds = self._billable_seconds(converted_length=converted_length)
+                # All or nothing: a charge failing part way (e.g. the usage
+                # limit check, run once the usage is counted) leaves nothing
+                # counted, so the next poll can charge again without charging
+                # twice
+                with transaction.atomic():
+                    engine.charge_usage(seconds)
         except Exception:
             # Failing the run here would throw its transcript away: the next
             # poll charges it instead
