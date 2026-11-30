@@ -12,7 +12,6 @@ from model_bakery import baker
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
-from rest_framework.throttling import ScopedRateThrottle
 
 from kpi.tests.utils.fuzzy_int import FuzzyInt
 from .utils import clear_email_change_throttle, record_authentication
@@ -426,6 +425,7 @@ class EmailChangeReauthenticationTestCase(APITestCase):
         res = self._post()
         assert res.status_code != status.HTTP_400_BAD_REQUEST
 
+    @override_settings(LOGIN_FAILED_RATE_LIMIT='3/15m/key')
     def test_email_change_is_throttled(self):
         """
         `current_password` would otherwise be an unthrottled guessing oracle:
@@ -435,13 +435,10 @@ class EmailChangeReauthenticationTestCase(APITestCase):
         not have to issue a hundred requests to prove the wiring works.
         """
         self._use_token_auth()
-        with patch.object(
-            ScopedRateThrottle, 'THROTTLE_RATES', {'email_change': '3/hour'}
-        ):
-            codes = [
-                self._post_with(current_password='wrong').status_code for _ in range(5)
-            ]
-        assert codes[:3] == [status.HTTP_400_BAD_REQUEST] * 3, codes
+        codes = [
+            self._post_with(current_password='secret').status_code for _ in range(5)
+        ]
+        assert codes[:3] == [status.HTTP_201_CREATED] * 3, codes
         assert codes[3:] == [status.HTTP_429_TOO_MANY_REQUESTS] * 2, codes
 
     def test_invalid_password_or_email_does_not_burn_code(self):

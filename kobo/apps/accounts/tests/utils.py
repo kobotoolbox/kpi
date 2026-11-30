@@ -1,3 +1,4 @@
+import hashlib
 import time
 from unittest.mock import patch
 
@@ -57,4 +58,9 @@ def clear_email_change_throttle(*users):
     from django.core.cache import cache
 
     for user in users:
+        identifier_hash = hashlib.sha256(
+            str(user.username).strip().lower().encode()
+        ).hexdigest()
+        keys = cache.keys(f'login_failed:*:{identifier_hash}')
+        cache.delete_many(keys=keys)
         cache.delete(f'throttle_email_change_{user.pk}')

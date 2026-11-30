@@ -5,8 +5,7 @@ from contextlib import ExitStack, contextmanager
 
 import constance
 import django.dispatch
-from allauth.account.adapter import get_adapter
-from allauth.core.internal.ratelimit import Rate, cache_lock, parse_rates
+from allauth.core.internal.ratelimit import Rate, cache_lock, get_ip, parse_rates
 from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
@@ -114,7 +113,7 @@ def rate_limit(scope, username, request, rollback_signal=None):
         yield
         return
     rates = parse_rates(limits)
-    identifiers = {'ip': get_adapter().get_client_ip(request), 'key': username}
+    identifiers = {'ip': get_ip(request), 'key': username}
     # imitate allauth behavior for unknown rate types
     unknown_per_values = [rate.per for rate in rates if rate.per not in ['key', 'ip']]
     if unknown_per_values:
@@ -148,37 +147,40 @@ def single_rate_limit(
     # using the full rate in the cache key allows multiple rate limits on the same
     # identifier, like '1/2m/ip,5/2m/ip'. allauth allows it so we do too.
     cache_key = f'{scope}:{str(rate)}:{identifier_hash}'
+    request_id = uuid.uuid4()
     if request.method in ['GET', 'HEAD']:
         yield
         return
     with cache_lock(cache_key) as locked:
-        if locked:
-            now = timezone.now()
-            cutoff_time = now - datetime.timedelta(seconds=rate.duration)
-            history = cache.get(cache_key, [])
-            request_id = uuid.uuid4()
-
-            def rollback_history(*args, **kwargs):
-                signal_request = kwargs['request']
-                if signal_request == request:
-                    try:
-                        history.remove((now, request_id))
-                    except ValueError:
-                        pass
-                    cache.set(cache_key, history, timeout=rate.duration)
-
-            while len(history) > 0 and history[0][0] < cutoff_time:
-                history.pop(0)
-            if len(history) >= rate.amount:
-                raise Throttled()
-            history.append((now, request_id))
-            cache.set(cache_key, history, timeout=rate.duration)
-            if rollback_signal:
-                rollback_signal.connect(rollback_history)
-            try:
-                yield
-            finally:
-                if rollback_signal:
-                    rollback_signal.disconnect(rollback_history)
-        else:
+        if not locked:
+            raise Throttled
+        now = timezone.now()
+        cutoff_time = now - datetime.timedelta(seconds=rate.duration)
+        history = [
+            entry for entry in cache.get(cache_key, []) if entry[0] >= cutoff_time
+        ]
+        if len(history) >= rate.amount:
             raise Throttled()
+        history.append((now, request_id))
+        cache.set(cache_key, history, timeout=rate.duration)
+
+    def rollback_history(*args, **kwargs):
+        signal_request = kwargs['request']
+        if signal_request is not request:
+            return
+        with cache_lock(cache_key) as relocked:
+            if relocked:
+                pruned_history = [
+                    entry
+                    for entry in cache.get(cache_key, [])
+                    if entry[1] != request_id
+                ]
+                cache.set(cache_key, pruned_history, timeout=rate.duration)
+
+    if rollback_signal:
+        rollback_signal.connect(rollback_history)
+    try:
+        yield
+    finally:
+        if rollback_signal:
+            rollback_signal.disconnect(rollback_history)

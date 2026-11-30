@@ -216,6 +216,7 @@ class CurrentUserSerializer(serializers.ModelSerializer):
                     {'current_password': t('Incorrect current password.')}
                 )
             try:
+                breakpoint()
                 validate_password(new_password, self.instance)
             except DjangoValidationError as e:
                 errors = []

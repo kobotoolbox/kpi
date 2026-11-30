@@ -13,6 +13,8 @@ from rest_framework.authentication import (
 )
 from rest_framework.response import Response
 
+from kobo.apps.accounts.throttling import auth_success
+
 # Values recorded by allauth in the session under `account_authentication_methods`;
 # see `allauth.account.internal.flows.login.record_authentication()`
 PASSWORD_METHOD = 'password'
@@ -150,6 +152,8 @@ def validate_stateless_reauthentication(request) -> None:
 
     if errors:
         raise serializers.ValidationError(errors)
+    else:
+        auth_success.send(sender=None, request=request, user=user)
 
 
 def is_valid_mfa_code(user, code) -> bool:

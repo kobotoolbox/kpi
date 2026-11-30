@@ -2,6 +2,8 @@ import datetime
 import itertools
 import random
 import string
+import threading
+import time
 from abc import ABCMeta, abstractmethod
 from contextlib import ExitStack
 from unittest.mock import patch
@@ -19,6 +21,7 @@ from django.urls import reverse
 from django.utils import timezone
 from freezegun import freeze_time
 from rest_framework import status
+from rest_framework.authtoken.models import Token
 from rest_framework.exceptions import Throttled
 
 from kobo.apps.accounts.mfa.tests.utils import (
@@ -317,6 +320,65 @@ class HeadlessRateLimitTestCase(BaseRateLimitTestCase, RateLimitTestMixin):
             )
 
 
+    @override_settings(LOGIN_FAILED_RATE_LIMIT='3/15m/key')
+    @data(
+        # mfa, successful? sequence, expected response codes
+        (
+            False,
+            [False, False, False, False, False],
+            [400, 400, 400, 429, 429],
+        ),
+        (
+            False,
+            [False, True, False, False, False],
+            [400, 201, 400, 400, 429],
+        ),
+        (
+            True,
+            [False, False, False, False, False],
+            [400, 400, 400, 429, 429],
+        ),
+        (True, [False, True, False, False, False], [400, 201, 400, 400, 429]),
+    )
+    @unpack
+    def test_email_change_is_throttled(
+        self, use_mfa, request_sequence, expected_response_sequence
+    ):
+        """
+        `current_password` would otherwise be an unthrottled guessing oracle:
+        `ACCOUNT_RATE_LIMITS` is off and DRF sets no global default
+
+        The configured rate is patched rather than exercised, so the test does
+        not have to issue a hundred requests to prove the wiring works.
+        """
+        self.client.logout()
+        token, _ = Token.objects.get_or_create(user=self.u1)
+        return_codes = []
+        if use_mfa:
+            activate_mfa_for_user(self.client, self.u1)
+        for use_correct_identifier in request_sequence:
+            use_correct_password = use_correct_identifier or use_mfa
+            password = PASSWORD if use_correct_password else f'{PASSWORD}bad'
+            post_data = {
+                'current_password': password,
+                'email': 'new@example.com',
+            }
+            if use_mfa:
+                mfa_code = (
+                    get_mfa_code_for_user(self.u1)
+                    if use_correct_identifier
+                    else self._create_bad_token(self.u1)
+                )
+                post_data['mfa_code'] = mfa_code
+            response = self.client.post(
+                reverse('emailaddress-list'),
+                data=post_data,
+                HTTP_AUTHORIZATION=f'Token {token.key}',
+            )
+            return_codes.append(response.status_code)
+        assert return_codes == expected_response_sequence
+
+
 class TemplatedRateLimitTestCase(BaseRateLimitTestCase, RateLimitTestMixin):
     login_url_name = 'account_login'
     mfa_authenticate_url_name = 'mfa_authenticate'
@@ -519,3 +581,86 @@ class RateLimitingContextManagerTestCase(TestCase):
             dummy_func()
         with freeze_time(one_second_later):
             dummy_func()
+
+    @override_settings(SOME_RATE_LIMIT='4/2m/ip')
+    @data(
+        # total number of concurrent requests, expected number throttled
+        (4, 0),
+        (5, 1),
+        (6, 2),
+    )
+    @unpack
+    def test_concurrent_requests(self, request_count, expected_number_throttled):
+        barrier = threading.Barrier(request_count)
+        throttled = []
+
+        def slow_login(username):
+            request = RequestFactory().post(path='/', HTTP_X_FORWARDED_FOR=IP_1)
+            # force all threads to enter the context manager at the same time
+            barrier.wait()
+            try:
+                with rate_limit(self.scope, username=username, request=request):
+                    # simulate a slow login
+                    time.sleep(0.6)
+            except Throttled:
+                throttled.append(username)
+
+        threads = [
+            threading.Thread(target=slow_login, args=(f'user{index}',))
+            for index in range(request_count)
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        assert len(throttled) == expected_number_throttled
+
+    @override_settings(SOME_RATE_LIMIT='2/15m/ip')
+    # allauth's lock expires after 10 s; 1 s keeps the test short
+    @patch('allauth.core.internal.ratelimit.CACHE_LOCK_TIMEOUT', 1)
+    def test_rollback_keeps_entries_of_other_requests(self):
+        some_signal = django.dispatch.Signal()
+        slow_request = RequestFactory().post(path='/', HTTP_X_FORWARDED_FOR=IP_1)
+
+        def slow_successful_login():
+            with rate_limit(
+                self.scope,
+                username='fred',
+                request=slow_request,
+                rollback_signal=some_signal,
+            ):
+                time.sleep(1.5)
+                some_signal.send(sender=None, request=slow_request)
+
+        def failed_login(username):
+            request = RequestFactory().post(path='/', HTTP_X_FORWARDED_FOR=IP_1)
+            with rate_limit(
+                self.scope,
+                username=username,
+                request=request,
+                rollback_signal=some_signal,
+            ):
+                pass
+
+        thread = threading.Thread(target=slow_successful_login)
+        thread.start()
+        # 'barney' fails while 'fred' is still logging in
+        time.sleep(1.2)
+        failed_login('barney')
+        thread.join()
+        failed_login('wilma')
+        # 'barney' and 'wilma' failed, so the IP has used up its 2 attempts
+        with self.assertRaises(Throttled):
+            failed_login('betty')
+
+    @override_settings(SOME_RATE_LIMIT='1/1m/ip')
+    def test_rate_limit_by_ip_groups_ipv6_addresses_by_prefix(self):
+        def dummy_func(ip, username):
+            request = RequestFactory().post(path='/', HTTP_X_FORWARDED_FOR=ip)
+            with rate_limit(self.scope, username=username, request=request):
+                pass
+
+        dummy_func('2001:db8::1', 'fred')
+        # same /64 network
+        with self.assertRaises(Throttled):
+            dummy_func('2001:db8::2', 'barney')
