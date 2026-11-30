@@ -102,4 +102,29 @@ export const BRIDGE_FAILURE_HANDLERS: ReadonlyArray<BridgeFailureHandler> = [
       actions.resources.setDeploymentActive.failed(legacyFailurePayload)
     },
   },
+  {
+    endpoint: 'POST /api/v2/assets/:uid/permission-assignments/',
+    refluxAction: 'actions.permissions.assignAssetPermission.failed',
+    matches: ({ assetUid }) => Boolean(assetUid),
+    run: ({ legacyFailurePayload }) => {
+      actions.permissions.assignAssetPermission.failed(legacyFailurePayload)
+    },
+  },
+  {
+    endpoint: 'DELETE /api/v2/assets/:uid/permission-assignments/:perm/',
+    refluxAction: 'actions.permissions.removeAssetPermission.failed',
+    // `:perm` also matches `bulk`, which has its own handler below
+    matches: ({ assetUid, pathname }) => Boolean(assetUid && pathname.split('/').filter(Boolean).at(-1) !== 'bulk'),
+    run: ({ legacyFailurePayload }) => {
+      actions.permissions.removeAssetPermission.failed(legacyFailurePayload)
+    },
+  },
+  {
+    endpoint: 'DELETE /api/v2/assets/:uid/permission-assignments/bulk/',
+    refluxAction: 'actions.permissions.removeAssetPermission.failed (bulk)',
+    matches: ({ assetUid }) => Boolean(assetUid),
+    run: ({ legacyFailurePayload }) => {
+      actions.permissions.removeAssetPermission.failed(legacyFailurePayload)
+    },
+  },
 ]

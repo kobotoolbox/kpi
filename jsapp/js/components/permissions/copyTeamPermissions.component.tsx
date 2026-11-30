@@ -9,8 +9,7 @@ import ModalNew from '#/components/common/ModalNew'
 import Select from '#/components/common/Select'
 import { COMMON_QUERIES } from '#/constants'
 import type { AssetResponse } from '#/dataInterface'
-import { KOBO_MODAL_OVERLAY_PROPS } from '#/theme/kobo/Modal'
-import { KOBO_Z_INDEX } from '#/theme/kobo/zIndex'
+import { KOBO_NESTED_MODAL_PROPS } from '#/theme/kobo/Modal'
 import { notify } from '#/utils'
 import { actions } from '../../actions'
 import ButtonNew from '../common/ButtonNew'
@@ -135,11 +134,7 @@ export default function CopyTeamPermissions({ asset }: CopyTeamPermissionsProps)
         onClose={closeConfirmPrompt}
         title={t('Are you sure you want to copy permissions?')}
         size='sm'
-        zIndex={KOBO_Z_INDEX.nestedModal}
-        overlayProps={{
-          ...KOBO_MODAL_OVERLAY_PROPS,
-          zIndex: KOBO_Z_INDEX.nestedModalOverlay,
-        }}
+        {...KOBO_NESTED_MODAL_PROPS}
       >
         {/* We don't want "x" button to get focus (see https://mantine.dev/core/modal/#initial-focus) */}
         <FocusTrap.InitialFocus />
