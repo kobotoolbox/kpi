@@ -1,0 +1,237 @@
+from __future__ import annotations
+
+import posixpath
+from datetime import timedelta
+from typing import Any
+
+import constance
+import httpx2
+from django.conf import settings
+from google import genai
+from google.auth.credentials import with_scopes_if_required
+from google.cloud.exceptions import GoogleCloudError
+from google.genai import errors as genai_errors
+from google.genai import types as genai_types
+
+from kobo.apps.languages.exceptions import LanguageNotSupported
+from kobo.apps.languages.models.transcription import TranscriptionService
+from kobo.apps.organizations.constants import UsageType
+from kpi.exceptions import (
+    AttachmentNotFoundException,
+    InvalidXPathException,
+    NotSupportedFormatException,
+    SubmissionNotFoundException,
+    XPathNotFoundException,
+)
+from kpi.utils.log import logging
+from ...exceptions import AudioTooLongError, ServiceQuotaExceededError
+from ..google.audio import GoogleStorageAudioMixin
+from ..google.base import GoogleService
+from ..google.locations import get_gemini_location
+from ..google.rate_limit import get_google_retry_after_seconds
+from ..rate_limit import ServiceRateLimitExceeded, require_service_quota
+
+# Longest audio the model accepts in one request
+# https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-5-transcribe
+MAX_AUDIO_LENGTH = timedelta(minutes=15)
+
+GOOGLE_CLOUD_SCOPES = ['https://www.googleapis.com/auth/cloud-platform']
+
+
+class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
+    """
+    Transcribe the audio of a submission with Gemini
+
+    Unlike Google Speech-to-Text, the model has no batch API: one request
+    blocks until the transcript comes back, so there is no operation to save
+    and poll.
+    """
+
+    SERVICE_CODE = 'gemini'
+    USAGE_TYPE = UsageType.ASR_SECONDS
+
+    def adapt_response(self, response: Any) -> str:
+        return (response.text or '').strip()
+
+    def begin_google_operation(
+        self,
+        xpath: str,
+        source_lang: str,
+        target_lang: str | None,
+        content: tuple[bytes, timedelta],
+    ) -> tuple[object, int]:
+        """
+        Send the audio to Gemini and wait for the response
+        """
+        flac_content, duration = content
+        if duration > MAX_AUDIO_LENGTH:
+            raise AudioTooLongError('Audio file of duration %s is too long.' % duration)
+
+        location = get_gemini_location()
+        logging.info(
+            'Starting Gemini automatic transcription for '
+            f'{self.submission_root_uuid=}, {xpath=}, {source_lang=}, '
+            f'{location=}'
+        )
+        # Check Redis bucket and halt locally if we are exceeding allowed requests
+        require_service_quota('gemini_transcribe')
+        gcs_input_uri = self.store_file(
+            flac_content,
+            posixpath.join(
+                self._get_storage_dir('gemini', xpath, source_lang), 'input.flac'
+            ),
+        )
+
+        response = self._get_client(location).models.generate_content(
+            model=settings.GEMINI_MODEL,
+            contents=[
+                genai_types.Part.from_uri(
+                    file_uri=gcs_input_uri, mime_type='audio/flac'
+                )
+            ],
+            config=genai_types.GenerateContentConfig(
+                audio_transcription_config=genai_types.AudioTranscriptionConfig(
+                    language_codes=[source_lang],
+                )
+            ),
+        )
+        return response, int(duration.total_seconds())
+
+    def cancel_google_operation(self, operation_name: str) -> None:
+        """
+        Nothing to cancel: a request is synchronous and leaves no operation
+        """
+        return
+
+    @property
+    def counter_name(self):
+        return 'gemini_asr_seconds'
+
+    def process_data(
+        self,
+        xpath: str,
+        params: dict,
+        bulk_action_uid: str | None = None,
+    ) -> dict:
+        """
+        Transcribe the audio of one submission
+
+        Returns:
+        - `complete` with the transcript
+        - `failed` with a user-facing error for expected failures
+        - `in_progress` when Google could not be reached, so Celery retries
+
+        Raises `ServiceQuotaExceededError` when our own token bucket or Google
+        refuses the request, so the caller retries later.
+
+        Usage is counted once the transcript is back: a failed or retried
+        request must not be charged.
+        """
+        requested_language = params.get('locale') or params['language']
+        try:
+            language_service = TranscriptionService.objects.get(code=self.SERVICE_CODE)
+        except TranscriptionService.DoesNotExist:
+            return {
+                'status': 'failed',
+                'error': 'Gemini transcription service is not configured.',
+            }
+
+        try:
+            language_config = language_service.get_configuration(requested_language)
+        except LanguageNotSupported as err:
+            message = str(err) or (
+                f'Transcription is not supported for language "{requested_language}"'
+            )
+            return {'status': 'failed', 'error': message}
+
+        source_language = language_config.language_code
+
+        self._before_new_operation()
+        try:
+            converted_audio = self.get_converted_audio(
+                xpath,
+                self.submission_root_uuid,
+                self.asset.owner,
+            )
+        except SubmissionNotFoundException:
+            return {'status': 'failed', 'error': 'Submission not found'}
+        except AttachmentNotFoundException:
+            return {'status': 'failed', 'error': 'Attachment not found'}
+        except (InvalidXPathException, XPathNotFoundException):
+            return {'status': 'failed', 'error': 'Invalid question name XPath'}
+        except NotSupportedFormatException:
+            return {'status': 'failed', 'error': 'Unsupported format'}
+
+        try:
+            response, amount = self.begin_google_operation(
+                xpath,
+                source_lang=source_language,
+                target_lang=None,
+                content=converted_audio,
+            )
+            value = self.adapt_response(response)
+        except AudioTooLongError as err:
+            return {'status': 'failed', 'error': str(err)}
+        except ServiceRateLimitExceeded as err:
+            logging.info(
+                'Deferred Gemini transcription because project quota is '
+                f'exhausted for {xpath=}, retry_after={err.retry_after}'
+            )
+            raise
+        except genai_errors.APIError as err:
+            if err.code == 429:
+                retry_after = get_google_retry_after_seconds(err)
+                # Logged at info: a 429 is the shared capacity being busy and
+                # is retried, not an error to report
+                logging.info(
+                    'Gemini transcription quota was exhausted for '
+                    f'{xpath=}, retry_after={retry_after}: {err}'
+                )
+                raise ServiceQuotaExceededError(retry_after=retry_after) from err
+
+            if isinstance(err, genai_errors.ServerError):
+                logging.error(f'Gemini server error while transcribing {xpath=}: {err}')
+                return {'status': 'in_progress'}
+
+            logging.error(f'Gemini rejected transcription request for {xpath=}: {err}')
+            return {
+                'status': 'failed',
+                'error': f'Transcription failed with error {err.message}',
+            }
+        except (GoogleCloudError, httpx2.HTTPError) as err:
+            # Unable to reach Google or no answer in time, return
+            # 'in_progress' to allow celery to retry
+            logging.error(
+                f'Google infrastructure error while transcribing {xpath=}: {err}'
+            )
+            return {'status': 'in_progress'}
+        except Exception as err:
+            return {
+                'status': 'failed',
+                'error': f'Transcription failed with error {str(err)}',
+            }
+
+        self.update_counters(amount)
+        return {'status': 'complete', 'value': value}
+
+    def _get_client(self, location: str) -> genai.Client:
+        """
+        Create a client for the given location
+
+        Without credentials in Constance, the client falls back to Application
+        Default Credentials (local development).
+        """
+        credentials = self.credentials
+        if credentials is not None:
+            # The SDK only scopes the credentials it loads itself
+            credentials = with_scopes_if_required(credentials, GOOGLE_CLOUD_SCOPES)
+
+        timeout_ms = settings.GEMINI_REQUEST_TIMEOUT * 1000
+        return genai.Client(
+            vertexai=True,
+            project=constance.config.ASR_MT_GOOGLE_PROJECT_ID,
+            location=location,
+            credentials=credentials,
+            # The SDK takes the timeout in milliseconds
+            http_options=genai_types.HttpOptions(timeout=timeout_ms),
+        )

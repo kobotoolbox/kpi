@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import posixpath
 from concurrent.futures import TimeoutError
@@ -43,6 +42,7 @@ from ...exceptions import (
     TranscriptionResultNotFound,
 )
 from ..rate_limit import ServiceRateLimitExceeded, require_service_quota
+from .audio import GoogleStorageAudioMixin
 from .base import GoogleService
 from .locations import (
     get_asr_language_code_overrides,
@@ -62,7 +62,7 @@ ASYNC_MAX_LENGTH = timedelta(minutes=479)
 DEFAULT_SPEECH_MODEL = 'chirp_3'
 
 
-class GoogleTranscriptionService(GoogleService):
+class GoogleTranscriptionService(GoogleStorageAudioMixin, GoogleService):
     API_NAME = 'speech'
     API_VERSION = 'v2'
     API_RESOURCE = 'projects.locations.operations'
@@ -175,18 +175,6 @@ class GoogleTranscriptionService(GoogleService):
     @property
     def counter_name(self):
         return 'google_asr_seconds'
-
-    def get_converted_audio(
-        self, xpath: str, submission_uuid: int, user: object
-    ) -> Union[bytes, tuple[bytes, timedelta]]:
-        """
-        Converts attachment audio or video file to flac
-        """
-
-        attachment = self.asset.deployment.get_attachment(
-            submission_uuid, user, xpath=xpath
-        )
-        return attachment.get_transcoded_audio('flac', include_duration=True)
 
     def process_data(
         self,
@@ -510,19 +498,6 @@ class GoogleTranscriptionService(GoogleService):
             'value': value,
         }
 
-    def store_file(self, content: bytes, destination_path: str) -> str:
-        """
-        Store temporary file. Needed to avoid limits.
-        Set Life cycle expiration to delete after 1 day
-        https://cloud.google.com/storage/docs/lifecycle
-        """
-        destination = self.bucket.blob(destination_path)
-        destination.upload_from_string(
-            content,
-            content_type='audio/flac',
-        )
-        return f'gs://{settings.GS_BUCKET_NAME}/{destination_path}'
-
     def _get_google_language_config(self, requested_language: str):
         """
         Resolve the speech configuration for the user request
@@ -542,27 +517,8 @@ class GoogleTranscriptionService(GoogleService):
     ) -> tuple[str, str]:
         """
         Build deterministic GCS paths for the input file and batch output
-
-        Using a stable hash lets later polling requests find the same output
-        directory without storing an extra output-path field in the database.
         """
-        base_hash = hashlib.md5(
-            ':'.join(
-                [
-                    str(self.asset.owner_id),
-                    self.submission_root_uuid,
-                    xpath,
-                    source_lang.lower(),
-                ]
-            ).encode(),
-            usedforsecurity=False,
-        ).hexdigest()[:16]
-
-        base_dir = posixpath.join(
-            constance.config.ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX,
-            'speech-v2',
-            base_hash,
-        )
+        base_dir = self._get_storage_dir('speech-v2', xpath, source_lang)
         return (
             posixpath.join(base_dir, 'input.flac'),
             posixpath.join(base_dir, 'output'),

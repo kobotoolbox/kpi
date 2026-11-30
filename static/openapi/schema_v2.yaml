@@ -15692,6 +15692,7 @@ components:
     ActionEnum:
       enum:
       - automatic_google_transcription
+      - automatic_gemini_transcription
       - automatic_google_translation
       - manual_transcription
       - manual_translation
@@ -15700,6 +15701,7 @@ components:
       type: string
       description: |-
         * `automatic_google_transcription` - automatic_google_transcription
+        * `automatic_gemini_transcription` - automatic_gemini_transcription
         * `automatic_google_translation` - automatic_google_translation
         * `manual_transcription` - manual_transcription
         * `manual_translation` - manual_translation
@@ -15708,10 +15710,12 @@ components:
     ActionIdEnum:
       enum:
       - automatic_google_transcription
+      - automatic_gemini_transcription
       - automatic_google_translation
       type: string
       description: |-
         * `automatic_google_transcription` - automatic_google_transcription
+        * `automatic_gemini_transcription` - automatic_gemini_transcription
         * `automatic_google_translation` - automatic_google_translation
     AdvancedFeatureCreateResponse:
       type: object
@@ -18312,6 +18316,15 @@ components:
                   $ref: '#/components/schemas/SupplementalDataAutomaticTranscription'
               required:
               - automatic_google_transcription
+          - type: object
+            description: Automatic transcription supplemental details
+            additionalProperties:
+              type: object
+              properties:
+                automatic_gemini_transcription:
+                  $ref: '#/components/schemas/SupplementalDataAutomaticTranscription'
+              required:
+              - automatic_gemini_transcription
           - type: object
             description: Automatic translation supplemental details
             additionalProperties:
@@ -22394,6 +22407,22 @@ components:
           additionalProperties: false
           required:
           - language
+        automatic_gemini_transcription:
+          type: object
+          properties:
+            language:
+              type: string
+            locale:
+              type: string
+            accepted:
+              type: boolean
+            value:
+              enum:
+              - null
+              nullable: true
+          additionalProperties: false
+          required:
+          - language
         automatic_google_translation:
           type: object
           properties:
@@ -22432,6 +22461,8 @@ components:
         - manual_translation
       - required:
         - automatic_google_transcription
+      - required:
+        - automatic_gemini_transcription
       - required:
         - automatic_google_translation
       - required:
@@ -24900,6 +24931,8 @@ components:
           $ref: '#/components/schemas/SupplementalDataManualTranslation'
         automatic_google_transcription:
           $ref: '#/components/schemas/SupplementalDataAutomaticTranscription'
+        automatic_gemini_transcription:
+          $ref: '#/components/schemas/SupplementalDataAutomaticTranscription'
         automatic_google_translation:
           $ref: '#/components/schemas/SupplementalDataAutomaticTranslation'
         manual_qual:
@@ -24914,6 +24947,8 @@ components:
         - manual_translation
       - required:
         - automatic_google_transcription
+      - required:
+        - automatic_gemini_transcription
       - required:
         - automatic_google_translation
       - required:

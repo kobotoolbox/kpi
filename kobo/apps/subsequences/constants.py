@@ -54,5 +54,6 @@ class Action(models.TextChoices):
     MANUAL_TRANSLATION = 'manual_translation'
     AUTOMATIC_GOOGLE_TRANSLATION = 'automatic_google_translation'
     AUTOMATIC_GOOGLE_TRANSCRIPTION = 'automatic_google_transcription'
+    AUTOMATIC_GEMINI_TRANSCRIPTION = 'automatic_gemini_transcription'
     MANUAL_QUAL = 'manual_qual'
     AUTOMATIC_BEDROCK_QUAL = 'automatic_bedrock_qual'

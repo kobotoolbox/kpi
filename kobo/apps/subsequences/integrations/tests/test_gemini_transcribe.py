@@ -1,0 +1,294 @@
+from datetime import timedelta
+from unittest.mock import MagicMock, patch
+
+import httpx2
+import pytest
+from django.test import override_settings
+from google.genai import errors as genai_errors
+
+from kobo.apps.languages.models.transcription import TranscriptionService
+from kobo.apps.organizations.constants import UsageType
+from kobo.apps.subsequences.exceptions import ServiceQuotaExceededError
+from kobo.apps.subsequences.integrations.gemini.gemini_transcribe import (
+    GOOGLE_CLOUD_SCOPES,
+    MAX_AUDIO_LENGTH,
+    GeminiTranscriptionService,
+)
+from kobo.apps.subsequences.integrations.rate_limit import ServiceRateLimitExceeded
+from kpi.exceptions import UsageLimitExceededException
+
+MODULE = 'kobo.apps.subsequences.integrations.gemini.gemini_transcribe'
+
+
+def _get_api_error(error_class, code, headers=None):
+    return error_class(
+        code,
+        {'error': {'code': code, 'message': 'Something went wrong'}},
+        response=MagicMock(headers=headers or {}),
+    )
+
+
+@pytest.fixture
+def service():
+    """
+    A service with every outside call replaced: language lookup, audio
+    conversion, Cloud Storage, usage limit and counters, and the Gemini client
+    """
+    service = object.__new__(GeminiTranscriptionService)
+    service.submission_root_uuid = 'submission-1'
+    service.asset = MagicMock(owner_id=1)
+    service.bucket = MagicMock()
+    service.credentials = None
+    service.get_converted_audio = MagicMock(
+        return_value=(b'flac', timedelta(seconds=90))
+    )
+    service.update_counters = MagicMock()
+    service.client = MagicMock()
+    service.client.models.generate_content.return_value = MagicMock(
+        text=' Hello world '
+    )
+    service._get_client = MagicMock(return_value=service.client)
+
+    language_service = MagicMock()
+    language_service.get_configuration.return_value = MagicMock(language_code='fr-CA')
+    with patch(
+        f'{MODULE}.TranscriptionService.objects.get',
+        return_value=language_service,
+    ), patch(
+        'kobo.apps.subsequences.integrations.google.base.raise_if_usage_limit_exceeded'
+    ) as mock_raise_if_exceeded, patch(
+        f'{MODULE}.require_service_quota'
+    ) as mock_require_quota, patch(
+        f'{MODULE}.get_gemini_location', return_value='global'
+    ), patch(
+        'kobo.apps.subsequences.integrations.google.audio.constance'
+    ) as mock_constance, override_settings(
+        GS_BUCKET_NAME='bucket'
+    ):
+        mock_constance.config.ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX = 'prefix'
+        service.mock_raise_if_exceeded = mock_raise_if_exceeded
+        service.mock_require_quota = mock_require_quota
+        yield service
+
+
+@pytest.mark.django_db
+def test_process_data_fails_when_service_is_not_configured():
+    service = object.__new__(GeminiTranscriptionService)
+
+    result = service.process_data('audio', {'language': 'fr'})
+
+    assert result == {
+        'status': 'failed',
+        'error': 'Gemini transcription service is not configured.',
+    }
+
+
+@pytest.mark.django_db
+def test_process_data_fails_when_language_is_not_supported():
+    TranscriptionService.objects.create(name='Gemini', code='gemini')
+    service = object.__new__(GeminiTranscriptionService)
+
+    result = service.process_data('audio', {'language': 'fr'})
+
+    assert result == {
+        'status': 'failed',
+        'error': 'Transcription is not supported for language "fr"',
+    }
+
+
+def test_process_data_returns_the_transcript(service):
+    result = service.process_data('audio', {'language': 'fr', 'locale': 'fr-CA'})
+
+    assert result == {'status': 'complete', 'value': 'Hello world'}
+
+    service._get_client.assert_called_once_with('global')
+    call = service.client.models.generate_content.call_args
+    assert call.kwargs['model'] == 'gemini-3.5-transcribe'
+    (part,) = call.kwargs['contents']
+    assert part.file_data.mime_type == 'audio/flac'
+    assert part.file_data.file_uri.startswith('gs://bucket/prefix/gemini/')
+    assert part.file_data.file_uri.endswith('/input.flac')
+    assert call.kwargs['config'].audio_transcription_config.language_codes == ['fr-CA']
+
+    # The audio is uploaded to the URI sent to Gemini
+    blob_path = service.bucket.blob.call_args.args[0]
+    assert part.file_data.file_uri == f'gs://bucket/{blob_path}'
+    service.bucket.blob.return_value.upload_from_string.assert_called_once_with(
+        b'flac', content_type='audio/flac'
+    )
+
+
+def test_process_data_counts_usage_once_the_transcript_is_back(service):
+    service.process_data('audio', {'language': 'fr'})
+
+    service.mock_raise_if_exceeded.assert_called_once_with(
+        service.asset.owner, UsageType.ASR_SECONDS
+    )
+    service.mock_require_quota.assert_called_once_with('gemini_transcribe')
+    service.update_counters.assert_called_once_with(90)
+    assert service.counter_name == 'gemini_asr_seconds'
+
+
+def test_process_data_returns_an_empty_transcript_for_silence(service):
+    service.client.models.generate_content.return_value = MagicMock(text=None)
+
+    result = service.process_data('audio', {'language': 'fr'})
+
+    assert result == {'status': 'complete', 'value': ''}
+
+
+def test_process_data_checks_usage_limit_before_converting_audio(service):
+    service.mock_raise_if_exceeded.side_effect = UsageLimitExceededException
+
+    with pytest.raises(UsageLimitExceededException):
+        service.process_data('audio', {'language': 'fr'})
+
+    service.get_converted_audio.assert_not_called()
+
+
+def test_process_data_fails_when_audio_is_too_long(service):
+    service.get_converted_audio.return_value = (
+        b'flac',
+        MAX_AUDIO_LENGTH + timedelta(seconds=1),
+    )
+
+    result = service.process_data('audio', {'language': 'fr'})
+
+    assert result['status'] == 'failed'
+    assert 'too long' in result['error']
+    service.bucket.blob.assert_not_called()
+    service.client.models.generate_content.assert_not_called()
+    service.update_counters.assert_not_called()
+
+
+def test_process_data_accepts_audio_of_exactly_the_limit(service):
+    service.get_converted_audio.return_value = (b'flac', MAX_AUDIO_LENGTH)
+
+    result = service.process_data('audio', {'language': 'fr'})
+
+    assert result['status'] == 'complete'
+
+
+def test_process_data_defers_when_our_own_quota_is_exhausted(service):
+    service.mock_require_quota.side_effect = ServiceRateLimitExceeded(
+        'gemini_transcribe', 12
+    )
+
+    with pytest.raises(ServiceRateLimitExceeded) as exc_info:
+        service.process_data('audio', {'language': 'fr'})
+
+    assert exc_info.value.retry_after == 12
+    # Refused before anything is uploaded or sent to Gemini
+    service.bucket.blob.assert_not_called()
+    service.client.models.generate_content.assert_not_called()
+    service.update_counters.assert_not_called()
+
+
+def test_process_data_raises_quota_error_on_429(service):
+    service.client.models.generate_content.side_effect = _get_api_error(
+        genai_errors.ClientError, 429, headers={'Retry-After': '7'}
+    )
+
+    with pytest.raises(ServiceQuotaExceededError) as exc_info:
+        service.process_data('audio', {'language': 'fr'})
+
+    assert exc_info.value.retry_after == 7
+    service.update_counters.assert_not_called()
+
+
+@override_settings(GOOGLE_SERVICE_QUOTA_RETRY_AFTER=100)
+def test_process_data_uses_default_retry_delay_on_429_without_header(service):
+    service.client.models.generate_content.side_effect = _get_api_error(
+        genai_errors.ClientError, 429
+    )
+
+    with pytest.raises(ServiceQuotaExceededError) as exc_info:
+        service.process_data('audio', {'language': 'fr'})
+
+    assert exc_info.value.retry_after == 100
+
+
+def test_process_data_fails_when_gemini_rejects_the_request(service):
+    service.client.models.generate_content.side_effect = _get_api_error(
+        genai_errors.ClientError, 400
+    )
+
+    result = service.process_data('audio', {'language': 'fr'})
+
+    assert result == {
+        'status': 'failed',
+        'error': 'Transcription failed with error Something went wrong',
+    }
+    service.update_counters.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    'error',
+    [
+        _get_api_error(genai_errors.ServerError, 503),
+        httpx2.ReadTimeout('Timed out'),
+        httpx2.ConnectError('Unreachable'),
+    ],
+)
+def test_process_data_stays_in_progress_when_gemini_is_unavailable(service, error):
+    service.client.models.generate_content.side_effect = error
+
+    result = service.process_data('audio', {'language': 'fr'})
+
+    assert result == {'status': 'in_progress'}
+    service.update_counters.assert_not_called()
+
+
+def test_process_data_fails_on_unexpected_error(service):
+    service.client.models.generate_content.side_effect = ValueError('Boom')
+
+    result = service.process_data('audio', {'language': 'fr'})
+
+    assert result == {
+        'status': 'failed',
+        'error': 'Transcription failed with error Boom',
+    }
+    service.update_counters.assert_not_called()
+
+
+@override_settings(GEMINI_REQUEST_TIMEOUT=240)
+@patch(f'{MODULE}.constance')
+@patch(f'{MODULE}.genai.Client')
+def test_get_client_targets_agent_platform(mock_client, mock_constance):
+    mock_constance.config.ASR_MT_GOOGLE_PROJECT_ID = 'project-1'
+    service = object.__new__(GeminiTranscriptionService)
+    service.credentials = None
+
+    service._get_client('eu')
+
+    kwargs = mock_client.call_args.kwargs
+    assert kwargs['vertexai'] is True
+    assert kwargs['project'] == 'project-1'
+    assert kwargs['location'] == 'eu'
+    # Falls back to Application Default Credentials
+    assert kwargs['credentials'] is None
+    # The SDK takes milliseconds
+    assert kwargs['http_options'].timeout == 240_000
+
+
+@patch(f'{MODULE}.constance')
+@patch(f'{MODULE}.genai.Client')
+def test_get_client_scopes_service_account_credentials(mock_client, mock_constance):
+    service = object.__new__(GeminiTranscriptionService)
+    service.credentials = MagicMock()
+
+    with patch(f'{MODULE}.with_scopes_if_required') as mock_with_scopes:
+        service._get_client('global')
+
+    mock_with_scopes.assert_called_once_with(service.credentials, GOOGLE_CLOUD_SCOPES)
+    assert mock_client.call_args.kwargs['credentials'] == (
+        mock_with_scopes.return_value
+    )
+
+
+def test_request_timeout_stays_under_the_bulk_stuck_threshold(settings):
+    """
+    A bulk item whose request is still running after the threshold would be
+    restarted, and transcribed (and paid for) twice
+    """
+    assert settings.GEMINI_REQUEST_TIMEOUT < settings.BULK_ACTION_STUCK_THRESHOLD
