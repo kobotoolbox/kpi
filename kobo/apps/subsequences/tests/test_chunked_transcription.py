@@ -9,8 +9,6 @@ from django.db import IntegrityError
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from kobo.apps.trackers.models import NLPUsageCounter
-from kobo.apps.trackers.utils import update_nlp_counter
 from kpi.exceptions import AudioDurationUnknownError, FFMpegException
 from kpi.models import Asset
 from kpi.utils.audio_chunking import ChunkRange
