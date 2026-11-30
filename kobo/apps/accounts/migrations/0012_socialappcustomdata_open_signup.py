@@ -16,8 +16,12 @@ class Migration(migrations.Migration):
             field=models.BooleanField(
                 default=False,
                 help_text=(
-                    'Allow anyone who signs in with this provider to create '
-                    'an account, whatever their email domain'
+                    'Allow users authenticated by this provider to sign up '
+                    'even when site-wide registration is closed. The global '
+                    'email allowlist is waived, but the blacklist and '
+                    'managed-domain ownership rules still apply. Do not '
+                    'enable for a provider anyone can use (such as Google or '
+                    'Microsoft): it would open signup to everyone.'
                 ),
             ),
         ),

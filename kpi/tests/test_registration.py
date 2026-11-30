@@ -11,9 +11,13 @@ from django.utils.translation import gettext as t
 
 from hub.models.sitewide_message import SitewideMessage
 from kobo.apps.accounts.models import SocialAppCustomData, SocialAppManagedDomain
-from kobo.apps.accounts.tests.constants import SOCIALACCOUNT_PROVIDERS
+from kobo.apps.accounts.tests.constants import (
+    APP_PROVIDER_ID,
+    SOCIALACCOUNT_PROVIDERS,
+)
 from kobo.apps.accounts.tests.utils import MockProvider
 from kobo.apps.kobo_auth.shortcuts import User
+from kobo.apps.kobo_scim.models import IdentityProvider
 
 
 @ddt
@@ -184,15 +188,19 @@ class RegistrationTestCase(TestCase):
         response = self.client.get(reverse('account_login'))
         self.assertNotContains(response, t('Create an account'))
 
+    @override_settings(SOCIALACCOUNT_PROVIDERS=SOCIALACCOUNT_PROVIDERS)
     @override_config(REGISTRATION_OPEN=False)
     def test_login_hides_signup_link_when_closed_even_with_open_signup_provider(self):
         # `open_signup` opens the SSO flow, not the password signup page, so
         # the "Create an account" link stays hidden when registration is closed
+        SocialApp.objects.all().delete()  # remove the app created by migration 0007
         social_app = SocialApp.objects.create(
             client_id='test.service.id',
             secret='test.service.secret',
             name='Test App',
-            provider='Test App',
+            provider='openid_connect',
+            provider_id=APP_PROVIDER_ID,
+            settings={'hidden': True},  # settings-backed test app supplies the URL
         )
         SocialAppCustomData.objects.create(
             social_app=social_app, is_public=True, open_signup=True
@@ -326,19 +334,6 @@ class RegistrationTestCase(TestCase):
         success = get_social_adapter().is_open_for_signup(request, social_login)
         assert success is False
 
-    def _social_login_for(self, custom_data_kwargs, email):
-        request = RequestFactory().get(reverse('account_login'))
-        provider = MockProvider(request=request)
-        social_app = SocialApp.objects.create(
-            client_id='test.service.id',
-            secret='test.service.secret',
-            name='Test App',
-            provider=provider.id,
-        )
-        provider.app = social_app
-        SocialAppCustomData.objects.create(social_app=social_app, **custom_data_kwargs)
-        return request, SocialLogin(user=User(email=email), provider=provider)
-
     @override_config(REGISTRATION_OPEN=False)
     def test_open_signup_allows_any_domain_when_registration_closed(self):
         request, social_login = self._social_login_for(
@@ -379,7 +374,7 @@ class RegistrationTestCase(TestCase):
         assert get_social_adapter().is_open_for_signup(request, social_login) is False
 
     @override_config(REGISTRATION_OPEN=False)
-    def test_open_signup_without_custom_data_keeps_unlisted_domain_closed(self):
+    def test_no_custom_data_keeps_unlisted_domain_closed(self):
         request = RequestFactory().get(reverse('account_login'))
         provider = MockProvider(request=request)
         social_app = SocialApp.objects.create(
@@ -396,9 +391,14 @@ class RegistrationTestCase(TestCase):
         assert get_social_adapter().is_open_for_signup(request, social_login) is False
 
     @override_config(REGISTRATION_OPEN=False)
-    def test_open_signup_allows_missing_email(self):
+    def test_open_signup_without_email_falls_back_to_registration_open(self):
         # A provider that hands over no address must not raise on the domain
-        # lookup; there is simply nothing to match a managed domain against
+        # lookup, and must not open signup on its own
+        request, social_login = self._social_login_for({'open_signup': True}, '')
+
+        assert get_social_adapter().is_open_for_signup(request, social_login) is False
+
+    def test_open_signup_without_email_follows_registration_open(self):
         request, social_login = self._social_login_for({'open_signup': True}, '')
 
         assert get_social_adapter().is_open_for_signup(request, social_login) is True
@@ -408,6 +408,22 @@ class RegistrationTestCase(TestCase):
         # The same for a provider that is not open: no address means no managed
         # domain can match, not an `IndexError` on the split
         request, social_login = self._social_login_for({'open_signup': False}, '')
+
+        assert get_social_adapter().is_open_for_signup(request, social_login) is False
+
+    @override_config(REGISTRATION_OPEN=False)
+    def test_scim_enabled_provider_stays_closed_with_open_signup(self):
+        # The SCIM guard must stay first: provisioning owns account creation
+        request, social_login = self._social_login_for(
+            {'open_signup': True}, 'user@unmanaged.test'
+        )
+        IdentityProvider.objects.create(
+            name='Test IdP',
+            slug='test-idp',
+            scim_api_key='secret',
+            social_app=social_login.provider.app,
+            is_active=True,
+        )
 
         assert get_social_adapter().is_open_for_signup(request, social_login) is False
 
@@ -437,3 +453,16 @@ class RegistrationTestCase(TestCase):
             response.content,
         )
         self.assertFalse(User.objects.filter(username='alice').exists())
+
+    def _social_login_for(self, custom_data_kwargs, email):
+        request = RequestFactory().get(reverse('account_login'))
+        provider = MockProvider(request=request)
+        social_app = SocialApp.objects.create(
+            client_id='test.service.id',
+            secret='test.service.secret',
+            name='Test App',
+            provider=provider.id,
+        )
+        provider.app = social_app
+        SocialAppCustomData.objects.create(social_app=social_app, **custom_data_kwargs)
+        return request, SocialLogin(user=User(email=email), provider=provider)

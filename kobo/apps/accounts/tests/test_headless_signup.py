@@ -278,10 +278,13 @@ class HeadlessProviderSignupTestCase(TestCase):
         assert response.status_code == 400
         assert not get_user_model().objects.filter(username='sso_user').exists()
 
-    @override_config(REGISTRATION_OPEN=False)
+    @override_config(
+        REGISTRATION_OPEN=False,
+        REGISTRATION_ALLOWED_EMAIL_DOMAINS='allowed.test',
+    )
     def test_open_signup_provider_accepts_any_domain(self):
         # `open_signup` lets a provider create accounts for whoever it
-        # authenticates, with no managed domain to list
+        # authenticates, without listing every partner domain as managed
         self._create_social_app('open-sso', managed=False, open_signup=True)
         email = 'someone@unlisted.test'
         self._stash_pending_signup(provider_id='open-sso', email=email)
@@ -291,6 +294,21 @@ class HeadlessProviderSignupTestCase(TestCase):
         assert response.status_code == 200, response.content
         user = get_user_model().objects.get(username='sso_user')
         assert user.email == email
+
+    @override_config(
+        REGISTRATION_OPEN=False,
+        REGISTRATION_BLACKLIST_EMAIL_DOMAINS='unlisted.test',
+    )
+    def test_open_signup_provider_still_rejects_blacklisted_domain(self):
+        # Only the allowed-domain list is waived; the blacklist keeps applying
+        self._create_social_app('open-sso', managed=False, open_signup=True)
+        email = 'someone@unlisted.test'
+        self._stash_pending_signup(provider_id='open-sso', email=email)
+
+        response = self._post(self._payload(email=email))
+
+        assert response.status_code == 400
+        assert not get_user_model().objects.filter(username='sso_user').exists()
 
     @override_config(REGISTRATION_OPEN=False)
     def test_closed_signup_provider_rejects_unlisted_domain(self):
