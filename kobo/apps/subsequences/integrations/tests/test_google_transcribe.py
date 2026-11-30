@@ -693,6 +693,36 @@ def test_store_chunk_file_tells_errors_that_may_pass_from_refusals(error, expect
         service.store_chunk_file('/tmp/work/chunk_000.flac', 'version-1', 0)
 
 
+def test_delete_chunk_files_empties_the_folder_of_each_chunk():
+    """
+    Each chunk file and the results of every attempt at it, read from the
+    paths rather than from the current prefix, and never the bucket's root
+    """
+    service = object.__new__(GoogleTranscriptionService)
+    service.bucket = MagicMock()
+    chunk_file, attempt_result, deleted_meanwhile = (MagicMock() for _ in range(3))
+    deleted_meanwhile.delete.side_effect = NotFound('already deleted')
+    service.bucket.list_blobs.return_value = [
+        chunk_file,
+        attempt_result,
+        deleted_meanwhile,
+    ]
+
+    service.delete_chunk_files(
+        [
+            'gs://kobo-bucket/old-prefix/speech-v2/chunks/version-1/000.flac',
+            'gs://kobo-bucket/old-prefix/speech-v2/chunks/version-1/001.flac',
+            'gs://kobo-bucket/stray.flac',
+        ]
+    )
+
+    service.bucket.list_blobs.assert_called_once_with(
+        prefix='old-prefix/speech-v2/chunks/version-1/'
+    )
+    for blob in (chunk_file, attempt_result, deleted_meanwhile):
+        blob.delete.assert_called_once_with()
+
+
 CHUNK_CONFIG = SpeechConfig('en-US', 'chirp_3', 'eu')
 
 

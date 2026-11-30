@@ -1,20 +1,3 @@
-"""
-Transcription of a recording too long for its engine, in chunks
-
-Nothing here depends on the engine: Google STT v2 or any other service plugs in
-through `ChunkedTranscriptionEngine`.
-
-The work is split by where it runs:
-
-1. The launch (web request or bulk start) only learns that the recording is
-   too long, and replies `in_progress`. The poll it schedules does the rest.
-2. The first poll prepares the chunks, in one pass: the recording is
-   downloaded and converted once, its pauses decide where it is cut, each
-   chunk is cut and uploaded, then the chunk rows are saved.
-3. Later polls find the rows and move the run forward: the chunks are sent to
-   the engine one after another, each once the one before is transcribed.
-"""
-
 from __future__ import annotations
 
 import os
@@ -27,6 +10,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.db.models import F, QuerySet
 from django.utils import timezone
@@ -35,18 +19,19 @@ from kobo.apps.openrosa.apps.logger.models.attachment import Attachment
 from kobo.celery import celery_app
 from kpi.exceptions import AudioDurationUnknownError, FFMpegException
 from kpi.utils.audio_chunking import ChunkRange, convert_and_plan_chunks
+from kpi.utils.audio_duration import get_audio_duration
 from kpi.utils.ffmpeg import cut_audio
 from kpi.utils.log import logging
 from ..constants import (
+    CANCELLED_ERROR,
+    CHARGE_LOCK_TIMEOUT,
+    SUBSEQUENCES_ASYNC_CACHE_KEY,
+    TIMED_OUT_ERROR,
+    TRANSCRIPTION_FAILED_ERROR,
     UNIQUE_TRANSCRIPTION_CHUNK_PER_VERSION,
     TranscriptionChunkStatus,
 )
 from ..exceptions import ChunkStorageError, ChunkStorageRefusedError
-
-TIMED_OUT_ERROR = (
-    'Transcription failed: part of the audio took too long to be transcribed'
-)
-CANCELLED_ERROR = 'Transcription cancelled'
 
 
 @dataclass(frozen=True)
@@ -71,6 +56,15 @@ class JobReport:
 class ChunkedTranscriptionEngine(ABC):
     """
     A transcription service that can be sent a long recording in chunks
+
+    The chunking code never talks to Google (or any other service) directly:
+    it only calls the methods below, and each service fills them in its own
+    way. Adding a new service, e.g. Gemini, then means writing one class,
+    without touching the chunking code.
+
+    The methods are abstract on purpose: a service that forgets one fails as
+    soon as it is created, instead of quietly never charging the user or never
+    deleting its files.
     """
 
     @property
@@ -126,12 +120,38 @@ class ChunkedTranscriptionEngine(ABC):
         read: it only saves the cost of the rest of the job
         """
 
+    @abstractmethod
+    def charge_usage(self, seconds: int) -> None:
+        """
+        Charge the owner of the recording for `seconds` of transcription
+
+        Called once per run, once every chunk is transcribed: a run that ends
+        any other way is never charged
+        """
+
+    @abstractmethod
+    def delete_chunk_files(self, file_paths: list[str]) -> None:
+        """
+        Delete the chunk files of a run that has ended
+
+        `file_paths` are the paths `store_chunk_file()` returned. Also delete
+        anything the service saved next to them, such as its results.
+
+        Called once per run, whether it succeeded, failed or was cancelled.
+        It may raise: the caller logs the error and the run still ends.
+        """
+
 
 @dataclass(frozen=True)
 class ChunkedTranscriptionRun:
     """
     One run of a chunked transcription, the run being the `in_progress`
     version identified by `version_uuid`
+
+    How a run goes: the launch only replies `in_progress`. The first poll
+    cuts the recording into chunks and uploads them, later polls send them to
+    the service one by one, and the poll that finds them all transcribed joins
+    them into one transcript, see `_merge()`.
 
     Rows are matched on that version, not only on the submission and
     question: they are kept after the merge, so a run launched after a delete
@@ -152,8 +172,9 @@ class ChunkedTranscriptionRun:
         Called by the poll, in a Celery worker, it also moves the run forward:
         the chunks are sent in order, each once the one before is
         transcribed, and a chunk that fails is sent again on its own, up to
-        `TRANSCRIPTION_CHUNK_MAX_RETRIES` times. `config` is passed on to
-        `engine.start_chunk()`
+        `TRANSCRIPTION_CHUNK_MAX_RETRIES` times. Once every chunk is
+        transcribed, it returns them merged as one `complete` transcript, see
+        `_merge()`. `config` is passed on to `engine.start_chunk()`
         """
         # A run without a version has no rows to look for: `start()` never
         # saves any for it
@@ -169,17 +190,10 @@ class ChunkedTranscriptionRun:
             return None
 
         # Ended, but polled again (e.g. by a second poll). A failure is
-        # looked for first: it cancels the chunks after it, and its error is
-        # the one worth showing
-        if failed := next(
-            (
-                chunk
-                for chunk in chunks
-                if chunk.status == TranscriptionChunkStatus.FAILED
-            ),
-            None,
-        ):
-            return _failed(failed.failure_error)
+        # looked for first: it cancels the chunks after it, and is what ended
+        # the run
+        if any(chunk.status == TranscriptionChunkStatus.FAILED for chunk in chunks):
+            return _failed(TRANSCRIPTION_FAILED_ERROR)
         if any(chunk.status == TranscriptionChunkStatus.CANCELLED for chunk in chunks):
             return _failed(CANCELLED_ERROR)
 
@@ -195,8 +209,8 @@ class ChunkedTranscriptionRun:
             if status is not None:
                 return status
 
-        # Every chunk is transcribed: merging them (DEV-2918) ends the run here
-        return {'status': 'in_progress'}
+        # Every chunk is transcribed: merging them ends the run
+        return self._merge(engine)
 
     def start(
         self,
@@ -209,7 +223,7 @@ class ChunkedTranscriptionRun:
         Prepare the chunks of this run, unless this call is not the place to
 
         Never charges usage and never calls the transcription service: usage
-        is charged once every chunk is transcribed.
+        is charged once every chunk is transcribed, see `_merge()`.
         """
         if not self.version_uuid:
             # Rows saved without it could never be found again
@@ -259,13 +273,17 @@ class ChunkedTranscriptionRun:
 
     def cancel(self, get_engine: Callable[[], ChunkedTranscriptionEngine]) -> None:
         """
-        Cancel what is left of this run: chunks not transcribed yet are never
-        sent, and the jobs of those being transcribed are stopped
+        End this run without a transcript: chunks not transcribed yet are
+        never sent, the jobs of those being transcribed are stopped, and the
+        chunk files are deleted
 
-        `get_engine` is only called when there is a job to stop, so cancelling
-        a run that has none (e.g. its chunks are not prepared yet) never
-        connects to the engine. Never raises because of the engine: the run
-        is cancelled either way, the jobs only cost more if left running
+        Called whenever a run ends other than by its merge: a chunk out of
+        retries, a cancelled bulk action, or a poll giving up on the run.
+        `get_engine` is only called when there is a job to stop or a file to
+        delete, so cancelling a run that has neither (e.g. its chunks are not
+        prepared yet) never connects to the engine. Never raises because of
+        the engine: the run is cancelled either way, the jobs only cost more
+        if left running, and the files are left to the bucket's own clean-up
 
         The rows are locked while they are marked: a poll sending one of them
         at that moment waits, then finds it cancelled and stops the job it
@@ -288,28 +306,33 @@ class ChunkedTranscriptionRun:
                 )
                 .values_list('pk', 'service_id')
             )
-            if not running:
-                return
-            self._chunks().filter(pk__in=[pk for pk, _ in running]).update(
-                status=TranscriptionChunkStatus.CANCELLED,
-                ended_at=now,
-                date_modified=now,
-            )
+            if running:
+                self._chunks().filter(pk__in=[pk for pk, _ in running]).update(
+                    status=TranscriptionChunkStatus.CANCELLED,
+                    ended_at=now,
+                    date_modified=now,
+                )
 
         # Once the rows are committed, so no lock is held while the engine is
-        # called
-        if not (service_ids := [service_id for _, service_id in running if service_id]):
+        # called. The files of every chunk are deleted, not only of those
+        # still running: the run is over, whatever state its chunks are in
+        service_ids = [service_id for _, service_id in running if service_id]
+        file_paths = self._file_paths()
+        if not service_ids and not file_paths:
             return
         try:
             engine = get_engine()
         except Exception:
             logging.exception(
-                f'Could not cancel the transcription jobs {service_ids} of '
-                f'version {self.version_uuid}'
+                f'Could not reach the engine to end version {self.version_uuid}: '
+                f'jobs {service_ids} are left running and its chunk files are '
+                'left in storage'
             )
             return
+        # The jobs first, so none is left reading a file deleted under it
         for service_id in service_ids:
             self._cancel_job(engine, service_id)
+        self._delete_files(engine, file_paths)
 
     def _send(
         self,
@@ -432,9 +455,146 @@ class ChunkedTranscriptionRun:
         if retry:
             return {'status': 'in_progress'}
 
-        # The chunks after it are never sent
+        # The chunks after it are never sent, and the files are deleted
         self.cancel(lambda: engine)
-        return _failed(error)
+        return _failed(TRANSCRIPTION_FAILED_ERROR)
+
+    def _merge(self, engine: ChunkedTranscriptionEngine) -> dict:
+        """
+        Return the transcripts of every chunk joined in order, as the
+        `complete` result of this run, charging the recording once
+
+        Only the caller that takes `charge_lock_key` charges and deletes the
+        chunk files. If the charge fails, the lock is given back and the next
+        poll charges instead
+        """
+        rows = list(
+            self._chunks()
+            .order_by('index')
+            .values_list('status', 'transcript', 'end_offset')
+        )
+        # Read again: the chunks read by `get_status()` do not hold the
+        # transcripts, nor the status of those it has just transcribed
+        if not rows or any(
+            status != TranscriptionChunkStatus.COMPLETE for status, _, _ in rows
+        ):
+            return {'status': 'in_progress'}
+
+        # Joined the way a whole file's results are. A chunk without speech
+        # has an empty transcript, and adds nothing
+        value = ' '.join(
+            transcript.strip()
+            for _, transcript, _ in rows
+            if transcript and transcript.strip()
+        )
+
+        lock_key = self.charge_lock_key
+        claimed = False
+        try:
+            claimed = cache.add(lock_key, 1, timeout=CHARGE_LOCK_TIMEOUT)
+            if claimed:
+                _, _, converted_length = rows[-1]
+                engine.charge_usage(
+                    self._billable_seconds(converted_length=converted_length)
+                )
+        except Exception:
+            # Failing the run here would throw its transcript away: the next
+            # poll charges it instead
+            logging.exception(
+                f'Could not charge the chunked transcription of version '
+                f'{self.version_uuid}, it is charged on the next poll'
+            )
+            if claimed:
+                self._release(lock_key)
+            return {'status': 'in_progress'}
+
+        if claimed:
+            logging.info(
+                f'Merged {len(rows)} transcription chunk(s) of version '
+                f'{self.version_uuid}'
+            )
+            self._delete_files(engine, self._file_paths())
+        return {'status': 'complete', 'value': value}
+
+    @property
+    def charge_lock_key(self) -> str:
+        """
+        The cache key that makes sure this run is charged only once
+
+        More than one caller can find the same run fully transcribed (two
+        polls, or the bulk watchdog starting the item again), and each would
+        charge the user. So before charging, a caller adds this key to the
+        cache. Adding a key that already exists fails, even when two callers
+        try at the same moment (Redis `SET NX`), so only the first one
+        charges. The others return the same transcript without charging.
+        """
+        return '::'.join(
+            [SUBSEQUENCES_ASYNC_CACHE_KEY, 'chunked-run-charge', self.version_uuid]
+        )
+
+    def _billable_seconds(self, *, converted_length: float) -> int:
+        """
+        The length of the recording to charge, the same as for one sent whole:
+        its duration as its file states it, in whole seconds
+
+        Known for any chunked run, as it is how the launch found the recording
+        too long. Should it no longer be (e.g. the submission was deleted
+        meanwhile), the length of the converted audio is charged: the two
+        differ by a fraction of a second
+        """
+        try:
+            duration = get_audio_duration(self._get_attachment())
+        except Exception:
+            logging.warning(
+                f'Could not read the duration of the recording of version '
+                f'{self.version_uuid}, its converted length is charged',
+                exc_info=True,
+            )
+            duration = None
+        return int(converted_length if duration is None else duration)
+
+    def _get_attachment(self) -> Attachment:
+        return self.asset.deployment.get_attachment(
+            self.submission_uuid, self.asset.owner, xpath=self.question_xpath
+        )
+
+    def _release(self, lock_key: str) -> None:
+        """
+        Release the claim to charge, without ever failing. Should the cache be
+        unreachable, the claim expires and the run is never charged: the user
+        is never charged twice
+        """
+        try:
+            cache.delete(lock_key)
+        except Exception:
+            logging.exception(
+                f'Could not release the charge of version {self.version_uuid}'
+            )
+
+    def _file_paths(self) -> list[str]:
+        return list(
+            self._chunks()
+            .exclude(file_path='')
+            .order_by('index')
+            .values_list('file_path', flat=True)
+        )
+
+    def _delete_files(
+        self, engine: ChunkedTranscriptionEngine, file_paths: list[str]
+    ) -> None:
+        """
+        Delete the chunk files at `file_paths`, without ever failing: the run
+        has ended either way, and what is left is removed by the bucket's own
+        clean-up
+        """
+        if not file_paths:
+            return
+        try:
+            engine.delete_chunk_files(file_paths)
+        except Exception:
+            logging.exception(
+                f'Could not delete the chunk files of version {self.version_uuid}'
+            )
 
     def _transition(self, chunk, **changes) -> bool:
         """
@@ -491,6 +651,11 @@ class ChunkedTranscriptionRun:
         live in a temporary directory removed on the way out, whatever happens.
         Each chunk is deleted once uploaded, so that at most one sits next to
         the converted recording at any time.
+
+        If it fails part-way, the chunks already uploaded are deleted: no row
+        points to them, as the rows are saved only once every chunk is
+        uploaded. Except when storage could not be reached: the next poll
+        prepares the run again and replaces them, at the same places.
         """
         timeout = settings.TRANSCRIPTION_SILENCE_DETECT_TIMEOUT
         started = time.monotonic()
@@ -502,18 +667,25 @@ class ChunkedTranscriptionRun:
             planned = time.monotonic()
 
             chunks = []
-            for chunk in ranges:
-                chunk_path = os.path.join(work_dir, f'chunk_{chunk.index:03d}.flac')
-                cut_audio(source_path, chunk.start, chunk.end, chunk_path, timeout)
-                chunks.append(
-                    (
-                        chunk,
-                        engine.store_chunk_file(
-                            chunk_path, self.version_uuid, chunk.index
-                        ),
+            try:
+                for chunk in ranges:
+                    chunk_path = os.path.join(work_dir, f'chunk_{chunk.index:03d}.flac')
+                    cut_audio(source_path, chunk.start, chunk.end, chunk_path, timeout)
+                    chunks.append(
+                        (
+                            chunk,
+                            engine.store_chunk_file(
+                                chunk_path, self.version_uuid, chunk.index
+                            ),
+                        )
                     )
-                )
-                os.remove(chunk_path)
+                    os.remove(chunk_path)
+            except ChunkStorageError:
+                raise
+            except Exception:
+                # Anything else ends the run
+                self._delete_files(engine, [file_path for _, file_path in chunks])
+                raise
         finished = time.monotonic()
 
         # Kept in the logs so the stages can be timed when the estimate is
@@ -573,6 +745,6 @@ class ChunkedTranscriptionRun:
 def _failed(error: str) -> dict:
     """
     Return the result of a run that failed, `error` being the message for the
-    user, as saved on its chunk
+    user
     """
     return {'status': 'failed', 'error': error}

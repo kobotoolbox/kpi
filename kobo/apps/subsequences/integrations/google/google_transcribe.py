@@ -17,6 +17,7 @@ from google.api_core.exceptions import (
     DeadlineExceeded,
     GoogleAPIError,
     InvalidArgument,
+    NotFound,
     PermissionDenied,
     ResourceExhausted,
     RetryError,
@@ -39,7 +40,7 @@ from kpi.exceptions import (
 )
 from kpi.utils.audio_duration import get_audio_duration
 from kpi.utils.log import logging
-from ...constants import GOOGLE_CACHE_TIMEOUT
+from ...constants import CANCELLED_ERROR, GOOGLE_CACHE_TIMEOUT
 from ...exceptions import (
     ChunkStorageError,
     ChunkStorageRefusedError,
@@ -48,7 +49,6 @@ from ...exceptions import (
     TranscriptionResultNotFound,
 )
 from ...utils.chunked_transcription import (
-    CANCELLED_ERROR,
     ChunkedTranscriptionEngine,
     ChunkedTranscriptionRun,
     JobReport,
@@ -291,7 +291,8 @@ class GoogleTranscriptionService(GoogleService, ChunkedTranscriptionEngine):
 
         # A whole file is charged when its Google job starts, so the limit is
         # checked right before that, as always. A chunked run is only charged
-        # once it is transcribed, so its limit is checked when it is launched,
+        # once every chunk is transcribed (`ChunkedTranscriptionRun._merge()`),
+        # so its limit is checked when it is launched,
         # not again in the poll that prepares it: there, a limit crossed in
         # between would leave the run stuck instead of letting it finish
         if is_launch or not is_long:
@@ -583,7 +584,8 @@ class GoogleTranscriptionService(GoogleService, ChunkedTranscriptionEngine):
 
         Streamed from disk rather than loaded into memory. Chunks live under
         `chunks/<version_uuid>/`, apart from the whole-file paths that
-        `_cleanup_batch_files()` empties, and are removed by the same bucket
+        `_cleanup_batch_files()` empties. They are deleted once the run ends
+        (`delete_chunk_files()`), and whatever that misses by the same bucket
         lifecycle rule as every other input
         """
         destination_path = posixpath.join(
@@ -677,6 +679,39 @@ class GoogleTranscriptionService(GoogleService, ChunkedTranscriptionEngine):
 
     def cancel_chunk(self, service_id: str) -> None:
         self.cancel_google_operation(service_id)
+
+    def charge_usage(self, seconds: int) -> None:
+        self.update_counters(seconds)
+
+    def delete_chunk_files(self, file_paths: list[str]) -> None:
+        """
+        Delete the folder each chunk file is in
+
+        A chunk's folder holds its audio file and Google's results of every
+        attempt at it (see `_get_chunk_output_prefix()`), so emptying the
+        folder removes both.
+
+        The folder is taken from the saved path, not from the settings, so it
+        is still found if `ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX` changes while
+        the run is going.
+        """
+        folders = {
+            posixpath.dirname(file_path.removeprefix('gs://').partition('/')[2])
+            for file_path in file_paths
+        }
+        for folder in sorted(folders):
+            if not folder:
+                # A file at the root of the bucket: its folder is the whole
+                # bucket, never deleted
+                continue
+            # Within the folder only: a bare prefix would also match its
+            # siblings sharing the same start
+            for blob in self.bucket.list_blobs(prefix=f'{folder}/'):
+                try:
+                    blob.delete()
+                except NotFound:
+                    # Deleted meanwhile, e.g. by another caller ending the run
+                    pass
 
     @staticmethod
     def _get_chunk_output_prefix(chunk) -> str:
