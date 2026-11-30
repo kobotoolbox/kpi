@@ -95,7 +95,7 @@ export default function MemberActionsDropdown({
         targetFullName={targetFullName}
         orgName={orgName}
         isModalOpen={isTransferOwnerVisible}
-        isLoading={transferMutation.isPending}
+        isSendingTransferRequest={transferMutation.isPending}
         onCancel={() => setIsTransferOwnerVisible(false)}
         onConfirm={(showBillingDetails) =>
           transferMutation.mutate(
