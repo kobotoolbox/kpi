@@ -178,6 +178,7 @@ class EmailAddressViewSet(
     serializer_class = EmailAddressSerializer
     permission_classes = (IsAuthenticated,)
     versioning_class = APIV2Versioning
+    throttle_scope = 'email_change'
 
     def get_queryset(self):
         return super().get_queryset().filter(user=self.request.user)
@@ -549,7 +550,7 @@ class HeadlessMfaReauthenticateView(
 class HeadlessLoginView(BaseHeadlessLoginView):
 
     def dispatch(self, request, *args: Any, **kwargs: Any) -> HttpResponseBase:
-        request_data = self._parse_json(request)
+        request_data = self._parse_json(request) or {}
         username = request_data.get('username')
         if not username:
             # let the usual processing handle a missing username

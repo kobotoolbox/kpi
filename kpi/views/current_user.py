@@ -7,6 +7,7 @@ from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.exceptions import MethodNotAllowed, PermissionDenied
 from rest_framework.response import Response
 
+from kobo.apps.accounts.throttling import auth_success, rate_limit
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.trash_bin.utils import move_to_trash
 from kpi.constants import ASSET_TYPE_EMPTY
@@ -67,6 +68,16 @@ class CurrentUserViewSet(viewsets.ModelViewSet):
 
     def get_object(self):
         return self.request.user
+
+    def partial_update(self, request, *args, **kwargs):
+        user = self.get_object()
+        with rate_limit(
+            scope='login_failed',
+            username=user.username,
+            rollback_signal=auth_success,
+            request=request,
+        ):
+            return super().partial_update(request, *args, **kwargs)
 
     def destroy(self, request, *args, **kwargs):
         user = self.get_object()

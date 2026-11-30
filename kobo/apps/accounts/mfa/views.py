@@ -165,7 +165,12 @@ class MfaMethodRegenerateCodesView(APIView):
         try:
             with rate_limit('login_failed', username, request, auth_success):
                 mfa_serializer = MfaCodeSerializer(
-                    data=request.data, context={'user': request.user, 'method': method}
+                    data=request.data,
+                    context={
+                        'user': request.user,
+                        'method': method,
+                        'request': request,
+                    },
                 )
                 mfa_serializer.is_valid(raise_exception=True)
                 recovery_codes = regenerate_codes(request, method)

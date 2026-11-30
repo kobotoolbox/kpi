@@ -4,11 +4,13 @@ import random
 import string
 import threading
 import time
-from abc import ABCMeta, abstractmethod
+from abc import ABCMeta
 from contextlib import ExitStack
+from typing import Callable
 from unittest.mock import patch
 
 import django
+import pytest
 from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
 from allauth.core.internal.ratelimit import Rate
@@ -41,31 +43,6 @@ IP_2 = '5.6.7.8'
 @override_settings(LOGIN_FAILED_RATE_LIMIT='1/1m/ip,1/1m/key')
 @override_settings(ACCOUNT_RATE_LIMITS=False)
 class BaseRateLimitTestCase(TestCase, metaclass=ABCMeta):
-    login_url_name = None
-    mfa_authenticate_url_name = None
-    mfa_reauthenticate_url_name = None
-    content_headers = {}
-    # there are slight variations across allauth how errors are reported at different
-    # stages of login and with headless vs templated
-    mfa_rate_limited_field = None
-    password_rate_limited_field = None
-    bad_password_field = None
-
-    @abstractmethod
-    def assert_failure(self, response, expected_error_field, expected_error_code):
-        pass
-
-    @abstractmethod
-    def assert_mfa_success(self, response):
-        pass
-
-    @abstractmethod
-    def assert_password_success(self, response, mfa):
-        pass
-
-    @abstractmethod
-    def login_with_password(self, user, password, ip):
-        pass
 
     def setUp(self):
         cache.clear()
@@ -91,13 +68,39 @@ class BaseRateLimitTestCase(TestCase, metaclass=ABCMeta):
         code_used_patch.start()
         self.addCleanup(code_used_patch.stop)
 
-
-@ddt
-class RateLimitTestMixin:
     @staticmethod
     def _create_bad_token(user):
         mfa_code = get_mfa_code_for_user(user)
         return str(int(mfa_code) + 1)
+
+    def activate_mfa_for_all(self):
+        activate_mfa_for_user(self.client, self.u1)
+        activate_mfa_for_user(self.client, self.u2)
+
+
+@ddt
+class AllauthEndpointsRateLimitTestCase:
+    login_url_name = None
+    mfa_authenticate_url_name = None
+    mfa_reauthenticate_url_name = None
+    content_headers = {}
+    # there are slight variations across allauth how errors are reported at different
+    # stages of login and with headless vs templated
+    mfa_rate_limited_field = None
+    password_rate_limited_field = None
+    bad_password_field = None
+
+    def assert_failure(self, response, expected_error_field, expected_error_code):
+        raise NotImplementedError
+
+    def assert_mfa_success(self, response):
+        raise NotImplementedError
+
+    def assert_password_success(self, response, mfa):
+        raise NotImplementedError
+
+    def login_with_password(self, user, password, ip):
+        raise NotImplementedError
 
     def assert_all_logins_succeed(self, mfa):
         for user, ip in itertools.product([self.u1, self.u2], [IP_1, IP_2]):
@@ -139,8 +142,7 @@ class RateLimitTestMixin:
     def test_mfa_user_cannot_login_with_password_when_rate_limited(
         self, change_user, change_ip, expect_error
     ):
-        activate_mfa_for_user(self.client, self.u1)
-        activate_mfa_for_user(self.client, self.u2)
+        self.activate_mfa_for_all()
         current_user = self.u1
         current_ip = IP_1
         # correct password, incorrect token
@@ -258,7 +260,9 @@ class RateLimitTestMixin:
 
 
 @ddt
-class HeadlessRateLimitTestCase(BaseRateLimitTestCase, RateLimitTestMixin):
+class HeadlessRateLimitTestCase(
+    BaseRateLimitTestCase, AllauthEndpointsRateLimitTestCase
+):
 
     login_url_name = 'headless:browser:account:login'
     mfa_authenticate_url_name = 'headless:browser:mfa:authenticate'
@@ -320,66 +324,9 @@ class HeadlessRateLimitTestCase(BaseRateLimitTestCase, RateLimitTestMixin):
             )
 
 
-    @override_settings(LOGIN_FAILED_RATE_LIMIT='3/15m/key')
-    @data(
-        # mfa, successful? sequence, expected response codes
-        (
-            False,
-            [False, False, False, False, False],
-            [400, 400, 400, 429, 429],
-        ),
-        (
-            False,
-            [False, True, False, False, False],
-            [400, 201, 400, 400, 429],
-        ),
-        (
-            True,
-            [False, False, False, False, False],
-            [400, 400, 400, 429, 429],
-        ),
-        (True, [False, True, False, False, False], [400, 201, 400, 400, 429]),
-    )
-    @unpack
-    def test_email_change_is_throttled(
-        self, use_mfa, request_sequence, expected_response_sequence
-    ):
-        """
-        `current_password` would otherwise be an unthrottled guessing oracle:
-        `ACCOUNT_RATE_LIMITS` is off and DRF sets no global default
-
-        The configured rate is patched rather than exercised, so the test does
-        not have to issue a hundred requests to prove the wiring works.
-        """
-        self.client.logout()
-        token, _ = Token.objects.get_or_create(user=self.u1)
-        return_codes = []
-        if use_mfa:
-            activate_mfa_for_user(self.client, self.u1)
-        for use_correct_identifier in request_sequence:
-            use_correct_password = use_correct_identifier or use_mfa
-            password = PASSWORD if use_correct_password else f'{PASSWORD}bad'
-            post_data = {
-                'current_password': password,
-                'email': 'new@example.com',
-            }
-            if use_mfa:
-                mfa_code = (
-                    get_mfa_code_for_user(self.u1)
-                    if use_correct_identifier
-                    else self._create_bad_token(self.u1)
-                )
-                post_data['mfa_code'] = mfa_code
-            response = self.client.post(
-                reverse('emailaddress-list'),
-                data=post_data,
-                HTTP_AUTHORIZATION=f'Token {token.key}',
-            )
-            return_codes.append(response.status_code)
-        assert return_codes == expected_response_sequence
-
-
-class TemplatedRateLimitTestCase(BaseRateLimitTestCase, RateLimitTestMixin):
+class TemplatedRateLimitTestCase(
+    BaseRateLimitTestCase, AllauthEndpointsRateLimitTestCase
+):
     login_url_name = 'account_login'
     mfa_authenticate_url_name = 'mfa_authenticate'
     mfa_reauthenticate_url_name = 'mfa_reauthenticate'
@@ -409,6 +356,132 @@ class TemplatedRateLimitTestCase(BaseRateLimitTestCase, RateLimitTestMixin):
             data=request_data,
             REMOTE_ADDR=ip,
             **self.content_headers,
+        )
+
+
+@ddt
+class SingleRateLimitTestCaseMixin:
+    mfa_only = False
+
+    def get_client_method(self) -> Callable:
+        raise NotImplementedError
+
+    def assert_rate_limited(self, response):
+        assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS
+
+    def make_request(self, user, password, ip, mfa_code=None):
+        token, _ = Token.objects.get_or_create(user=user)
+        request_data = self.get_base_data()
+        request_data['current_password'] = password
+        if mfa_code:
+            request_data['mfa_code'] = mfa_code
+        client_method = self.get_client_method()
+        return client_method(
+            path=reverse(self.url_name),
+            data=request_data,
+            REMOTE_ADDR=ip,
+            content_type='application/json',
+            HTTP_AUTHORIZATION=f'Token {token.key}',
+        )
+
+    @data(
+        # mfa?, change user?, change ip?, expect error?,
+        (True, True, True, False),
+        (True, True, False, True),
+        (True, False, True, True),
+        (True, False, False, True),
+        (False, True, True, False),
+        (False, True, False, True),
+        (False, False, True, True),
+        (False, False, False, True),
+    )
+    @unpack
+    def test_rate_limit(self, mfa, change_user, change_ip, expect_error):
+        if self.mfa_only and not mfa:
+            pytest.skip('No password-only request for this endpoint')
+        if mfa:
+            self.activate_mfa_for_all()
+        current_user = self.u1
+        current_ip = IP_1
+        password = PASSWORD if mfa else f'{PASSWORD}bad'
+        mfa_token = self._create_bad_token(current_user) if mfa else None
+        with freeze_time(self.now):
+            response = self.make_request(current_user, password, current_ip, mfa_token)
+            assert response.status_code == status.HTTP_400_BAD_REQUEST
+        # attempt to use the correct password
+        with freeze_time(self.one_second_later):
+            if change_user:
+                current_user = self.u2
+            if change_ip:
+                current_ip = IP_2
+            mfa_token = get_mfa_code_for_user(current_user) if mfa else None
+            response = self.make_request(current_user, PASSWORD, current_ip, mfa_token)
+            if expect_error:
+                self.assert_rate_limited(response)
+
+        with freeze_time(self.three_minutes_later):
+            mfa_token = get_mfa_code_for_user(current_user) if mfa else None
+            response = self.make_request(current_user, PASSWORD, current_ip, mfa_token)
+            assert response.status_code == self.success_code
+
+    def test_success_does_not_consume_rate(self):
+        if self.mfa_only:
+            self.activate_mfa_for_all()
+        mfa_code = get_mfa_code_for_user(self.u1) if self.mfa_only else None
+        with freeze_time(self.now):
+            for i in range(5):
+                response = self.make_request(
+                    user=self.u1, password=PASSWORD, ip=IP_1, mfa_code=mfa_code
+                )
+                assert response.status_code == self.success_code
+
+
+@ddt
+class EmailRateLimitTestCase(BaseRateLimitTestCase, SingleRateLimitTestCaseMixin):
+    url_name = 'emailaddress-list'
+    success_code = status.HTTP_201_CREATED
+
+    def get_client_method(self) -> Callable:
+        return self.client.post
+
+    def get_base_data(self):
+        return {'email': 'new@example.com'}
+
+
+@ddt
+class CurrentUserRateLimitTestCase(BaseRateLimitTestCase, SingleRateLimitTestCaseMixin):
+    url_name = 'currentuser-detail'
+    success_code = status.HTTP_200_OK
+
+    def get_client_method(self) -> Callable:
+        return self.client.patch
+
+    def get_base_data(self):
+        return {'new_password': PASSWORD}
+
+
+@ddt
+class RegenerateCodeRateLimitTestCase(
+    BaseRateLimitTestCase, SingleRateLimitTestCaseMixin
+):
+    mfa_only = True
+    success_code = status.HTTP_200_OK
+
+    def make_request(self, user, password, ip, mfa_code=None):
+        token, _ = Token.objects.get_or_create(user=user)
+        return self.client.post(
+            path=reverse('mfa-regenerate', args=('app',)),
+            data={'code': mfa_code},
+            REMOTE_ADDR=ip,
+            content_type='application/json',
+            HTTP_AUTHORIZATION=f'Token {token.key}',
+        )
+
+    def assert_rate_limited(self, response):
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert (
+            response.json()['code'][0]
+            == 'Too many failed login attempts. Try again later.'
         )
 
 

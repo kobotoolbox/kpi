@@ -183,4 +183,4 @@ def single_rate_limit(
         yield
     finally:
         if rollback_signal:
-            rollback_signal.disconnect(rollback_history)
+            rollback_signal.disconnect()

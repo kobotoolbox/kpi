@@ -12,6 +12,7 @@ from model_bakery import baker
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
+from rest_framework.throttling import ScopedRateThrottle
 
 from kpi.tests.utils.fuzzy_int import FuzzyInt
 from .utils import clear_email_change_throttle, record_authentication
@@ -223,6 +224,7 @@ class EmailUpdateRestrictionTestCase(APITestCase):
 
 @freeze_time('2026-01-01 12:00:00')
 @override_settings(ACCOUNT_RATE_LIMITS=False)
+@ddt
 class EmailChangeReauthenticationTestCase(APITestCase):
     """
     Changing the email address requires a recent re-authentication: the
@@ -425,20 +427,25 @@ class EmailChangeReauthenticationTestCase(APITestCase):
         res = self._post()
         assert res.status_code != status.HTTP_400_BAD_REQUEST
 
-    @override_settings(LOGIN_FAILED_RATE_LIMIT='3/15m/key')
-    def test_email_change_is_throttled(self):
+    @data(True, False)
+    def test_email_change_is_throttled(self, use_correct_password):
         """
-        `current_password` would otherwise be an unthrottled guessing oracle:
-        `ACCOUNT_RATE_LIMITS` is off and DRF sets no global default
-
-        The configured rate is patched rather than exercised, so the test does
-        not have to issue a hundred requests to prove the wiring works.
+        Endpoint should be rate limited on success as well as failure
         """
+        password = 'secret' if use_correct_password else 'wrong'
+        expected_status_pre_limit = (
+            status.HTTP_201_CREATED
+            if use_correct_password
+            else status.HTTP_400_BAD_REQUEST
+        )
         self._use_token_auth()
-        codes = [
-            self._post_with(current_password='secret').status_code for _ in range(5)
-        ]
-        assert codes[:3] == [status.HTTP_201_CREATED] * 3, codes
+        with patch.object(
+            ScopedRateThrottle, 'THROTTLE_RATES', {'email_change': '3/hour'}
+        ):
+            codes = [
+                self._post_with(current_password=password).status_code for _ in range(5)
+            ]
+        assert codes[:3] == [expected_status_pre_limit] * 3, codes
         assert codes[3:] == [status.HTTP_429_TOO_MANY_REQUESTS] * 2, codes
 
     def test_invalid_password_or_email_does_not_burn_code(self):

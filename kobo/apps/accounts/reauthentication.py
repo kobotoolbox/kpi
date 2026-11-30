@@ -156,7 +156,7 @@ def validate_stateless_reauthentication(request) -> None:
         auth_success.send(sender=None, request=request, user=user)
 
 
-def is_valid_mfa_code(user, code) -> bool:
+def is_valid_mfa_code(user, code, suppress_signal=True) -> bool:
     """
     Validate a TOTP or recovery code, reusing the serializer that already backs
     the MFA endpoints so that legacy migrated recovery codes keep working
@@ -168,7 +168,12 @@ def is_valid_mfa_code(user, code) -> bool:
         return False
 
     serializer = MfaCodeSerializer(
-        data={'code': code}, context={'user': user, 'method': MFA_METHOD_NAME}
+        data={'code': code},
+        context={
+            'user': user,
+            'method': MFA_METHOD_NAME,
+            'suppress_signal': suppress_signal,
+        },
     )
     return serializer.is_valid()
 

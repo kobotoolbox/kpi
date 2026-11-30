@@ -19,6 +19,7 @@ from rest_framework.reverse import reverse
 from hub.models import ExtraUserDetail
 from kobo.apps.accounts.reauthentication import is_valid_mfa_code
 from kobo.apps.accounts.serializers import SocialAccountSerializer
+from kobo.apps.accounts.throttling import auth_success
 from kobo.apps.accounts.utils import user_is_managed_by_sso
 from kobo.apps.kobo_auth.shortcuts import User
 from kpi.fields import WritableJSONField
@@ -216,7 +217,6 @@ class CurrentUserSerializer(serializers.ModelSerializer):
                     {'current_password': t('Incorrect current password.')}
                 )
             try:
-                breakpoint()
                 validate_password(new_password, self.instance)
             except DjangoValidationError as e:
                 errors = []
@@ -258,7 +258,9 @@ class CurrentUserSerializer(serializers.ModelSerializer):
                     )
                 }
             )
-
+        request = self.context.get('request', None)
+        if not self.context.get('suppress_signal'):
+            auth_success.send(sender=self, request=request)
         return attrs
 
     def validate_extra_details(self, value):

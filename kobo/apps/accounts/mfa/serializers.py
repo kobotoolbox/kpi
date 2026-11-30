@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from rest_framework.exceptions import NotFound, ValidationError
 
+from ..throttling import auth_success
 from .utils import MFA_METHOD_NAME, user_has_active_mfa, validate_mfa_code
 
 
@@ -48,6 +49,9 @@ class MfaCodeSerializer(serializers.Serializer):
     def validate_code(self, code):
         if authenticator := validate_mfa_code(self.user, code):
             self.authenticator = authenticator
+            auth_success.send(
+                sender=self.__class__, request=self.context.get('request')
+            )
             return code
 
         raise ValidationError('Invalid code')
