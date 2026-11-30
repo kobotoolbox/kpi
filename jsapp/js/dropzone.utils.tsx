@@ -325,6 +325,7 @@ function onImportOneAmongMany(
 
   dataInterface
     .createImport(params)
+    // On done poll imports to know when to fire query invalidation
     .done((data: ImportResponse) => {
       if (onImportComplete) {
         pollImportUntilDone(data.uid).then(
