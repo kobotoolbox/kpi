@@ -113,7 +113,7 @@ export default function OwnershipTransferModal({ orgId, transferUid, opened, onC
   }
   // Inaccessible, offer to sign out in case it's the wrong account.
   else if (isInaccessible) {
-    title = t('Ownership transfer not found')
+    title = t('Ownership transfer request not found')
     content = (
       <Stack>
         <Alert type='error'>
@@ -136,7 +136,7 @@ export default function OwnershipTransferModal({ orgId, transferUid, opened, onC
   }
   // Loading failed, offer to retry.
   else if (isLoadFailed) {
-    title = t('Unable to load ownership transfer')
+    title = t('Unable to load ownership transfer request')
     content = (
       <Stack>
         <Alert type='error'>{t('Something went wrong. Please try again.')}</Alert>
@@ -153,8 +153,8 @@ export default function OwnershipTransferModal({ orgId, transferUid, opened, onC
   }
   // No longer available.
   else if (ownershipTransferQuery.data && isUnavailable) {
-    title = t('Ownership invitation unavailable')
-    content = <Alert type='error'>{t('This ownership transfer invitation is no longer available.')}</Alert>
+    title = t('Ownership transfer request unavailable')
+    content = <Alert type='error'>{t('This ownership transfer request is no longer available.')}</Alert>
   }
   // Pending, so the user can respond.
   else if (ownershipTransferQuery.data) {
