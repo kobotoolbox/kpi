@@ -8,7 +8,6 @@ import { actions } from '#/actions'
 import { flattenErrorBody } from '#/api/flattenErrorBody'
 import { getAssetsRetrieveQueryKey, useAssetsRetrieve } from '#/api/react-query/manage-projects-and-library-content'
 import bem from '#/bem'
-import ModalNew from '#/components/common/ModalNew'
 import Select from '#/components/common/Select'
 import Button from '#/components/common/button'
 import CenteredMessage from '#/components/common/centeredMessage.component'
@@ -20,7 +19,7 @@ import { dataInterface } from '#/dataInterface'
 import type { AssetResponse, FailResponse, SurveyRow } from '#/dataInterface'
 import type { WithRouterProps } from '#/router/legacy'
 import { launchPrinting, notify, txtid } from '#/utils'
-import CustomReportEditor from './customReportEditor.component'
+import CustomReportModal from './customReportModal.component'
 import ReportContents from './reportContents.component'
 import ReportStyleSettings from './reportStyleSettings.component'
 import ReportStyleSettingsSingleQuestion from './reportStyleSettingsSingleQuestion.component'
@@ -51,10 +50,7 @@ const DEFAULT_REPORT_OPTION_VALUE = '__default_report__'
 export interface ReportsState {
   asset?: AssetResponse
   currentCustomReport?: CustomReportSettings
-  /**
-   * Report opened in the modal. It isn't cleared on close, so the modal keeps its content while fading out (e.g.
-   * after deleting).
-   */
+  /** Report open in `CustomReportModal`. Not cleared on close, so the modal doesn't go blank while fading out. */
   editedCustomReport?: CustomReportSettings
   /** This is question name. */
   currentQuestionGraph?: string
@@ -89,7 +85,6 @@ export default function Reports(props: ReportsProps) {
     currentQuestionGraph: undefined,
     groupBy: '',
   })
-  const [isCustomReportDeleteConfirmOpen, setIsCustomReportDeleteConfirmOpen] = useState(false)
 
   useEffect(() => {
     loadReportData()
@@ -637,26 +632,13 @@ export default function Reports(props: ReportsProps) {
             </Modal>
           )}
 
-          <ModalNew
+          <CustomReportModal
             opened={state.showCustomReportModal}
             onClose={closeCustomReportModal}
-            title={t('Custom Report')}
-            size='lg'
-            // Every open modal listens for Escape, so only the confirmation on top should react to it
-            closeOnEscape={!isCustomReportDeleteConfirmOpen}
-          >
-            {state.editedCustomReport && (
-              <CustomReportEditor
-                // Modal content stays mounted while fading out, so a quick reopen needs a fresh editor
-                key={state.editedCustomReport.crid}
-                reportData={state.reportData}
-                customReport={state.editedCustomReport}
-                asset={state.asset}
-                onClose={closeCustomReportModal}
-                onDeleteConfirmChange={setIsCustomReportDeleteConfirmOpen}
-              />
-            )}
-          </ModalNew>
+            customReport={state.editedCustomReport}
+            reportData={state.reportData}
+            asset={state.asset}
+          />
 
           {state.currentQuestionGraph && (
             <Modal open onClose={closeQuestionSettings} title={t('Question Style')}>

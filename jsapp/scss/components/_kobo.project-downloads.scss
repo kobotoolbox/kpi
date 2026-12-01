@@ -71,13 +71,6 @@
     }
   }
 
-  .custom-export-name-textbox {
-    margin-left: 28px;
-    width: calc(100% - 28px);
-    margin-top: 4px;
-    display: block;
-  }
-
   .project-downloads__advanced-view {
     display: flex;
     align-items: stretch; // needed for questions list stretching
@@ -115,27 +108,6 @@
   .project-downloads__rows-selector {
     position: absolute;
     inset: 0;
-  }
-
-  .project-downloads__submit-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    align-content: flex-end;
-    margin-top: 20px;
-
-    .project-downloads__exports-selector {
-      width: 33%;
-      position: relative;
-    }
-
-    .project-downloads__delete-settings-button {
-      // positioning
-      position: absolute;
-      left: 100%;
-      margin-left: 8px;
-      bottom: 0;
-    }
   }
 
   .project-downloads__anonymous-row {
