@@ -26,11 +26,14 @@ export function useOwnershipTransferParams() {
   }
 
   function clear() {
-    setSearchParams((params) => {
-      params.delete(TRANSFER_PARAM)
-      params.delete(ORG_PARAM)
-      return params
-    })
+    setSearchParams(
+      (params) => {
+        params.delete(TRANSFER_PARAM)
+        params.delete(ORG_PARAM)
+        return params
+      },
+      { replace: true },
+    )
   }
 
   return { isOpen, ids: lastIds, clear }

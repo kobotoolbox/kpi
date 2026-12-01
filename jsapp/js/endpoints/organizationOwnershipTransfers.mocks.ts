@@ -6,6 +6,7 @@ import {
   getOrganizationsOwnershipTransfersRetrieveMockHandler,
   getOrganizationsOwnershipTransfersRetrieveResponseMock,
 } from '#/api/react-query/user-team-organization-usage/msw'
+import { meMockResponse } from './me.mocks'
 
 /**
  * Mocks for `/api/v2/organizations/{uid}/ownership-transfers/{uid}/` and its `accept/` and `decline/` actions.
@@ -31,7 +32,8 @@ export const ownershipTransferMock = (
     sender: 'ada',
     sender_name: 'Ada Lovelace',
     sender_email: 'ada@kbtdev.org',
-    recipient: 'grace',
+    // Whoever the stories are signed in as
+    recipient: meMockResponse.username,
     status: OrganizationOwnershipTransferStatusEnum.pending,
     billing_review_requested: false,
     created: '2026-11-20T10:00:00Z',
@@ -49,25 +51,9 @@ export const ownershipTransferRetrieveMock = (overrides: Partial<OrganizationOwn
 export const ownershipTransferRetrieveNotFoundMock = () =>
   http.get(TRANSFER_URL, () => HttpResponse.json({ detail: 'Not found.' }, { status: 404 }))
 
-/** A server failure, with an error page rather than JSON. */
-export const ownershipTransferRetrieveServerErrorMock = () =>
-  http.get(TRANSFER_URL, () => new HttpResponse('Server Error (500)', { status: 500 }))
-
 export const ownershipTransferAcceptMock = () =>
   getOrganizationsOwnershipTransfersAcceptPartialUpdateMockHandler(
     ownershipTransferMock({ status: OrganizationOwnershipTransferStatusEnum.accepted }),
-  )
-
-/**
- * The transfer was cancelled or expired after it loaded. The message is the backend's `TRANSFER_NOT_PENDING_ERROR`.
- */
-export const ownershipTransferAcceptNotPendingMock = () =>
-  http.patch(ACCEPT_URL, () => HttpResponse.json({ detail: 'Transfer is not pending.' }, { status: 400 }))
-
-/** Someone other than the recipient, e.g. the sender, tried to accept. The message is DRF's own. */
-export const ownershipTransferAcceptForbiddenMock = () =>
-  http.patch(ACCEPT_URL, () =>
-    HttpResponse.json({ detail: 'You do not have permission to perform this action.' }, { status: 403 }),
   )
 
 /** A server failure, with an error page rather than JSON. */
@@ -80,6 +66,8 @@ export interface OwnershipTransferScenario {
   load: 'succeeds' | 'not found (404)' | 'server error (500)' | 'never responds'
   /** Status of the loaded transfer */
   status: OrganizationOwnershipTransferStatusEnum
+  /** Whether the signed-in user is the transfer's recipient or its sender */
+  openedBy: 'recipient' | 'sender'
   /** How accepting or declining goes */
   response: 'succeeds' | 'not pending (400)' | 'not the recipient (403)' | 'server error (500)'
 }
@@ -104,10 +92,14 @@ export const ownershipTransferScenarioMocks = (getScenario: () => OwnershipTrans
 
   return [
     http.get(TRANSFER_URL, async () => {
-      const { load, status } = getScenario()
+      const { load, status, openedBy } = getScenario()
       switch (load) {
         case 'succeeds':
-          return HttpResponse.json(ownershipTransferMock({ status }))
+          return HttpResponse.json(
+            ownershipTransferMock(
+              openedBy === 'sender' ? { status, sender: meMockResponse.username, recipient: 'grace' } : { status },
+            ),
+          )
         case 'not found (404)':
           return HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
         case 'server error (500)':
