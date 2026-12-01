@@ -212,15 +212,57 @@ def test_process_data_runs_one_request_at_a_time_per_recording(service):
     service.update_counters.assert_called_once_with(90)
 
 
+def test_process_data_does_not_send_a_finished_run_again(service):
+    """
+    The transcript is saved after `process_data()` returns: a poll or a
+    repeated request that arrives in between must not charge the run again
+    """
+    first = service.process_data('audio', {'language': 'fr'}, **RUN)
+
+    second = service.process_data('audio', {'language': 'fr'}, **RUN)
+
+    assert first == {'status': 'complete', 'value': 'Hello world'}
+    assert second == {'status': 'in_progress'}
+    service.client.models.generate_content.assert_called_once()
+    service.update_counters.assert_called_once_with(90)
+
+
+@pytest.mark.parametrize('version_uuid', ['version-2', None])
+def test_process_data_sends_another_run_of_the_same_recording(service, version_uuid):
+    service.process_data('audio', {'language': 'fr'}, **RUN)
+
+    result = service.process_data(
+        'audio', {'language': 'fr'}, version_uuid=version_uuid, is_launch=True
+    )
+
+    assert result == {'status': 'complete', 'value': 'Hello world'}
+    assert service.client.models.generate_content.call_count == 2
+
+
+def test_process_data_frees_a_run_without_version_once_it_ends(service):
+    run = {'version_uuid': None, 'is_launch': False}
+    service.process_data('audio', {'language': 'fr'}, **run)
+
+    result = service.process_data('audio', {'language': 'fr'}, **run)
+
+    assert result == {'status': 'complete', 'value': 'Hello world'}
+
+
 @pytest.mark.parametrize(
     'first_outcome',
     [
-        _get_response('Hello world'),
+        _get_api_error(genai_errors.ServerError, 503),
         _get_api_error(genai_errors.ClientError, 400),
+        _get_api_error(genai_errors.ClientError, 429),
         UsageLimitExceededException,
     ],
 )
-def test_process_data_frees_the_recording_once_the_request_ends(service, first_outcome):
+def test_process_data_frees_the_run_when_no_transcript_came_back(
+    service, first_outcome
+):
+    """
+    A run that failed or has to be retried must be free for the next attempt
+    """
     if first_outcome is UsageLimitExceededException:
         service.mock_raise_if_exceeded.side_effect = [first_outcome, None]
         with pytest.raises(UsageLimitExceededException):
@@ -230,7 +272,10 @@ def test_process_data_frees_the_recording_once_the_request_ends(service, first_o
             first_outcome,
             _get_response('Hello world'),
         ]
-        service.process_data('audio', {'language': 'fr'}, **RUN)
+        try:
+            service.process_data('audio', {'language': 'fr'}, **RUN)
+        except ServiceQuotaExceededError:
+            pass
 
     result = service.process_data('audio', {'language': 'fr'}, **RUN)
 
