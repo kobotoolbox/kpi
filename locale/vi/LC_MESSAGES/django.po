@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: KoboToolbox\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 10:30+0000\n"
+"POT-Creation-Date: 2026-11-30 15:48+0000\n"
 "PO-Revision-Date: 2016-03-14 19:56+0000\n"
 "Last-Translator: Olivier Leger, 2025\n"
 "Language-Team: Vietnamese (http://app.transifex.com/kobotoolbox/kobotoolbox/language/vi/)\n"
@@ -2995,7 +2995,7 @@ msgstr "Yếu tố này không được hỗ trợ ở định dạng `XML`"
 
 #: kpi/deployment_backends/base_backend.py:666
 #: kpi/deployment_backends/base_backend.py:695
-#: kpi/deployment_backends/base_backend.py:717 kpi/views/v2/data.py:1132
+#: kpi/deployment_backends/base_backend.py:717 kpi/views/v2/data.py:1140
 msgid "Value must be valid JSON."
 msgstr "Giá trị phải là JSON hợp lệ."
 

@@ -29,6 +29,27 @@ SUBSEQUENCES_ASYNC_CACHE_KEY = 'subsequences'
 # Processing time is not audio length, but it's an estimate
 GOOGLE_CACHE_TIMEOUT = 28800  # 8 hours
 
+# Name of the unique constraint on `TranscriptionChunk`, also how a worker
+# recognises that another one saved the same run's chunks first
+UNIQUE_TRANSCRIPTION_CHUNK_PER_VERSION = 'unique_transcription_chunk_per_version'
+
+# Errors of a long recording transcribed in chunks (see
+# `utils/chunked_transcription.py`). The user never learns the recording was
+# cut, so what they see never mentions chunks. The real reason of a failure is
+# kept on the chunk's row and in the logs, for support
+TRANSCRIPTION_FAILED_ERROR = (
+    'Transcription failed: the audio could not be transcribed. '
+    'Please try again later.'
+)
+CANCELLED_ERROR = 'Transcription cancelled'
+# Only saved on the row of a chunk that took too long, never shown to the user
+TIMED_OUT_ERROR = 'Not transcribed within TRANSCRIPTION_CHUNK_TIMEOUT'
+
+# How long the "I am charging this run" cache lock lives, in seconds. It only
+# has to outlive every poll that could still try to charge the run, and polls
+# give up on a run after about 8 hours: one day is plenty
+CHARGE_LOCK_TIMEOUT = 24 * 60 * 60
+
 SCHEMA_VERSIONS = [
     '20250820',
     None,
@@ -56,3 +77,18 @@ class Action(models.TextChoices):
     AUTOMATIC_GOOGLE_TRANSCRIPTION = 'automatic_google_transcription'
     MANUAL_QUAL = 'manual_qual'
     AUTOMATIC_BEDROCK_QUAL = 'automatic_bedrock_qual'
+
+
+class TranscriptionChunkStatus(models.TextChoices):
+    """
+    Where one chunk of a long recording stands, see `TranscriptionChunk`
+
+    Here rather than in `models.py`, so that modules the models import back,
+    such as `utils.chunked_transcription`, can import it at module level
+    """
+
+    PENDING = 'pending'
+    IN_PROGRESS = 'in_progress'
+    COMPLETE = 'complete'
+    FAILED = 'failed'
+    CANCELLED = 'cancelled'
