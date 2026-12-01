@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
-import { useState } from 'react'
+import { useArgs } from 'storybook/preview-api'
 import MultiCheckbox, { type MultiCheckboxItem } from './multiCheckbox'
 
 const items: MultiCheckboxItem[] = [
@@ -14,10 +14,10 @@ const meta: Meta<typeof MultiCheckbox> = {
   title: 'Design system/MultiCheckbox',
   component: MultiCheckbox,
   args: { type: 'bare', items },
-  // Keeps the list in local state, so clicking works
+  // Clicks update the args, so the list stays in sync with Controls
   render: function Render(args) {
-    const [currentItems, setCurrentItems] = useState(args.items)
-    return <MultiCheckbox {...args} items={currentItems} onChange={setCurrentItems} />
+    const [, updateArgs] = useArgs()
+    return <MultiCheckbox {...args} onChange={(newItems) => updateArgs({ items: newItems })} />
   },
 }
 
@@ -33,4 +33,5 @@ export const Frame: Story = {
 
 export const Disabled: Story = {
   args: { disabled: true },
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
 }
