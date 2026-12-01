@@ -28,7 +28,10 @@ SUBSEQUENCES_ASYNC_CACHE_KEY = 'subsequences'
 # Google speech api limits audio to ~480 Minutes*
 # Processing time is not audio length, but it's an estimate
 GOOGLE_CACHE_TIMEOUT = 28800  # 8 hours
-GOOGLE_CODE = 'goog'
+
+# Name of the unique constraint on `TranscriptionChunk`, also how a worker
+# recognises that another one saved the same run's chunks first
+UNIQUE_TRANSCRIPTION_CHUNK_PER_VERSION = 'unique_transcription_chunk_per_version'
 
 SCHEMA_VERSIONS = [
     '20250820',
@@ -57,3 +60,18 @@ class Action(models.TextChoices):
     AUTOMATIC_GOOGLE_TRANSCRIPTION = 'automatic_google_transcription'
     MANUAL_QUAL = 'manual_qual'
     AUTOMATIC_BEDROCK_QUAL = 'automatic_bedrock_qual'
+
+
+class TranscriptionChunkStatus(models.TextChoices):
+    """
+    Where one chunk of a long recording stands, see `TranscriptionChunk`
+
+    Here rather than in `models.py`, so that modules the models import back,
+    such as `utils.chunked_transcription`, can import it at module level
+    """
+
+    PENDING = 'pending'
+    IN_PROGRESS = 'in_progress'
+    COMPLETE = 'complete'
+    FAILED = 'failed'
+    CANCELLED = 'cancelled'

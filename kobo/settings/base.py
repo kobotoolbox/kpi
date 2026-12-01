@@ -15,11 +15,7 @@ from django.utils.translation import get_language_info
 from django.utils.translation import gettext_lazy as t
 from pymongo import MongoClient
 
-from kpi.constants import (
-    AUTH_SERVER_TAG_CHOICES,
-    PERM_DELETE_ASSET,
-    PERM_MANAGE_ASSET,
-)
+from kpi.constants import AUTH_SERVER_TAG_CHOICES, PERM_DELETE_ASSET, PERM_MANAGE_ASSET
 from ..static_lists import EXTRA_LANG_INFO, SECTOR_CHOICE_DEFAULTS
 from .utils import constance_env, dj_stripe_request_callback_method, get_git_rev
 
@@ -1410,11 +1406,16 @@ BULK_ACTION_RATE_LIMITS = {
     },
 }
 
-# These limits restrict the maximum number of Google Cloud requests per minute
-# across the entire platform. They are intentionally set lower than Google
-# project quotas to leave headroom for window skew, manual retries, and services
-# that share the same Google project outside this process.
-GOOGLE_SERVICE_RATE_LIMITS = {
+# Model called for automatic transcription with Gemini. Deliberately not in
+# Constance: changing the model must go through a release
+GEMINI_MODEL = 'gemini-3.5-transcribe'
+
+# These limits restrict the maximum number of requests per minute sent to each
+# NLP service across the entire platform. They are intentionally set lower than
+# the provider quotas to leave headroom for window skew, manual retries, and
+# services that share the same provider project outside this process.
+# Quota names are prefixed by provider API, so the dict stays flat.
+NLP_SERVICE_RATE_LIMITS = {
     'speech_v2_batch_recognize': {
         'max_requests': env.int(
             'GOOGLE_SPEECH_V2_BATCH_RECOGNIZE_MAX_REQUESTS_PER_MINUTE',
@@ -1464,13 +1465,33 @@ TRANSCRIPTION_SILENCE_MIN_DURATION = env.float(
 # threshold finds the pauses in all of them
 TRANSCRIPTION_SILENCE_THRESHOLDS_DB = (-30, -25, -20)
 
-# Longest a single silence detection pass may run. It streams the whole
-# recording out of storage, so allow for a slow download, but never let a web
-# request hang on it for ever
+# Longest a single ffmpeg run over a recording to be chunked may take, in the
+# Celery worker. The first run downloads, decodes and converts the whole
+# recording, so allow for a slow download. Every later run reads the local
+# copy: one more pause detection per further entry in
+# `TRANSCRIPTION_SILENCE_THRESHOLDS_DB` for a loud file, then one cut per
+# chunk, each a few seconds in practice.
+#
+# This bounds each run, not the preparation as a whole: that also includes
+# the uploads, each retried by the storage client for up to 120 s. When the
+# whole of it outlasts `CELERY_TASK_SOFT_TIME_LIMIT`, the poll ends the run as
+# failed rather than leaving it running
 TRANSCRIPTION_SILENCE_DETECT_TIMEOUT = env.int(
     'TRANSCRIPTION_SILENCE_DETECT_TIMEOUT',
     300,
 )
+
+# Each chunk of a long recording is sent once, then again up to
+# `TRANSCRIPTION_CHUNK_MAX_RETRIES` times when it fails or is still not
+# transcribed `TRANSCRIPTION_CHUNK_TIMEOUT` seconds after it was sent. Chunks go
+# one after another, so in the worst case a run takes
+#   chunks × (retries + 1) × timeout + preparation
+# which must stay within the 8 h its poll lasts (`GOOGLE_CACHE_TIMEOUT`).
+# Google transcribes a 55 min chunk in about 5 min (p90), so 900 s leaves room
+# for a slow day, and with 2 retries the worst case still covers 10 chunks,
+# about 9 h of audio
+TRANSCRIPTION_CHUNK_MAX_RETRIES = env.int('TRANSCRIPTION_CHUNK_MAX_RETRIES', 2)
+TRANSCRIPTION_CHUNK_TIMEOUT = env.int('TRANSCRIPTION_CHUNK_TIMEOUT', 900)
 
 DJSTRIPE_SUBSCRIBER_MODEL = 'organizations.Organization'
 DJSTRIPE_SUBSCRIBER_MODEL_REQUEST_CALLBACK = dj_stripe_request_callback_method
@@ -1637,19 +1658,10 @@ CELERY_BEAT_SCHEDULE = {
         'schedule': crontab(hour=0, minute=0),
         'options': {'queue': 'kpi_low_priority_queue'},
     },
-    # Schedule every 30 minutes
-    'trash-bin-garbage-collector': {
-        'task': 'kobo.apps.trash_bin.tasks.garbage_collector',
-        'schedule': crontab(minute='*/30'),
-        # On `kpi_queue`, not `kpi_low_priority_queue`: this task orchestrates
-        # the long deletions and transfers running there, and must not end up
-        # stuck behind the very backlog it exists to clear
-        'options': {'queue': 'kpi_queue'},
-    },
-    # Schedule every 30 minutes
+    # Schedule every 15 minutes
     'trash-bin-task-restarter': {
         'task': 'kobo.apps.trash_bin.tasks.task_restarter',
-        'schedule': crontab(minute='*/30'),
+        'schedule': crontab(minute='*/15'),
         # On `kpi_queue`, not `kpi_low_priority_queue`: this task orchestrates
         # the long deletions and transfers running there, and must not end up
         # stuck behind the very backlog it exists to clear
@@ -2556,10 +2568,11 @@ USAGE_QUERY_USER_ID_BATCH_SIZE = 20000
 MAX_RESTARTED_TASKS = 100
 MAX_RESTARTED_TRANSFERS = 20
 
-# Number of stuck trash bin deletions `task_restarter` re-enqueues per run per type
+# Number of trash bin deletions, due or stuck, that `task_restarter` sends per
+# run and per type. It runs every 15 minutes.
 MAX_RESTARTED_ACCOUNT_DELETIONS = env.int('MAX_RESTARTED_ACCOUNT_DELETIONS', 50)
 MAX_RESTARTED_PROJECT_DELETIONS = env.int('MAX_RESTARTED_PROJECT_DELETIONS', 100)
-MAX_RESTARTED_ATTACHMENT_DELETIONS = env.int('MAX_RESTARTED_ATTACHMENT_DELETIONS', 300)
+MAX_RESTARTED_ATTACHMENT_DELETIONS = env.int('MAX_RESTARTED_ATTACHMENT_DELETIONS', 1000)
 
 # Number of attachments `auto_delete_excess_attachments` moves to trash per user
 # and per run. A user still over their limit gets the next ones on a later run
@@ -2568,9 +2581,6 @@ AUTO_DELETE_ATTACHMENTS_MAX_PER_USER = env.int(
 )
 # Number of users `schedule_auto_attachment_cleanup_for_users` queues per run.
 # Users take turns, the next run continues with the following ones.
-# Each trashed attachment keeps its own PeriodicTask until it is hard-deleted
-# (`ATTACHMENT_TRASH_RETENTION` days later), and Celery Beat scans all of them
-# on every schedule reload, so raising this grows Beat's work too.
 AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN = env.int(
     'AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN', 5
 )
