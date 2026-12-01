@@ -23,7 +23,7 @@ from kobo.apps.trash_bin.exceptions import (
     TrashNotImplementedError,
     TrashTaskInProgressError,
 )
-from kobo.apps.trash_bin.models import TrashStatus
+from kobo.apps.trash_bin.models import TrashPriority, TrashStatus
 from kobo.apps.trash_bin.models.account import AccountTrash
 from kobo.apps.trash_bin.models.attachment import AttachmentTrash
 from kobo.apps.trash_bin.models.project import ProjectTrash
@@ -55,6 +55,8 @@ def move_to_trash(
     grace_period: int,
     trash_type: str,
     retain_placeholder: bool = True,
+    priority: TrashPriority = TrashPriority.USER,
+    empty_now: bool = False,
 ) -> tuple[QuerySet, int]:
     """
     Move the objects listed in `objects_list` to trash.
@@ -78,6 +80,11 @@ def move_to_trash(
     in Constance for their type (see `BaseTrash.scheduled_time`). After this
     period, the purgers delete them, unless `AUTO_EMPTY_TRASH_BIN` is off.
     `grace_period` is ignored: the purgers read the retention from Constance.
+    With `empty_now`, the objects are due right away instead.
+
+    `priority` is `SYSTEM` for objects that the system trashes on its own, such
+    as attachments over a storage limit: the purgers delete them after the
+    objects that people trashed.
 
     If `retain_placeholder` is True, a `kobo_auth.User` instance with the same
     primary key and username is retained while all other associated data is deleted.
@@ -106,6 +113,8 @@ def move_to_trash(
                 request_author=request_author,
                 metadata=_remove_keys_from_dict(obj_dict),
                 retain_placeholder=retain_placeholder,
+                priority=priority,
+                empty_now=empty_now,
                 **{fk_field_name: obj_dict['pk']},
             )
         )

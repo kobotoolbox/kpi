@@ -15,6 +15,7 @@ from kobo.celery import celery_app
 from kpi.models import Asset
 from kpi.utils.usage_calculator import ServiceUsageCalculator
 from ..constants import AUTO_DELETE_CURSOR_KEY
+from ..models import TrashPriority
 from ..utils import move_to_trash
 
 
@@ -176,6 +177,7 @@ def _trash_excess_attachments(user_id: int, exceeded_limit_counter_model):
             attachments_to_trash,
             config.ATTACHMENT_TRASH_RETENTION,
             'attachment',
+            priority=TrashPriority.SYSTEM,
         )
 
         # Update the `is_deleted` flag in Mongo

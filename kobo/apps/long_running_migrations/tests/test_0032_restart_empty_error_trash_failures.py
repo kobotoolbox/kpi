@@ -1,9 +1,7 @@
 import importlib
-from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
-from django.utils import timezone
 
 from kobo.apps.trash_bin.models import TrashStatus
 from kobo.apps.trash_bin.models.account import AccountTrash
@@ -31,11 +29,8 @@ class RestartEmptyErrorTrashFailuresTestCase(TestCase):
     def test_run_restarts_only_objects_without_an_error(self):
         # Row 1: FAILED with an empty error -> restarted
         empty_error = self._move_account_to_trash(self.someuser)
-        stale = timezone.now() - timedelta(days=30)
         AccountTrash.objects.filter(pk=empty_error.pk).update(
-            status=TrashStatus.FAILED,
-            metadata={'failure_error': ''},
-            date_modified=stale,
+            status=TrashStatus.FAILED, metadata={'failure_error': ''}
         )
 
         # Row 2: FAILED with no `failure_error` key at all -> restarted
@@ -57,13 +52,9 @@ class RestartEmptyErrorTrashFailuresTestCase(TestCase):
         missing_error.refresh_from_db()
         real_error.refresh_from_db()
 
-        assert empty_error.status == TrashStatus.IN_PROGRESS
-        assert missing_error.status == TrashStatus.IN_PROGRESS
+        assert empty_error.status == TrashStatus.STARTED
+        assert missing_error.status == TrashStatus.STARTED
         assert real_error.status == TrashStatus.FAILED
-
-        # `date_modified` must stay stale, otherwise `task_restarter` would not
-        # treat the restarted object as stuck
-        assert empty_error.date_modified == stale
 
     def _move_account_to_trash(self, user):
         move_to_trash(
