@@ -10,6 +10,7 @@ import {
 import Button from '#/components/common/button'
 import LanguageSelector from '#/components/languages/LanguageSelector'
 import type { LanguageCode } from '#/components/languages/languagesStore'
+import type { AutomaticServiceType } from '#/components/languages/languagesUtils'
 import ConflictingOngoingJobAlert from '#/components/processing/common/ConflictingOngoingJobAlert'
 import envStore from '#/envStore'
 import bodyStyles from '../../common/processingBody.module.scss'
@@ -22,7 +23,7 @@ interface Props {
   onLimitExceeded: () => void
   usageType: UsageLimitTypes
   /** Which automatic service the selected language(s) must be supported by for the "automatic" button. */
-  automaticServiceType: 'transcript' | 'translation'
+  automaticServiceType: AutomaticServiceType
   languageCode: LanguageCode | null
   setLanguageCode: (languageCode: LanguageCode | null) => void
   hiddenLanguages?: LanguageCode[]
@@ -104,6 +105,8 @@ export default function StepSelectLanguage({
   }
 
   const isAutoEnabled = envStore.data.asr_mt_features_enabled
+  // Only highlight languages when the automatic option can actually be used
+  const highlightedServiceType = disableAutomatic ? undefined : automaticServiceType
 
   return (
     <div className={cx(bodyStyles.root, bodyStyles.stepConfig)}>
@@ -117,6 +120,7 @@ export default function StepSelectLanguage({
             // The selected language only shows when it's an option, and it may not be one of the featured ones
             suggestedLanguages={sourceLanguage ? [sourceLanguage] : []}
             value={sourceLanguage}
+            automaticServiceType={highlightedServiceType}
             required
           />
         )}
@@ -128,6 +132,7 @@ export default function StepSelectLanguage({
           suggestedLanguages={suggestedLanguages}
           value={languageCode}
           required={textSource !== undefined}
+          automaticServiceType={highlightedServiceType}
         />
       </Stack>
 

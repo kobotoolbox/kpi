@@ -29,6 +29,11 @@ const meta: Meta<typeof LanguageSelector> = {
       description: 'List of languages that will be hidden. Must be in the format of a LanguageCode array.',
       control: { type: 'object' },
     },
+    automaticServiceType: {
+      description: 'Marks languages that support this automatic service with an icon',
+      control: { type: 'select' },
+      options: [undefined, 'transcript', 'translation'],
+    },
   },
   parameters: {
     msw: {
@@ -147,6 +152,35 @@ export const InteractionTest: Story = {
         const selectedInput = await findLanguageInput()
         await expect(selectedInput).toHaveValue('Swedish (sv)')
       })
+    })
+  },
+}
+
+/** Featured languages with transcription services get an icon, both in the dropdown and in the input. */
+export const AutomaticServiceHighlight: Story = {
+  args: {
+    onLanguageChange: fn(),
+    titleOverride: SELECT_LABEL,
+    automaticServiceType: 'transcript',
+    value: 'en',
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement)
+    const page = within(canvasElement.ownerDocument.body)
+    const iconName = 'Automatic transcription available'
+
+    await step('Selected language shows the icon in the input', async () => {
+      await expect(await canvas.findByRole('img', { name: iconName })).toBeInTheDocument()
+    })
+
+    await step('Only languages with services show the icon in the dropdown', async () => {
+      await userEvent.click(canvas.getByLabelText(SELECT_LABEL))
+
+      const english = await page.findByRole('option', { name: /English \(en\)/ })
+      await expect(within(english).getByRole('img', { name: iconName })).toBeInTheDocument()
+
+      const dari = await page.findByRole('option', { name: /Dari \(prs\)/ })
+      await expect(within(dari).queryByRole('img')).not.toBeInTheDocument()
     })
   },
 }
