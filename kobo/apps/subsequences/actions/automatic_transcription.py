@@ -20,6 +20,7 @@ class BaseAutomaticTranscriptionAction(
         automatic=True,
         review_type=ReviewType.ACCEPTANCE,
         allow_async=True,
+        create_in_progress_upfront=True,
     )
 
     @property

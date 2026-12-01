@@ -22,7 +22,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: KoboToolbox\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 10:30+0000\n"
+"POT-Creation-Date: 2026-11-30 15:48+0000\n"
 "PO-Revision-Date: 2016-03-14 19:56+0000\n"
 "Last-Translator: zeeshan azmi <zishan.azmi@webaccessglobal.com>, 2017\n"
 "Language-Team: Turkish (http://app.transifex.com/kobotoolbox/kobotoolbox/language/tr/)\n"
@@ -3009,7 +3009,7 @@ msgstr "Bu, `XML` biçiminde desteklenmez"
 
 #: kpi/deployment_backends/base_backend.py:666
 #: kpi/deployment_backends/base_backend.py:695
-#: kpi/deployment_backends/base_backend.py:717 kpi/views/v2/data.py:1132
+#: kpi/deployment_backends/base_backend.py:717 kpi/views/v2/data.py:1140
 msgid "Value must be valid JSON."
 msgstr "Değer, geçerli bir JSON olmalıdır."
 
