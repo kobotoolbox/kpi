@@ -45,6 +45,12 @@ interface PollImportUntilDoneOptions {
 
 type MultiFileUploadFeedbackMode = 'modal' | 'toast' | 'none'
 
+interface DropImportOptions {
+  feedbackMode?: MultiFileUploadFeedbackMode
+  /** The projects page uses this to show new projects after an import finishes */
+  onImportComplete?: () => void
+}
+
 /**
  * Polls import status until backend reports either `complete` or `error`.
  *
@@ -200,7 +206,11 @@ const IMPORT_FAILED_GENERIC_MESSAGE = t('Import failed')
  * It uses a promise to get the final status of the import (either "complete" or
  * "error"). It waits for the import finish using an exponential interval.
  */
-function onImportSingleXLSFormFile(name: string, base64Encoded: string | ArrayBuffer | null) {
+function onImportSingleXLSFormFile(
+  name: string,
+  base64Encoded: string | ArrayBuffer | null,
+  onImportComplete?: () => void,
+) {
   const isLibrary = isAnyLibraryRoute()
 
   const importPromise = new Promise<ImportResponse>((resolve, reject) => {
@@ -261,6 +271,7 @@ function onImportSingleXLSFormFile(name: string, base64Encoded: string | ArrayBu
   // Handle import processing finish scenarios
   importPromise.then(
     (importData: ImportResponse) => {
+      onImportComplete?.()
       notify(t('XLS Import completed'))
 
       // We navigate into the imported Project when import completes (not in
@@ -291,6 +302,7 @@ function onImportOneAmongMany(
   fileIndex: number,
   totalFilesInBatch: number,
   feedbackMode: MultiFileUploadFeedbackMode,
+  onImportComplete?: () => void,
 ) {
   const isLibrary = isAnyLibraryRoute()
   const isLastFileInBatch = fileIndex + 1 === totalFilesInBatch
@@ -313,7 +325,18 @@ function onImportOneAmongMany(
 
   dataInterface
     .createImport(params)
-    // we purposefuly don't do anything on `.done` here
+    // On done poll imports to know when to fire query invalidation
+    .done((data: ImportResponse) => {
+      if (onImportComplete) {
+        pollImportUntilDone(data.uid).then(
+          () => onImportComplete(),
+          (reason: ImportResponse) => {
+            log('Failed to process import: ', reason)
+            notify.error(IMPORT_FAILED_GENERIC_MESSAGE)
+          },
+        )
+      }
+    })
     .fail((jqxhr: string) => {
       log('Failed to create import: ', jqxhr)
       notify.error(t('Failed to create import.'))
@@ -328,9 +351,11 @@ function onImportOneAmongMany(
         uploadProgressModal?.close()
         if (feedbackMode === 'toast') {
           notify.warning(
-            t(
-              'Your uploads are being processed. This may take a few moments. You will need to refresh the page to see them on the list.',
-            ),
+            onImportComplete
+              ? t('Your uploads are being processed. The list will update when they are complete.')
+              : t(
+                  'Your uploads are being processed. This may take a few moments. You will need to refresh the page to see them on the list.',
+                ),
           )
         }
       }
@@ -344,20 +369,16 @@ function onImportOneAmongMany(
  * Note: this implementation supports multi-file XLSForm uploads, but it is
  * intended for advanced use and remains somewhat rough around the edges.
  */
-export function dropImportXLSForms(
-  accepted: File[],
-  rejected: FileRejection[],
-  options: { feedbackMode?: MultiFileUploadFeedbackMode } = {},
-) {
-  const { feedbackMode = 'toast' } = options
+export function dropImportXLSForms(accepted: File[], rejected: FileRejection[], options: DropImportOptions = {}) {
+  const { feedbackMode = 'toast', onImportComplete } = options
 
   accepted.map((file, index) => {
     const reader = new FileReader()
     reader.onload = () => {
       if (accepted.length === 1) {
-        onImportSingleXLSFormFile(file.name, reader.result)
+        onImportSingleXLSFormFile(file.name, reader.result, onImportComplete)
       } else {
-        onImportOneAmongMany(file.name, reader.result, index, accepted.length, feedbackMode)
+        onImportOneAmongMany(file.name, reader.result, index, accepted.length, feedbackMode, onImportComplete)
       }
     }
     reader.readAsDataURL(file)
