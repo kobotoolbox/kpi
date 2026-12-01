@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
-import { expect, fn, spyOn, userEvent, within } from 'storybook/test'
+import { useState } from 'react'
+import { expect, fn, spyOn, userEvent, waitFor, within } from 'storybook/test'
 import { actions } from '#/actions'
 import { getAssetsRetrieveResponseMock } from '#/api/react-query/manage-projects-and-library-content/msw'
 import ModalNew from '#/components/common/ModalNew'
@@ -39,11 +40,22 @@ const meta: Meta<typeof CustomReportEditor> = {
   component: CustomReportEditor,
   args: { reportData, onClose: fn() },
   parameters: { a11y: { disable: true } },
-  render: (args) => (
-    <ModalNew opened onClose={() => {}} title='Custom Report' size='lg'>
-      <CustomReportEditor {...args} />
-    </ModalNew>
-  ),
+  // Wired like in `reports.tsx`
+  render: function Render(args) {
+    const [isOpened, setIsOpened] = useState(true)
+    const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
+    return (
+      <ModalNew
+        opened={isOpened}
+        onClose={() => setIsOpened(false)}
+        title='Custom Report'
+        size='lg'
+        closeOnEscape
+      >
+        <CustomReportEditor {...args} onDeleteConfirmChange={setIsDeleteConfirmOpen} />
+      </ModalNew>
+    )
+  },
 }
 
 export default meta
@@ -88,5 +100,20 @@ export const KeepsQuestionsWithoutData: Story = {
     await expect(savedReports[existingReport.crid].questions).toEqual(
       expect.arrayContaining(['question_without_data', 'question_1', 'question_2', 'question_5']),
     )
+  },
+}
+
+/** Escape in the delete confirmation must not close the editor too, or unsaved edits are lost. */
+export const EscapeClosesOnlyConfirmation: Story = {
+  args: ExistingReport.args,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+    await screen.findByRole('dialog', { name: 'Delete report?' })
+    await userEvent.keyboard('{Escape}')
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete report?' })).not.toBeInTheDocument())
+    await expect(screen.getByRole('dialog', { name: 'Custom Report' })).toBeInTheDocument()
   },
 }
