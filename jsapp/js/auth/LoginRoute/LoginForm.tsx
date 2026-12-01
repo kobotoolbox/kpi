@@ -151,12 +151,7 @@ export default function LoginForm({ socialApps, isRegistrationClosed = false, on
                   {...withAuthFieldError(form.getInputProps('password'))}
                   required
                 />
-                <Anchor
-                  className={styles.forgotPasswordLink}
-                  component={Link}
-                  to={resetPasswordRoute}
-                  size='sm'
-                >
+                <Anchor className={styles.forgotPasswordLink} component={Link} to={resetPasswordRoute} size='sm'>
                   {t('Forgot password?')}
                 </Anchor>
               </div>
