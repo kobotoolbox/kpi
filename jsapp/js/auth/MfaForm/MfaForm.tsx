@@ -6,6 +6,7 @@ import { useAllauthBrowserV1Auth2faAuthenticatePost } from '#/api/react-query/au
 import InjectedHtml from '#/auth/AuthContainer/InjectedHtml'
 import { useAuthEnvironment } from '#/auth/AuthContainer/useAuthEnvironment'
 import { withAuthFieldError } from '#/auth/AuthFieldError'
+import GoBackButton from '#/auth/GoBackButton'
 import MfaCodeInput from '#/auth/MfaCodeInput'
 import { getGenericAllauthErrorMessage, getPendingFlowIds, splitAllauthErrors } from '#/auth/allauthErrors'
 import { validateRequiredField } from '#/auth/authValidation'
@@ -75,6 +76,10 @@ function VerificationIssuesPanel({ helpText, supportEmail, onGoBack }: Verificat
 
 export interface MfaFormProps {
   onOutcome: (outcome: MfaOutcome) => void
+  /** Back to the password step. Without it "Go back" links to the login screen. */
+  onGoBack?: () => void
+  /** While going back is still cleaning up, so nothing else can be sent meanwhile */
+  isGoingBack?: boolean
 }
 
 /**
@@ -84,7 +89,7 @@ export interface MfaFormProps {
  * Takes the place of the credentials form rather than living on a route of its own, because the pending flow
  * is in the allauth session and not in the URL - there is no address that could be opened to get here.
  */
-export default function MfaForm({ onOutcome }: MfaFormProps) {
+export default function MfaForm({ onOutcome, onGoBack, isGoingBack = false }: MfaFormProps) {
   const { data: environment } = useAuthEnvironment()
   const [isShowingIssues, setIsShowingIssues] = useState(false)
 
@@ -168,7 +173,7 @@ export default function MfaForm({ onOutcome }: MfaFormProps) {
           <MfaCodeInput autoFocus key={form.key('code')} {...withAuthFieldError(form.getInputProps('code'))} required />
 
           <Stack gap='xs'>
-            <ButtonNew type='submit' size='lg' fullWidth loading={authenticate.isPending}>
+            <ButtonNew type='submit' size='lg' fullWidth loading={authenticate.isPending} disabled={isGoingBack}>
               {t('Continue')}
             </ButtonNew>
 
@@ -176,6 +181,8 @@ export default function MfaForm({ onOutcome }: MfaFormProps) {
             <ButtonNew type='button' variant='transparent' size='lg' fullWidth onClick={() => setIsShowingIssues(true)}>
               {t('Problem with token?')}
             </ButtonNew>
+            {/* Off during the code check, or a logout could end the session it creates */}
+            <GoBackButton onClick={onGoBack} loading={isGoingBack} disabled={authenticate.isPending} />
           </Stack>
         </Stack>
       </form>

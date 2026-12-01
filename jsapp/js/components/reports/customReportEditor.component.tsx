@@ -1,150 +1,132 @@
-import { cloneDeep } from 'lodash-es'
-import React from 'react'
+import { Group, Stack, Text } from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
+import { omit } from 'lodash-es'
+import { useEffect, useState } from 'react'
 import { actions } from '#/actions'
 import { handleApiFail } from '#/api'
-import bem from '#/bem'
+import ButtonNew from '#/components/common/ButtonNew'
+import ModalNew from '#/components/common/ModalNew'
 import TextInput from '#/components/common/TextInput'
-import Button from '#/components/common/button'
-import Checkbox from '#/components/common/checkbox'
-import Modal from '#/components/common/modal'
+import MultiCheckbox, { type MultiCheckboxItem } from '#/components/common/multiCheckbox'
 import type { CustomReportSettings, ReportsResponse } from '#/components/reports/reportsConstants'
 import type { AssetResponse, FailResponse } from '#/dataInterface'
+import styles from './customReportEditor.module.scss'
 import { getReportRowTranslatedLabel } from './reports.utils'
 
 interface CustomReportEditorProps {
   reportData: ReportsResponse[]
   customReport: CustomReportSettings
   asset: AssetResponse
-}
-
-interface CustomReportEditorState {
-  customReport: CustomReportSettings
-  isPending: boolean
+  onClose: () => void
+  /** Lets the parent modal ignore Escape while the delete confirmation is open. */
+  onDeleteConfirmChange?: (isOpen: boolean) => void
 }
 
 /**
  * This component is being used to create or modify custom report.
  */
-export default class CustomReportEditor extends React.Component<CustomReportEditorProps, CustomReportEditorState> {
-  private unlisteners: Function[] = []
+export default function CustomReportEditor(props: CustomReportEditorProps) {
+  const [customReport, setCustomReport] = useState<CustomReportSettings>(props.customReport)
+  const [isPending, setIsPending] = useState(false)
+  const [isDeleteConfirmOpen, deleteConfirm] = useDisclosure(false, {
+    onOpen: () => props.onDeleteConfirmChange?.(true),
+    onClose: () => props.onDeleteConfirmChange?.(false),
+  })
 
-  constructor(props: CustomReportEditorProps) {
-    super(props)
+  useEffect(() => {
+    const unlisteners = [
+      actions.reports.setCustom.completed.listen(() => setIsPending(false)),
+      actions.reports.setCustom.failed.listen((response: FailResponse) => {
+        handleApiFail(response)
+        setIsPending(false)
+      }),
+    ]
+    return () => unlisteners.forEach((clb) => clb())
+  }, [])
 
-    this.state = {
-      customReport: props.customReport,
-      isPending: false,
-    }
-  }
+  const questionItems: MultiCheckboxItem[] = props.reportData.map((item) => ({
+    name: item.name,
+    label: getReportRowTranslatedLabel(item, props.asset.content?.survey, 0),
+    checked: customReport.questions.includes(item.name),
+  }))
 
-  componentDidMount() {
-    this.unlisteners.push(
-      actions.reports.setCustom.completed.listen(this.onSetCustomCompleted.bind(this)),
-      actions.reports.setCustom.failed.listen(this.onSetCustomFailed.bind(this)),
-    )
-  }
-
-  componentWillUnmount() {
-    this.unlisteners.forEach((clb) => clb())
-  }
-
-  onSetCustomCompleted(_response: AssetResponse) {
-    this.setState({ isPending: false })
-  }
-
-  onSetCustomFailed(response: FailResponse) {
-    handleApiFail(response)
-    this.setState({ isPending: false })
-  }
-
-  onCustomReportNameChange(newName: string) {
-    const newReport = cloneDeep(this.state.customReport)
-    newReport.name = newName
-    this.setState({ customReport: newReport })
-  }
-
-  customReportQuestionChange(name: string, isChecked: boolean) {
-    const newReport = cloneDeep(this.state.customReport)
-
-    if (isChecked) {
-      newReport.questions.push(name)
-    } else {
-      newReport.questions.splice(newReport.questions.indexOf(name), 1)
-    }
-    this.setState({ customReport: newReport })
+  function onQuestionsChange(items: MultiCheckboxItem[]) {
+    const listedNames = items.map((item) => item.name)
+    // `reportData` skips questions without data, so we keep those as they were
+    const unlistedQuestions = customReport.questions.filter((name) => !listedNames.includes(name))
+    const checkedQuestions = items.filter((item) => item.checked).map((item) => item.name)
+    setCustomReport({ ...customReport, questions: [...unlistedQuestions, ...checkedQuestions] })
   }
 
   /** Pass `null` to delete report */
-  updateAssetCustomReports(crid: string, newReport: CustomReportSettings | null) {
-    const assetCustomReports = cloneDeep(this.props.asset.report_custom || {})
-    if (newReport === null) {
-      delete assetCustomReports[crid]
-    } else {
-      assetCustomReports[crid] = newReport
-    }
-    actions.reports.setCustom(this.props.asset.uid, assetCustomReports, crid)
-    this.setState({ isPending: true })
+  function updateAssetCustomReports(newReport: CustomReportSettings | null) {
+    const { crid } = customReport
+    const assetCustomReports =
+      newReport === null ? omit(props.asset.report_custom, crid) : { ...props.asset.report_custom, [crid]: newReport }
+    actions.reports.setCustom(props.asset.uid, assetCustomReports, crid)
+    setIsPending(true)
   }
 
-  render() {
-    const crid = this.state.customReport.crid
+  return (
+    <Stack>
+      <TextInput
+        // Modal focuses this on open
+        data-autofocus
+        label={t('Report name')}
+        value={customReport.name}
+        placeholder={t('Untitled Report')}
+        onChange={(evt) => setCustomReport({ ...customReport, name: evt.currentTarget.value })}
+      />
 
-    return (
-      <bem.GraphSettings>
-        <Modal.Body>
-          <div className='custom-report-form'>
-            <div className='custom-report--title'>
-              <TextInput
-                value={this.state.customReport.name}
-                placeholder={t('Untitled Report')}
-                onChange={(evt) => this.onCustomReportNameChange(evt.currentTarget.value)}
-              />
-            </div>
+      <MultiCheckbox
+        type='bare'
+        className={styles.questions}
+        label={<Text fw='bold'>{t('Include the following questions:')}</Text>}
+        hasBulkSelect
+        items={questionItems}
+        onChange={onQuestionsChange}
+      />
 
-            <strong>{t('Include the following questions:')}</strong>
+      <Group>
+        {props.asset.report_custom?.[customReport.crid] && (
+          <ButtonNew variant='danger' onClick={deleteConfirm.open} loading={isPending}>
+            {t('Delete')}
+          </ButtonNew>
+        )}
 
-            <div className='custom-report--questions'>
-              {this.props.reportData.map((item, index) => {
-                const label = getReportRowTranslatedLabel(item, this.props.asset.content?.survey, 0)
+        <Group ml='auto'>
+          <ButtonNew variant='light' onClick={props.onClose} disabled={isPending}>
+            {t('Cancel')}
+          </ButtonNew>
 
-                return (
-                  <div className='graph-settings__question' key={index}>
-                    <Checkbox
-                      checked={this.state.customReport.questions.includes(item.name)}
-                      onChange={this.customReportQuestionChange.bind(this, item.name)}
-                      label={label}
-                    />
-                  </div>
-                )
-              })}
-            </div>
+          <ButtonNew onClick={() => updateAssetCustomReports(customReport)} loading={isPending}>
+            {t('Save')}
+          </ButtonNew>
+        </Group>
+      </Group>
 
-            <bem.Modal__footer>
-              {this.props.asset.report_custom?.[crid] && (
-                <Button
-                  type='danger'
-                  size='l'
-                  onClick={() => {
-                    this.updateAssetCustomReports(this.state.customReport.crid, null)
-                  }}
-                  label={t('Delete')}
-                  isPending={this.state.isPending}
-                />
-              )}
+      {/* Declarative, so it opens above this modal (`openKoboConfirmModal` would open below it) */}
+      <ModalNew opened={isDeleteConfirmOpen} onClose={deleteConfirm.close} title={t('Delete report?')}>
+        <Stack>
+          <Text>{t('Are you sure you want to delete this report?')}</Text>
 
-              <Button
-                type='primary'
-                size='l'
-                onClick={() => {
-                  this.updateAssetCustomReports(this.state.customReport.crid, this.state.customReport)
-                }}
-                label={t('Save')}
-                isPending={this.state.isPending}
-              />
-            </bem.Modal__footer>
-          </div>
-        </Modal.Body>
-      </bem.GraphSettings>
-    )
-  }
+          <Group justify='flex-end'>
+            <ButtonNew variant='light' onClick={deleteConfirm.close}>
+              {t('Cancel')}
+            </ButtonNew>
+
+            <ButtonNew
+              variant='danger'
+              onClick={() => {
+                deleteConfirm.close()
+                updateAssetCustomReports(null)
+              }}
+            >
+              {t('Delete')}
+            </ButtonNew>
+          </Group>
+        </Stack>
+      </ModalNew>
+    </Stack>
+  )
 }
