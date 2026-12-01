@@ -33,6 +33,27 @@ interface MultiCheckboxProps {
   listHeight?: number
 }
 
+interface BulkSelectButtonProps {
+  isDisabled: boolean
+  onClick: () => void
+  children: ReactNode
+}
+
+/** Uses `aria-disabled`, not `disabled`, so the clicked button keeps keyboard focus. */
+function BulkSelectButton(props: BulkSelectButtonProps) {
+  return (
+    <ButtonNew
+      variant='light'
+      size='sm'
+      data-disabled={props.isDisabled || undefined}
+      aria-disabled={props.isDisabled || undefined}
+      onClick={() => !props.isDisabled && props.onClick()}
+    >
+      {props.children}
+    </ButtonNew>
+  )
+}
+
 /**
  * A MultiCheckbox generic component.
  */
@@ -73,28 +94,15 @@ export default function MultiCheckbox(props: MultiCheckboxProps) {
 
           {props.hasBulkSelect && (
             <Group gap='xs' wrap='nowrap' ml='auto'>
-              {/* `aria-disabled`, not `disabled`, so the clicked button keeps keyboard focus */}
-              <ButtonNew
-                variant='light'
-                size='sm'
-                data-disabled={isAllChecked || undefined}
-                aria-disabled={isAllChecked || undefined}
-                onClick={() => !isAllChecked && setAllChecked(true)}
-              >
+              <BulkSelectButton isDisabled={isAllChecked} onClick={() => setAllChecked(true)}>
                 {t('Select all')}
-              </ButtonNew>
+              </BulkSelectButton>
 
               <Divider orientation='vertical' />
 
-              <ButtonNew
-                variant='light'
-                size='sm'
-                data-disabled={isNoneChecked || undefined}
-                aria-disabled={isNoneChecked || undefined}
-                onClick={() => !isNoneChecked && setAllChecked(false)}
-              >
+              <BulkSelectButton isDisabled={isNoneChecked} onClick={() => setAllChecked(false)}>
                 {t('Deselect all')}
-              </ButtonNew>
+              </BulkSelectButton>
             </Group>
           )}
         </Group>
