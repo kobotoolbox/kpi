@@ -89,6 +89,7 @@ export default function Reports(props: ReportsProps) {
     currentQuestionGraph: undefined,
     groupBy: '',
   })
+  const [isCustomReportDeleteConfirmOpen, setIsCustomReportDeleteConfirmOpen] = useState(false)
 
   useEffect(() => {
     loadReportData()
@@ -641,6 +642,8 @@ export default function Reports(props: ReportsProps) {
             onClose={closeCustomReportModal}
             title={t('Custom Report')}
             size='lg'
+            // Every open modal listens for Escape, so only the confirmation on top should react to it
+            closeOnEscape={!isCustomReportDeleteConfirmOpen}
           >
             {state.editedCustomReport && (
               <CustomReportEditor
@@ -650,6 +653,7 @@ export default function Reports(props: ReportsProps) {
                 customReport={state.editedCustomReport}
                 asset={state.asset}
                 onClose={closeCustomReportModal}
+                onDeleteConfirmChange={setIsCustomReportDeleteConfirmOpen}
               />
             )}
           </ModalNew>
