@@ -50,7 +50,7 @@ const meta: Meta<typeof CustomReportEditor> = {
         onClose={() => setIsOpened(false)}
         title='Custom Report'
         size='lg'
-        closeOnEscape
+        closeOnEscape={!isDeleteConfirmOpen}
       >
         <CustomReportEditor {...args} onDeleteConfirmChange={setIsDeleteConfirmOpen} />
       </ModalNew>
