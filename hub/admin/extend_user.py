@@ -252,12 +252,11 @@ class ExtendedUserAdmin(AdvancedSearchMixin, UserAdmin):
                     fieldset_options['fields'] = tuple(fields)
         return fieldsets
 
-    @admin.action(description='Remove selected users (delete everything but their username)')
+    @admin.action(description='Move selected users to trash (keep their usernames)')
     def remove(self, request, queryset, **kwargs):
         """
-        Put users in trash and schedule their data deletion according to
-        constance setting `ACCOUNT_TRASH_RETENTION`. Keep only their
-        username.
+        Move users to trash. Their data is deleted once the Constance setting
+        `ACCOUNT_TRASH_RETENTION` has passed, and their usernames are kept.
         """
         if not request.user.is_superuser:
             return
@@ -267,11 +266,10 @@ class ExtendedUserAdmin(AdvancedSearchMixin, UserAdmin):
             request, users=users, grace_period=config.ACCOUNT_TRASH_RETENTION
         )
 
-    @admin.action(description='Delete selected users (keep nothing)')
+    @admin.action(description='Delete selected users now (free their usernames)')
     def delete(self, request, queryset, **kwargs):
         """
-        Put users in trash and schedule their account deletion according to
-        constance setting `ACCOUNT_TRASH_RETENTION`. Remove everything.
+        Move users to trash and delete them right away, usernames included.
         """
         if not request.user.is_superuser:
             return
@@ -495,38 +493,33 @@ class ExtendedUserAdmin(AdvancedSearchMixin, UserAdmin):
         Return the message that tells when the data of the trashed users is
         deleted
 
-        "Delete selected users" (`retain_placeholder=False`) is emptied right
-        away, even when `AUTO_EMPTY_TRASH_BIN` is off.
+        "Delete selected users now" (`retain_placeholder=False`) deletes the
+        users right away, even when `AUTO_EMPTY_TRASH_BIN` is off.
         """
 
         url = reverse('admin:trash_bin_accounttrash_changelist')
+        trash_link = f'<a href="{url}">trash</a>'
+        moved_to_trash = (
+            'User has been moved to trash.'
+            if singular
+            else 'Users have been moved to trash.'
+        )
 
         if retain_placeholder and not config.AUTO_EMPTY_TRASH_BIN:
             message = (
-                'User has been archived.'
-                if singular
-                else 'Users have been archived.'
-            )
-            message += (
-                f' Their data is in <a href="{url}">trash</a> and must be '
-                f'emptied manually.'
+                f'{moved_to_trash} Their data stays in {trash_link} until a '
+                f'superuser empties it.'
             )
         elif grace_period:
+            days = 'day' if grace_period == 1 else 'days'
             message = (
-                'User has been archived '
-                if singular
-                else 'Users have been archived '
-            )
-            message += (
-                f' and their data deletion is scheduled for {grace_period} days'
-                f' from now. View <a href="{url}">trash.</a>'
+                f'{moved_to_trash} Their data will be deleted in {grace_period} '
+                f'{days}. View {trash_link}.'
             )
         else:
-            message = (
-                'User deletion is in progress. '
-                if singular
-                else 'Users deletion is in progress. '
+            being_deleted = (
+                'User is being deleted.' if singular else 'Users are being deleted.'
             )
-            message += f'View <a href="{url}">trash.</a>'
+            message = f'{being_deleted} View {trash_link}.'
 
         return mark_safe(message)
