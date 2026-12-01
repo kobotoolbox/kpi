@@ -174,7 +174,7 @@ class OrganizationUserSerializer(serializers.ModelSerializer):
                 OrgOwnershipTransferInvite.objects.filter(
                     metadata__organization_id=str(obj.organization.id),
                     recipient=obj.user,
-                    status=InviteStatusChoices.PENDING,
+                    status__in=OrgOwnershipTransferInvite.ACTIVE_STATUSES,
                 )
                 .select_related('sender__extra_details', 'recipient')
                 .first()
@@ -230,10 +230,7 @@ class OrganizationUserSerializer(serializers.ModelSerializer):
                 if OrgOwnershipTransferInvite.objects.filter(
                     metadata__organization_id=str(org_user.organization_id),
                     recipient=org_user.user,
-                    status__in=(
-                        InviteStatusChoices.PENDING,
-                        InviteStatusChoices.ACCEPTED,
-                    ),
+                    status__in=OrgOwnershipTransferInvite.ACTIVE_STATUSES,
                 ).exists():
                     raise InvalidMembershipRequest(PENDING_TRANSFER_ROLE_LOCKED_ERROR)
 
@@ -811,12 +808,9 @@ class OrganizationOwnershipTransferSerializer(serializers.ModelSerializer):
         raise serializers.ValidationError(RECIPIENT_MUST_BE_ADMIN_ERROR)
 
     def _has_active_transfer(self, sender, organization) -> bool:
-        active_statuses = (
-            InviteStatusChoices.PENDING,
-            InviteStatusChoices.ACCEPTED,
-            InviteStatusChoices.IN_PROGRESS,
+        qs = OrgOwnershipTransferInvite.objects.filter(
+            status__in=OrgOwnershipTransferInvite.ACTIVE_STATUSES
         )
-        qs = OrgOwnershipTransferInvite.objects.filter(status__in=active_statuses)
         if organization:
             qs = qs.filter(
                 Q(sender=sender) | Q(metadata__organization_id=str(organization.id))

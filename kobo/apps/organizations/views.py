@@ -615,7 +615,7 @@ class OrganizationMemberViewSet(viewsets.ModelViewSet):
         ).order_by('invitee_id', 'created')
         self._pending_transfers_queryset = OrgOwnershipTransferInvite.objects.filter(
             metadata__organization_id=str(organization_id),
-            status=InviteStatusChoices.PENDING,
+            status__in=OrgOwnershipTransferInvite.ACTIVE_STATUSES,
             recipient_id__in=members_user_ids,
         ).select_related('sender__extra_details', 'recipient')
         return page
@@ -846,11 +846,7 @@ class OrganizationMemberViewSet(viewsets.ModelViewSet):
                 .filter(
                     Q(sender_id=instance.user_id) | Q(recipient_id=instance.user_id),
                     metadata__organization_id=str(instance.organization_id),
-                    status__in=(
-                        InviteStatusChoices.PENDING,
-                        InviteStatusChoices.ACCEPTED,
-                        InviteStatusChoices.IN_PROGRESS,
-                    ),
+                    status__in=OrgOwnershipTransferInvite.ACTIVE_STATUSES,
                 )
                 .order_by('id')
             )

@@ -263,6 +263,11 @@ class OrgOwnershipTransferInviteManager(models.Manager):
 
 
 class OrgOwnershipTransferInvite(Invite):
+    ACTIVE_STATUSES = (
+        InviteStatusChoices.PENDING,
+        InviteStatusChoices.ACCEPTED,
+        InviteStatusChoices.IN_PROGRESS,
+    )
     METADATA_SCHEMA = {
         'type': 'object',
         'properties': {
