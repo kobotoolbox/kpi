@@ -1,4 +1,4 @@
-import chai from 'chai'
+import * as chai from 'chai'
 import type { Row } from '../../../xlform/src/model.row'
 import { Survey } from '../../../xlform/src/model.survey'
 import {
