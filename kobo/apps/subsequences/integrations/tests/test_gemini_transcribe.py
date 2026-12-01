@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, patch
 
 import httpx2
 import pytest
+from django.core.cache import cache
 from django.test import override_settings
 from google.genai import errors as genai_errors
 from google.genai import types as genai_types
@@ -93,6 +94,7 @@ def service():
         service.mock_raise_if_exceeded = mock_raise_if_exceeded
         service.mock_require_quota = mock_require_quota
         yield service
+    cache.clear()
 
 
 @pytest.mark.django_db
@@ -186,6 +188,53 @@ def test_process_data_reads_the_transcript_without_sdk_warning(service, monkeypa
 
     assert result['value'] == 'Hello world'
     mock_warning.assert_not_called()
+
+
+def test_process_data_runs_one_request_at_a_time_per_recording(service):
+    """
+    A poll or a repeated request made while another one waits for Gemini must
+    not send, and charge, the same recording again
+    """
+    results = []
+
+    def repeat_the_request(*args, **kwargs):
+        # Made while the first request is still waiting for Gemini
+        results.append(service.process_data('audio', {'language': 'fr'}, **RUN))
+        return _get_response('Hello world')
+
+    service.client.models.generate_content.side_effect = repeat_the_request
+
+    result = service.process_data('audio', {'language': 'fr'}, **RUN)
+
+    assert results == [{'status': 'in_progress'}]
+    assert result == {'status': 'complete', 'value': 'Hello world'}
+    service.client.models.generate_content.assert_called_once()
+    service.update_counters.assert_called_once_with(90)
+
+
+@pytest.mark.parametrize(
+    'first_outcome',
+    [
+        _get_response('Hello world'),
+        _get_api_error(genai_errors.ClientError, 400),
+        UsageLimitExceededException,
+    ],
+)
+def test_process_data_frees_the_recording_once_the_request_ends(service, first_outcome):
+    if first_outcome is UsageLimitExceededException:
+        service.mock_raise_if_exceeded.side_effect = [first_outcome, None]
+        with pytest.raises(UsageLimitExceededException):
+            service.process_data('audio', {'language': 'fr'}, **RUN)
+    else:
+        service.client.models.generate_content.side_effect = [
+            first_outcome,
+            _get_response('Hello world'),
+        ]
+        service.process_data('audio', {'language': 'fr'}, **RUN)
+
+    result = service.process_data('audio', {'language': 'fr'}, **RUN)
+
+    assert result == {'status': 'complete', 'value': 'Hello world'}
 
 
 def test_process_data_checks_usage_limit_before_converting_audio(service):

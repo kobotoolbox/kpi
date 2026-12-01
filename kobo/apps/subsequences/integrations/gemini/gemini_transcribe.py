@@ -7,6 +7,7 @@ from typing import Any
 import constance
 import httpx2
 from django.conf import settings
+from django.core.cache import cache
 from google import genai
 from google.auth.credentials import with_scopes_if_required
 from google.cloud.exceptions import GoogleCloudError
@@ -133,10 +134,15 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
         `GoogleService.process_data()`. A request leaves nothing to resume, so
         a launch and a poll do the same thing
 
+        Only one request runs at a time for a recording: a poll or a repeated
+        request made while one is still waiting for Gemini gets `in_progress`
+        instead of sending the same audio, and charging it, a second time.
+
         Returns:
         - `complete` with the transcript
         - `failed` with a user-facing error for expected failures
-        - `in_progress` when Google could not be reached, so Celery retries
+        - `in_progress` when Google could not be reached, so Celery retries,
+          or when another request is already running
 
         Raises `ServiceQuotaExceededError` when our own token bucket or Google
         refuses the request, so the caller retries later.
@@ -163,6 +169,48 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
 
         source_language = language_config.language_code
 
+        # `cache.add()` only sets a missing key, so one caller gets the lock.
+        # It expires on its own if the worker dies before releasing it
+        lock_key = f'{self._get_cache_key(xpath, source_language, None)}::gemini_run'
+        if not cache.add(lock_key, True, settings.BULK_ACTION_STUCK_THRESHOLD):
+            logging.info(
+                f'Gemini transcription already running for {xpath=}, '
+                f'{self.submission_root_uuid=}'
+            )
+            return {'status': 'in_progress'}
+        try:
+            return self._transcribe(xpath, source_language)
+        finally:
+            cache.delete(lock_key)
+
+    def _get_client(self, location: str) -> genai.Client:
+        """
+        Create a client for the given location
+
+        Without credentials in Constance, the client falls back to Application
+        Default Credentials (local development).
+        """
+        credentials = self.credentials
+        if credentials is not None:
+            # The SDK only scopes the credentials it loads itself
+            credentials = with_scopes_if_required(credentials, GOOGLE_CLOUD_SCOPES)
+
+        timeout_ms = settings.GEMINI_REQUEST_TIMEOUT * 1000
+        return genai.Client(
+            vertexai=True,
+            project=constance.config.ASR_MT_GOOGLE_PROJECT_ID,
+            location=location,
+            credentials=credentials,
+            # The SDK takes the timeout in milliseconds
+            http_options=genai_types.HttpOptions(timeout=timeout_ms),
+        )
+
+    def _transcribe(self, xpath: str, source_language: str) -> dict:
+        """
+        Convert the audio, send it to Gemini and count the usage
+
+        Called with the run lock held, see `process_data()`.
+        """
         self._before_new_operation()
         try:
             attachment = self._get_attachment(xpath)
@@ -232,25 +280,3 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
 
         self.update_counters(amount)
         return {'status': 'complete', 'value': value}
-
-    def _get_client(self, location: str) -> genai.Client:
-        """
-        Create a client for the given location
-
-        Without credentials in Constance, the client falls back to Application
-        Default Credentials (local development).
-        """
-        credentials = self.credentials
-        if credentials is not None:
-            # The SDK only scopes the credentials it loads itself
-            credentials = with_scopes_if_required(credentials, GOOGLE_CLOUD_SCOPES)
-
-        timeout_ms = settings.GEMINI_REQUEST_TIMEOUT * 1000
-        return genai.Client(
-            vertexai=True,
-            project=constance.config.ASR_MT_GOOGLE_PROJECT_ID,
-            location=location,
-            credentials=credentials,
-            # The SDK takes the timeout in milliseconds
-            http_options=genai_types.HttpOptions(timeout=timeout_ms),
-        )
