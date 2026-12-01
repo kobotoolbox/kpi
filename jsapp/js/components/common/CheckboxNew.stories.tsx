@@ -3,14 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5'
 import { expect, within } from 'storybook/test'
 import CheckboxNew from './CheckboxNew'
 
-/** Expected box and label in px: the box one step below Mantine's, the label at Mantine's size. */
-const SIZES: Array<{ size: MantineSize; box: number; label: number }> = [
-  { size: 'xs', box: 14, label: 12 },
-  { size: 'sm', box: 16, label: 13 },
-  { size: 'md', box: 20, label: 14 },
-  { size: 'lg', box: 24, label: 16 },
-  { size: 'xl', box: 30, label: 18 },
-]
+const SIZES: MantineSize[] = ['xs', 'sm', 'md', 'lg', 'xl']
 
 type Story = StoryObj<typeof CheckboxNew>
 
@@ -36,11 +29,11 @@ export const RequiredWithoutAsterisk: Story = {
   },
 }
 
-/** Every size at once, required so the asterisk shows too */
+/** Every size at once, required so the asterisk shows too. Chromatic catches size changes. */
 export const AllSizes: Story = {
   render: () => (
     <Stack gap='md'>
-      {SIZES.map(({ size }) => (
+      {SIZES.map((size) => (
         <CheckboxNew key={size} size={size} label={`Size ${size}`} required />
       ))}
     </Stack>

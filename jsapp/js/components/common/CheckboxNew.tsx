@@ -1,8 +1,7 @@
 // eslint-disable-next-line no-restricted-imports -- This file is the Kobo wrapper for the component
 import { Checkbox as CheckboxMantine, Text } from '@mantine/core'
 import type { CheckboxProps as CheckboxPropsMantine } from '@mantine/core'
-import cx from 'classnames'
-import styles from './CheckboxNew.module.css'
+import { forwardRef } from 'react'
 
 export interface CheckboxProps extends CheckboxPropsMantine {
   /** Shows or hides the asterisk regardless of `required`, like on Mantine inputs. */
@@ -10,13 +9,13 @@ export interface CheckboxProps extends CheckboxPropsMantine {
 }
 
 /**
- * Mantine's checkbox with a smaller box, and the red asterisk Mantine inputs get on their label when required. Named
- * `New` because the deprecated `checkbox.tsx` already takes the name.
+ * Mantine's checkbox with the red asterisk Mantine inputs get on their label when required. Named `New` because the
+ * deprecated `checkbox.tsx` already takes the name.
  */
-export default function CheckboxNew({ label, required, withAsterisk = required, className, ...props }: CheckboxProps) {
-  return (
+const CheckboxNew = forwardRef<HTMLInputElement, CheckboxProps>(
+  ({ label, required, withAsterisk = required, ...props }, ref) => (
     <CheckboxMantine
-      className={cx(styles.root, className)}
+      ref={ref}
       required={required}
       label={
         label && (
@@ -33,5 +32,8 @@ export default function CheckboxNew({ label, required, withAsterisk = required, 
       }
       {...props}
     />
-  )
-}
+  ),
+)
+CheckboxNew.displayName = 'CheckboxNew'
+
+export default CheckboxNew

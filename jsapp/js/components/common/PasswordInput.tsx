@@ -1,17 +1,21 @@
 // eslint-disable-next-line no-restricted-imports -- This file is the Kobo wrapper for the component
 import { PasswordInput as PasswordInputMantine } from '@mantine/core'
 import type { PasswordInputProps as PasswordInputPropsMantine } from '@mantine/core'
+import { IconEye, IconEyeOff } from '@tabler/icons-react'
 import KoboIcon from './KoboIcon'
-import { resolveIconComponentByLegacyName } from './KoboIconMappings'
 
 export type PasswordInputProps = PasswordInputPropsMantine
 
-/** Our eye icons. `reveal` means the password is visible, so the icon offers to hide it. */
+/** A matching eye pair, sized by the input like Mantine's own. `reveal` means the password is visible. */
 function VisibilityToggleIcon({ reveal }: { reveal: boolean }) {
-  return <KoboIcon icon={resolveIconComponentByLegacyName(reveal ? 'figma-eye-off' : 'view')} size='sm' />
+  return (
+    <KoboIcon
+      icon={reveal ? IconEyeOff : IconEye}
+      style={{ width: 'var(--psi-icon-size)', height: 'var(--psi-icon-size)' }}
+    />
+  )
 }
 
-function PasswordInput(props: PasswordInputProps) {
-  return <PasswordInputMantine visibilityToggleIcon={VisibilityToggleIcon} {...props} />
-}
+// `withProps` keeps ref forwarding and `.extend`, which a plain function wrapper drops
+const PasswordInput = PasswordInputMantine.withProps({ visibilityToggleIcon: VisibilityToggleIcon })
 export default PasswordInput
