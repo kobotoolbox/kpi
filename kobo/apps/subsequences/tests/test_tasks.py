@@ -9,7 +9,7 @@ from django.test import override_settings
 from django.utils import timezone
 
 from kobo.apps.kobo_auth.shortcuts import User
-from kobo.apps.subsequences.constants import Action
+from kobo.apps.subsequences.constants import TRANSCRIPTION_FAILED_ERROR, Action
 from kobo.apps.subsequences.exceptions import SubsequenceTimeoutError
 from kobo.apps.subsequences.integrations.google.google_transcribe import (
     GoogleTranscriptionService,
@@ -1445,7 +1445,8 @@ class TestBulkTranscriptionOfALongRecording(BulkTranscriptionTestCase):
         self._patch(
             f'{self.GOOGLE_MODULE}.base.google_credentials_from_constance_config'
         )
-        self._patch(f'{self.GOOGLE_MODULE}.base.storage')
+        storage = self._patch(f'{self.GOOGLE_MODULE}.base.storage')
+        self.bucket = storage.Client.return_value.bucket.return_value
         self.check_usage = self._patch(
             f'{self.GOOGLE_MODULE}.base.raise_if_usage_limit_exceeded'
         )
@@ -1532,11 +1533,30 @@ class TestBulkTranscriptionOfALongRecording(BulkTranscriptionTestCase):
             )
         )
 
-    def _latest_version(self) -> dict:
+    def _versions(self) -> list[dict]:
         content = SubmissionSupplement.objects.get(
             asset=self.asset, submission_uuid=self.submission_uuid
         ).content
-        return content[self.question_xpath][self.action_id]['_versions'][0]
+        return content[self.question_xpath][self.action_id]['_versions']
+
+    def _latest_version(self) -> dict:
+        return self._versions()[0]
+
+    def _chunks_folder(self, run: dict) -> str:
+        return (
+            f'{constance.config.ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX}/speech-v2/'
+            f'chunks/{run["_uuid"]}'
+        )
+
+    def _transcribe_both_chunks(self, poll: dict) -> None:
+        """
+        Prepare the chunks, then send and transcribe the first one, then send
+        the second one. What is left is for Google to finish it
+        """
+        self._poll(poll)
+        self._poll(poll)
+        self.job_done = True
+        self._poll(poll)
 
     def _assert_item(self, status: str) -> None:
         items = self.bulk_action.items.filter(submission_root_uuid=self.submission_uuid)
@@ -1580,19 +1600,45 @@ class TestBulkTranscriptionOfALongRecording(BulkTranscriptionTestCase):
             f'chunks/{run["_uuid"]}/000/0',
         )
 
-        # Both transcribed: what is left is the merge (DEV-2918)
-        self._poll(poll)
+        # Until both are transcribed, nothing is charged
+        self.charge.assert_not_called()
+
+        # Both transcribed: the same poll merges them and ends the run
+        poll_run_external_process(**poll)
         self.assertEqual(
             self._chunks(),
             [('complete', 'operations/1'), ('complete', 'operations/2')],
         )
+        folder = self._chunks_folder(run)
+        merged, running = self._versions()[:2]
+        self.assertEqual(
+            merged['_data']['value'],
+            f'transcript of {folder}/000/0 transcript of {folder}/001/0',
+        )
+        self.assertNotEqual(merged['_uuid'], run['_uuid'])
+        # The `in_progress` version stays in the history, under it
+        self.assertEqual(running['_uuid'], run['_uuid'])
+        self.assertEqual(running['_data']['status'], 'in_progress')
+        # Not accepted: the bulk action does not ask for it
+        self.assertNotIn('_dateAccepted', merged)
 
         # One item all along, which never held a Google job of its own
-        self._assert_item(BulkActionItemStatus.IN_PROGRESS)
-        self.assertEqual(self._latest_version()['_uuid'], run['_uuid'])
+        self._assert_item(BulkActionItemStatus.COMPLETE)
         self.assertEqual(self.submit.call_count, 2)
-        # Nothing charged yet, and no whole-file job to resume
-        self.charge.assert_not_called()
+        # Charged once, for the recording's whole duration in seconds, and its
+        # chunk files deleted
+        self.charge.assert_called_once_with(7200)
+        self.bucket.list_blobs.assert_any_call(prefix=f'{folder}/')
+
+        # A later poll (e.g. scheduled by the watchdog) finds the run ended:
+        # nothing is merged nor charged again
+        version_count = len(self._versions())
+        poll_run_external_process(**poll)
+        self.charge.assert_called_once()
+        self.assertEqual(len(self._versions()), version_count)
+        self._assert_item(BulkActionItemStatus.COMPLETE)
+
+        # No whole-file job to resume
         self.assertIsNone(
             cache.get(
                 GoogleTranscriptionService._get_cache_key(
@@ -1636,6 +1682,62 @@ class TestBulkTranscriptionOfALongRecording(BulkTranscriptionTestCase):
         self.assertEqual(latest_data['error'], 'Transcription cancelled')
         self._assert_item(BulkActionItemStatus.CANCELLED)
         self.charge.assert_not_called()
+
+    @override_settings(TRANSCRIPTION_CHUNK_MAX_RETRIES=0)
+    def test_a_chunk_failing_for_good_fails_the_item_with_a_generic_error(self):
+        """
+        The user never learns the audio was chunked, nor which part failed:
+        nothing is charged, and the chunk files are deleted
+        """
+        self._patch(
+            f'{self.SERVICE}._get_operation_payload',
+            side_effect=lambda name, location: {
+                'done': True,
+                'error': {'message': f'gs://kobo-bucket/{name} is corrupt'},
+            },
+        )
+        poll = self._launch()
+        # Prepared, then sent, then failed
+        self._poll(poll)
+        self._poll(poll)
+        poll_run_external_process(**poll)
+
+        self.assertEqual(self._chunks()[0][0], 'failed')
+        self.assertIn(
+            'is corrupt', TranscriptionChunk.objects.get(index=0).failure_error
+        )
+        latest_data = self._latest_version()['_data']
+        self.assertEqual(latest_data['status'], 'failed')
+        self.assertEqual(latest_data['error'], TRANSCRIPTION_FAILED_ERROR)
+        self._assert_item(BulkActionItemStatus.FAILED)
+        self.charge.assert_not_called()
+        run_uuid = self._versions()[1]['_uuid']
+        self.bucket.list_blobs.assert_any_call(
+            prefix=f'{self._chunks_folder({"_uuid": run_uuid})}/'
+        )
+
+    def test_a_bulk_cancel_after_every_chunk_is_transcribed_charges_nothing(self):
+        """
+        The transcripts are not charged yet: the cancel wins over them
+        """
+        poll = self._launch()
+        self._transcribe_both_chunks(poll)
+        # e.g. its charge failed, so the merge was left to the next poll
+        TranscriptionChunk.objects.filter(index=1).update(
+            status='complete', transcript='part 1'
+        )
+        self.bulk_action.cancel()
+
+        poll_run_external_process(**poll)
+
+        latest_data = self._latest_version()['_data']
+        self.assertEqual(latest_data['status'], 'failed')
+        self.assertEqual(latest_data['error'], 'Transcription cancelled')
+        self._assert_item(BulkActionItemStatus.CANCELLED)
+        self.charge.assert_not_called()
+        self.bucket.list_blobs.assert_any_call(
+            prefix=f'{self._chunks_folder(self._versions()[1])}/'
+        )
 
     def test_a_bulk_cancel_before_the_chunks_are_prepared_sends_none(self):
         """

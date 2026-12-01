@@ -33,6 +33,23 @@ GOOGLE_CACHE_TIMEOUT = 28800  # 8 hours
 # recognises that another one saved the same run's chunks first
 UNIQUE_TRANSCRIPTION_CHUNK_PER_VERSION = 'unique_transcription_chunk_per_version'
 
+# Errors of a long recording transcribed in chunks (see
+# `utils/chunked_transcription.py`). The user never learns the recording was
+# cut, so what they see never mentions chunks. The real reason of a failure is
+# kept on the chunk's row and in the logs, for support
+TRANSCRIPTION_FAILED_ERROR = (
+    'Transcription failed: the audio could not be transcribed. '
+    'Please try again later.'
+)
+CANCELLED_ERROR = 'Transcription cancelled'
+# Only saved on the row of a chunk that took too long, never shown to the user
+TIMED_OUT_ERROR = 'Not transcribed within TRANSCRIPTION_CHUNK_TIMEOUT'
+
+# How long the "I am charging this run" cache lock lives, in seconds. It only
+# has to outlive every poll that could still try to charge the run, and polls
+# give up on a run after about 8 hours: one day is plenty
+CHARGE_LOCK_TIMEOUT = 24 * 60 * 60
+
 SCHEMA_VERSIONS = [
     '20250820',
     None,

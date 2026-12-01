@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
+from django.core.cache import cache
 from django.db import IntegrityError
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -11,7 +12,12 @@ from django.utils import timezone
 from kpi.exceptions import AudioDurationUnknownError, FFMpegException
 from kpi.models import Asset
 from kpi.utils.audio_chunking import ChunkRange
-from ..constants import TranscriptionChunkStatus
+from ..constants import (
+    CANCELLED_ERROR,
+    TIMED_OUT_ERROR,
+    TRANSCRIPTION_FAILED_ERROR,
+    TranscriptionChunkStatus,
+)
 from ..exceptions import (
     ChunkStorageError,
     ChunkStorageRefusedError,
@@ -20,8 +26,6 @@ from ..exceptions import (
 from ..integrations.google.google_transcribe import GoogleTranscriptionService
 from ..models import TranscriptionChunk
 from ..utils.chunked_transcription import (
-    CANCELLED_ERROR,
-    TIMED_OUT_ERROR,
     ChunkedTranscriptionEngine,
     ChunkedTranscriptionRun,
     JobReport,
@@ -47,11 +51,13 @@ def _write_file(path: str) -> None:
 CONFIG = object()
 
 IN_PROGRESS = {'status': 'in_progress'}
+FAILED = {'status': 'failed', 'error': TRANSCRIPTION_FAILED_ERROR}
 
 
 class FakeEngine(ChunkedTranscriptionEngine):
     """
-    Records what it is asked to store, send, check and cancel.
+    Records what it is asked to store, send, check, cancel, charge and
+    delete.
     `failing_index` makes storing that chunk raise `error`: by default the way
     unreachable storage would
 
@@ -72,6 +78,8 @@ class FakeEngine(ChunkedTranscriptionEngine):
         self.started = []
         self.checked = []
         self.cancelled = []
+        self.charged = []
+        self.deleted = []
         self.on_start = lambda chunk: JobReport(
             'in_progress', service_id=f'job-{chunk.index}.{chunk.retry_count}'
         )
@@ -88,6 +96,12 @@ class FakeEngine(ChunkedTranscriptionEngine):
 
     def cancel_chunk(self, service_id):
         self.cancelled.append(service_id)
+
+    def charge_usage(self, seconds):
+        self.charged.append(seconds)
+
+    def delete_chunk_files(self, file_paths):
+        self.deleted.append(list(file_paths))
 
     def store_chunk_file(self, local_path: str, version_uuid: str, index: int) -> str:
         if index == self.failing_index:
@@ -109,6 +123,9 @@ class ChunkRowsTestCase(TestCase):
         self.asset = Asset.objects.get(pk=2)
         self.attachment = MagicMock(pk=7)
         self.run = self._get_run('version-1')
+        # The cache outlives each test, unlike the database
+        cache.delete(self.run.charge_lock_key)
+        self.addCleanup(cache.delete, self.run.charge_lock_key)
 
     def _get_run(self, version_uuid, question_xpath='audio'):
         return ChunkedTranscriptionRun(
@@ -134,8 +151,8 @@ class ChunkRowsTestCase(TestCase):
             question_xpath=fields.pop('question_xpath', 'audio'),
             version_uuid=version_uuid,
             index=index,
-            start_offset=0.0,
-            end_offset=60.0,
+            start_offset=fields.pop('start_offset', 0.0),
+            end_offset=fields.pop('end_offset', 60.0),
             **fields,
         )
 
@@ -143,11 +160,13 @@ class ChunkRowsTestCase(TestCase):
 @override_settings(TRANSCRIPTION_SILENCE_DETECT_TIMEOUT=300)
 class ChunkedTranscriptionRunTestCase(ChunkRowsTestCase):
 
-    def _start(self, engine=None, *, run=None, is_launch=False, in_worker=True):
+    def _start(
+        self, engine=None, *, run=None, is_launch=False, in_worker=True, cut=None
+    ):
         """
         Start `run` with the conversion, the planning and the cuts replaced:
-        they write empty files where ffmpeg would write audio. Returns the
-        result and the mocks
+        they write empty files where ffmpeg would write audio, unless `cut`
+        replaces the cuts. Returns the result and the mocks
         """
 
         def convert(attachment, source_path, hard_limit):
@@ -158,7 +177,8 @@ class ChunkedTranscriptionRunTestCase(ChunkRowsTestCase):
             f'{MODULE}.convert_and_plan_chunks', side_effect=convert
         ) as convert_and_plan, patch(
             f'{MODULE}.cut_audio',
-            side_effect=lambda source, start, end, path, timeout: _write_file(path),
+            side_effect=cut
+            or (lambda source, start, end, path, timeout: _write_file(path)),
         ) as cut_audio, patch(
             f'{MODULE}.celery_app'
         ) as celery_app:
@@ -232,12 +252,16 @@ class ChunkedTranscriptionRunTestCase(ChunkRowsTestCase):
         again instead of taking it as started
         """
 
-        result, convert_and_plan, _ = self._start(FakeEngine(failing_index=1))
+        engine = FakeEngine(failing_index=1)
+
+        result, convert_and_plan, _ = self._start(engine)
 
         assert result == {'status': 'in_progress'}
         assert not TranscriptionChunk.objects.exists()
         source_path = convert_and_plan.call_args.args[1]
         assert not os.path.exists(os.path.dirname(source_path))
+        # Replaced, at the same places, when the next poll prepares it again
+        assert engine.deleted == []
 
     def test_a_chunk_refused_by_storage_fails_the_run(self):
         """
@@ -245,9 +269,9 @@ class ChunkedTranscriptionRunTestCase(ChunkRowsTestCase):
         stays in the logs, out of the version the user sees
         """
 
-        result, convert_and_plan, _ = self._start(
-            FakeEngine(failing_index=1, error=ChunkStorageRefusedError)
-        )
+        engine = FakeEngine(failing_index=1, error=ChunkStorageRefusedError)
+
+        result, convert_and_plan, _ = self._start(engine)
 
         assert result == {
             'status': 'failed',
@@ -256,6 +280,30 @@ class ChunkedTranscriptionRunTestCase(ChunkRowsTestCase):
         assert not TranscriptionChunk.objects.exists()
         source_path = convert_and_plan.call_args.args[1]
         assert not os.path.exists(os.path.dirname(source_path))
+        # The chunk uploaded before it, which no row points to
+        assert engine.deleted == [['gs://bucket/chunks/version-1/000.flac']]
+
+    def test_a_chunk_that_cannot_be_cut_deletes_those_uploaded_before_it(self):
+        engine = FakeEngine()
+
+        def cut(source, start, end, path, timeout):
+            if start == RANGES[2].start:
+                raise FFMpegException
+            _write_file(path)
+
+        result, _, _ = self._start(engine, cut=cut)
+
+        assert result == {
+            'status': 'failed',
+            'error': 'Transcription failed: the audio file could not be processed',
+        }
+        assert not TranscriptionChunk.objects.exists()
+        assert engine.deleted == [
+            [
+                'gs://bucket/chunks/version-1/000.flac',
+                'gs://bucket/chunks/version-1/001.flac',
+            ]
+        ]
 
     def test_audio_that_cannot_be_processed_fails_the_run(self):
         for error in (FFMpegException, AudioDurationUnknownError):
@@ -339,13 +387,18 @@ class ChunkedTranscriptionProgressTestCase(ChunkRowsTestCase):
     The polls that send the prepared chunks of `RANGES` and follow them
     """
 
+    FILE_PATHS = [f'gs://bucket/{chunk.index:03d}.flac' for chunk in RANGES]
+
     def setUp(self):
         super().setUp()
         self.engine = FakeEngine()
         self.send = self.engine.on_start
-        for chunk in RANGES:
+        for chunk, file_path in zip(RANGES, self.FILE_PATHS):
             self._create_chunk(
-                index=chunk.index, file_path=f'gs://bucket/{chunk.index:03d}.flac'
+                index=chunk.index,
+                start_offset=chunk.start,
+                end_offset=chunk.end,
+                file_path=file_path,
             )
 
     def _poll(self) -> dict | None:
@@ -397,8 +450,8 @@ class ChunkedTranscriptionProgressTestCase(ChunkRowsTestCase):
     def test_an_engine_answering_at_once_transcribes_every_chunk_in_one_poll(self):
         self.engine.on_start = self._transcribed
 
-        # Left to the merge
-        assert self._poll() == IN_PROGRESS
+        # And merged by the same poll
+        assert self._poll() == {'status': 'complete', 'value': 'part 0 part 1 part 2'}
         assert self.engine.started == ['0.0', '1.0', '2.0']
         assert self.engine.checked == []
         assert list(TranscriptionChunk.objects.values_list('status', 'transcript')) == [
@@ -449,26 +502,31 @@ class ChunkedTranscriptionProgressTestCase(ChunkRowsTestCase):
     def test_a_chunk_failing_every_attempt_fails_the_run(self):
         self._set_running(0, attempt=2)
         self.engine.on_check = self._failing
-        failed = {'status': 'failed', 'error': 'Transcription failed with error boom'}
 
-        assert self._poll() == failed
+        # The user is told the transcription failed, never which part of the
+        # audio did nor why: that stays on the row
+        assert self._poll() == FAILED
         assert self._statuses() == ['failed', 'cancelled', 'cancelled']
+        assert self._row(0, 'failure_error') == (
+            'Transcription failed with error boom',
+        )
+        # Nothing charged, and every chunk file deleted
+        assert self.engine.charged == []
+        assert self.engine.deleted == [self.FILE_PATHS]
 
         # Polled again, e.g. by a second poll: still failed, nothing is sent
         self.engine.checked.clear()
-        assert self._poll() == failed
+        assert self._poll() == FAILED
         assert self.engine.started == []
         assert self.engine.checked == []
+        assert self.engine.deleted == [self.FILE_PATHS]
 
     def test_a_failure_not_worth_retrying_fails_the_run_at_once(self):
         self.engine.on_start = lambda chunk: JobReport(
             'failed', error='Transcription failed with error refused', retryable=False
         )
 
-        assert self._poll() == {
-            'status': 'failed',
-            'error': 'Transcription failed with error refused',
-        }
+        assert self._poll() == FAILED
         assert self._row(0, 'retry_count') == (0,)
         assert self._statuses() == ['failed', 'cancelled', 'cancelled']
 
@@ -549,17 +607,30 @@ class ChunkedTranscriptionProgressTestCase(ChunkRowsTestCase):
             status='cancelled', ended_at__isnull=True
         ).exists()
         assert self.engine.cancelled == ['job-1.0']
+        # The files of every chunk, the one already transcribed included
+        assert self.engine.deleted == [self.FILE_PATHS]
+        assert self.engine.charged == []
 
         # Polled again: failed, and nothing is sent
         assert self._poll() == {'status': 'failed', 'error': CANCELLED_ERROR}
         assert self.engine.started == []
         assert self.engine.checked == []
 
-    def test_cancelling_a_run_without_a_running_job_never_reaches_the_engine(self):
+    def test_cancelling_a_run_without_a_running_job_still_deletes_its_files(self):
         """
-        Before its first chunk is sent, or before its chunks are even
-        prepared (no rows yet)
+        e.g. before its first chunk is sent, or once its last chunk failed
         """
+        self.run.cancel(lambda: self.engine)
+
+        assert self._statuses() == ['cancelled', 'cancelled', 'cancelled']
+        assert self.engine.cancelled == []
+        assert self.engine.deleted == [self.FILE_PATHS]
+
+    def test_cancelling_a_run_with_no_job_and_no_file_never_reaches_the_engine(self):
+        """
+        Chunks without a file, or no chunks yet: not prepared yet
+        """
+        TranscriptionChunk.objects.update(file_path='')
         get_engine = MagicMock()
 
         self.run.cancel(get_engine)
@@ -585,6 +656,82 @@ class ChunkedTranscriptionProgressTestCase(ChunkRowsTestCase):
         assert self._poll() == IN_PROGRESS
         assert self.engine.cancelled == ['job-0.0']
         assert self._statuses() == ['cancelled', 'cancelled', 'cancelled']
+
+    def _transcribe_all_but_the_last(self, *transcripts: str) -> None:
+        """
+        Save `transcripts` on the first chunks, and leave the last one running
+        until the engine says it is transcribed
+        """
+        for index, transcript in enumerate(transcripts):
+            self._set(index, status='complete', transcript=transcript)
+        self._set_running(len(transcripts))
+        self.engine.on_check = self._transcribed
+
+    def test_the_poll_transcribing_the_last_chunk_merges_the_run(self):
+        """
+        Joined in order, charged once for the whole recording, the chunk files
+        deleted
+        """
+        self._transcribe_all_but_the_last(' part 0 ', 'part 1')
+
+        assert self._poll() == {'status': 'complete', 'value': 'part 0 part 1 part 2'}
+        # The length of the recording the chunks were cut from, where the last
+        # one ends, in whole seconds
+        assert self.engine.charged == [6600]
+        assert self.engine.deleted == [self.FILE_PATHS]
+        # The rows are kept, with their transcripts, to time the stages later
+        assert self._statuses() == ['complete', 'complete', 'complete']
+
+    def test_merging_the_same_run_again_charges_nothing(self):
+        """
+        e.g. a second poll, or the bulk watchdog starting the item again,
+        before the transcript is saved
+        """
+        self._transcribe_all_but_the_last('part 0', 'part 1')
+        merged = {'status': 'complete', 'value': 'part 0 part 1 part 2'}
+
+        assert self._poll() == merged
+        assert self._poll() == merged
+
+        assert self.engine.charged == [6600]
+        assert self.engine.deleted == [self.FILE_PATHS]
+
+    def test_chunks_without_speech_add_nothing_to_the_transcript(self):
+        self._transcribe_all_but_the_last('', '   ')
+
+        assert self._poll() == {'status': 'complete', 'value': 'part 2'}
+
+    def test_nothing_is_charged_without_the_cache(self):
+        """
+        Without the claim, two callers could both charge
+        """
+        TranscriptionChunk.objects.update(status='complete', transcript='part')
+
+        with patch(f'{MODULE}.cache') as unreachable:
+            unreachable.add.side_effect = Exception('Redis is down')
+            assert self._poll() == IN_PROGRESS
+
+        assert self.engine.charged == []
+        assert self.engine.deleted == []
+
+    def test_files_that_cannot_be_deleted_still_complete_the_run(self):
+        TranscriptionChunk.objects.update(status='complete', transcript='part')
+        self.engine.delete_chunk_files = MagicMock(side_effect=Exception('denied'))
+
+        assert self._poll() == {'status': 'complete', 'value': 'part part part'}
+        assert self.engine.charged == [6600]
+
+    def test_a_run_whose_chunks_changed_meanwhile_is_not_merged(self):
+        """
+        The rows are read again before the merge: one cancelled since
+        `get_status()` read them leaves the run to the next poll, which finds
+        it cancelled
+        """
+        TranscriptionChunk.objects.update(status='complete', transcript='part')
+        self._set(2, status='cancelled')
+
+        assert self.run._merge(self.engine) == IN_PROGRESS
+        assert self.engine.charged == []
 
 
 @override_settings(
@@ -725,6 +872,12 @@ def test_an_engine_must_state_its_hard_limit():
             return JobReport('in_progress')
 
         def cancel_chunk(self, service_id):
+            pass
+
+        def charge_usage(self, seconds):
+            pass
+
+        def delete_chunk_files(self, file_paths):
             pass
 
     with pytest.raises(TypeError, match='CHUNK_HARD_LIMIT_SECONDS'):
