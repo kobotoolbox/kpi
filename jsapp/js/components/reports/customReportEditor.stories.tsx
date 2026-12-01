@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
+import { expect, fn, spyOn, userEvent, within } from 'storybook/test'
+import { actions } from '#/actions'
 import { getAssetsRetrieveResponseMock } from '#/api/react-query/manage-projects-and-library-content/msw'
 import ModalNew from '#/components/common/ModalNew'
 import { QuestionTypeName } from '#/constants'
@@ -35,7 +37,7 @@ function buildAsset(reportCustom: Record<string, CustomReportSettings>) {
 const meta: Meta<typeof CustomReportEditor> = {
   title: 'Features/CustomReportEditor',
   component: CustomReportEditor,
-  args: { reportData },
+  args: { reportData, onClose: fn() },
   parameters: { a11y: { disable: true } },
   render: (args) => (
     <ModalNew opened onClose={() => {}} title='Custom Report' size='lg'>
@@ -60,5 +62,31 @@ export const ExistingReport: Story = {
   args: {
     asset: buildAsset({ [existingReport.crid]: existingReport }),
     customReport: existingReport,
+  },
+}
+
+const reportWithMissingQuestion: CustomReportSettings = {
+  ...existingReport,
+  questions: [...existingReport.questions, 'question_without_data'],
+}
+
+/** A saved question can be missing from the list (no data yet). Editing others must not drop it. */
+export const KeepsQuestionsWithoutData: Story = {
+  args: {
+    asset: buildAsset({ [existingReport.crid]: reportWithMissingQuestion }),
+    customReport: reportWithMissingQuestion,
+  },
+  play: async ({ canvasElement }) => {
+    const setCustom = spyOn(actions.reports, 'setCustom').mockImplementation(() => {})
+    // Modal renders in a portal, outside of canvas
+    const screen = within(canvasElement.ownerDocument.body)
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Question 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const savedReports = setCustom.mock.calls[0][1] as Record<string, CustomReportSettings>
+    await expect(savedReports[existingReport.crid].questions).toEqual(
+      expect.arrayContaining(['question_without_data', 'question_1', 'question_2', 'question_5']),
+    )
   },
 }
