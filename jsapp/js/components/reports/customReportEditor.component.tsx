@@ -18,6 +18,8 @@ interface CustomReportEditorProps {
   customReport: CustomReportSettings
   asset: AssetResponse
   onClose: () => void
+  /** Lets the parent modal ignore Escape while the delete confirmation is open. */
+  onDeleteConfirmChange?: (isOpen: boolean) => void
 }
 
 /**
@@ -26,7 +28,10 @@ interface CustomReportEditorProps {
 export default function CustomReportEditor(props: CustomReportEditorProps) {
   const [customReport, setCustomReport] = useState<CustomReportSettings>(props.customReport)
   const [isPending, setIsPending] = useState(false)
-  const [isDeleteConfirmOpen, deleteConfirm] = useDisclosure(false)
+  const [isDeleteConfirmOpen, deleteConfirm] = useDisclosure(false, {
+    onOpen: () => props.onDeleteConfirmChange?.(true),
+    onClose: () => props.onDeleteConfirmChange?.(false),
+  })
 
   useEffect(() => {
     const unlisteners = [
