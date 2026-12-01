@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
-import { getLoginRouteWithNext } from '#/auth/nextUrl'
-import { useNextRoute } from '#/auth/useNextRoute'
+import { useAuthRouteWithNext } from '#/auth/useNextRoute'
 import ButtonNew from '#/components/common/ButtonNew'
 
 export interface GoBackButtonProps {
@@ -11,7 +10,7 @@ export interface GoBackButtonProps {
 /** The way out under a form's main button, for someone who changed their mind. */
 export default function GoBackButton({ onClick }: GoBackButtonProps) {
   // Signing in another way should still land on the page they came for
-  const loginRoute = getLoginRouteWithNext(useNextRoute())
+  const loginRoute = useAuthRouteWithNext()
 
   if (onClick) {
     // `type='button'` so it never submits the form it sits in

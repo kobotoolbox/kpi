@@ -5,8 +5,8 @@ import { ServerError } from '#/api/ServerError'
 import { getSocialAppsRetrieveQueryKey, useSocialAppsRetrieve } from '#/api/react-query/configuration'
 import AuthCard from '#/auth/AuthContainer/AuthCard'
 import GoBackButton from '#/auth/GoBackButton'
+import { useAuthRouteWithNext } from '#/auth/useNextRoute'
 import ButtonNew from '#/components/common/ButtonNew'
-import { AUTH_ROUTES } from '#/router/routerConstants'
 import ProviderRedirectButton from './ProviderRedirectButton'
 
 /** Waiting on the provider lookup, which is the first thing this screen does. */
@@ -26,6 +26,8 @@ function LoadingPanel() {
  * removed. The wording stops short of blaming the link, because those two give the same 404.
  */
 function ProviderNotFoundPanel() {
+  const loginRoute = useAuthRouteWithNext()
+
   return (
     <Stack gap='md' ta='center'>
       <Title order={1} size='h3'>
@@ -34,7 +36,7 @@ function ProviderNotFoundPanel() {
       <Text>
         {t('This login link does not match any provider on this server. Please check the link, or ask for a new one.')}
       </Text>
-      <ButtonNew component={Link} to={AUTH_ROUTES.LOGIN} size='lg' fullWidth>
+      <ButtonNew component={Link} to={loginRoute} size='lg' fullWidth>
         {t('Back to login')}
       </ButtonNew>
     </Stack>
