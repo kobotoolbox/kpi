@@ -44,10 +44,10 @@ export function BulkDeleteModal({ assetUids, modalId, onRequestClose }: BulkDele
 
   function onConfirmDelete() {
     modals.updateModal({ modalId, withCloseButton: false, closeOnEscape: false, closeOnClickOutside: false })
-    // TODO: The Orval-generated type for `asset_uids` is `AssetBulkRequestWithUidsAssetUids` (a nested object),
-    // but the API actually expects a plain `string[]`. We need to fix the spec so Orval regenerates the correct type
-    // then remove this cast.
-    bulkDelete.mutate({ data: { asset_uids: assetUids, action: 'delete' } as any })
+    // TODO: The generated `AssetBulkRequest` type has a type mismatch: it expects `action` and
+    // `asset_uids` at the request root, and types `asset_uids` as a nested object. The API expects
+    // `{ payload: { action, asset_uids: string[] } }`. We need to update the schema
+    bulkDelete.mutate({ data: { payload: { asset_uids: assetUids, action: 'delete' } } as any })
   }
 
   const count = String(assetUids.length)

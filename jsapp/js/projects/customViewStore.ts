@@ -1,6 +1,6 @@
 import $ from 'jquery'
 import { isEqual } from 'lodash-es'
-import { makeAutoObservable, reaction } from 'mobx'
+import { makeAutoObservable } from 'mobx'
 import { handleApiFail, isAbortResponse } from '#/api'
 import searchBoxStore from '#/components/header/searchBoxStore'
 import { COMMON_QUERIES } from '#/constants'
@@ -59,30 +59,13 @@ class CustomViewStore {
   /** We use `null` here because the endpoint uses it. */
   private nextPageUrl: string | null = null
   private ongoingFetch?: JQuery.jqXHR
-  private searchContext?: string
   private includeTypeFilter?: boolean
 
   constructor() {
     makeAutoObservable(this)
-
-    // Observe changes to searchBoxStore
-    reaction(
-      () => [searchBoxStore.data.context, searchBoxStore.data.searchPhrase, searchBoxStore.data.lastContextUpdateDate],
-      () => {
-        // We are only interested in changes within current context.
-        if (searchBoxStore.data.context === this.searchContext) {
-          this.fetchAssets()
-        }
-      },
-    )
   }
 
-  /**
-   * NOTE: this causes `fetchAssets` to be called because we set new context for
-   * `searchBoxStore` and it triggers a reaction.
-   *
-   * Use this method whenever you change view.
-   */
+  /** Use this method whenever you change view. */
   public setUp(viewUid: string, baseUrl: string, defaultVisibleFields: ProjectFieldName[], includeTypeFilter = true) {
     this.viewUid = viewUid
     this.baseUrl = baseUrl
@@ -96,8 +79,7 @@ class CustomViewStore {
     this.includeTypeFilter = includeTypeFilter
     this.loadSettings()
 
-    this.searchContext = viewUid
-    // set up search box and trigger indirect fetch of new assets.
+    // Set up the search box for this view.
     searchBoxStore.setContext(viewUid)
   }
 
@@ -106,18 +88,16 @@ class CustomViewStore {
     return this.nextPageUrl !== null
   }
 
-  /** Stores the new filters and fetches completely new list of assets. */
+  /** Stores the new filters. The route query loads the matching list. */
   public setFilters(filters: ProjectsFilterDefinition[]) {
     this.filters = filters
     this.saveSettings()
-    this.fetchAssets()
   }
 
-  /** Stores the new ordering and fetches completely new list of assets. */
+  /** Stores the new ordering. The route query loads the matching list. */
   public setOrder(order: ProjectsTableOrder) {
     this.order = order
     this.saveSettings()
-    this.fetchAssets()
   }
 
   public setFields(fields: ProjectFieldName[] | undefined) {
@@ -245,6 +225,7 @@ class CustomViewStore {
       .fail(this.onFetchMoreAssetsFail.bind(this))
   }
 
+  // Legacy path; the project list is now managed by React Query.
   public handleAssetChanged(modifiedAsset: AssetResponse) {
     const originalAsset = this.assets.find((asset: ProjectViewAsset) => modifiedAsset.uid === asset.uid)
 

@@ -88,7 +88,9 @@ function UniversalProjectsRoute(props: UniversalProjectsRouteProps) {
 
   const onImportComplete = () => {
     // Restart the list so imported projects appear at the top
-    void queryClient.resetQueries({ queryKey: ['project-assets', props.viewUid] })
+    // Reset all `project-assets` queries: an import may finish after navigation,
+    // leaving the newly active list with stale pages and pagination offsets.
+    void queryClient.resetQueries({ queryKey: ['project-assets'] })
   }
 
   useEffect(() => {
@@ -100,6 +102,11 @@ function UniversalProjectsRoute(props: UniversalProjectsRouteProps) {
   useEffect(() => {
     setSelectedRows([])
   }, [props.viewUid, props.baseUrl, queryString])
+
+  // Reset selected rows when the list resets but not when loading additional pages
+  useEffect(() => {
+    if (assetsQuery.data === undefined) setSelectedRows([])
+  }, [assetsQuery.data])
 
   /** Returns a list of names for fields that have at least 1 filter defined. */
   const getFilteredFieldsNames = () => {
