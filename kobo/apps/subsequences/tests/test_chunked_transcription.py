@@ -151,8 +151,8 @@ class ChunkRowsTestCase(TestCase):
             question_xpath=fields.pop('question_xpath', 'audio'),
             version_uuid=version_uuid,
             index=index,
-            start_offset=0.0,
-            end_offset=60.0,
+            start_offset=fields.pop('start_offset', 0.0),
+            end_offset=fields.pop('end_offset', 60.0),
             **fields,
         )
 
@@ -394,18 +394,12 @@ class ChunkedTranscriptionProgressTestCase(ChunkRowsTestCase):
         self.engine = FakeEngine()
         self.send = self.engine.on_start
         for chunk, file_path in zip(RANGES, self.FILE_PATHS):
-            self._create_chunk(index=chunk.index, file_path=file_path)
-
-        # The recording, as its file states its duration. Each row ends at
-        # 60 s, the converted length charged when that is unknown
-        get_attachment = patch.object(
-            ChunkedTranscriptionRun, '_get_attachment', return_value=self.attachment
-        )
-        get_audio_duration = patch(f'{MODULE}.get_audio_duration', return_value=6600.9)
-        self.get_attachment = get_attachment.start()
-        self.get_audio_duration = get_audio_duration.start()
-        self.addCleanup(get_attachment.stop)
-        self.addCleanup(get_audio_duration.stop)
+            self._create_chunk(
+                index=chunk.index,
+                start_offset=chunk.start,
+                end_offset=chunk.end,
+                file_path=file_path,
+            )
 
     def _poll(self) -> dict | None:
         return self._get_status(self.engine)
@@ -681,9 +675,9 @@ class ChunkedTranscriptionProgressTestCase(ChunkRowsTestCase):
         self._transcribe_all_but_the_last(' part 0 ', 'part 1')
 
         assert self._poll() == {'status': 'complete', 'value': 'part 0 part 1 part 2'}
-        # The recording's own duration in whole seconds, as a whole file's
+        # The length of the recording the chunks were cut from, where the last
+        # one ends, in whole seconds
         assert self.engine.charged == [6600]
-        self.get_audio_duration.assert_called_once_with(self.attachment)
         assert self.engine.deleted == [self.FILE_PATHS]
         # The rows are kept, with their transcripts, to time the stages later
         assert self._statuses() == ['complete', 'complete', 'complete']
@@ -706,16 +700,6 @@ class ChunkedTranscriptionProgressTestCase(ChunkRowsTestCase):
         self._transcribe_all_but_the_last('', '   ')
 
         assert self._poll() == {'status': 'complete', 'value': 'part 2'}
-
-    def test_the_converted_length_is_charged_when_the_duration_is_unknown(self):
-        """
-        e.g. the submission was deleted meanwhile
-        """
-        TranscriptionChunk.objects.update(status='complete', transcript='part')
-        self.get_audio_duration.side_effect = Exception('submission not found')
-
-        assert self._poll() == {'status': 'complete', 'value': 'part part part'}
-        assert self.engine.charged == [60]
 
     def test_nothing_is_charged_without_the_cache(self):
         """

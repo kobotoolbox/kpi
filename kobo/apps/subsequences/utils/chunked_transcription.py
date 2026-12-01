@@ -19,7 +19,6 @@ from kobo.apps.openrosa.apps.logger.models.attachment import Attachment
 from kobo.celery import celery_app
 from kpi.exceptions import AudioDurationUnknownError, FFMpegException
 from kpi.utils.audio_chunking import ChunkRange, convert_and_plan_chunks
-from kpi.utils.audio_duration import get_audio_duration
 from kpi.utils.ffmpeg import cut_audio
 from kpi.utils.log import logging
 from ..constants import (
@@ -498,8 +497,11 @@ class ChunkedTranscriptionRun:
         try:
             claimed = cache.add(lock_key, 1, timeout=CHARGE_LOCK_TIMEOUT)
             if claimed:
-                _, _, converted_length = rows[-1]
-                seconds = self._billable_seconds(converted_length=converted_length)
+                # The last chunk ends where the recording the chunks were cut
+                # from ends. The recording is not looked up again: the
+                # submission may have been edited to hold another one meanwhile
+                _, _, recording_length = rows[-1]
+                seconds = int(recording_length)
                 # All or nothing: a charge failing part way (e.g. the usage
                 # limit check, run once the usage is counted) leaves nothing
                 # counted, so the next poll can charge again without charging
@@ -539,32 +541,6 @@ class ChunkedTranscriptionRun:
         """
         return '::'.join(
             [SUBSEQUENCES_ASYNC_CACHE_KEY, 'chunked-run-charge', self.version_uuid]
-        )
-
-    def _billable_seconds(self, *, converted_length: float) -> int:
-        """
-        The length of the recording to charge, the same as for one sent whole:
-        its duration as its file states it, in whole seconds
-
-        Known for any chunked run, as it is how the launch found the recording
-        too long. Should it no longer be (e.g. the submission was deleted
-        meanwhile), the length of the converted audio is charged: the two
-        differ by a fraction of a second
-        """
-        try:
-            duration = get_audio_duration(self._get_attachment())
-        except Exception:
-            logging.warning(
-                f'Could not read the duration of the recording of version '
-                f'{self.version_uuid}, its converted length is charged',
-                exc_info=True,
-            )
-            duration = None
-        return int(converted_length if duration is None else duration)
-
-    def _get_attachment(self) -> Attachment:
-        return self.asset.deployment.get_attachment(
-            self.submission_uuid, self.asset.owner, xpath=self.question_xpath
         )
 
     def _release(self, lock_key: str) -> None:

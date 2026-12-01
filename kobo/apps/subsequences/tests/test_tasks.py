@@ -1485,15 +1485,6 @@ class TestBulkTranscriptionOfALongRecording(BulkTranscriptionTestCase):
             f'{self.GOOGLE_MODULE}.google_transcribe.get_audio_duration',
             return_value=self.RANGES[-1].end,
         )
-        # Read again when the run is charged: the duration its file states
-        self._patch(
-            f'{self.CHUNKS_MODULE}.ChunkedTranscriptionRun._get_attachment',
-            return_value=MagicMock(pk=7),
-        )
-        self._patch(
-            f'{self.CHUNKS_MODULE}.get_audio_duration',
-            return_value=self.RANGES[-1].end + 0.6,
-        )
         self.prepare = self._patch(
             f'{self.CHUNKS_MODULE}.convert_and_plan_chunks',
             side_effect=lambda attachment, source_path, hard_limit: (
