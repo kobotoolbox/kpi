@@ -384,6 +384,7 @@ export const META_QUESTION_TYPES = createEnum([
  */
 export const MAP_DISPLAYABLE_GEOPOINT_TYPES: AnyRowTypeName[] = [
   QuestionTypeName.geopoint,
+  QuestionTypeName['background-geopoint'],
   MetaQuestionTypeName['start-geopoint'],
 ]
 
