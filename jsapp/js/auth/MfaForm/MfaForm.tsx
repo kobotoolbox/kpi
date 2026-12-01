@@ -181,7 +181,8 @@ export default function MfaForm({ onOutcome, onGoBack, isGoingBack = false }: Mf
             <ButtonNew type='button' variant='transparent' size='lg' fullWidth onClick={() => setIsShowingIssues(true)}>
               {t('Problem with token?')}
             </ButtonNew>
-            <GoBackButton onClick={onGoBack} loading={isGoingBack} />
+            {/* Off during the code check, or a logout could end the session it creates */}
+            <GoBackButton onClick={onGoBack} loading={isGoingBack} disabled={authenticate.isPending} />
           </Stack>
         </Stack>
       </form>
