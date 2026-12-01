@@ -3,7 +3,6 @@ from django.test import TestCase, override_settings
 
 from kobo.apps.accounts.models import SocialAppCustomData
 from kobo.apps.accounts.templatetags.get_provider_appname import get_social_apps
-
 from .constants import SOCIALACCOUNT_PROVIDERS
 
 

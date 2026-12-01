@@ -21,7 +21,6 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as t
 
 from kobo.apps.kobo_scim.models import IdentityProvider
-
 from .models import SocialAppManagedDomain, get_normalized_domain
 from .signup_fields import SIGNUP_EXTRA_FIELD_NAMES
 

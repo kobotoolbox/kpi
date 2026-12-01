@@ -72,9 +72,7 @@ def apply_user_metadata_config(form, field_names):
         field.label = desired_field['label']
 
 
-def validate_email_domain(
-    email, allow_managed_domains=False, allow_any_domain=False
-):
+def validate_email_domain(email, allow_managed_domains=False, allow_any_domain=False):
     """
     Apply KoboToolbox's email domain rules, raising ValidationError on rejection.
     Shared so the HTML form and the API enforce the same policy.
