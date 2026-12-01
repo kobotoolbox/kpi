@@ -33,7 +33,6 @@ from kobo.apps.accounts.mfa.tests.utils import (
 from kobo.apps.accounts.tests.utils import record_authentication
 from kobo.apps.accounts.throttling import SETTINGS_BY_SCOPE, rate_limit
 from kobo.apps.kobo_auth.shortcuts import User
-from kpi.tests.utils.test_logger import becca_log
 
 PASSWORD = 'a-Sufficiently-Long-Passphrase-42'
 ERROR_CODE_RATE_LIMITED = 'too_many_login_attempts'
@@ -463,7 +462,6 @@ class SingleRateLimitTestCaseMixin:
                 response = request_method(
                     user=self.u1, password=PASSWORD, ip=IP_1, mfa_code=mfa_code
                 )
-                becca_log(response.json())
                 assert response.status_code == self.success_code
 
 
