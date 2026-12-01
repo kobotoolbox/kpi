@@ -185,22 +185,21 @@ export function DataAttachmentColumnsForm({
       </Text>
 
       <Box mt={14}>
-        <MultiCheckbox
-          type='frame'
-          label={<Text fw='bold'>{t('Select below the questions you want to import')}</Text>}
-          hasBulkSelect
-          listHeight={200}
-          items={columnsToDisplay}
-          onChange={onColumnSelected}
-          disabled={isLoading || isFetchingSourceAsset}
-        />
-      </Box>
-
-      {!isInitialised && (
-        <Box mt={12}>
+        {/* Spinner instead of an empty list */}
+        {isInitialised ? (
+          <MultiCheckbox
+            type='frame'
+            label={<Text fw='bold'>{t('Select below the questions you want to import')}</Text>}
+            hasBulkSelect
+            listHeight={200}
+            items={columnsToDisplay}
+            onChange={onColumnSelected}
+            disabled={isLoading || isFetchingSourceAsset}
+          />
+        ) : (
           <LoadingSpinner message={t('Loading imported questions')} />
-        </Box>
-      )}
+        )}
+      </Box>
 
       {isLoading && (
         <Box mt={12}>

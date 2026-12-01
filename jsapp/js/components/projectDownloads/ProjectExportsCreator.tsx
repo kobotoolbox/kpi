@@ -746,6 +746,9 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
     }
   }, [exportSettingsQuery.isError])
 
+  // `_uuid` is always selected, so it alone isn't a real pick
+  const hasAnyRowPicked = Array.from(state.selectedRows).some((row) => row !== ADDITIONAL_SUBMISSION_PROPS._uuid)
+
   const formClassNames = ['project-downloads__exports-creator']
   if (!state.isComponentReady) {
     formClassNames.push('project-downloads__exports-creator--loading')
@@ -834,7 +837,7 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
             size='l'
             isSubmit
             onClick={onSubmit}
-            isDisabled={state.isCustomSelectionEnabled && state.selectedRows.size === 0}
+            isDisabled={state.isCustomSelectionEnabled && !hasAnyRowPicked}
             isPending={state.isPending}
             label={t('Export')}
           />
