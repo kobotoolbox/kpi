@@ -10,6 +10,7 @@ import { withAuthFieldError } from '#/auth/AuthFieldError'
 import SsoProviderButtonList from '#/auth/ProviderRoute/SsoProviderButtonList'
 import { getGenericAllauthErrorMessage, getPendingFlowIds, splitAllauthErrors } from '#/auth/allauthErrors'
 import { getRequiredFieldMessage, validateRequiredField } from '#/auth/authValidation'
+import { useAuthRouteWithNext } from '#/auth/useNextRoute'
 import ButtonNew from '#/components/common/ButtonNew'
 import PasswordInput from '#/components/common/PasswordInput'
 import TextInput from '#/components/common/TextInput'
@@ -56,6 +57,9 @@ export default function LoginForm({ socialApps, isRegistrationClosed = false, on
 
   // Errors that belong to no single input, shown in a banner above the form
   const [formErrors, setFormErrors] = useState<string[]>([])
+
+  // So "Go back" on the reset screen still knows where the user was headed
+  const resetPasswordRoute = useAuthRouteWithNext(AUTH_ROUTES.RESET_PASSWORD)
 
   const login = useAllauthBrowserV1AuthLoginPost({
     mutation: {
@@ -147,12 +151,7 @@ export default function LoginForm({ socialApps, isRegistrationClosed = false, on
                   {...withAuthFieldError(form.getInputProps('password'))}
                   required
                 />
-                <Anchor
-                  className={styles.forgotPasswordLink}
-                  component={Link}
-                  to={AUTH_ROUTES.RESET_PASSWORD}
-                  size='sm'
-                >
+                <Anchor className={styles.forgotPasswordLink} component={Link} to={resetPasswordRoute} size='sm'>
                   {t('Forgot password?')}
                 </Anchor>
               </div>
