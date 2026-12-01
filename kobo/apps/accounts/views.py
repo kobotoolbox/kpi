@@ -210,6 +210,8 @@ class EmailAddressViewSet(
             if is_session_authenticated(request):
                 if reauthentication_required(request):
                     return reauthentication_required_response(request)
+                else:
+                    auth_success.send(sender=self.__class__, request=request)
             else:
                 validate_stateless_reauthentication(request)
 

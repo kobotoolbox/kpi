@@ -30,8 +30,10 @@ from kobo.apps.accounts.mfa.tests.utils import (
     activate_mfa_for_user,
     get_mfa_code_for_user,
 )
+from kobo.apps.accounts.tests.utils import record_authentication
 from kobo.apps.accounts.throttling import SETTINGS_BY_SCOPE, rate_limit
 from kobo.apps.kobo_auth.shortcuts import User
+from kpi.tests.utils.test_logger import becca_log
 
 PASSWORD = 'a-Sufficiently-Long-Passphrase-42'
 ERROR_CODE_RATE_LIMITED = 'too_many_login_attempts'
@@ -369,7 +371,7 @@ class SingleRateLimitTestCaseMixin:
     def assert_rate_limited(self, response):
         assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS
 
-    def make_request(self, user, password, ip, mfa_code=None):
+    def make_request_with_token(self, user, password, ip, mfa_code=None):
         token, _ = Token.objects.get_or_create(user=user)
         request_data = self.get_base_data()
         request_data['current_password'] = password
@@ -383,6 +385,22 @@ class SingleRateLimitTestCaseMixin:
             content_type='application/json',
             HTTP_AUTHORIZATION=f'Token {token.key}',
         )
+
+    def make_request_from_session(self, user, password, ip, mfa_code=None):
+        user.refresh_from_db()
+        self.client.force_login(user)
+        record_authentication(client=self.client)
+        request_data = self.get_base_data()
+        request_data['current_password'] = password
+        client_method = self.get_client_method()
+        response = client_method(
+            path=reverse(self.url_name),
+            data=request_data,
+            REMOTE_ADDR=ip,
+            content_type='application/json',
+        )
+        self.client.logout()
+        return response
 
     @data(
         # mfa?, change user?, change ip?, expect error?,
@@ -406,7 +424,9 @@ class SingleRateLimitTestCaseMixin:
         password = PASSWORD if mfa else f'{PASSWORD}bad'
         mfa_token = self._create_bad_token(current_user) if mfa else None
         with freeze_time(self.now):
-            response = self.make_request(current_user, password, current_ip, mfa_token)
+            response = self.make_request_with_token(
+                current_user, password, current_ip, mfa_token
+            )
             assert response.status_code == status.HTTP_400_BAD_REQUEST
         # attempt to use the correct password
         with freeze_time(self.one_second_later):
@@ -415,24 +435,35 @@ class SingleRateLimitTestCaseMixin:
             if change_ip:
                 current_ip = IP_2
             mfa_token = get_mfa_code_for_user(current_user) if mfa else None
-            response = self.make_request(current_user, PASSWORD, current_ip, mfa_token)
+            response = self.make_request_with_token(
+                current_user, PASSWORD, current_ip, mfa_token
+            )
             if expect_error:
                 self.assert_rate_limited(response)
 
         with freeze_time(self.three_minutes_later):
             mfa_token = get_mfa_code_for_user(current_user) if mfa else None
-            response = self.make_request(current_user, PASSWORD, current_ip, mfa_token)
+            response = self.make_request_with_token(
+                current_user, PASSWORD, current_ip, mfa_token
+            )
             assert response.status_code == self.success_code
 
-    def test_success_does_not_consume_rate(self):
+    @data(True, False)
+    def test_success_does_not_consume_rate(self, token_authenticate):
+        request_method = (
+            self.make_request_with_token
+            if token_authenticate
+            else self.make_request_from_session
+        )
         if self.mfa_only:
             self.activate_mfa_for_all()
         mfa_code = get_mfa_code_for_user(self.u1) if self.mfa_only else None
         with freeze_time(self.now):
             for i in range(5):
-                response = self.make_request(
+                response = request_method(
                     user=self.u1, password=PASSWORD, ip=IP_1, mfa_code=mfa_code
                 )
+                becca_log(response.json())
                 assert response.status_code == self.success_code
 
 
@@ -467,7 +498,17 @@ class RegenerateCodeRateLimitTestCase(
     mfa_only = True
     success_code = status.HTTP_200_OK
 
-    def make_request(self, user, password, ip, mfa_code=None):
+    def make_request_from_session(self, user, password, ip, mfa_code=None):
+        self.client.force_login(user)
+        record_authentication(client=self.client)
+        return self.client.post(
+            path=reverse('mfa-regenerate', args=('app',)),
+            data={'code': mfa_code},
+            REMOTE_ADDR=ip,
+            content_type='application/json',
+        )
+
+    def make_request_with_token(self, user, password, ip, mfa_code=None):
         token, _ = Token.objects.get_or_create(user=user)
         return self.client.post(
             path=reverse('mfa-regenerate', args=('app',)),
