@@ -5,6 +5,7 @@ import httpx2
 import pytest
 from django.test import override_settings
 from google.genai import errors as genai_errors
+from google.genai import types as genai_types
 
 from kobo.apps.languages.models.transcription import TranscriptionService
 from kobo.apps.organizations.constants import UsageType
@@ -21,6 +22,27 @@ MODULE = 'kobo.apps.subsequences.integrations.gemini.gemini_transcribe'
 
 # The run a call belongs to, required by `process_data()`
 RUN = {'version_uuid': 'version-1', 'is_launch': True}
+
+
+def _get_response(text):
+    """
+    A response shaped like the real one: the transcript comes twice in the
+    same part, as `text` and as `audio_transcription`
+    """
+    return genai_types.GenerateContentResponse(
+        candidates=[
+            genai_types.Candidate(
+                content=genai_types.Content(
+                    parts=[
+                        genai_types.Part(
+                            text=text,
+                            audio_transcription=genai_types.Transcription(text=text),
+                        )
+                    ]
+                )
+            )
+        ]
+    )
 
 
 def _get_api_error(error_class, code, headers=None):
@@ -48,9 +70,7 @@ def service():
     )
     service.update_counters = MagicMock()
     service.client = MagicMock()
-    service.client.models.generate_content.return_value = MagicMock(
-        text=' Hello world '
-    )
+    service.client.models.generate_content.return_value = _get_response(' Hello world ')
     service._get_client = MagicMock(return_value=service.client)
 
     language_service = MagicMock()
@@ -137,12 +157,35 @@ def test_process_data_counts_usage_once_the_transcript_is_back(service):
     assert service.counter_name == 'gemini_asr_seconds'
 
 
-def test_process_data_returns_an_empty_transcript_for_silence(service):
-    service.client.models.generate_content.return_value = MagicMock(text=None)
+@pytest.mark.parametrize(
+    'response',
+    [
+        genai_types.GenerateContentResponse(),
+        genai_types.GenerateContentResponse(candidates=[genai_types.Candidate()]),
+        _get_response(''),
+    ],
+)
+def test_process_data_returns_an_empty_transcript_for_silence(service, response):
+    service.client.models.generate_content.return_value = response
 
     result = service.process_data('audio', {'language': 'fr'}, **RUN)
 
     assert result == {'status': 'complete', 'value': ''}
+
+
+def test_process_data_reads_the_transcript_without_sdk_warning(service, monkeypatch):
+    """
+    `response.text` logs a warning about the real response, see
+    `adapt_response()`
+    """
+    # The SDK only warns once per process: make sure it would warn here
+    monkeypatch.setattr(genai_types, '_response_text_non_text_warning_logged', False)
+
+    with patch.object(genai_types.logger, 'warning') as mock_warning:
+        result = service.process_data('audio', {'language': 'fr'}, **RUN)
+
+    assert result['value'] == 'Hello world'
+    mock_warning.assert_not_called()
 
 
 def test_process_data_checks_usage_limit_before_converting_audio(service):

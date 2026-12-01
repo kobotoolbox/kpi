@@ -51,7 +51,20 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
     USAGE_TYPE = UsageType.ASR_SECONDS
 
     def adapt_response(self, response: Any) -> str:
-        return (response.text or '').strip()
+        """
+        Join the text of the response parts
+
+        `response.text` is not used: the transcript also comes in the
+        `audio_transcription` field of the same part, and the SDK logs a
+        warning about it in every worker process.
+        """
+        if not response.candidates:
+            return ''
+        content = response.candidates[0].content
+        parts = (content.parts if content else None) or []
+        return ''.join(
+            part.text for part in parts if part.text and not part.thought
+        ).strip()
 
     def begin_google_operation(
         self,
