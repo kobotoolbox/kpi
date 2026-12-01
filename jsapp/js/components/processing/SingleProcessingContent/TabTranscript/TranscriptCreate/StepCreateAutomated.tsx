@@ -195,7 +195,7 @@ export default function StepCreateAutomated({
         )}
       </p>
 
-      {sourceSeconds !== undefined && (
+      {typeof sourceSeconds === 'number' && (
         <p>
           {t('Estimated time for completion: ##estimate##').replace(
             '##estimate##',

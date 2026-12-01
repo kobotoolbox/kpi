@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
-import { expect, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import type { DataResponse } from '#/api/models/dataResponse'
-import type { DataSupplementResponse } from '#/api/models/dataSupplementResponse'
 import { getAssetsRetrieveResponseMock } from '#/api/react-query/manage-projects-and-library-content/msw'
 import {
   getAssetsAttachmentsAudioDurationCreateMockHandler,
@@ -14,8 +13,9 @@ import TranscriptPoll from './TranscriptPoll'
 import { buildAutomaticTranscriptSupplement, buildAutomaticTranscriptVersion } from './transcript.mocks'
 
 const XPATH = 'Record_a_sound'
-// Two hours of audio. Transcribing it is estimated at 449 s, shown as "about 8 minutes".
-const TWO_HOURS = 7200
+// Ten hours of audio. Transcribing it is estimated at 2177 s ("about 37 minutes"), so each 1% lasts about 22 s and
+// the percentage holds still while a snapshot is taken.
+const TEN_HOURS = 36000
 
 const asset = getAssetsRetrieveResponseMock({ uid: 'transcript-poll-asset' }) as unknown as AssetResponse
 
@@ -34,21 +34,20 @@ const submission = assetDataFactory(1, {
   ],
 }) as unknown as DataResponse
 
-/** A transcript started at 10:00:00 that the backend last moved at `dateModified`. */
-function buildSupplement(dateModified: string) {
-  return buildAutomaticTranscriptSupplement(XPATH, dateModified, [
-    buildAutomaticTranscriptVersion('2026-01-01T10:00:00Z'),
-  ])
+/** A transcript whose version was created `secondsAgo` before the story rendered. */
+function startedSecondsAgo(secondsAgo: number) {
+  const dateCreated = new Date(Date.now() - secondsAgo * 1000).toISOString()
+  return buildAutomaticTranscriptSupplement(XPATH, [buildAutomaticTranscriptVersion(dateCreated)])
 }
 
-function buildHandlers(supplement: DataSupplementResponse) {
+function buildHandlers(seconds: number | null) {
   return [
     getAssetsAttachmentsAudioDurationCreateMockHandler({
-      attachments: [{ uid: 'att1', seconds: TWO_HOURS }],
-      total: TWO_HOURS,
+      attachments: [{ uid: 'att1', seconds }],
+      total: seconds ?? 0,
     }),
-    // Polling refetches keep returning the same state.
-    getAssetsDataSupplementRetrieveMockHandler(supplement),
+    // Only the polling refetches read this. The screen reads its `supplement` arg.
+    getAssetsDataSupplementRetrieveMockHandler(startedSecondsAgo(0)),
   ]
 }
 
@@ -58,30 +57,44 @@ const meta: Meta<typeof TranscriptPoll> = {
   tags: ['!autodocs'],
   decorators: [queryClientDecorator],
   args: { asset, questionXpath: XPATH, submission, activeBulkActions: [] },
+  // Dates are relative to the time of rendering, so they're built in a loader rather than at module load.
+  render: (args, { loaded }) => <TranscriptPoll {...args} supplement={loaded.supplement} />,
 }
 
 export default meta
 
 type Story = StoryObj<typeof TranscriptPoll>
 
-const midwaySupplement = buildSupplement('2026-01-01T10:05:00Z')
 export const Midway: Story = {
-  args: { supplement: midwaySupplement },
-  parameters: { msw: { handlers: buildHandlers(midwaySupplement) } },
+  // 66.5% of the estimate, the middle of the 66% step.
+  loaders: [() => ({ supplement: startedSecondsAgo(1448) })],
+  parameters: { msw: { handlers: buildHandlers(TEN_HOURS) } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByText('66% complete')).toBeVisible()
-    await expect(canvas.getByText('Estimated time for completion: about 8 minutes')).toBeVisible()
+    await expect(await canvas.findByRole('status')).toHaveTextContent('66% complete')
+    await expect(canvas.getByText('Estimated time for completion: about 37 minutes')).toBeVisible()
   },
 }
 
-const overdueSupplement = buildSupplement('2026-01-01T10:08:00Z')
 export const TakingLongerThanExpected: Story = {
-  args: { supplement: overdueSupplement },
-  parameters: { msw: { handlers: buildHandlers(overdueSupplement) } },
+  loaders: [() => ({ supplement: startedSecondsAgo(2500) })],
+  parameters: { msw: { handlers: buildHandlers(TEN_HOURS) } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByText('This is taking longer than expected.')).toBeVisible()
-    await expect(canvas.queryByText(/% complete/)).toBeNull()
+    await expect(await canvas.findByRole('status')).toHaveTextContent('This is taking longer than expected.')
+    await expect(canvas.queryByText(/Estimated time for completion/)).toBeNull()
+  },
+}
+
+/** The backend couldn't read the audio length, so there's nothing to estimate from. */
+export const LengthUnavailable: Story = {
+  loaders: [() => ({ supplement: startedSecondsAgo(60) })],
+  parameters: { msw: { handlers: buildHandlers(null) } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Automatic transcription in progress')).toBeVisible()
+    // "…" shows while loading, so wait for it to go rather than asserting straight away.
+    await waitFor(() => expect(canvas.queryByText(/Estimated time for completion/)).toBeNull())
+    await expect(canvas.queryByRole('status')).toBeNull()
   },
 }

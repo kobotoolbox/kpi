@@ -26,62 +26,52 @@ describe('secondsToTranscriptionEstimate', () => {
 
 describe('getTranscriptionProgress', () => {
   const started = buildAutomaticTranscriptVersion('2026-01-01T10:00:00Z')
+  const supplement = buildAutomaticTranscriptSupplement(XPATH, [started])
+  const at = (time: string) => Date.parse(`2026-01-01T${time}Z`)
 
-  it('reports the percentage from the elapsed backend time', () => {
-    chai
-      .expect(
-        getTranscriptionProgress(
-          buildAutomaticTranscriptSupplement(XPATH, '2026-01-01T10:00:30Z', [started]),
-          XPATH,
-          TEN_MINUTES,
-        ),
-      )
-      .to.deep.equal({ percent: 56, isOverdue: false })
-    chai
-      .expect(
-        getTranscriptionProgress(
-          buildAutomaticTranscriptSupplement(XPATH, '2026-01-01T10:05:00Z', [started]),
-          XPATH,
-          TWO_HOURS,
-        ),
-      )
-      .to.deep.equal({ percent: 66, isOverdue: false })
-    chai
-      .expect(
-        getTranscriptionProgress(
-          buildAutomaticTranscriptSupplement(XPATH, '2026-01-01T10:08:00Z', [started]),
-          XPATH,
-          TWO_HOURS,
-        ),
-      )
-      .to.deep.equal({ percent: 99, isOverdue: true })
+  it('counts from the version start to now', () => {
+    chai.expect(getTranscriptionProgress(supplement, XPATH, TEN_MINUTES, at('10:00:30'))).to.deep.equal({
+      percent: 56,
+      isOverdue: false,
+    })
+    chai.expect(getTranscriptionProgress(supplement, XPATH, TWO_HOURS, at('10:05:00'))).to.deep.equal({
+      percent: 66,
+      isOverdue: false,
+    })
+    // The action's `_dateModified` stays at 10:00:00 here, as with a stalled worker.
+    chai.expect(getTranscriptionProgress(supplement, XPATH, TWO_HOURS, at('10:08:00'))).to.deep.equal({
+      percent: 99,
+      isOverdue: true,
+    })
   })
 
   it('never reaches 100% at exactly the estimate', () => {
-    chai
-      .expect(
-        getTranscriptionProgress(
-          buildAutomaticTranscriptSupplement(XPATH, '2026-01-01T10:00:53Z', [started]),
-          XPATH,
-          TEN_MINUTES,
-        ),
-      )
-      .to.deep.equal({ percent: 99, isOverdue: false })
+    chai.expect(getTranscriptionProgress(supplement, XPATH, TEN_MINUTES, at('10:00:53'))).to.deep.equal({
+      percent: 99,
+      isOverdue: false,
+    })
   })
 
   it('counts from the latest version, not the action or older versions', () => {
     const older = buildAutomaticTranscriptVersion('2026-01-01T09:00:00Z', 'complete')
-    const supplement = buildAutomaticTranscriptSupplement(
-      XPATH,
-      '2026-01-01T10:00:30Z',
-      [older, started],
-      '2026-01-01T08:00:00Z',
-    )
-    chai.expect(getTranscriptionProgress(supplement, XPATH, TEN_MINUTES)?.percent).to.equal(56)
+    const withHistory = buildAutomaticTranscriptSupplement(XPATH, [older, started], '2026-01-01T08:00:00Z')
+    chai.expect(getTranscriptionProgress(withHistory, XPATH, TEN_MINUTES, at('10:00:30'))?.percent).to.equal(56)
+  })
+
+  it('works on the optimistic update of a first transcript, which has no action dates yet', () => {
+    // Missing `_dateCreated` and `_dateModified` on purpose, like the cache before the PATCH returns.
+    const optimistic = {
+      _version: '1',
+      [XPATH]: { automatic_google_transcription: { _versions: [started] } },
+    } as unknown as DataSupplementResponse
+    chai
+      .expect(getTranscriptionProgress(optimistic, XPATH, TEN_MINUTES, at('10:00:30')))
+      .to.deep.equal({ percent: 56, isOverdue: false })
   })
 
   it('returns undefined without an automatic transcript', () => {
-    chai.expect(getTranscriptionProgress({ _version: '1' } as DataSupplementResponse, XPATH, TEN_MINUTES)).to.be
-      .undefined
+    chai.expect(
+      getTranscriptionProgress({ _version: '1' } as DataSupplementResponse, XPATH, TEN_MINUTES, at('10:00:30')),
+    ).to.be.undefined
   })
 })

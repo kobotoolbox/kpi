@@ -1,10 +1,7 @@
 import type { _DataResponseAttachmentsItem } from '#/api/models/_dataResponseAttachmentsItem'
 import type { DataResponse } from '#/api/models/dataResponse'
 import type { DataSupplementResponse } from '#/api/models/dataSupplementResponse'
-import {
-  getAutomaticTranscriptsFromSupplementData,
-  getLatestTranscriptVersionItem,
-} from '#/components/processing/common/utils'
+import { getLatestTranscriptVersionItem } from '#/components/processing/common/utils'
 import { getMediaAttachment } from '#/components/submissions/submissionUtils'
 import type { SubmissionAttachment } from '#/dataInterface'
 import { getEstimatedTranscriptionDurationSeconds } from '#/utils'
@@ -49,25 +46,24 @@ interface TranscriptionProgress {
 }
 
 /**
- * Progress of the latest automatic transcript, from backend dates only, so a page reload doesn't reset it. The
- * version's `_dateCreated` is the start, and the action's `_dateModified` moves on each backend retry.
+ * Progress of the latest automatic transcript, counted from its version's `_dateCreated` to `nowMs`. The start comes
+ * from the backend, so a page reload doesn't reset it. The clock is the browser's, so a stalled worker still ends up
+ * overdue.
  */
 export function getTranscriptionProgress(
   supplement: DataSupplementResponse,
   questionXpath: string,
   sourceSeconds: number,
+  nowMs: number,
 ): TranscriptionProgress | undefined {
   const latestVersion = getLatestTranscriptVersionItem(supplement, questionXpath)
-  const action = getAutomaticTranscriptsFromSupplementData(supplement, questionXpath).find(([, transcript]) =>
-    transcript._versions.some((version) => version === latestVersion),
-  )?.[1]
-  if (!latestVersion || !action) {
+  // Not the action's `_dateCreated`, which dates its first ever version.
+  const elapsedSeconds = (nowMs - Date.parse(latestVersion?._dateCreated ?? '')) / 1000
+  if (!Number.isFinite(elapsedSeconds)) {
     return undefined
   }
 
   const estimateSeconds = getEstimatedTranscriptionDurationSeconds(sourceSeconds)
-  // Not the action's `_dateCreated`, which dates its first ever version.
-  const elapsedSeconds = (Date.parse(action._dateModified) - Date.parse(latestVersion._dateCreated)) / 1000
   return {
     percent: Math.max(0, Math.min(99, Math.floor((elapsedSeconds / estimateSeconds) * 100))),
     isOverdue: elapsedSeconds > estimateSeconds,

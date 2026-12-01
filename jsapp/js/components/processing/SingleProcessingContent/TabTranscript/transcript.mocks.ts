@@ -12,10 +12,9 @@ export function buildAutomaticTranscriptVersion(
   } as SupplementalDataVersionItemAutomatic
 }
 
-/** A supplement whose Google transcription action holds `versions` and was last moved at `dateModified`. */
+/** A supplement whose Google transcription action holds `versions`, newest last. */
 export function buildAutomaticTranscriptSupplement(
   xpath: string,
-  dateModified: string,
   versions: SupplementalDataVersionItemAutomatic[],
   actionDateCreated = versions[0]._dateCreated,
 ): DataSupplementResponse {
@@ -25,7 +24,7 @@ export function buildAutomaticTranscriptSupplement(
     [xpath]: {
       automatic_google_transcription: {
         _dateCreated: actionDateCreated,
-        _dateModified: dateModified,
+        _dateModified: versions[versions.length - 1]._dateCreated,
         _versions: versions,
       },
     },

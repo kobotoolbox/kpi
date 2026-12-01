@@ -5,18 +5,25 @@ import type { AssetResponse } from '#/dataInterface'
 import { getAttachmentForProcessing } from './transcript.utils'
 
 /**
- * Audio length in seconds from the backend, `undefined` until known. Cached, so screens asking about the same file
- * share one request.
+ * Audio length in seconds from the backend: `undefined` while loading, `null` when it can't be known (no attachment,
+ * the backend couldn't read it, or the request failed). Cached, so screens asking about the same file share one
+ * request.
  */
 export function useTranscriptionSourceSeconds(
   asset: AssetResponse,
   questionXpath: string,
   submission: DataResponse,
-): number | undefined {
+): number | null | undefined {
   const attachment = getAttachmentForProcessing(questionXpath, submission)
   const attachmentUid = typeof attachment === 'string' ? undefined : attachment.uid
   const attachmentUids = useMemo(() => (attachmentUid ? [attachmentUid] : []), [attachmentUid])
 
-  const { durationsByUid } = useAudioDurations(attachmentUids, asset.uid)
-  return attachmentUid ? (durationsByUid.get(attachmentUid) ?? undefined) : undefined
+  // Silent, because it's only an estimate: a failure just hides it instead of showing an error toast.
+  const { durationsByUid, isError } = useAudioDurations(attachmentUids, asset.uid, { silenceErrors: true })
+
+  if (!attachmentUid) {
+    return null
+  }
+  const seconds = durationsByUid.get(attachmentUid)
+  return seconds === undefined && isError ? null : seconds
 }

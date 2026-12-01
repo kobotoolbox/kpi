@@ -26,6 +26,11 @@ interface UseAudioDurationsReturn {
   errorMessage: string | null
 }
 
+interface UseAudioDurationsOptions {
+  /** Skip the default error toast, for callers that handle a missing duration themselves. */
+  silenceErrors?: boolean
+}
+
 const MAXIMUM_AUDIO_DURATION_BATCH_SIZE = 50
 
 function is504Error(error: unknown): boolean {
@@ -50,7 +55,11 @@ function toBatches(attachmentUids: string[]): string[][] {
  * `HTMLAudioElement.duration`, which rounds differently and decodes a different
  * value than the backend.
  */
-export function useAudioDurations(attachmentUids: string[], assetUid: string): UseAudioDurationsReturn {
+export function useAudioDurations(
+  attachmentUids: string[],
+  assetUid: string,
+  options: UseAudioDurationsOptions = {},
+): UseAudioDurationsReturn {
   const batches = useMemo(() => toBatches(attachmentUids), [attachmentUids])
 
   return useQueries({
@@ -60,6 +69,9 @@ export function useAudioDurations(attachmentUids: string[], assetUid: string): U
         queryFn: () => assetsAttachmentsAudioDurationCreate(assetUid, { attachment_uids: batch }),
         retry: (failureCount: number, error: unknown) => is504Error(error) && failureCount < 2,
         retryDelay: (attemptIndex: number) => 2 ** attemptIndex * 1000,
+        // A file's duration never changes, so don't re-run ffprobe on every mount and window focus.
+        staleTime: Number.POSITIVE_INFINITY,
+        ...(options.silenceErrors ? { throwOnError: false } : {}),
       }
     }),
     // We need `combine` here as useQueries returns an array of data for each query. This allows us to check among all
