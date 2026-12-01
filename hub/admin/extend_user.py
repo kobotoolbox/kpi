@@ -484,15 +484,24 @@ class ExtendedUserAdmin(AdvancedSearchMixin, UserAdmin):
 
         self.message_user(
             request,
-            self._get_message(len(users) == 1, grace_period),
+            self._get_message(len(users) == 1, grace_period, retain_placeholder),
             messages.SUCCESS,
         )
 
-    def _get_message(self, singular: bool, grace_period: int) -> str:
+    def _get_message(
+        self, singular: bool, grace_period: int, retain_placeholder: bool
+    ) -> str:
+        """
+        Return the message that tells when the data of the trashed users is
+        deleted
+
+        "Delete selected users" (`retain_placeholder=False`) is emptied right
+        away, even when `AUTO_EMPTY_TRASH_BIN` is off.
+        """
 
         url = reverse('admin:trash_bin_accounttrash_changelist')
 
-        if grace_period == -1:
+        if retain_placeholder and not config.AUTO_EMPTY_TRASH_BIN:
             message = (
                 'User has been archived.'
                 if singular

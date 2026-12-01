@@ -76,8 +76,8 @@ def move_to_trash(
 
     Projects, accounts, and attachments remain in trash for the retention set
     in Constance for their type (see `BaseTrash.scheduled_time`). After this
-    period, the purgers delete them. A `grace_period` of -1 keeps them in trash
-    until a superuser empties them manually.
+    period, the purgers delete them, unless `AUTO_EMPTY_TRASH_BIN` is off.
+    `grace_period` is ignored: the purgers read the retention from Constance.
 
     If `retain_placeholder` is True, a `kobo_auth.User` instance with the same
     primary key and username is retained while all other associated data is deleted.
@@ -99,14 +99,12 @@ def move_to_trash(
         ).delete()
 
     trash_objects = []
-    empty_manually = grace_period == -1
 
     for obj_dict in objects_list:
         trash_objects.append(
             trash_model(
                 request_author=request_author,
                 metadata=_remove_keys_from_dict(obj_dict),
-                empty_manually=empty_manually,
                 retain_placeholder=retain_placeholder,
                 **{fk_field_name: obj_dict['pk']},
             )
