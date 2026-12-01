@@ -1,4 +1,4 @@
-import { useQueries } from '@tanstack/react-query'
+import { type Query, useQueries } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import type { ServerError } from '#/api/ServerError'
 import { assetsAttachmentsAudioDurationCreate } from '#/api/react-query/survey-data'
@@ -69,8 +69,15 @@ export function useAudioDurations(
         queryFn: () => assetsAttachmentsAudioDurationCreate(assetUid, { attachment_uids: batch }),
         retry: (failureCount: number, error: unknown) => is504Error(error) && failureCount < 2,
         retryDelay: (attemptIndex: number) => 2 ** attemptIndex * 1000,
-        // A file's duration never changes, so don't re-run ffprobe on every mount and window focus.
-        staleTime: Number.POSITIVE_INFINITY,
+        // A known duration never changes, so don't re-run ffprobe for it on every mount and window focus. A missing one
+        // (`null` after an ffprobe timeout, or a uid the backend skipped) goes stale right away, so it gets retried.
+        staleTime: (query: Query<Awaited<ReturnType<typeof assetsAttachmentsAudioDurationCreate>>>) => {
+          const attachments = query.state.data?.data.attachments ?? []
+          const isComplete = batch.every((uid) =>
+            attachments.some((attachment) => attachment.uid === uid && attachment.seconds !== null),
+          )
+          return isComplete ? Number.POSITIVE_INFINITY : 0
+        },
         ...(options.silenceErrors ? { throwOnError: false } : {}),
       }
     }),
