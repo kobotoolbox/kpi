@@ -1,5 +1,5 @@
 import { Box, Checkbox, Group, Radio, Stack } from '@mantine/core'
-import React, { useState, useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import ButtonNew from '#/components/common/ButtonNew'
 import { DATA_TABLE_SETTINGS } from '#/components/submissions/tableConstants'
 import { getShowGroupName, getShowHXLTags, getTranslationIndex } from '#/components/submissions/tableSettingsUtils'
