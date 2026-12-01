@@ -18,7 +18,7 @@ from kpi.utils.django_orm_helper import (
     UpdateJSONFieldAttributes,
 )
 from kpi.utils.log import logging
-from .actions import ACTION_IDS_TO_CLASSES
+from .actions import ACTION_IDS_TO_CLASSES, AUTOMATIC_TRANSCRIPTION_ACTION_IDS
 from .constants import (
     DELETED_FIELD,
     QUESTION_TYPE_TAGS,
@@ -1098,7 +1098,7 @@ class SubsequenceBulkAction(AbstractTimeStampedModel):
         return {key: value or 0 for key, value in counts.items()}
 
     def get_bulk_action_type(self) -> str:
-        if self.action_id == Action.AUTOMATIC_GOOGLE_TRANSCRIPTION:
+        if self.action_id in AUTOMATIC_TRANSCRIPTION_ACTION_IDS:
             return BULK_ACTION_TYPE_TRANSCRIPTION
         if self.action_id == Action.AUTOMATIC_GOOGLE_TRANSLATION:
             return BULK_ACTION_TYPE_TRANSLATION

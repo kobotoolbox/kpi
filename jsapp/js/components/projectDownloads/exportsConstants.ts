@@ -99,9 +99,18 @@ export const DEFAULT_EXPORT_SETTINGS = Object.freeze({
   GROUP_SEPARATOR: '/',
   INCLUDE_ALL_VERSIONS: true,
   INCLUDE_GROUPS: false,
-  SAVE_CUSTOM_EXPORT: false,
   // by default all rows should be selected, but we can't know the asset rows
   // here, so the set will be empty, and the component using
   // DEFAULT_EXPORT_SETTINGS is responsible to fill it up
   SELECTED_ROWS: new Set(),
 })
+
+/**
+ * Shared layout for the exports list and the synchronous exports table, so
+ * their columns line up on the downloads page. Relative column weights, in
+ * order: type, name, date, language, include groups, multiple versions,
+ * actions. The actions weight keeps the two icon buttons fitting at the
+ * minimum width.
+ */
+export const EXPORTS_TABLE_COLUMN_WEIGHTS = [1.5, 4.5, 2, 2.5, 1.5, 1.5, 2.2]
+export const EXPORTS_TABLE_MIN_WIDTH = 700
