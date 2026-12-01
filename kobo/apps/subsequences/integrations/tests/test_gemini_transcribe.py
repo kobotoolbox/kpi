@@ -190,19 +190,30 @@ def test_process_data_reads_the_transcript_without_sdk_warning(service, monkeypa
     mock_warning.assert_not_called()
 
 
-def test_process_data_runs_one_request_at_a_time_per_recording(service):
+@pytest.mark.parametrize('other_version_uuid', ['version-1', 'version-2', None])
+def test_process_data_runs_one_request_at_a_time_per_recording(
+    service, other_version_uuid
+):
     """
-    A poll or a repeated request made while another one waits for Gemini must
-    not send, and charge, the same recording again
+    A request made while another one waits for Gemini must not send, and
+    charge, the same recording again: a poll or a repeated request of the same
+    run, or a second launch that arrived at the same time
     """
     results = []
 
-    def repeat_the_request(*args, **kwargs):
+    def make_another_request(*args, **kwargs):
         # Made while the first request is still waiting for Gemini
-        results.append(service.process_data('audio', {'language': 'fr'}, **RUN))
+        results.append(
+            service.process_data(
+                'audio',
+                {'language': 'fr'},
+                version_uuid=other_version_uuid,
+                is_launch=True,
+            )
+        )
         return _get_response('Hello world')
 
-    service.client.models.generate_content.side_effect = repeat_the_request
+    service.client.models.generate_content.side_effect = make_another_request
 
     result = service.process_data('audio', {'language': 'fr'}, **RUN)
 

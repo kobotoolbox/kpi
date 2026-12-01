@@ -134,9 +134,11 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
         `GoogleService.process_data()`. A request leaves nothing to resume, so
         a launch and a poll do the same thing
 
-        A run is sent, and charged, only once: a poll or a repeated request
-        gets `in_progress` while the run waits for Gemini, and also once its
-        transcript is back, until the caller has saved it.
+        The same audio must not be sent, and charged, twice. A call gets
+        `in_progress` instead when:
+        - another request for the recording is still waiting for Gemini
+        - the transcript of its run is already back, and the caller has not
+          saved it yet
 
         Returns:
         - `complete` with the transcript
@@ -169,33 +171,36 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
 
         source_language = language_config.language_code
 
-        # `cache.add()` only sets a missing key, so one caller gets the lock.
-        # It expires on its own if the worker dies before releasing it
-        lock_key = '::'.join(
-            [
-                self._get_cache_key(xpath, source_language, None),
-                'gemini_run',
-                version_uuid or '',
-            ]
-        )
-        if not cache.add(lock_key, True, settings.BULK_ACTION_STUCK_THRESHOLD):
+        cache_key = self._get_cache_key(xpath, source_language, None)
+        # Held while a request for this recording is at Gemini. `cache.add()`
+        # only sets a missing key, so one caller gets it, and it expires on its
+        # own if the worker dies before releasing it
+        lock_key = f'{cache_key}::gemini_run'
+        # Left behind by a run whose transcript is back. The caller saves the
+        # transcript after this returns: a poll that arrives in between must
+        # not take the run for one still to send
+        done_key = f'{cache_key}::gemini_done::{version_uuid}' if version_uuid else None
+        timeout = settings.BULK_ACTION_STUCK_THRESHOLD
+
+        if not cache.add(lock_key, True, timeout):
             logging.info(
                 f'Gemini transcription already running for {xpath=}, '
                 f'{self.submission_root_uuid=}'
             )
             return {'status': 'in_progress'}
 
-        keep_lock = False
         try:
+            # Read with the lock held, or a run could end between this check
+            # and the lock
+            if done_key and cache.get(done_key):
+                return {'status': 'in_progress'}
+
             result = self._transcribe(xpath, source_language)
-            # The caller saves the transcript after this returns: a poll that
-            # arrives in between must not take the run for one still to send.
-            # Without a `version_uuid` nothing tells two runs apart
-            keep_lock = bool(version_uuid) and result['status'] == 'complete'
+            if done_key and result['status'] == 'complete':
+                cache.set(done_key, True, timeout)
             return result
         finally:
-            if not keep_lock:
-                cache.delete(lock_key)
+            cache.delete(lock_key)
 
     def _get_client(self, location: str) -> genai.Client:
         """
