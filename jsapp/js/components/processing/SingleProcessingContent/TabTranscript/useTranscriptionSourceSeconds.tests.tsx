@@ -14,6 +14,10 @@ jest.mock('#/api/react-query/survey-data', () => {
   return { assetsAttachmentsAudioDurationCreate: jest.fn() }
 })
 
+// Both stores send a request on import. It fails in jsdom soon after and breaks the suite if a test is still running.
+jest.mock('#/envStore', () => ({ __esModule: true, default: { data: {} } }))
+jest.mock('#/stores/profile', () => ({ __esModule: true, default: {} }))
+
 const createMock = assetsAttachmentsAudioDurationCreate as jest.MockedFunction<
   typeof assetsAttachmentsAudioDurationCreate
 >

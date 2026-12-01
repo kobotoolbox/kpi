@@ -69,8 +69,8 @@ export function useAudioDurations(
         queryFn: () => assetsAttachmentsAudioDurationCreate(assetUid, { attachment_uids: batch }),
         retry: (failureCount: number, error: unknown) => is504Error(error) && failureCount < 2,
         retryDelay: (attemptIndex: number) => 2 ** attemptIndex * 1000,
-        // A known duration never changes, so don't re-run ffprobe for it on every mount and window focus. A missing one
-        // (`null` after an ffprobe timeout, or a uid the backend skipped) goes stale right away, so it gets retried.
+        // Known durations never change, so they stay cached and ffprobe doesn't run again on every visit. A `null` (an
+        // ffprobe timeout, say) or a uid the backend left out is retried on the next visit instead.
         staleTime: (query: Query<Awaited<ReturnType<typeof assetsAttachmentsAudioDurationCreate>>>) => {
           const attachments = query.state.data?.data.attachments ?? []
           const isComplete = batch.every((uid) =>

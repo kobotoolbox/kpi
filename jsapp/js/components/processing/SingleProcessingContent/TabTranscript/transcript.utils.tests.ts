@@ -3,6 +3,10 @@ import { getEstimatedTranscriptionDurationSeconds } from '#/utils'
 import { buildAutomaticTranscriptSupplement, buildAutomaticTranscriptVersion } from './transcript.mocks'
 import { getTranscriptionProgress, secondsToTranscriptionEstimate } from './transcript.utils'
 
+// Both stores send a request on import. It fails in jsdom soon after and breaks the suite if a test is still running.
+jest.mock('#/envStore', () => ({ __esModule: true, default: { data: {} } }))
+jest.mock('#/stores/profile', () => ({ __esModule: true, default: {} }))
+
 const XPATH = 'audio_question'
 // Transcribing these is estimated at 53 s and 449 s.
 const TEN_MINUTES = 600
