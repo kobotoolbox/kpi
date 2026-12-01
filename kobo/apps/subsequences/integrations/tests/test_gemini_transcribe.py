@@ -19,6 +19,9 @@ from kpi.exceptions import UsageLimitExceededException
 
 MODULE = 'kobo.apps.subsequences.integrations.gemini.gemini_transcribe'
 
+# The run a call belongs to, required by `process_data()`
+RUN = {'version_uuid': 'version-1', 'is_launch': True}
+
 
 def _get_api_error(error_class, code, headers=None):
     return error_class(
@@ -39,6 +42,7 @@ def service():
     service.asset = MagicMock(owner_id=1)
     service.bucket = MagicMock()
     service.credentials = None
+    service._get_attachment = MagicMock()
     service.get_converted_audio = MagicMock(
         return_value=(b'flac', timedelta(seconds=90))
     )
@@ -75,7 +79,7 @@ def service():
 def test_process_data_fails_when_service_is_not_configured():
     service = object.__new__(GeminiTranscriptionService)
 
-    result = service.process_data('audio', {'language': 'fr'})
+    result = service.process_data('audio', {'language': 'fr'}, **RUN)
 
     assert result == {
         'status': 'failed',
@@ -88,7 +92,7 @@ def test_process_data_fails_when_language_is_not_supported():
     TranscriptionService.objects.create(name='Gemini', code='gemini')
     service = object.__new__(GeminiTranscriptionService)
 
-    result = service.process_data('audio', {'language': 'fr'})
+    result = service.process_data('audio', {'language': 'fr'}, **RUN)
 
     assert result == {
         'status': 'failed',
@@ -97,9 +101,13 @@ def test_process_data_fails_when_language_is_not_supported():
 
 
 def test_process_data_returns_the_transcript(service):
-    result = service.process_data('audio', {'language': 'fr', 'locale': 'fr-CA'})
+    result = service.process_data('audio', {'language': 'fr', 'locale': 'fr-CA'}, **RUN)
 
     assert result == {'status': 'complete', 'value': 'Hello world'}
+    service._get_attachment.assert_called_once_with('audio')
+    service.get_converted_audio.assert_called_once_with(
+        service._get_attachment.return_value
+    )
 
     service._get_client.assert_called_once_with('global')
     call = service.client.models.generate_content.call_args
@@ -119,7 +127,7 @@ def test_process_data_returns_the_transcript(service):
 
 
 def test_process_data_counts_usage_once_the_transcript_is_back(service):
-    service.process_data('audio', {'language': 'fr'})
+    service.process_data('audio', {'language': 'fr'}, **RUN)
 
     service.mock_raise_if_exceeded.assert_called_once_with(
         service.asset.owner, UsageType.ASR_SECONDS
@@ -132,7 +140,7 @@ def test_process_data_counts_usage_once_the_transcript_is_back(service):
 def test_process_data_returns_an_empty_transcript_for_silence(service):
     service.client.models.generate_content.return_value = MagicMock(text=None)
 
-    result = service.process_data('audio', {'language': 'fr'})
+    result = service.process_data('audio', {'language': 'fr'}, **RUN)
 
     assert result == {'status': 'complete', 'value': ''}
 
@@ -141,8 +149,9 @@ def test_process_data_checks_usage_limit_before_converting_audio(service):
     service.mock_raise_if_exceeded.side_effect = UsageLimitExceededException
 
     with pytest.raises(UsageLimitExceededException):
-        service.process_data('audio', {'language': 'fr'})
+        service.process_data('audio', {'language': 'fr'}, **RUN)
 
+    service._get_attachment.assert_not_called()
     service.get_converted_audio.assert_not_called()
 
 
@@ -152,7 +161,7 @@ def test_process_data_fails_when_audio_is_too_long(service):
         MAX_AUDIO_LENGTH + timedelta(seconds=1),
     )
 
-    result = service.process_data('audio', {'language': 'fr'})
+    result = service.process_data('audio', {'language': 'fr'}, **RUN)
 
     assert result['status'] == 'failed'
     assert 'too long' in result['error']
@@ -164,7 +173,7 @@ def test_process_data_fails_when_audio_is_too_long(service):
 def test_process_data_accepts_audio_of_exactly_the_limit(service):
     service.get_converted_audio.return_value = (b'flac', MAX_AUDIO_LENGTH)
 
-    result = service.process_data('audio', {'language': 'fr'})
+    result = service.process_data('audio', {'language': 'fr'}, **RUN)
 
     assert result['status'] == 'complete'
 
@@ -175,7 +184,7 @@ def test_process_data_defers_when_our_own_quota_is_exhausted(service):
     )
 
     with pytest.raises(ServiceRateLimitExceeded) as exc_info:
-        service.process_data('audio', {'language': 'fr'})
+        service.process_data('audio', {'language': 'fr'}, **RUN)
 
     assert exc_info.value.retry_after == 12
     # Refused before anything is uploaded or sent to Gemini
@@ -190,7 +199,7 @@ def test_process_data_raises_quota_error_on_429(service):
     )
 
     with pytest.raises(ServiceQuotaExceededError) as exc_info:
-        service.process_data('audio', {'language': 'fr'})
+        service.process_data('audio', {'language': 'fr'}, **RUN)
 
     assert exc_info.value.retry_after == 7
     service.update_counters.assert_not_called()
@@ -203,7 +212,7 @@ def test_process_data_uses_default_retry_delay_on_429_without_header(service):
     )
 
     with pytest.raises(ServiceQuotaExceededError) as exc_info:
-        service.process_data('audio', {'language': 'fr'})
+        service.process_data('audio', {'language': 'fr'}, **RUN)
 
     assert exc_info.value.retry_after == 100
 
@@ -213,7 +222,7 @@ def test_process_data_fails_when_gemini_rejects_the_request(service):
         genai_errors.ClientError, 400
     )
 
-    result = service.process_data('audio', {'language': 'fr'})
+    result = service.process_data('audio', {'language': 'fr'}, **RUN)
 
     assert result == {
         'status': 'failed',
@@ -233,7 +242,7 @@ def test_process_data_fails_when_gemini_rejects_the_request(service):
 def test_process_data_stays_in_progress_when_gemini_is_unavailable(service, error):
     service.client.models.generate_content.side_effect = error
 
-    result = service.process_data('audio', {'language': 'fr'})
+    result = service.process_data('audio', {'language': 'fr'}, **RUN)
 
     assert result == {'status': 'in_progress'}
     service.update_counters.assert_not_called()
@@ -242,7 +251,7 @@ def test_process_data_stays_in_progress_when_gemini_is_unavailable(service, erro
 def test_process_data_fails_on_unexpected_error(service):
     service.client.models.generate_content.side_effect = ValueError('Boom')
 
-    result = service.process_data('audio', {'language': 'fr'})
+    result = service.process_data('audio', {'language': 'fr'}, **RUN)
 
     assert result == {
         'status': 'failed',

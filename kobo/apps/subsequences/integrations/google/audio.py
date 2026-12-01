@@ -7,6 +7,8 @@ from datetime import timedelta
 import constance
 from django.conf import settings
 
+from kobo.apps.openrosa.apps.logger.models.attachment import Attachment
+
 
 class GoogleStorageAudioMixin:
     """
@@ -17,16 +19,11 @@ class GoogleStorageAudioMixin:
     `GoogleService`.
     """
 
-    def get_converted_audio(
-        self, xpath: str, submission_uuid: str, user: object
-    ) -> tuple[bytes, timedelta]:
+    def get_converted_audio(self, attachment: Attachment) -> tuple[bytes, timedelta]:
         """
         Converts attachment audio or video file to flac
         """
 
-        attachment = self.asset.deployment.get_attachment(
-            submission_uuid, user, xpath=xpath
-        )
         return attachment.get_transcoded_audio('flac', include_duration=True)
 
     def store_file(self, content: bytes, destination_path: str) -> str:
@@ -40,7 +37,22 @@ class GoogleStorageAudioMixin:
             content,
             content_type='audio/flac',
         )
-        return f'gs://{settings.GS_BUCKET_NAME}/{destination_path}'
+        return self._get_gcs_uri(destination_path)
+
+    def _get_attachment(self, xpath: str) -> Attachment:
+        """
+        Return the attachment answering the question at `xpath`
+
+        Raises when the submission, the question or its attachment cannot be
+        found, and `process_data()` turns those into a `failed` result
+        """
+        return self.asset.deployment.get_attachment(
+            self.submission_root_uuid, self.asset.owner, xpath=xpath
+        )
+
+    @staticmethod
+    def _get_gcs_uri(path: str) -> str:
+        return f'gs://{settings.GS_BUCKET_NAME}/{path}'
 
     def _get_storage_dir(self, folder: str, xpath: str, source_lang: str) -> str:
         """

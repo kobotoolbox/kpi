@@ -6,6 +6,7 @@ from typing import Optional
 
 import jsonschema
 from django.utils import timezone
+from rest_framework.exceptions import APIException
 
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.stripe.utils.limit_enforcement import raise_if_usage_limit_exceeded
@@ -18,6 +19,7 @@ from kobo.apps.subsequences.exceptions import (
 from kobo.apps.subsequences.utils.time import utc_datetime_to_js_str
 from kobo.celery import celery_app
 from kpi.utils.log import logging
+from ..constants import SUBMISSION_UUID_FIELD
 from ..tasks import poll_run_external_process
 from ..type_aliases import (
     NLPExternalServiceClass,
@@ -175,6 +177,9 @@ class ActionClassConfig:
       to generate data.
     - review_type: How data is reviewed (verified or accepted)
     - allow_async: Whether the action may generate a celery task to finish
+    - create_in_progress_upfront: Whether a new launch saves its `in_progress`
+      version before the external service is called, so its `_dateCreated` is
+      the real start of the action
     """
 
     allow_multiple: bool
@@ -182,6 +187,7 @@ class ActionClassConfig:
     action_data_key: str | None = None
     review_type: ReviewType | None = None
     allow_async: bool = False
+    create_in_progress_upfront: bool = False
 
 
 class BaseAction:
@@ -216,6 +222,20 @@ class BaseAction:
 
     def attach_action_dependency(self, action_data: dict, submission: dict):
         pass
+
+    def build_in_progress_supplemental_data(
+        self,
+        submission: dict,
+        action_supplemental_data: dict,
+        action_data: dict,
+    ) -> dict | None:
+        """
+        Return the action supplemental data with a new `in_progress` version on
+        top, or None when this call is not a new launch
+
+        Only automatic actions can launch anything
+        """
+        return None
 
     def check_limits(self, user: User, action_data: dict):
         if self._is_usage_limited:
@@ -418,10 +438,15 @@ class BaseAction:
         submission: dict,
         action_supplemental_data: dict,
         action_data: dict,
+        in_progress_created_upfront: bool = False,
     ) -> dict | None:
         """
         `submission` argument for future use by subclasses
         this method might need to be made more friendly for overriding
+
+        `in_progress_created_upfront` tells that the `in_progress` version on top
+        of `action_supplemental_data` was saved by this very call (see
+        `build_in_progress_supplemental_data()`)
         """
         self.validate_data(action_data)
         self.raise_for_any_leading_underscore_key(action_data)
@@ -459,6 +484,7 @@ class BaseAction:
                     submission,
                     current_version,
                     action_data,
+                    in_progress_created_upfront=in_progress_created_upfront,
                 )
             ):
                 # If the service response is None, the external task is still running.
@@ -487,21 +513,10 @@ class BaseAction:
                 and action_data.get('value') is not None
             )
 
-        if dependency_supplemental_data:
-            # Sanitize 'dependency' before persisting: keep only a reference of the
-            # dependency (with '_actionId' and '_uuid') and drop all other fields
-            # (e.g., 'value', 'language', timestamps).
-            dependency_supplemental_data = {
-                self.ACTION_ID_FIELD: dependency_supplemental_data[
-                    self.ACTION_ID_FIELD
-                ],
-                self.UUID_FIELD: dependency_supplemental_data[self.UUID_FIELD],
-            }
-
         return self.get_new_action_supplemental_data(
             action_supplemental_data,
             action_data,
-            dependency_supplemental_data,
+            self._sanitize_dependency(dependency_supplemental_data),
             accepted,
             verified,
         )
@@ -576,6 +591,22 @@ class BaseAction:
                     destination_schema[key] = schema_to_inject[key]
             else:
                 destination_schema[key] = schema_to_inject[key]
+
+    def _sanitize_dependency(
+        self, dependency_supplemental_data: dict | None
+    ) -> dict | None:
+        """
+        Keep only a reference of the dependency (with '_actionId' and '_uuid')
+        before persisting it, and drop all other fields (e.g., 'value',
+        'language', timestamps)
+        """
+        if not dependency_supplemental_data:
+            return dependency_supplemental_data
+
+        return {
+            self.ACTION_ID_FIELD: dependency_supplemental_data[self.ACTION_ID_FIELD],
+            self.UUID_FIELD: dependency_supplemental_data[self.UUID_FIELD],
+        }
 
     @property
     def _is_usage_limited(self):
@@ -750,23 +781,6 @@ class BaseAutomaticNLPAction(BaseManualNLPAction):
         return
 
     @property
-    def chunk_hard_limit_seconds(self) -> float:
-        """
-        Longest piece of audio, in seconds, this action's engine will accept
-
-        A recording longer than this is cut into chunks before it is sent (see
-        `kpi.utils.audio_chunking`). Engines disagree about the limit, so there
-        is no shared default to inherit: Google STT v2 takes an hour while
-        Gemini-Transcribe takes far less, and one number for both would chunk
-        every engine at the lowest limit in the fleet.
-
-        The value is fixed by the engine's API rather than tuned per
-        deployment, so each action states it outright.
-        """
-
-        raise NotImplementedError
-
-    @property
     def external_data_schema(self) -> dict:
         """
         Schema rules:
@@ -925,6 +939,54 @@ class BaseAutomaticNLPAction(BaseManualNLPAction):
             },
         }
 
+    def build_in_progress_supplemental_data(
+        self,
+        submission: dict,
+        action_supplemental_data: dict,
+        action_data: dict,
+    ) -> dict | None:
+        """
+        Return the action supplemental data with a new `in_progress` version on
+        top, or None when this call is not a new launch
+        """
+
+        if not self.action_class_config.create_in_progress_upfront:
+            return None
+
+        # Deletion, acceptance or verification: not a launch
+        if {'value', 'accepted', 'verified'} & action_data.keys():
+            return None
+
+        # Same checks as `revise_data()`, run before the upfront write: a
+        # request rejected after it would leave an `in_progress` version that
+        # no poll ever ends. Validating also makes a malformed request fail as
+        # it always has, instead of on a missing localization key below
+        self.validate_data(action_data)
+        self.raise_for_any_leading_underscore_key(action_data)
+        localized_data, _ = self.get_localized_action_supplemental_data(
+            action_supplemental_data, action_data
+        )
+        versions = localized_data.get(self.VERSION_FIELD, [])
+        if (
+            versions
+            and versions[0][self.VERSION_DATA_FIELD].get('status') == 'in_progress'
+        ):
+            # Already running: keep the original start time
+            return None
+
+        in_progress_data = deepcopy(action_data)
+        self.attach_action_dependency(in_progress_data, submission)
+        dependency = in_progress_data.pop(self.DEPENDENCY_FIELD, None)
+        # Request-only key, forbidden in a persisted version by the result schema
+        in_progress_data.pop('auto_accept', None)
+        in_progress_data['status'] = 'in_progress'
+
+        return self.get_new_action_supplemental_data(
+            deepcopy(action_supplemental_data),
+            in_progress_data,
+            self._sanitize_dependency(dependency),
+        )
+
     def get_nlp_service_class(self) -> NLPExternalServiceClass:
         """ """
 
@@ -955,8 +1017,16 @@ class BaseAutomaticNLPAction(BaseManualNLPAction):
           `revise_data()` can exit early and avoid redundant processing.
         - If the service returns `failed` or `complete`, the processed result is
           returned and passed back to `revise_data()`.
+        - When `in_progress_created_upfront` is true, the `in_progress` version
+          already exists, so an `in_progress` answer schedules the Celery poll
+          and returns `None` instead of adding a second `in_progress` version.
+          An unexpected error then ends as `failed`, so that version is never
+          left behind with nothing to finish it. A quota error or an
+          `APIException` (e.g. the usage limit) is raised as before, and
+          `SubmissionSupplement.revise_data()` removes that version.
         """
 
+        in_progress_created_upfront = kwargs.get('in_progress_created_upfront', False)
         current_version = action_supplemental_data.get(self.VERSION_DATA_FIELD, {})
 
         # If the client explicitly removed a previously stored result,
@@ -971,7 +1041,65 @@ class BaseAutomaticNLPAction(BaseManualNLPAction):
                 'status': 'deleted',
             }
 
-        # Otherwise, trigger the external service.
+        try:
+            return self._run_external_service(
+                submission,
+                current_version,
+                action_data,
+                in_progress_created_upfront,
+                # The run this call belongs to: with `create_in_progress_upfront`
+                # the version on top is its `in_progress` version
+                version_uuid=action_supplemental_data.get(self.UUID_FIELD),
+            )
+        except (ServiceQuotaExceededError, APIException):
+            # Not failures of the service, re-raised on purpose: Celery retries
+            # the quota error later, and an `APIException` (e.g. the usage
+            # limit) is the response the client must get. The caller then
+            # removes the upfront `in_progress` version
+            raise
+        except Exception as e:
+            if not in_progress_created_upfront:
+                raise
+            logging.exception(
+                f'{self.ID} failed on submission '
+                f'{submission.get(SUBMISSION_UUID_FIELD)}: {e}'
+            )
+            return {'status': 'failed', 'error': str(e)}
+
+    def _schedule_poll(
+        self,
+        submission: dict,
+        action_data: dict,
+        version_uuid: str | None,
+        countdown: int,
+    ) -> None:
+        """
+        Schedule the Celery poll that checks on the run `version_uuid` until it
+        ends
+        """
+        celery_action_data = deepcopy(action_data)
+        celery_action_data.pop(self.DEPENDENCY_FIELD, None)
+
+        poll_run_external_process.apply_async(
+            kwargs={
+                'submission': submission,
+                'action_data': celery_action_data,
+                'action_id': self.ID,
+                'asset_id': self.asset.pk,
+                'question_xpath': self.source_question_xpath,
+                'version_uuid': version_uuid,
+            },
+            countdown=countdown,
+        )
+
+    def _run_external_service(
+        self,
+        submission: dict,
+        current_version: dict,
+        action_data: dict,
+        in_progress_created_upfront: bool,
+        version_uuid: str | None,
+    ) -> dict | None:
         bulk_action_uid = action_data.get('bulk_action_uid')
 
         NLPService = self.get_nlp_service_class()  # noqa
@@ -980,29 +1108,30 @@ class BaseAutomaticNLPAction(BaseManualNLPAction):
         except GoogleCloudStorageBucketNotFound:
             return {'status': 'failed', 'error': 'GS_BUCKET_NAME not configured'}
 
+        # The run a poll scheduled below checks on. Only known when its
+        # `in_progress` version is already saved: a translation saves it after
+        # this call, so its poll is not told
+        poll_version_uuid = version_uuid if in_progress_created_upfront else None
         quota_poll_scheduled = False
         try:
             service_data = service.process_data(
                 self.source_question_xpath,
                 action_data,
                 bulk_action_uid=bulk_action_uid,
+                version_uuid=version_uuid,
+                # Only a launch saves its `in_progress` version upfront: later
+                # calls (polls, repeated requests) find it already there
+                is_launch=in_progress_created_upfront,
             )
         except ServiceQuotaExceededError as err:
             if celery_app.current_worker_task:
                 raise
 
             if self.action_class_config.allow_async:
-                celery_action_data = deepcopy(action_data)
-                celery_action_data.pop(self.DEPENDENCY_FIELD, None)
-
-                poll_run_external_process.apply_async(
-                    kwargs={
-                        'submission': submission,
-                        'action_data': celery_action_data,
-                        'action_id': self.ID,
-                        'asset_id': self.asset.pk,
-                        'question_xpath': self.source_question_xpath,
-                    },
+                self._schedule_poll(
+                    submission,
+                    action_data,
+                    poll_version_uuid,
                     countdown=err.retry_after,
                 )
                 quota_poll_scheduled = True
@@ -1019,29 +1148,28 @@ class BaseAutomaticNLPAction(BaseManualNLPAction):
         # If the request is still running, stop processing here.
         # Returning None ensures that `revise_data()` will not be called afterwards.
         if service_data['status'] == 'in_progress':
-            if current_version.get('status') == 'in_progress':
+            if (
+                current_version.get('status') == 'in_progress'
+                and not in_progress_created_upfront
+            ):
+                # A poll or a repeated request on a running action: the poll
+                # that will finish it is already scheduled
                 return None
             elif self.action_class_config.allow_async:
                 # Make Celery update in the background.
                 # Since Celery is calling the same code, we want to ensure
                 #  it does not recall itself.
                 if not celery_app.current_worker_task and not quota_poll_scheduled:
-
-                    celery_action_data = deepcopy(action_data)
-                    celery_action_data.pop(self.DEPENDENCY_FIELD, None)
-
-                    poll_run_external_process.apply_async(
-                        kwargs={
-                            'submission': submission,
-                            'action_data': celery_action_data,
-                            'action_id': self.ID,
-                            'asset_id': self.asset.pk,
-                            'question_xpath': self.source_question_xpath,
-                        },
-                        countdown=10,  # Give it a small delay before retrying
+                    # Give it a small delay before retrying
+                    self._schedule_poll(
+                        submission, action_data, poll_version_uuid, countdown=10
                     )
             else:
                 logging.warn('Non-async task returned "in progress" status')
+                return None
+
+            if in_progress_created_upfront:
+                # The `in_progress` version is already saved, do not add another
                 return None
 
         # Normal case: return the processed transcription data.

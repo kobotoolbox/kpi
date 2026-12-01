@@ -24,7 +24,7 @@ from kpi.exceptions import (
     XPathNotFoundException,
 )
 from kpi.utils.log import logging
-from ...exceptions import AudioTooLongError, ServiceQuotaExceededError
+from ...exceptions import ServiceQuotaExceededError
 from ..google.audio import GoogleStorageAudioMixin
 from ..google.base import GoogleService
 from ..google.locations import get_gemini_location
@@ -64,9 +64,6 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
         Send the audio to Gemini and wait for the response
         """
         flac_content, duration = content
-        if duration > MAX_AUDIO_LENGTH:
-            raise AudioTooLongError('Audio file of duration %s is too long.' % duration)
-
         location = get_gemini_location()
         logging.info(
             'Starting Gemini automatic transcription for '
@@ -112,9 +109,16 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
         xpath: str,
         params: dict,
         bulk_action_uid: str | None = None,
+        *,
+        version_uuid: str | None,
+        is_launch: bool,
     ) -> dict:
         """
         Transcribe the audio of one submission
+
+        `version_uuid` and `is_launch` identify the run, see
+        `GoogleService.process_data()`. A request leaves nothing to resume, so
+        a launch and a poll do the same thing
 
         Returns:
         - `complete` with the transcript
@@ -148,11 +152,8 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
 
         self._before_new_operation()
         try:
-            converted_audio = self.get_converted_audio(
-                xpath,
-                self.submission_root_uuid,
-                self.asset.owner,
-            )
+            attachment = self._get_attachment(xpath)
+            converted_audio = self.get_converted_audio(attachment)
         except SubmissionNotFoundException:
             return {'status': 'failed', 'error': 'Submission not found'}
         except AttachmentNotFoundException:
@@ -162,6 +163,13 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
         except NotSupportedFormatException:
             return {'status': 'failed', 'error': 'Unsupported format'}
 
+        duration = converted_audio[1]
+        if duration > MAX_AUDIO_LENGTH:
+            return {
+                'status': 'failed',
+                'error': f'Audio file of duration {duration} is too long.',
+            }
+
         try:
             response, amount = self.begin_google_operation(
                 xpath,
@@ -170,8 +178,6 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
                 content=converted_audio,
             )
             value = self.adapt_response(response)
-        except AudioTooLongError as err:
-            return {'status': 'failed', 'error': str(err)}
         except ServiceRateLimitExceeded as err:
             logging.info(
                 'Deferred Gemini transcription because project quota is '

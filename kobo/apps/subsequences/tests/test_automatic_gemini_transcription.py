@@ -33,18 +33,6 @@ def test_action_uses_the_gemini_service():
     assert action.SERVICE_CODE == 'gemini'
 
 
-def test_action_chunks_under_the_gemini_request_limit():
-    params = [{'language': 'fr'}]
-    gemini_action = AutomaticGeminiTranscriptionAction('q1', params)
-    google_action = AutomaticGoogleTranscriptionAction('q1', params)
-
-    # 15 minutes per request, minus a minute of margin
-    assert gemini_action.chunk_hard_limit_seconds == 14 * 60
-    assert (
-        gemini_action.chunk_hard_limit_seconds < google_action.chunk_hard_limit_seconds
-    )
-
-
 def test_action_shares_the_schemas_of_automatic_transcription():
     params = [{'language': 'fr'}]
     gemini_action = AutomaticGeminiTranscriptionAction('q1', params)
@@ -75,6 +63,8 @@ def test_run_external_process_calls_the_gemini_service():
         xpath,
         {'language': 'fr', 'bulk_action_uid': 'bulk-action-uid'},
         bulk_action_uid='bulk-action-uid',
+        version_uuid=None,
+        is_launch=False,
     )
     assert result == {'value': 'Bonjour', 'status': 'complete'}
 
