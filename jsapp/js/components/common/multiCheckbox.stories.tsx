@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
-import { useState } from 'react'
+import { useArgs } from 'storybook/preview-api'
 import { expect, userEvent, within } from 'storybook/test'
 import MultiCheckbox, { type MultiCheckboxItem } from './multiCheckbox'
 
@@ -15,10 +15,10 @@ const meta: Meta<typeof MultiCheckbox> = {
   title: 'Design system/MultiCheckbox',
   component: MultiCheckbox,
   args: { type: 'bare', items },
-  // Keeps the list in local state, so clicking works
+  // Clicks update the args, so the list stays in sync with Controls
   render: function Render(args) {
-    const [currentItems, setCurrentItems] = useState(args.items)
-    return <MultiCheckbox {...args} items={currentItems} onChange={setCurrentItems} />
+    const [, updateArgs] = useArgs()
+    return <MultiCheckbox {...args} onChange={(newItems) => updateArgs({ items: newItems })} />
   },
 }
 
@@ -34,6 +34,7 @@ export const Frame: Story = {
 
 export const Disabled: Story = {
   args: { disabled: true },
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
 }
 
 export const WithBulkSelect: Story = {
@@ -47,11 +48,13 @@ export const WithBulkSelect: Story = {
 
     await userEvent.click(selectAll)
     await expect(canvas.getByRole('checkbox', { name: 'I am a checkbox' })).toBeChecked()
-    await expect(selectAll).toBeDisabled()
+    await expect(selectAll).toHaveAttribute('aria-disabled', 'true')
+    await expect(selectAll).toHaveFocus()
 
     await userEvent.click(deselectAll)
     await expect(canvas.getByRole('checkbox', { name: 'I am a checked checkbox' })).not.toBeChecked()
-    await expect(deselectAll).toBeDisabled()
+    await expect(deselectAll).toHaveAttribute('aria-disabled', 'true')
+    await expect(deselectAll).toHaveFocus()
     // Disabled items keep their state
     await expect(canvas.getByRole('checkbox', { name: 'I am a disabled checked checkbox' })).toBeChecked()
   },

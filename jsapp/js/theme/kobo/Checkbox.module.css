@@ -6,9 +6,19 @@
   cursor: pointer;
 }
 
+/* Same gap as the label, so hints line up under it */
+.label,
+.description {
+  padding-inline-start: 8px;
+}
+
 .label {
   color: var(--mantine-color-gray-1);
-  padding-inline-start: 8px;
+}
+
+/* Mantine's dimmed colour is too faint for hints */
+.description {
+  color: var(--mantine-color-gray-2);
 }
 
 .input:focus-visible {
@@ -34,7 +44,8 @@
   color: var(--kobo-choice-control-disabled-icon);
 }
 
-.label[data-disabled] {
+.label[data-disabled],
+.labelWrapper[data-disabled] .description {
   color: var(--kobo-choice-control-disabled-label);
   opacity: 1;
 }
