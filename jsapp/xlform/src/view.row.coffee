@@ -516,6 +516,9 @@ module.exports = do ->
       return @
 
     switchSelectType: ->
+      # The disabled button can't be clicked, but guard anyway
+      if @isLockable() and @hasRestriction(LockingRestrictionName.question_settings_edit)
+        return
       switchSelectTypeWithWarning(@model, =>
         # Re-render for the new icon and appearances, keeping settings open.
         # Closing settings first detaches them, so the skip logic and validation
@@ -628,6 +631,9 @@ module.exports = do ->
         if (isLockable and @hasRestriction(LockingRestrictionName.question_settings_edit))
           @$settings.find('.js-card-settings-row-options').addClass(LOCKING_UI_CLASSNAMES.DISABLED)
           @$settings.find('.js-params-view').addClass(LOCKING_UI_CLASSNAMES.DISABLED)
+          # The class above only blocks the mouse, so keyboard users could still
+          # change the type
+          @$settings.find('.js-switch-select-type').prop('disabled', true)
 
         # disable all UI from "Skip Logic" tab of question settings
         if (isLockable and @hasRestriction(LockingRestrictionName.question_skip_logic_edit))
