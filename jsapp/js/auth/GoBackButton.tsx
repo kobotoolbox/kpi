@@ -5,17 +5,18 @@ import ButtonNew from '#/components/common/ButtonNew'
 export interface GoBackButtonProps {
   /** For a step inside one route. Without it the button links to the login screen, keeping `next`. */
   onClick?: () => void
+  loading?: boolean
 }
 
 /** The way out under a form's main button, for someone who changed their mind. */
-export default function GoBackButton({ onClick }: GoBackButtonProps) {
+export default function GoBackButton({ onClick, loading }: GoBackButtonProps) {
   // Signing in another way should still land on the page they came for
   const loginRoute = useAuthRouteWithNext()
 
   if (onClick) {
     // `type='button'` so it never submits the form it sits in
     return (
-      <ButtonNew type='button' variant='transparent' size='lg' fullWidth onClick={onClick}>
+      <ButtonNew type='button' variant='transparent' size='lg' fullWidth onClick={onClick} loading={loading}>
         {t('Go back')}
       </ButtonNew>
     )

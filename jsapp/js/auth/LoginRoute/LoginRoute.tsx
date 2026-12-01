@@ -125,8 +125,9 @@ export default function LoginRoute({ onAuthenticated }: LoginRouteProps) {
   // Clears allauth's pending code step. Best effort, as the next login starts fresh anyway, so no error toast.
   const endLoginAttempt = useAllauthBrowserV1AuthSessionDelete({ mutation: { onError: () => {} } })
 
-  function handleMfaGoBack() {
-    endLoginAttempt.mutate()
+  async function handleMfaGoBack() {
+    // Waits, or a new login sent meanwhile could have its session cleared by this logout
+    await endLoginAttempt.mutateAsync().catch(() => {})
     setOutcome(null)
   }
 
@@ -157,7 +158,7 @@ export default function LoginRoute({ onAuthenticated }: LoginRouteProps) {
     if (outcome?.kind === 'mfaRequired') {
       return (
         <AuthCard aside={aside} brand={brand}>
-          <MfaForm onOutcome={handleOutcome} onGoBack={handleMfaGoBack} />
+          <MfaForm onOutcome={handleOutcome} onGoBack={handleMfaGoBack} isGoingBack={endLoginAttempt.isPending} />
         </AuthCard>
       )
     }
