@@ -91,7 +91,7 @@ export default function OwnershipTransferModal({ orgId, transferUid, opened, onC
     )
   }
 
-  const { logOut, isPending: isLoggingOut, error: logOutError } = useLogoutAndReload()
+  const { logOut, isPending: isLoggingOut, error: logOutError } = useLogoutAndReload({ returnHere: true })
 
   // This user can't reach the transfer: the API won't return it (wrong account, deleted, bad link…), or refused the
   // response (the sender gets a 403).
