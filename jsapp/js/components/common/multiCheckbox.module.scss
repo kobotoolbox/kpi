@@ -1,0 +1,16 @@
+// Not as style props: inline styles would beat consumer classes, e.g. their margin
+.root {
+  list-style: none;
+  margin: 0;
+  width: 100%;
+  text-align: start;
+  overflow: hidden auto;
+  // Bare needs a bit of padding too, or focus rings get cut off
+  padding: 4px;
+}
+
+.frame {
+  padding: var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-gray-6);
+  border-radius: var(--mantine-radius-xs);
+}

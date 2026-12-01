@@ -1,13 +1,7 @@
-import './multiCheckbox.scss'
-
-import React from 'react'
-
-import { Stack, Text } from '@mantine/core'
-import bem, { makeBem } from '#/bem'
-import Checkbox from '#/components/common/checkbox'
-
-bem.MultiCheckbox = makeBem(null, 'multi-checkbox', 'ul')
-bem.MultiCheckbox__item = makeBem(bem.MultiCheckbox, 'item', 'li')
+import { Box, Checkbox, Stack } from '@mantine/core'
+import cx from 'classnames'
+import { useId } from 'react'
+import styles from './multiCheckbox.module.scss'
 
 export type MultiCheckboxType = 'bare' | 'frame'
 
@@ -34,9 +28,10 @@ interface MultiCheckboxProps {
 
 /**
  * A MultiCheckbox generic component.
- * Use optional `bem.MultiCheckbox__wrapper` to display a frame around it.
  */
 export default function MultiCheckbox(props: MultiCheckboxProps) {
+  const hintIdPrefix = useId()
+
   function onChange(itemIndex: number, isChecked: boolean) {
     const updatedList = props.items.map((item, currentItemIndex) => {
       if (currentItemIndex !== itemIndex) {
@@ -53,30 +48,30 @@ export default function MultiCheckbox(props: MultiCheckboxProps) {
   }
 
   return (
-    <bem.MultiCheckbox m={`type-${props.type}`} className={props.className} dir='auto'>
+    <Stack
+      component='ul'
+      gap='sm'
+      className={cx(styles.root, { [styles.frame]: props.type === 'frame' }, props.className)}
+      dir='auto'
+    >
       {props.items.map((item, itemIndex) => {
-        return (
-          <bem.MultiCheckbox__item key={itemIndex}>
-            <Stack gap='0'>
-              <Checkbox
-                checked={item.checked}
-                disabled={props.disabled || item.disabled}
-                onChange={(isChecked: boolean) => {
-                  onChange(itemIndex, isChecked)
-                }}
-                // When there's a hint displayed, the label needs to be more prominent
-                label={item.hint ? <strong>{item.label}</strong> : item.label}
-              />
+        const hintId = `${hintIdPrefix}-hint-${itemIndex}`
 
-              {item.hint && (
-                <Text pl='26px' fz='xs' m='0' ta='left' c='var(--mantine-color-gray-2)'>
-                  {item.hint}
-                </Text>
-              )}
-            </Stack>
-          </bem.MultiCheckbox__item>
+        return (
+          <Box component='li' key={itemIndex}>
+            <Checkbox
+              checked={item.checked}
+              disabled={props.disabled || item.disabled}
+              onChange={(evt) => onChange(itemIndex, evt.currentTarget.checked)}
+              // When there's a hint displayed, the label needs to be more prominent
+              label={item.hint ? <strong>{item.label}</strong> : item.label}
+              // Mantine doesn't set `aria-describedby` for `description`
+              description={item.hint && <span id={hintId}>{item.hint}</span>}
+              aria-describedby={item.hint ? hintId : undefined}
+            />
+          </Box>
         )
       })}
-    </bem.MultiCheckbox>
+    </Stack>
   )
 }
