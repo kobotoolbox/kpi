@@ -369,7 +369,7 @@ class SingleRateLimitTestCaseMixin:
         raise NotImplementedError
 
     def assert_rate_limited(self, response):
-        assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS
+        raise NotImplementedError
 
     def make_request_with_token(self, user, password, ip, mfa_code=None):
         token, _ = Token.objects.get_or_create(user=user)
@@ -478,6 +478,10 @@ class EmailRateLimitTestCase(BaseRateLimitTestCase, SingleRateLimitTestCaseMixin
     def get_base_data(self):
         return {'email': 'new@example.com'}
 
+    def assert_rate_limited(self, response):
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.json()['mfa_code'] == 'Invalid code.'
+
 
 @ddt
 class CurrentUserRateLimitTestCase(BaseRateLimitTestCase, SingleRateLimitTestCaseMixin):
@@ -489,6 +493,10 @@ class CurrentUserRateLimitTestCase(BaseRateLimitTestCase, SingleRateLimitTestCas
 
     def get_base_data(self):
         return {'new_password': PASSWORD}
+
+    def assert_rate_limited(self, response):
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.json()['mfa_code'] == ['Invalid code.']
 
 
 @ddt

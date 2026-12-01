@@ -195,30 +195,38 @@ class EmailAddressViewSet(
         # Validate the email before re-authenticating: verifying a 2FA code spends
         # it, so nothing that could still reject the request may run afterwards
         user = request.user
-        with rate_limit(
-            scope='login_failed',
-            request=request,
-            username=user.username,
-            rollback_signal=auth_success,
-        ):
-            serializer = self.get_serializer(data=request.data)
-            serializer.is_valid(raise_exception=True)
+        try:
+            with rate_limit(
+                scope='login_failed',
+                request=request,
+                username=user.username,
+                rollback_signal=auth_success,
+            ):
+                serializer = self.get_serializer(data=request.data)
+                serializer.is_valid(raise_exception=True)
 
-            # Changing the email address is a sensitive action: a stolen session or
-            # token could otherwise be used to take the account over. Require
-            # re-authentication, by whichever means the caller is able to provide
-            if is_session_authenticated(request):
-                if reauthentication_required(request):
-                    return reauthentication_required_response(request)
+                # Changing the email address is a sensitive action: a stolen session or
+                # token could otherwise be used to take the account over. Require
+                # re-authentication, by whichever means the caller is able to provide
+                if is_session_authenticated(request):
+                    if reauthentication_required(request):
+                        return reauthentication_required_response(request)
+                    else:
+                        auth_success.send(sender=self.__class__, request=request)
                 else:
-                    auth_success.send(sender=self.__class__, request=request)
-            else:
-                validate_stateless_reauthentication(request)
+                    validate_stateless_reauthentication(request)
 
-            self.perform_create(serializer)
-            headers = self.get_success_headers(serializer.data)
+                self.perform_create(serializer)
+                headers = self.get_success_headers(serializer.data)
+                return Response(
+                    serializer.data, status=status.HTTP_201_CREATED, headers=headers
+                )
+        except Throttled:
+            # TODO: return 429
             return Response(
-                serializer.data, status=status.HTTP_201_CREATED, headers=headers
+                status=status.HTTP_400_BAD_REQUEST,
+                data={'mfa_code': 'Invalid code.'},
+                content_type='application/json',
             )
 
     def delete(self, request, format=None):

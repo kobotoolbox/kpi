@@ -4,7 +4,7 @@ from django.utils.timezone import now
 from django.utils.translation import gettext as t
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import permissions, serializers, status, viewsets
-from rest_framework.exceptions import MethodNotAllowed, PermissionDenied
+from rest_framework.exceptions import MethodNotAllowed, PermissionDenied, Throttled
 from rest_framework.response import Response
 
 from kobo.apps.accounts.throttling import auth_success, rate_limit
@@ -71,13 +71,21 @@ class CurrentUserViewSet(viewsets.ModelViewSet):
 
     def partial_update(self, request, *args, **kwargs):
         user = self.get_object()
-        with rate_limit(
-            scope='login_failed',
-            username=user.username,
-            rollback_signal=auth_success,
-            request=request,
-        ):
-            return super().partial_update(request, *args, **kwargs)
+        try:
+            with rate_limit(
+                scope='login_failed',
+                username=user.username,
+                rollback_signal=auth_success,
+                request=request,
+            ):
+                return super().partial_update(request, *args, **kwargs)
+        except Throttled:
+            # TODO: return 429
+            return Response(
+                status=status.HTTP_400_BAD_REQUEST,
+                data={'mfa_code': ['Invalid code.']},
+                content_type='application/json',
+            )
 
     def destroy(self, request, *args, **kwargs):
         user = self.get_object()
