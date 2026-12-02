@@ -6,12 +6,12 @@ from django.utils import timezone
 
 from kobo.apps.audit_log.models import (
     AccessLog,
+    AuditLog,
     ProjectHistoryLog,
 )
 from kobo.apps.audit_log.tasks import (
     batch_delete_audit_logs_by_id,
     enqueue_logs_for_deletion,
-    spawn_logs_cleaning_tasks,
 )
 from kobo.apps.kobo_auth.shortcuts import User
 from kpi.constants import PROJECT_HISTORY_LOG_PROJECT_SUBTYPE
@@ -19,7 +19,7 @@ from kpi.models import Asset
 from kpi.tests.base_test_case import BaseTestCase
 
 
-@override_settings(ACCESS_LOG_LIFESPAN=1)
+@override_settings(AUDIT_LOG_LIFESPAN=1)
 class AuditLogTasksTestCase(BaseTestCase):
 
     fixtures = ['test_data']
@@ -46,15 +46,8 @@ class AuditLogTasksTestCase(BaseTestCase):
             },
             object_id=self.asset.id,
         )
-
-        self.assertEqual(AccessLog.objects.count(), 1)
-        enqueue_logs_for_deletion(AccessLog, 1)
-        self.assertEqual(AccessLog.objects.count(), 0)
-        # Ensure that the delete_logs function only deletes the objects for the given
-        # log class
-        self.assertEqual(ProjectHistoryLog.objects.count(), 1)
-        enqueue_logs_for_deletion(ProjectHistoryLog, 1)
-        self.assertEqual(ProjectHistoryLog.objects.count(), 0)
+        enqueue_logs_for_deletion()
+        assert AuditLog.objects.count() == 0
 
     def test_spawn_deletion_task_identifies_expired_logs(self):
         """
@@ -75,7 +68,7 @@ class AuditLogTasksTestCase(BaseTestCase):
         with patch(
             'kobo.apps.audit_log.tasks.batch_delete_audit_logs_by_id.delay'
         ) as patched_spawned_task:
-            spawn_logs_cleaning_tasks()
+            enqueue_logs_for_deletion()
 
         # get the list of ids passed for any call to the actual deletion task
         id_lists = [kwargs['ids'] for _, _, kwargs in patched_spawned_task.mock_calls]
@@ -100,7 +93,7 @@ class AuditLogTasksTestCase(BaseTestCase):
         with patch(
             'kobo.apps.audit_log.tasks.batch_delete_audit_logs_by_id.delay'
         ) as patched_spawned_task:
-            spawn_logs_cleaning_tasks()
+            enqueue_logs_for_deletion()
 
         # Should be 2 batches
         self.assertEqual(patched_spawned_task.call_count, 2)
