@@ -51,7 +51,6 @@ class AccountTrashAdvancedSearchFilter(TrashAdvancedSearchFilter):
         'user__username',
         'request_author__username',
         'retain_placeholder',
-        'empty_manually',
         'date_created',
         'date_modified',
     ]
@@ -97,7 +96,6 @@ class ProjectTrashAdvancedSearchFilter(TrashAdvancedSearchFilter):
         'asset__name',
         'asset__owner__username',
         'request_author__username',
-        'empty_manually',
         'date_created',
         'date_modified',
     ]

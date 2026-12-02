@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Optional
-
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import models, transaction
@@ -29,21 +26,6 @@ class AccountTrash(BaseTrash):
 
     def __str__(self) -> str:
         return f'{self.user.username} - {self.scheduled_time}'
-
-    @property
-    def scheduled_time(self) -> Optional[datetime]:
-        """
-        Return the time when the account becomes due for deletion.
-
-        "Delete selected users" sends the deletion right away (see
-        `move_to_trash()`), and it is the only action that does not retain a
-        placeholder: those accounts are due as soon as they are trashed.
-        """
-
-        if not self.retain_placeholder and not self.empty_manually:
-            return self.date_created
-
-        return super().scheduled_time
 
     @classmethod
     def toggle_statuses(
