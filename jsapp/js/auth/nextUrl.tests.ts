@@ -1,7 +1,14 @@
 import * as chai from 'chai'
 import { ACCOUNT_ROUTES } from '#/account/routes.constants'
 import { AUTH_ROUTES } from '#/router/routerConstants'
-import { getLoginRouteWithNext, getUrlForNextRoute, goToPage, readNextParam, resolveNextRoute } from './nextUrl'
+import {
+  getAuthRouteWithNext,
+  getLoginRouteWithNext,
+  getUrlForNextRoute,
+  goToPage,
+  readNextParam,
+  resolveNextRoute,
+} from './nextUrl'
 
 const origin = { origin: 'https://kf.kobotoolbox.org', pathname: '/' }
 
@@ -153,6 +160,18 @@ describe('goToPage', () => {
 
     chai.expect(browser.location.reload.mock.calls).to.deep.equal([[]])
     chai.expect(browser.location.assign.mock.calls).to.deep.equal([])
+  })
+})
+
+describe('getAuthRouteWithNext', () => {
+  it('carries `next` to any authentication screen, not just login', () => {
+    chai
+      .expect(getAuthRouteWithNext(AUTH_ROUTES.RESET_PASSWORD, '/projects/home'))
+      .to.equal(`${AUTH_ROUTES.RESET_PASSWORD}?next=%2F%23%2Fprojects%2Fhome`)
+  })
+
+  it('carries nothing when there is nowhere to come back to', () => {
+    chai.expect(getAuthRouteWithNext(AUTH_ROUTES.RESET_PASSWORD, null)).to.equal(AUTH_ROUTES.RESET_PASSWORD)
   })
 })
 
