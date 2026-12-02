@@ -573,8 +573,14 @@ export function csrfSafeMethod(method: string) {
  * all in that case, rather than an empty one.
  */
 export function getCsrfToken(): string | undefined {
-  // Our Django writes a 32 character token; we allow 64 character too for older Django.
-  return document.cookie.match(/csrftoken=(\w{32,64})/)?.[1]
+  // A sibling site on a parent domain can add a second `csrftoken` cookie. The browser sends both,
+  // and Django compares the header against the last one, so the header must use the last one too.
+  const prefix = 'csrftoken='
+  const csrfCookies = document.cookie
+    .split(';')
+    .map((cookie) => cookie.trim())
+    .filter((cookie) => cookie.startsWith(prefix))
+  return csrfCookies.at(-1)?.slice(prefix.length) || undefined
 }
 
 export function downloadUrl(url: string) {
