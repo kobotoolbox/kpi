@@ -13,6 +13,7 @@ import {
   getOrganizationsMembersPartialUpdateMutationOptions,
   getOrganizationsMembersRetrieveQueryKey,
   getOrganizationsOwnershipTransfersAcceptPartialUpdateMutationOptions,
+  getOrganizationsOwnershipTransfersCancelPartialUpdateMutationOptions,
   getOrganizationsOwnershipTransfersCreateMutationOptions,
   getOrganizationsOwnershipTransfersDeclinePartialUpdateMutationOptions,
   getOrganizationsOwnershipTransfersListQueryKey,
@@ -82,13 +83,15 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
       mutation: {
         onSuccess: (_data, { uidOrganization }) => {
           invalidatePaginatedList(getOrganizationsMembersListQueryKey(uidOrganization), client)
+          invalidateItem(getOrganizationsRetrieveQueryKey(uidOrganization), client)
         },
       },
     }),
   )
 
   /**
-   * Accepting or declining changes the transfer status, and with it the recipient's row in the member list.
+   * Accepting, declining or cancelling changes the transfer status, and with it the recipient's row in the member list
+   * and whether the organization has an ownership transfer pending.
    *
    * Responses contain the whole updated transfer, so on success it goes straight into the item cache instead of
    * being refetched. On error the item is invalidated, since a failure may mean the transfer changed in the meantime
@@ -97,6 +100,7 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
   for (const getMutationOptions of [
     getOrganizationsOwnershipTransfersAcceptPartialUpdateMutationOptions,
     getOrganizationsOwnershipTransfersDeclinePartialUpdateMutationOptions,
+    getOrganizationsOwnershipTransfersCancelPartialUpdateMutationOptions,
   ]) {
     client.setMutationDefaults(
       getMutationOptions().mutationKey!,
@@ -111,6 +115,7 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
             }
             invalidatePaginatedList(getOrganizationsOwnershipTransfersListQueryKey(uidOrganization), client)
             invalidatePaginatedList(getOrganizationsMembersListQueryKey(uidOrganization), client)
+            invalidateItem(getOrganizationsRetrieveQueryKey(uidOrganization), client)
           },
         },
       }),
