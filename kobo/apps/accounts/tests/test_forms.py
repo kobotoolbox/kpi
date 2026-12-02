@@ -1,8 +1,9 @@
 import dateutil
+from allauth.socialaccount.models import SocialApp, SocialLogin
 from constance.test import override_config
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import translation
 from django.utils.timezone import now
@@ -12,6 +13,8 @@ from rest_framework import status
 
 from hub.models.sitewide_message import SitewideMessage
 from kobo.apps.accounts.forms import SignupForm, SocialSignupForm
+from kobo.apps.accounts.models import SocialAppCustomData
+from kobo.apps.accounts.tests.utils import MockProvider
 
 
 class AccountFormsTestCase(TestCase):
@@ -38,6 +41,28 @@ class AccountFormsTestCase(TestCase):
             data={'email': bad_email, 'name': 'name', 'username': 'uname'},
         )
         self.assertEqual(form.errors['email'], ['Email must match SSO server email'])
+
+    @override_config(REGISTRATION_ALLOWED_EMAIL_DOMAINS='allowed.test')
+    def test_open_signup_social_form_ignores_allowed_domain_list(self):
+        request = RequestFactory().get(reverse('account_login'))
+        provider = MockProvider(request=request)
+        social_app = SocialApp.objects.create(
+            client_id='open.client.id',
+            secret='open.client.secret',
+            name='Open SSO',
+            provider=provider.id,
+            provider_id='open-sso',
+        )
+        provider.app = social_app
+        SocialAppCustomData.objects.create(social_app=social_app, open_signup=True)
+        sociallogin = SocialLogin(user=self.user, provider=provider)
+
+        form = SocialSignupForm(
+            sociallogin=sociallogin,
+            data={'email': self.user.email, 'name': 'name', 'username': 'uname'},
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
 
     def test_only_configurable_fields_can_be_removed(self):
         with override_config(USER_METADATA_FIELDS=[]):
