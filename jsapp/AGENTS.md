@@ -28,6 +28,8 @@ The codebase is mid-migration on several fronts. Most `@deprecated` tags name a 
 ## UI
 
 - Import Mantine components through the Kobo wrapper in `js/components/common/` when one exists. ESLint flags the direct import with a warning that names the wrapper; fix those warnings like errors. Theme overrides live in `js/theme/kobo/`.
+- Style Mantine components with their style props (`gap`, `p`, `m`, `c`, `fw`, `w`, …) and theme values first. Reach for `classNames` with a CSS Module only when props can't do it, and don't use inline `style`.
+- Give an icon-only `ActionIcon` a `tooltip` that is a plain `t()` string, which the wrapper also uses as its `aria-label`. When the tooltip isn't a plain string, or there is no tooltip, pass a translated `aria-label`. Don't use `ButtonNew` with only an icon.
 - Wrap every user-facing string in the global `t()` with a string literal, and interpolate through a placeholder: `t('##count## projects').replace('##count##', String(count))`. Translation keys are extracted statically at build time, so translators never see a template literal or variable passed to `t()`.
 - Two kinds of strings stay plain literals, without `t()`: the name `KoboToolbox` when it's used by itself (page titles, `alt` text), and strings in unit tests and stories. Inside a translated sentence, write `KoboToolbox` as is.
 - The developer and project lead decide what goes behind a feature flag. Suggest one when shipping a change without it could cause problems, such as a partly built feature that users could reach once merged, and add one only when asked. A flag is a `FeatureFlag` enum entry in `js/featureFlags.ts`, read with `useFeatureFlag(FeatureFlag.someNameEnabled)` and turned on per session with `?ff_someNameEnabled=true` in the URL.
