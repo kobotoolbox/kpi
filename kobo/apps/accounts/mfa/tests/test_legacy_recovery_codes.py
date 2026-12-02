@@ -266,7 +266,7 @@ class HeadlessLegacyRecoveryCodesTestCase(BaseTestCase):
         assert response.json()['meta']['is_authenticated'] is True
         assert self._unused_legacy_code_count() == 1
 
-    @override_settings(ACCOUNT_RATE_LIMITS={'login_failed': '10/15m/key'})
+    @override_settings(LOGIN_FAILED_RATE_LIMIT='10/15m/key')
     def test_rate_limit_error_is_not_hidden(self):
         # A locked-out user must be told so, even when typing the right code
         cache.clear()
