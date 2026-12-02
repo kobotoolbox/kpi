@@ -27,6 +27,7 @@ from allauth.socialaccount.adapter import get_adapter as get_socialaccount_adapt
 from allauth.socialaccount.models import SocialAccount, SocialApp
 from django.core.exceptions import MultipleObjectsReturned
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseBase
+from django.utils.translation import gettext as t
 from drf_spectacular.utils import (
     OpenApiExample,
     OpenApiResponse,
@@ -37,6 +38,7 @@ from rest_framework import generics, mixins, status, viewsets
 from rest_framework.exceptions import Throttled
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.settings import api_settings
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
@@ -225,7 +227,7 @@ class EmailAddressViewSet(
             # TODO: return 429
             return Response(
                 status=status.HTTP_400_BAD_REQUEST,
-                data={'mfa_code': 'Invalid code.'},
+                data={api_settings.NON_FIELD_ERRORS_KEY: [t('Too many requests.')]},
                 content_type='application/json',
             )
 

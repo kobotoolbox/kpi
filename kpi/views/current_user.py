@@ -6,6 +6,7 @@ from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.exceptions import MethodNotAllowed, PermissionDenied, Throttled
 from rest_framework.response import Response
+from rest_framework.settings import api_settings
 
 from kobo.apps.accounts.throttling import auth_success, rate_limit
 from kobo.apps.kobo_auth.shortcuts import User
@@ -83,7 +84,7 @@ class CurrentUserViewSet(viewsets.ModelViewSet):
             # TODO: return 429
             return Response(
                 status=status.HTTP_400_BAD_REQUEST,
-                data={'mfa_code': ['Invalid code.']},
+                data={api_settings.NON_FIELD_ERRORS_KEY: [t('Too many requests.')]},
                 content_type='application/json',
             )
 
