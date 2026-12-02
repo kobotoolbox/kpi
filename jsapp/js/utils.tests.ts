@@ -2,6 +2,7 @@ import {
   formatSeconds,
   formatTimeFromSeconds,
   generateAutoname,
+  getCsrfToken,
   getLangAsObject,
   getLangString,
   getSubmissionRootUuid,
@@ -237,6 +238,36 @@ describe('utils', () => {
     it('should preserve a custom prefix', () => {
       const test = getSubmissionRootUuid({ _uuid: 'some-uuid', 'meta/rootUuid': 'kobotoolbox.org:some-uuid' })
       chai.expect(test).to.equal('kobotoolbox.org:some-uuid')
+    })
+  })
+
+  describe('getCsrfToken', () => {
+    const ourToken = 'o'.repeat(32)
+    const otherToken = 'x'.repeat(32)
+    const stubCookies = (cookies: string) => jest.spyOn(document, 'cookie', 'get').mockReturnValue(cookies)
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    it('returns the csrftoken cookie value', () => {
+      stubCookies(`sessionid=abc; csrftoken=${ourToken}; django_language=en`)
+      chai.expect(getCsrfToken()).to.equal(ourToken)
+    })
+
+    it('ignores cookies whose name only ends in csrftoken', () => {
+      stubCookies(`other_csrftoken=${otherToken}; csrftoken=${ourToken}`)
+      chai.expect(getCsrfToken()).to.equal(ourToken)
+    })
+
+    it('returns the last of duplicate csrftoken cookies, the one Django checks', () => {
+      stubCookies(`csrftoken=${otherToken}; csrftoken=${ourToken}`)
+      chai.expect(getCsrfToken()).to.equal(ourToken)
+    })
+
+    it('returns undefined when there is no csrftoken cookie', () => {
+      stubCookies('sessionid=abc')
+      chai.expect(getCsrfToken()).to.equal(undefined)
     })
   })
 })
