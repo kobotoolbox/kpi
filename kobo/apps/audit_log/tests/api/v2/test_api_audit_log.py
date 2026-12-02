@@ -704,7 +704,7 @@ class ApiProjectHistoryLogsTestCase(
         response = self.client.get(f'{self.url}actions/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-    @override_settings(ACCESS_LOG_LIFESPAN=60, PROJECT_HISTORY_LOG_LIFESPAN=60)
+    @override_settings(AUDIT_LOG_LIFESPAN=60)
     def test_list_actions_filters_by_max_lookback(self):
         if settings.STRIPE_ENABLED:
             self.create_plan_for_user(self.user, lookback_days=60)

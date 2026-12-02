@@ -18,9 +18,7 @@ from kpi.utils.log import logging
 
 def _get_default_usage_limits():
     limits = {f'{usage_type}_limit': inf for usage_type, _ in USAGE_TYPES_WITH_COUNTERS}
-    limits['log_lookback_days_limit'] = min(
-        settings.PROJECT_HISTORY_LOG_LIFESPAN, settings.ACCESS_LOG_LIFESPAN
-    )
+    limits['log_lookback_days_limit'] = settings.AUDIT_LOG_LIFESPAN
     return limits
 
 
@@ -158,9 +156,7 @@ def get_organizations_subscription_limits(
         if default_limit is None and usage_type != UsageType.LOG_LOOKBACK_DAYS:
             default_plan_limits[limit_key] = 'unlimited'
         elif default_limit is None and usage_type == UsageType.LOG_LOOKBACK_DAYS:
-            default_plan_limits[limit_key] = min(
-                settings.ACCESS_LOG_LIFESPAN, settings.PROJECT_HISTORY_LOG_LIFESPAN
-            )
+            default_plan_limits[limit_key] = settings.AUDIT_LOG_LIFESPAN
         else:
             default_plan_limits[limit_key] = default_limit
 

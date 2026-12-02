@@ -18855,7 +18855,7 @@ components:
           type: boolean
         allow_self_account_deletion:
           type: boolean
-        project_history_log_lifespan:
+        audit_log_lifespan:
           type: integer
         sector_choices:
           type: array
@@ -18952,6 +18952,7 @@ components:
       - academy_url
       - allow_self_account_deletion
       - asr_mt_features_enabled
+      - audit_log_lifespan
       - auth_configuration
       - community_url
       - country_choices
@@ -18969,7 +18970,6 @@ components:
       - open_rosa_server
       - operational_purpose_choices
       - privacy_policy_url
-      - project_history_log_lifespan
       - project_metadata_fields
       - registration_open
       - sector_choices

@@ -65,7 +65,7 @@ class EnvironmentView(APIView):
     ]
 
     OTHER_CONFIGS = [
-        'PROJECT_HISTORY_LOG_LIFESPAN',
+        'AUDIT_LOG_LIFESPAN',
     ]
 
     versioning_class = APIV2Versioning
