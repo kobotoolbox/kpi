@@ -108,4 +108,4 @@ def get_owner(asset):
 ### Tests
 
 - Use plain `assert` instead of the unittest assertion methods: `assert response.status_code == status.HTTP_200_OK`, not `self.assertEqual(response.status_code, status.HTTP_200_OK)`.
-- To check a number of queries, use `with self.assertNumQueries(n)`, with the exact count when the code always runs the same queries. Use `FuzzyInt(low, high)` from `kpi.utils.fuzzy_int` only when the count really varies between runs or settings. Do not use `CaptureQueriesContext`.
+- To check a number of queries, use `with self.assertNumQueries(n)`, with the exact count when the code always runs the same queries. Use `FuzzyInt(low, high)` from `kpi.tests.utils.fuzzy_int` only when the count really varies between runs or settings. Do not use `CaptureQueriesContext`.
