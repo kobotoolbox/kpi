@@ -479,9 +479,9 @@ class EmailRateLimitTestCase(BaseRateLimitTestCase, SingleRateLimitTestCaseMixin
 
     def assert_rate_limited(self, response):
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert (
-            response.json()[api_settings.NON_FIELD_ERRORS_KEY] == ['Too many requests.']
-        )
+        assert response.json()[api_settings.NON_FIELD_ERRORS_KEY] == [
+            'Too many requests.'
+        ]
 
 
 @ddt
