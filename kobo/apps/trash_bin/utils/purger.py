@@ -47,9 +47,10 @@ def purger_slot() -> Generator[int | None, None, None]:
     purger, so it frees itself when the purger is killed.
     """
 
+    slot_count = config.TRASH_BIN_PURGER_SLOTS
     lock = None
     slot_index = None
-    for index in range(config.TRASH_BIN_PURGER_SLOTS):
+    for index in range(slot_count):
         candidate = cache.lock(
             PURGER_SLOT_KEY.format(index=index),
             timeout=settings.TRASH_BIN_PURGER_TIME_LIMIT,
@@ -58,6 +59,11 @@ def purger_slot() -> Generator[int | None, None, None]:
             lock = candidate
             slot_index = index
             break
+
+    if slot_index is None:
+        logging.info(f'[trash purger] no free slot out of {slot_count}, exiting')
+    else:
+        logging.info(f'[trash purger {slot_index}] took slot {slot_index}')
 
     try:
         yield slot_index
@@ -70,17 +76,19 @@ def purger_slot() -> Generator[int | None, None, None]:
             try:
                 lock.release()
             except LockError as e:
-                logging.warning(f'Purger slot `{slot_index}` was not released: {e}')
+                logging.warning(
+                    f'[trash purger {slot_index}] slot was not released: {e}'
+                )
+            else:
+                logging.info(f'[trash purger {slot_index}] released slot {slot_index}')
 
 
 def purge_chunk(records: ClaimedTrashRecords):
     """
     Delete one chunk of the objects of the claimed trash `records`.
 
-    No chunk can be deleted yet.
+    No chunk can be deleted yet, so nothing is deleted.
     """
-
-    raise NotImplementedError
 
 
 def run_purger(slot_index: int):
@@ -95,15 +103,32 @@ def run_purger(slot_index: int):
 
     started_at = time.monotonic()
     longest_chunk = 0.0
+    chunk_count = 0
 
     while _can_start_chunk(slot_index, started_at, longest_chunk):
         chunk_started_at = time.monotonic()
         with transaction.atomic():
             records = claim_trash_records()
             if not records:
-                return
+                logging.info(f'[trash purger {slot_index}] nothing to claim, exiting')
+                break
+            logging.info(
+                f'[trash purger {slot_index}] claimed {len(records)} '
+                f'{records[0]._meta.model_name} records'
+            )
             purge_chunk(records)
-        longest_chunk = max(longest_chunk, time.monotonic() - chunk_started_at)
+        chunk_duration = time.monotonic() - chunk_started_at
+        longest_chunk = max(longest_chunk, chunk_duration)
+        chunk_count += 1
+        logging.info(
+            f'[trash purger {slot_index}] chunk {chunk_count} took '
+            f'{chunk_duration:.1f} s'
+        )
+
+    logging.info(
+        f'[trash purger {slot_index}] ran {chunk_count} chunks in '
+        f'{time.monotonic() - started_at:.1f} s'
+    )
 
 
 def _can_start_chunk(slot_index: int, started_at: float, longest_chunk: float) -> bool:
@@ -112,8 +137,21 @@ def _can_start_chunk(slot_index: int, started_at: float, longest_chunk: float) -
     """
 
     # A lower slot count takes effect between two chunks
-    if slot_index >= config.TRASH_BIN_PURGER_SLOTS:
+    slot_count = config.TRASH_BIN_PURGER_SLOTS
+    if slot_index >= slot_count:
+        logging.info(
+            f'[trash purger {slot_index}] slot count lowered to {slot_count}, '
+            'exiting'
+        )
         return False
 
     elapsed = time.monotonic() - started_at
-    return elapsed + longest_chunk <= settings.TRASH_BIN_PURGER_TIME_BUDGET
+    budget = settings.TRASH_BIN_PURGER_TIME_BUDGET
+    if elapsed + longest_chunk > budget:
+        logging.info(
+            f'[trash purger {slot_index}] time budget spent: {elapsed:.1f} s '
+            f'spent + {longest_chunk:.1f} s longest chunk > {budget} s, exiting'
+        )
+        return False
+
+    return True

@@ -1,3 +1,6 @@
+import logging
+
+from constance import config
 from django.conf import settings
 
 from kobo.celery import celery_app
@@ -31,5 +34,10 @@ def start_purgers():
     cannot pile up when no worker is free.
     """
 
-    for _ in range(count_free_purger_slots()):
+    free_slots = count_free_purger_slots()
+    logging.info(
+        f'[trash purger starter] {free_slots} free slots out of '
+        f'{config.TRASH_BIN_PURGER_SLOTS}, sending {free_slots} purgers'
+    )
+    for _ in range(free_slots):
         purge_trash.apply_async(expires=settings.TRASH_BIN_PURGER_MESSAGE_EXPIRY)
