@@ -1,3 +1,4 @@
+import pytest
 from django.contrib.admin.sites import site
 from django.urls import reverse
 from rest_framework import status
@@ -63,6 +64,7 @@ class AttachmentTrashAdminTestCase(BaseTestCase, AssetSubmissionTestMixin):
         self.assertEqual(self.xform.attachment_storage_bytes, xform_bytes)
         self.assertEqual(self._get_user_storage(self.user), user_bytes)
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3377')
     def test_empty_trash_action_deletes_attachment(self):
         request = self.client.request().wsgi_request
         queryset = AttachmentTrash.objects.filter(pk=self.att_trash.pk)

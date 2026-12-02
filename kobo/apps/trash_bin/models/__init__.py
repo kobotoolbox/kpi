@@ -30,9 +30,6 @@ class BaseTrash(AbstractTimeStampedModel):
     )
     request_author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     metadata = models.JSONField(default=dict)
-    # The object is never deleted automatically: only a superuser can empty it
-    # from the admin interface. See `scheduled_time`.
-    empty_manually = models.BooleanField(default=False)
     # Help to determine deletion logic in Celery tasks, i.e.: remove vs delete
     # users' accounts.
     # Projects are always deleted entirely, and related Celery tasks ignore this
@@ -47,20 +44,16 @@ class BaseTrash(AbstractTimeStampedModel):
     def scheduled_time(self) -> Optional[datetime]:
         """
         Return the time when the object becomes due for deletion, or `None`
-        when it must be emptied manually.
+        when `AUTO_EMPTY_TRASH_BIN` is off: then, only a superuser empties it.
 
         The retention is read from Constance on every call, so that a new value
-        applies to every object still in trash. A retention of -1 means that
-        objects are never deleted automatically.
+        applies to every object still in trash.
         """
 
-        if self.empty_manually:
+        if not config.AUTO_EMPTY_TRASH_BIN:
             return None
 
         retention = getattr(config, self.retention_setting)
-        if retention < 0:
-            return None
-
         return self.date_created + timedelta(days=retention)
 
     @classmethod
