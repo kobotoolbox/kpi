@@ -145,7 +145,14 @@ export default function OwnershipTransferModal({ orgId, transferUid, opened, onC
     )
   } else if (state === 'unavailable') {
     title = t('Ownership transfer request unavailable')
-    content = <Alert type='error'>{t('This ownership transfer request is no longer available.')}</Alert>
+    content = (
+      <Stack>
+        <Alert type='error'>{t('This ownership transfer request is no longer available.')}</Alert>
+        <Group justify='flex-end'>
+          <ButtonNew onClick={onClose}>{t('Close')}</ButtonNew>
+        </Group>
+      </Stack>
+    )
   }
   // The data check is just for the type checker.
   else if (state === 'sentByCurrentUser' && ownershipTransferQuery.data) {
