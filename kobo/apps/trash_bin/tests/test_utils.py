@@ -1145,7 +1145,6 @@ class TaskRestarterTestCase(TestCase):
         so its restart must not wait for the retention again
         """
         account_trash = self._move_account_to_trash(freeze=False)
-        assert not account_trash.empty_manually
         assert account_trash.scheduled_time > timezone.now()
 
         self._fail(account_trash, 'deadlock detected')
@@ -1264,55 +1263,50 @@ class TaskRestarterTestCase(TestCase):
         assert not success
 
     @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
-    @override_config(ACCOUNT_TRASH_RETENTION=-1)
+    @override_config(AUTO_EMPTY_TRASH_BIN=False)
     def test_no_restart_when_trash_must_be_emptied_manually(self):
         """
         Objects waiting for a superuser to empty them manually must never be
         started automatically
         """
-        account_trash = self._move_account_to_trash(grace_period=-1, freeze=False)
-        assert account_trash.empty_manually
+        account_trash = self._move_account_to_trash(freeze=False)
         assert account_trash.scheduled_time is None
         self._make_stuck(account_trash, TrashStatus.PENDING)
 
         assert self._run_restarter() == 0
 
     @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
-    @override_config(ACCOUNT_TRASH_RETENTION=180)
-    def test_no_restart_when_manual_trash_is_pending_after_retention_change(self):
+    @override_config(AUTO_EMPTY_TRASH_BIN=False, ACCOUNT_TRASH_RETENTION=0)
+    def test_no_restart_when_retention_has_passed_and_auto_empty_is_off(self):
         """
-        `ACCOUNT_TRASH_RETENTION` may be changed after an object has been moved
-        to trash, but an object still waiting for a superuser must never be
-        started automatically
+        An object whose retention has passed must never be started
+        automatically while `AUTO_EMPTY_TRASH_BIN` is off
         """
-        account_trash = self._move_account_to_trash(grace_period=-1, freeze=False)
-        assert account_trash.empty_manually
+        account_trash = self._move_account_to_trash(freeze=False)
         self._make_stuck(account_trash, TrashStatus.PENDING)
 
         assert self._run_restarter() == 0
 
     @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
-    @override_config(ACCOUNT_TRASH_RETENTION=180)
+    @override_config(AUTO_EMPTY_TRASH_BIN=False)
     def test_restart_when_manually_emptied_trash_is_stuck(self):
         """
         Once a superuser has started the deletion, it is a stuck task like any
-        other and must be restarted - whatever the retention period is now
+        other and must be restarted, even when `AUTO_EMPTY_TRASH_BIN` is off
         """
-        account_trash = self._move_account_to_trash(grace_period=-1, freeze=False)
-        assert account_trash.empty_manually
+        account_trash = self._move_account_to_trash(freeze=False)
         self._make_stuck(account_trash, TrashStatus.IN_PROGRESS)
 
         assert self._run_restarter() == 1
 
     @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
-    @override_config(ACCOUNT_TRASH_RETENTION=-1)
+    @override_config(AUTO_EMPTY_TRASH_BIN=False)
     def test_restart_when_manually_emptied_trash_failed(self):
         """
         A superuser started the deletion and it failed on a transient error:
-        `empty_manually` must not prevent it from being restarted
+        `AUTO_EMPTY_TRASH_BIN` off must not prevent it from being restarted
         """
-        account_trash = self._move_account_to_trash(grace_period=-1, freeze=False)
-        assert account_trash.empty_manually
+        account_trash = self._move_account_to_trash(freeze=False)
         self._fail(account_trash, 'deadlock detected')
 
         assert self._run_restarter() == 1

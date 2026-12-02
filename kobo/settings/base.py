@@ -552,16 +552,20 @@ CONSTANCE_CONFIG = {
     'ACCOUNT_TRASH_RETENTION': (
         30 * 6,
         'Number of days to keep deactivated accounts in trash before '
-        'automatically hard-deleting all their projects and data.\n'
-        'Use -1 to require a superuser to empty the trash manually instead of '
-        'having the system empty it automatically.',
-        'positive_int_minus_one',
+        'automatically hard-deleting all their projects and data.',
+        'positive_int',
     ),
     'ATTACHMENT_TRASH_RETENTION': (
         7,
         'Number of days to keep attachments in trash after users (soft-)deleted '
         'them and before automatically hard-deleting them by the system',
         'positive_int',
+    ),
+    'AUTO_EMPTY_TRASH_BIN': (
+        True,
+        'Empty the trash bin automatically once the retention period of each '
+        'object has passed. When it is off, objects stay in trash until a '
+        'superuser empties them.',
     ),
     'AUTO_DELETE_ATTACHMENTS': (
         False,
@@ -780,7 +784,6 @@ CONSTANCE_ADDITIONAL_FIELDS = {
         {'widget': 'django.forms.Textarea'},
     ],
     'positive_int': ['django.forms.fields.IntegerField', {'min_value': 0}],
-    'positive_int_minus_one': ['django.forms.fields.IntegerField', {'min_value': -1}],
     'natural_int': ['django.forms.fields.IntegerField', {'min_value': 1}],
     'google_region_choice': [
         'django.forms.fields.ChoiceField',
@@ -879,6 +882,7 @@ CONSTANCE_CONFIG_FIELDSETS = OrderedDict(
             'AUTO_DELETE_ATTACHMENTS',
         ),
         'Trash bin': (
+            'AUTO_EMPTY_TRASH_BIN',
             'ACCOUNT_TRASH_RETENTION',
             'ATTACHMENT_TRASH_RETENTION',
             'PROJECT_TRASH_RETENTION',
