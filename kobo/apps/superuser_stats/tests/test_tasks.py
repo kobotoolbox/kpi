@@ -135,6 +135,7 @@ class GenerateReportsTestCase(TestCase):
             'Deployments Count',
             'Google ASR Seconds',
             'Google MT Characters',
+            'Gemini ASR Seconds',
         ]
 
     def test_generate_user_statistics_report_aggregates(self):
@@ -155,6 +156,7 @@ class GenerateReportsTestCase(TestCase):
             counters={
                 'google_asr_seconds': 300,
                 'google_mt_characters': 1500,
+                'gemini_asr_seconds': 120,
             },
         )
         asset = baker.make(
@@ -178,6 +180,63 @@ class GenerateReportsTestCase(TestCase):
         assert data_row[10] == '1'  # deployments count
         assert data_row[11] == '300'   # 'Google ASR Seconds'
         assert data_row[12] == '1500'  # 'Google MT Seconds'
+        assert data_row[13] == '120'  # 'Gemini ASR Seconds'
+
+    def test_generate_user_statistics_report_sums_gemini_asr_over_the_period(self):
+        user = baker.make(User, email='dana@test.com')
+        baker.make(
+            MonthlyXFormSubmissionCounter,
+            year=2025,
+            month=6,
+            user=user,
+            counter=1,
+            xform=None,
+        )
+        for day, counters in [
+            (10, {'gemini_asr_seconds': 100}),
+            (11, {'gemini_asr_seconds': 20, 'google_asr_seconds': 7}),
+            (12, {'google_mt_characters': 50}),
+        ]:
+            baker.make(
+                NLPUsageCounter,
+                date=date(2025, 6, day),
+                user=user,
+                asset=None,
+                counters=counters,
+            )
+
+        rows = self._run_task_and_get_rows(
+            generate_user_statistics_report, START_DATE, END_DATE
+        )
+
+        data_row = next(r for r in rows[1:] if r[0] == user.username)
+        assert data_row[11] == '7'  # 'Google ASR Seconds'
+        assert data_row[13] == '120'  # 'Gemini ASR Seconds'
+
+    def test_generate_user_statistics_report_without_gemini_usage(self):
+        user = baker.make(User, email='erin@test.com')
+        baker.make(
+            MonthlyXFormSubmissionCounter,
+            year=2025,
+            month=6,
+            user=user,
+            counter=1,
+            xform=None,
+        )
+        baker.make(
+            NLPUsageCounter,
+            date=date(2025, 6, 15),
+            user=user,
+            asset=None,
+            counters={'google_asr_seconds': 300},
+        )
+
+        rows = self._run_task_and_get_rows(
+            generate_user_statistics_report, START_DATE, END_DATE
+        )
+
+        data_row = next(r for r in rows[1:] if r[0] == user.username)
+        assert data_row[13] == '0'  # 'Gemini ASR Seconds'
 
     def test_generate_user_statistics_report_no_nlp_counters(self):
         user = baker.make(User, email='charlie@test.com')
@@ -197,6 +256,7 @@ class GenerateReportsTestCase(TestCase):
         data_row = next(r for r in rows[1:] if r[0] == user.username)
         assert data_row[11] == '0'  # google ASR fallback
         assert data_row[12] == '0'  # google MT fallback
+        assert data_row[13] == '0'  # Gemini ASR fallback
 
     # ------------------------------------------------------------------ #
     # generate_user_report                                                 #
