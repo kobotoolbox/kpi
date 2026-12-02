@@ -5,6 +5,7 @@ from kobo.celery import celery_app
 from .account import empty_account  # noqa: F401
 from .attachment import empty_attachment  # noqa: F401
 from .project import empty_project  # noqa: F401
+from .purger import purge_trash, start_purgers  # noqa: F401
 
 
 @celery_app.task

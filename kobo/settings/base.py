@@ -567,6 +567,13 @@ CONSTANCE_CONFIG = {
         'object has passed. When it is off, objects stay in trash until a '
         'superuser empties them.',
     ),
+    'TRASH_BIN_PURGER_SLOTS': (
+        2,
+        'Maximum number of trash purgers that run at the same time. Each one '
+        'deletes trashed objects one small chunk at a time. Set it to 0 to '
+        'pause the purge of the trash bin.',
+        'positive_int',
+    ),
     'AUTO_DELETE_ATTACHMENTS': (
         False,
         'Enable automatic deletion of attachments for users who have exceeded '
@@ -883,6 +890,7 @@ CONSTANCE_CONFIG_FIELDSETS = OrderedDict(
         ),
         'Trash bin': (
             'AUTO_EMPTY_TRASH_BIN',
+            'TRASH_BIN_PURGER_SLOTS',
             'ACCOUNT_TRASH_RETENTION',
             'ATTACHMENT_TRASH_RETENTION',
             'PROJECT_TRASH_RETENTION',
@@ -1655,6 +1663,11 @@ CELERY_TASK_SOFT_TIME_LIMIT = int(
     os.environ.get('CELERYD_TASK_SOFT_TIME_LIMIT', 1800)  # seconds
 )
 
+# Seconds after which a message of a trash purger, or of their starter, expires
+# unless a worker has started it. Shorter than the one-minute interval of the
+# starter, so that messages cannot pile up in the queues
+TRASH_BIN_PURGER_MESSAGE_EXPIRY = 50
+
 CELERY_BEAT_SCHEDULE = {
     # Schedule every day at midnight UTC. Can be customized in admin section
     'send-hooks-failures-reports': {
@@ -1668,6 +1681,17 @@ CELERY_BEAT_SCHEDULE = {
         'schedule': crontab(minute='*/15'),
         # The task does nothing. It is kept for one release with this entry
         'options': {'queue': 'kpi_queue'},
+    },
+    # Schedule every minute
+    'trash-bin-purger-starter': {
+        'task': 'kobo.apps.trash_bin.tasks.purger.start_purgers',
+        'schedule': crontab(minute='*'),
+        # On `kpi_queue`, not `kpi_low_priority_queue`: this task starts the
+        # purgers there, and must not wait behind the backlog of that queue
+        'options': {
+            'queue': 'kpi_queue',
+            'expires': TRASH_BIN_PURGER_MESSAGE_EXPIRY,
+        },
     },
     'perform-maintenance': {
         'task': 'kpi.tasks.perform_maintenance',
@@ -2593,6 +2617,18 @@ TRASH_BIN_MAX_AUTO_RESTARTS = env.int('TRASH_BIN_MAX_AUTO_RESTARTS', 10)
 # How long a trash bin object stays locked while it is being deleted. Must be
 # greater than or equal to the Celery hard time limit of the task
 TRASH_BIN_DELETION_LOCK_TTL = CELERY_LONG_RUNNING_TASK_TIME_LIMIT + 60 * 5
+
+# Time budget of a trash purger, in seconds. A purger starts a new chunk only if
+# the time it has spent so far plus its longest chunk fits in this budget
+TRASH_BIN_PURGER_TIME_BUDGET = env.int('TRASH_BIN_PURGER_TIME_BUDGET', 300)
+
+# Celery soft time limit of a trash purger. It is two minutes past the time
+# budget, so only a chunk that runs much longer than expected reaches it
+TRASH_BIN_PURGER_SOFT_TIME_LIMIT = TRASH_BIN_PURGER_TIME_BUDGET + 120
+
+# Celery hard time limit of a trash purger. It is also the TTL of its slot, so
+# that the slot frees itself when the purger is killed
+TRASH_BIN_PURGER_TIME_LIMIT = TRASH_BIN_PURGER_SOFT_TIME_LIMIT + 180
 
 # Number of transfer log records rendered inline on a transfer admin page
 PROJECT_OWNERSHIP_MAX_DISPLAYED_LOGS = 100
