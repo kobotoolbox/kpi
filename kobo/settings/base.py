@@ -155,10 +155,11 @@ INSTALLED_APPS = (
     'kobo.apps.long_running_migrations.app.LongRunningMigrationAppConfig',
     'kobo.apps.user_reports.apps.UserReportsConfig',
     'kobo.apps.support_tools.apps.SupportToolsConfig',
+    'kobo.apps.view_settings.ViewSettingsAppConfig',
     'drf_spectacular',
     'csp',
 )
-
+print('wtf')
 MIDDLEWARE = [
     'kobo.apps.service_health.middleware.HealthCheckMiddleware',
     'kobo.apps.openrosa.koboform.redirect_middleware.ConditionalRedirects',
