@@ -2,12 +2,12 @@ from importlib import import_module
 
 from constance.test import override_config
 from django.apps import apps
+from django.db import connection
 from django.test import TestCase
 
 from kobo.apps.kobo_auth.shortcuts import User
 from ..models import TrashPriority, TrashStatus
 from ..models.account import AccountTrash
-from ..models.project import ProjectTrash
 from ..utils import move_to_trash
 
 migration = import_module(
@@ -51,35 +51,32 @@ class PurgeColumnsTestCase(TestCase):
 
         assert account_trash.scheduled_time == account_trash.date_created
 
-    def test_migration_prepares_records_for_purgers(self):
-        in_progress = self._move_account_to_trash(self.someuser)
-        AccountTrash.objects.filter(pk=in_progress.pk).update(
-            status=TrashStatus.IN_PROGRESS
+    def test_migration_sets_empty_now_on_accounts_without_placeholder(self):
+        without_placeholder = self._move_account_to_trash(
+            self.someuser, retain_placeholder=False
         )
-        failed = self._move_account_to_trash(self.anotheruser, retain_placeholder=False)
-        AccountTrash.objects.filter(pk=failed.pk).update(
-            status=TrashStatus.FAILED,
-            metadata={'failure_error': 'deadlock detected'},
-        )
-        first_asset, second_asset = self.someuser.assets.order_by('pk')[:2]
-        retry = self._move_asset_to_trash(first_asset)
-        ProjectTrash.objects.filter(pk=retry.pk).update(status=TrashStatus.RETRY)
-        failed_without_error = self._move_asset_to_trash(second_asset)
-        ProjectTrash.objects.filter(pk=failed_without_error.pk).update(
-            status=TrashStatus.FAILED, metadata={'failure_error': ''}
-        )
+        with_placeholder = self._move_account_to_trash(self.anotheruser)
 
-        migration.prepare_records_for_purgers(apps, None)
+        migration.set_empty_now_on_accounts_without_placeholder(apps, None)
 
-        for trash in (in_progress, failed, retry, failed_without_error):
-            trash.refresh_from_db()
-        assert in_progress.status == TrashStatus.STARTED
-        assert in_progress.empty_now is False
-        assert failed.status == TrashStatus.FAILED
-        assert failed.last_error == 'deadlock detected'
-        assert failed.empty_now is True
-        assert retry.status == TrashStatus.STARTED
-        assert failed_without_error.last_error is None
+        without_placeholder.refresh_from_db()
+        with_placeholder.refresh_from_db()
+        assert without_placeholder.empty_now is True
+        assert with_placeholder.empty_now is False
+
+    def test_migration_leaves_accounts_held_for_a_superuser(self):
+        held = self._move_account_to_trash(self.someuser, retain_placeholder=False)
+        with connection.cursor() as cursor:
+            cursor.execute(
+                'UPDATE trash_bin_accounttrash SET empty_manually = true '
+                'WHERE id = %s',
+                [held.pk],
+            )
+
+        migration.set_empty_now_on_accounts_without_placeholder(apps, None)
+
+        held.refresh_from_db()
+        assert held.empty_now is False
 
     def test_migration_rollback_gives_started_records_back(self):
         account_trash = self._move_account_to_trash(self.someuser)
@@ -101,14 +98,3 @@ class PurgeColumnsTestCase(TestCase):
             **kwargs,
         )
         return AccountTrash.objects.get(user=user)
-
-    def _move_asset_to_trash(self, asset):
-        move_to_trash(
-            request_author=asset.owner,
-            objects_list=[
-                {'pk': asset.pk, 'asset_uid': asset.uid, 'asset_name': asset.name}
-            ],
-            grace_period=1,
-            trash_type='asset',
-        )
-        return ProjectTrash.objects.get(asset=asset)

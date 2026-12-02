@@ -4,6 +4,7 @@ from importlib import import_module
 from constance import config
 from constance.test import override_config
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import TestCase
 
 from ..models.account import AccountTrash
@@ -45,15 +46,30 @@ class AutoEmptyTrashBinTestCase(TestCase):
 
     @override_config(AUTO_EMPTY_TRASH_BIN=True, ACCOUNT_TRASH_RETENTION=-1)
     def test_migration_turns_auto_empty_off_for_negative_retention(self):
-        migration.turn_off_auto_empty_for_negative_retention(None, None)
+        migration.turn_off_auto_empty_for_manual_holds(None, None)
 
         assert config.AUTO_EMPTY_TRASH_BIN is False
         assert config.ACCOUNT_TRASH_RETENTION == 180
         assert self.account_trash.scheduled_time is None
 
     @override_config(AUTO_EMPTY_TRASH_BIN=True, ACCOUNT_TRASH_RETENTION=30)
+    def test_migration_turns_auto_empty_off_for_objects_held_for_a_superuser(self):
+        with connection.cursor() as cursor:
+            cursor.execute(
+                'UPDATE trash_bin_accounttrash SET empty_manually = true '
+                'WHERE id = %s',
+                [self.account_trash.pk],
+            )
+
+        migration.turn_off_auto_empty_for_manual_holds(None, None)
+
+        assert config.AUTO_EMPTY_TRASH_BIN is False
+        assert config.ACCOUNT_TRASH_RETENTION == 30
+        assert self.account_trash.scheduled_time is None
+
+    @override_config(AUTO_EMPTY_TRASH_BIN=True, ACCOUNT_TRASH_RETENTION=30)
     def test_migration_keeps_settings_for_nonnegative_retention(self):
-        migration.turn_off_auto_empty_for_negative_retention(None, None)
+        migration.turn_off_auto_empty_for_manual_holds(None, None)
 
         assert config.AUTO_EMPTY_TRASH_BIN is True
         assert config.ACCOUNT_TRASH_RETENTION == 30

@@ -1,5 +1,5 @@
 from django.db import migrations, models
-from django.db.models.fields.json import KeyTextTransform
+from django.db.models.expressions import RawSQL
 
 TRASH_MODELS = ('accounttrash', 'attachmenttrash', 'projecttrash')
 
@@ -12,32 +12,22 @@ STATUS_CHOICES = [
 ]
 
 
-def prepare_records_for_purgers(apps, schema_editor):
+def set_empty_now_on_accounts_without_placeholder(apps, schema_editor):
     """
-    Prepare the trash records that already exist for the purgers
+    Make the accounts trashed without a placeholder due right away, except the
+    ones that wait for a superuser to empty them (`empty_manually`)
 
-    Deletions that are in progress or waiting for a retry become `started`, so
-    that the purgers pick them up. Failed records keep their error in
-    `metadata['failure_error']`, which the admin shows, and get a copy of it in
-    `last_error`. Accounts trashed without a placeholder are due right away.
-
-    Every update filters on the status, which is indexed, so that the large
-    attachment trash table is not read in full.
+    `empty_manually` is no longer in the Django state, hence the raw SQL for
+    that column. It runs here, not in long-running migration 0036, because a
+    later release drops that column. The account trash table is small, so this
+    update holds the locks of this migration for a short time only.
     """
-
-    for model_name in TRASH_MODELS:
-        model = apps.get_model('trash_bin', model_name)
-        model.objects.filter(status__in=['in_progress', 'retry']).update(
-            status='started'
-        )
-        model.objects.filter(
-            status='failed', metadata__has_key='failure_error'
-        ).exclude(metadata__failure_error='').update(
-            last_error=KeyTextTransform('failure_error', 'metadata')
-        )
 
     account_trash_model = apps.get_model('trash_bin', 'accounttrash')
-    account_trash_model.objects.filter(retain_placeholder=False).update(empty_now=True)
+    account_trash_model.objects.filter(
+        RawSQL('NOT empty_manually', (), output_field=models.BooleanField()),
+        retain_placeholder=False,
+    ).update(empty_now=True)
 
 
 def restore_in_progress_status(apps, schema_editor):
@@ -106,5 +96,11 @@ class Migration(migrations.Migration):
                 ),
             )
         ),
-        migrations.RunPython(prepare_records_for_purgers, restore_in_progress_status),
+        # Long-running migration 0036 prepares the other existing records, in
+        # batches and outside the transaction of this migration, which holds
+        # exclusive locks on the trash tables until it commits
+        migrations.RunPython(
+            set_empty_now_on_accounts_without_placeholder,
+            restore_in_progress_status,
+        ),
     ]
