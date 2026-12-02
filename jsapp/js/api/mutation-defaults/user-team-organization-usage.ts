@@ -77,31 +77,39 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
     }),
   )
 
+  /**
+   * For starting or cancelling a transfer, which flips the organization's `has_pending_ownership_transfer`, and with it
+   * whether the owner can make another admin owner. `exact`, as other organization queries live under its key.
+   */
+  const invalidateOrganizationOnly = (uidOrganization: string) =>
+    client.invalidateQueries({ queryKey: getOrganizationsRetrieveQueryKey(uidOrganization), exact: true })
+
   client.setMutationDefaults(
     getOrganizationsOwnershipTransfersCreateMutationOptions().mutationKey!,
     getOrganizationsOwnershipTransfersCreateMutationOptions({
       mutation: {
         onSuccess: (_data, { uidOrganization }) => {
           invalidatePaginatedList(getOrganizationsMembersListQueryKey(uidOrganization), client)
-          invalidateItem(getOrganizationsRetrieveQueryKey(uidOrganization), client)
+          invalidateOrganizationOnly(uidOrganization)
         },
       },
     }),
   )
 
   /**
-   * Accepting, declining or cancelling changes the transfer status, and with it the recipient's row in the member list
-   * and whether the organization has an ownership transfer pending.
+   * Accepting, declining or cancelling changes the transfer status, and with it the recipient's row in the member list.
+   * Cancelling also refreshes the organization, for the owner's members table. The recipient, who accepts or declines,
+   * sees nothing that depends on it.
    *
    * Responses contain the whole updated transfer, so on success it goes straight into the item cache instead of
    * being refetched. On error the item is invalidated, since a failure may mean the transfer changed in the meantime
    * (e.g. it expired). The lists are invalidated either way.
    */
-  for (const getMutationOptions of [
-    getOrganizationsOwnershipTransfersAcceptPartialUpdateMutationOptions,
-    getOrganizationsOwnershipTransfersDeclinePartialUpdateMutationOptions,
-    getOrganizationsOwnershipTransfersCancelPartialUpdateMutationOptions,
-  ]) {
+  for (const [getMutationOptions, isRefreshingOrganization] of [
+    [getOrganizationsOwnershipTransfersAcceptPartialUpdateMutationOptions, false],
+    [getOrganizationsOwnershipTransfersDeclinePartialUpdateMutationOptions, false],
+    [getOrganizationsOwnershipTransfersCancelPartialUpdateMutationOptions, true],
+  ] as const) {
     client.setMutationDefaults(
       getMutationOptions().mutationKey!,
       getMutationOptions({
@@ -115,7 +123,9 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
             }
             invalidatePaginatedList(getOrganizationsOwnershipTransfersListQueryKey(uidOrganization), client)
             invalidatePaginatedList(getOrganizationsMembersListQueryKey(uidOrganization), client)
-            invalidateItem(getOrganizationsRetrieveQueryKey(uidOrganization), client)
+            if (isRefreshingOrganization) {
+              invalidateOrganizationOnly(uidOrganization)
+            }
           },
         },
       }),
