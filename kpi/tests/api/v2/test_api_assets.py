@@ -45,10 +45,10 @@ from kpi.tests.base_test_case import (
     BaseTestCase,
 )
 from kpi.tests.kpi_test_case import KpiTestCase
+from kpi.tests.utils.fuzzy_int import FuzzyInt
 from kpi.tests.utils.mixins import AssetFileTestCaseMixin
 from kpi.tests.utils.mock import patch_ssrf_dns
 from kpi.urls.router_api_v2 import URL_NAMESPACE as ROUTER_URL_NAMESPACE
-from kpi.utils.fuzzy_int import FuzzyInt
 from kpi.utils.hash import calculate_hash
 from kpi.utils.object_permission import get_anonymous_user
 from kpi.utils.project_views import get_region_for_view
@@ -694,6 +694,22 @@ class AssetListApiTests(PermissionsTestMixin, BaseAssetTestCase):
         assert len(response.data['results']) > 0
         assert 'metadata' in response.data
 
+    def test_list_status_of_asset_open_to_anonymous_submissions(self):
+        """
+        A project whose only permission besides its owner's is anonymous
+        `add_submissions` is shared, in the list as in its detail
+        """
+
+        self.asset.assign_perm(get_anonymous_user(), PERM_ADD_SUBMISSIONS)
+
+        response = self.client.get(self.list_url)
+        assert response.status_code == status.HTTP_200_OK
+        result = next(r for r in response.data['results'] if r['uid'] == self.asset.uid)
+        assert result['status'] == 'shared'
+
+        detail_response = self.client.get(result['url'])
+        assert detail_response.data['status'] == 'shared'
+
     def test_current_user_permissions_only_owner_without_param(self):
         """
         Owner (someuser, has manage_asset) without the param sees all users'
@@ -1216,14 +1232,16 @@ class AssetProjectViewListApiTests(BaseAssetTestCase):
         regional_res = self.client.get(
             view_0_url, headers={'accept': 'application/json'}
         )
-        assert regional_res.json()['count'] == 2
+        regional_data = regional_res.json()
+        assert 'count' not in regional_data
+        assert len(regional_data['results']) == 2
 
         view_1_url = results[1]['assets']
         regional_res = self.client.get(
             view_1_url, headers={'accept': 'application/json'}
         )
         regional_data = regional_res.json()
-        assert regional_data['count'] == 1
+        assert len(regional_data['results']) == 1
         asset_countries = set(
             c['value']
             for c in regional_data['results'][0]['settings']['country']
@@ -1303,7 +1321,7 @@ class AssetProjectViewListApiTests(BaseAssetTestCase):
         )
         assert regional_res.status_code == status.HTTP_200_OK
         regional_data = regional_res.json()
-        assert regional_data['count'] == 1
+        assert len(regional_data['results']) == 1
         assert regional_data['results'][0]['deployment__submission_count'] is None
 
     def test_project_views_for_anotheruser(self):
@@ -1322,7 +1340,7 @@ class AssetProjectViewListApiTests(BaseAssetTestCase):
                 results[i]['assets'], headers={'accept': 'application/json'}
             )
             regional_data = regional_res.json()
-            assert regional_data['count'] == item['count']
+            assert len(regional_data['results']) == item['count']
             asset_countries = set(
                 c['value']
                 for c in regional_data['results'][0]['settings']['country']
@@ -2463,6 +2481,40 @@ class AssetDetailApiTests(PermissionsTestMixin, BaseAssetDetailTestCase):
         usernames = self._get_perm_usernames(response.data['permissions'])
         self.assertIn('someuser', usernames)
         self.assertIn(self.thirduser.username, usernames)
+
+    def test_detail_access_types_org_admin_ends_when_mmo_lapses(self):
+        """
+        Catches the `org-admin` label surviving the MMO plan for an admin who
+        still has an explicit share
+        """
+        anotheruser = User.objects.get(username='anotheruser')
+        # `access_types` is only computed for collections
+        collection = Asset.objects.create(
+            asset_type=ASSET_TYPE_COLLECTION,
+            owner=self.asset.owner,
+            name='org collection',
+        )
+        collection.assign_perm(anotheruser, PERM_VIEW_ASSET)
+        collection_url = reverse(
+            self._get_endpoint('asset-detail'), args=(collection.uid,)
+        )
+        organization = self.asset.owner.organization
+        organization.mmo_override = True
+        organization.save(update_fields=['mmo_override'])
+        organization.add_user(anotheruser, is_admin=True)
+        self.client.force_login(anotheruser)
+
+        response = self.client.get(collection_url)
+        assert response.status_code == status.HTTP_200_OK
+        assert {'shared', 'org-admin'} <= set(response.data['access_types'])
+
+        organization.mmo_override = False
+        organization.save(update_fields=['mmo_override'])
+
+        response = self.client.get(collection_url)
+        assert response.status_code == status.HTTP_200_OK
+        assert 'shared' in response.data['access_types']
+        assert 'org-admin' not in response.data['access_types']
 
     def test_detail_access_types_reuses_permission_fetch(self):
         """

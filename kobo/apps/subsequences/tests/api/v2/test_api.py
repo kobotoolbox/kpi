@@ -16,8 +16,8 @@ from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.models import Instance
 from kobo.apps.openrosa.apps.logger.xform_instance_parser import add_uuid_prefix
 from kobo.apps.organizations.constants import UsageType
-from kobo.apps.subsequences.actions.automatic_google_transcription import (
-    AutomaticGoogleTranscriptionAction,
+from kobo.apps.subsequences.integrations.google.google_transcribe import (
+    GoogleTranscriptionService,
 )
 from kobo.apps.subsequences.models import (
     QATagTracker,
@@ -1199,6 +1199,78 @@ class SubmissionSupplementAPIValidationTestCase(SubsequenceBaseTestCase):
         )
 
 
+class TextQuestionTranslationAPITestCase(SubsequenceBaseTestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.asset.content = {'survey': [{'type': 'text', 'label': 'q1', 'name': 'q1'}]}
+        self.asset.save()
+        self.asset.deploy(backend='mock', active=True)
+        QuestionAdvancedFeature.objects.create(
+            asset=self.asset,
+            question_xpath='q1',
+            action='manual_translation',
+            params=[{'language': 'fr'}],
+        )
+
+    def test_cannot_translate_without_source_language(self):
+        payload = {
+            '_version': '20250820',
+            'q1': {'manual_translation': {'language': 'fr', 'value': 'Bonjour'}},
+        }
+
+        response = self.client.patch(
+            self.supplement_details_url, data=payload, format='json'
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data['detail'] == (
+            'The source language is required to translate a text response.'
+        )
+
+    def test_cannot_translate_into_the_source_language(self):
+        payload = {
+            '_version': '20250820',
+            'q1': {
+                'manual_translation': {
+                    'language': 'fr',
+                    'source_language': 'fr',
+                    'value': 'Bonjour',
+                },
+            },
+        }
+
+        response = self.client.patch(
+            self.supplement_details_url, data=payload, format='json'
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data['detail'] == (
+            '`source_language` must differ from `language`'
+        )
+
+    def test_translation_stores_its_source_language(self):
+        payload = {
+            '_version': '20250820',
+            'q1': {
+                'manual_translation': {
+                    'language': 'fr',
+                    'source_language': 'es',
+                    'value': 'Bonjour',
+                },
+            },
+        }
+
+        response = self.client.patch(
+            self.supplement_details_url, data=payload, format='json'
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        versions = response.data['q1']['manual_translation']['fr']['_versions']
+        version_data = versions[0]['_data']
+        assert version_data['source_language'] == 'es'
+
+
 @ddt
 class SubmissionSupplementAPIUsageLimitsTestCase(SubsequenceBaseTestCase):
     def setUp(self):
@@ -1240,15 +1312,32 @@ class SubmissionSupplementAPIUsageLimitsTestCase(SubsequenceBaseTestCase):
             UsageType.MT_CHARACTERS: {'exceeded': True},
         }
 
+        def build_service(service, submission, asset, *args, **kwargs):
+            service.asset = asset
+
+        def start_google_job(service, *args, **kwargs):
+            # No operation exists yet, so a new one starts
+            service._before_new_operation()
+            return {'status': 'complete', 'value': 'Hello'}
+
         with patch(
-            'kobo.apps.subsequences.actions.base.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.stripe.utils.limit_enforcement.ServiceUsageCalculator.get_usage_balances',  # noqa
             return_value=mock_balances,
         ):
             with override_config(USAGE_LIMIT_ENFORCEMENT=usage_limit_enforcement):
-                with patch.object(
-                    AutomaticGoogleTranscriptionAction,
-                    'run_external_process',
-                    return_value=None,  # noqa
+                with (
+                    patch.object(
+                        GoogleTranscriptionService,
+                        '__init__',
+                        autospec=True,
+                        side_effect=build_service,
+                    ),
+                    patch.object(
+                        GoogleTranscriptionService,
+                        'process_data',
+                        autospec=True,
+                        side_effect=start_google_job,
+                    ),
                 ):
                     response = self.client.patch(
                         self.supplement_details_url, data=payload, format='json'

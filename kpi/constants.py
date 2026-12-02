@@ -48,8 +48,6 @@ ASSET_TYPES_WITH_CONTENT = [
 
 CLONE_ARG_NAME = 'clone_from'
 CLONE_FROM_VERSION_ID_ARG_NAME = 'clone_from_version_id'
-COLLECTION_CLONE_FIELDS = {'name'}
-
 # Types are declared in `kpi.models.assets.ASSET_TYPES`.
 # These values correspond to index 0 of each tuple of ASSET_TYPES
 CLONE_COMPATIBLE_TYPES = {
@@ -203,6 +201,8 @@ SAFE_INLINE_MIMETYPES = {
 UNSUPPORTED_INLINE_MIMETYPES = [
     'image/heic',
     'image/heif',
+    'image/tiff',
+    'image/jp2',
 ]
 
 # Appearance of the sign-in and account creation screens. The customizable

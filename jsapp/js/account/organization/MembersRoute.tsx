@@ -54,6 +54,8 @@ function renderStatusBadge(isEnabled: boolean | null | undefined) {
  */
 type MembersTableOrderableField = 'user__username' | 'status' | 'date_joined' | 'role' | 'user__has_sso_enabled'
 
+// TODO: remove once orval regenerates with this field from the backend
+
 const ORDERABLE_FIELDS: MembersTableOrderableField[] = [
   'user__username',
   'status',
@@ -196,9 +198,11 @@ function MembersRoute() {
         const { invite } = getMemberOrInviteDetails(obj)
         if (invite) {
           return <Badge color='light-blue' size='s' label={t('Invited')} />
-        } else {
-          return <Badge color='light-green' size='s' label={t('Active')} />
         }
+        if (obj.pending_transfer) {
+          return <Badge color='light-blue' size='s' label={t('Pending owner')} />
+        }
+        return <Badge color='light-green' size='s' label={t('Active')} />
       },
     },
     {
@@ -245,6 +249,7 @@ function MembersRoute() {
             username={member!.user__username!}
             role={member!.role!}
             currentUserRole={organization.request_user_role}
+            disabled={!!obj.pending_transfer}
           />
         )
       },
@@ -292,7 +297,12 @@ function MembersRoute() {
             <MemberActionsDropdown
               target={target}
               targetUsername={member?.user__username ?? invite!.invitee}
+              targetRole={member.role}
               currentUserRole={organization.request_user_role}
+              targetFullName={member.user__extra_details__name}
+              orgName={organization.name}
+              orgId={organization.id}
+              isPendingOwnershipTransfer={!!obj.pending_transfer}
             />
           )
         } else if (invite) {

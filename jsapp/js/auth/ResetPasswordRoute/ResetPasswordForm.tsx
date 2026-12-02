@@ -3,6 +3,7 @@ import { useForm } from '@mantine/form'
 import { useState } from 'react'
 import { useAllauthBrowserV1AuthPasswordRequestPost } from '#/api/react-query/authentication-allauth-headless'
 import { withAuthFieldError } from '#/auth/AuthFieldError'
+import GoBackButton from '#/auth/GoBackButton'
 import { getGenericAllauthErrorMessage, splitAllauthErrors } from '#/auth/allauthErrors'
 import { validateEmailFormat } from '#/auth/authValidation'
 import ButtonNew from '#/components/common/ButtonNew'
@@ -33,9 +34,9 @@ export default function ResetPasswordForm({ onRequested }: ResetPasswordFormProp
     mutation: {
       // Rejections land here too, not in `onError`: `fetchAllauth` hands back everything below 500 as data.
       onSuccess: (response) => {
-        // 200 is the request being taken. A 401 carries no error to show either, so it reads as the same
-        // "check your inbox" rather than leaving the form looking like nothing happened.
-        if (response.status === 200 || response.status === 401) {
+        // 200 is the request being taken. Note: no 401 case, allauth only answers one with
+        // `ACCOUNT_PASSWORD_RESET_BY_CODE_ENABLED`, which KPI leaves off.
+        if (response.status === 200) {
           onRequested()
           return
         }
@@ -88,9 +89,12 @@ export default function ResetPasswordForm({ onRequested }: ResetPasswordFormProp
             required
           />
 
-          <ButtonNew type='submit' size='lg' fullWidth loading={requestReset.isPending}>
-            {t('Reset password')}
-          </ButtonNew>
+          <Stack gap='xs'>
+            <ButtonNew type='submit' size='lg' fullWidth loading={requestReset.isPending}>
+              {t('Reset password')}
+            </ButtonNew>
+            <GoBackButton />
+          </Stack>
         </Stack>
       </form>
     </Stack>

@@ -1,6 +1,7 @@
 import { Image, Stack, Text, Title } from '@mantine/core'
 import { useState } from 'react'
 import DocumentTitle from 'react-document-title'
+import { useAllauthBrowserV1AuthSessionDelete } from '#/api/react-query/authentication-allauth-headless'
 import AuthAside, { shouldRenderAuthAside } from '#/auth/AuthContainer/AuthAside'
 import AuthCard from '#/auth/AuthContainer/AuthCard'
 import AuthServerBrand from '#/auth/AuthContainer/AuthServerBrand'
@@ -10,7 +11,6 @@ import ResendVerificationLink from '#/auth/ResendVerificationLink'
 import { getUrlForNextRoute, goToPage } from '#/auth/nextUrl'
 import { useNextRoute } from '#/auth/useNextRoute'
 import ButtonNew from '#/components/common/ButtonNew'
-import { PATHS } from '#/router/routerConstants'
 import { isPlainClick } from '#/utils'
 import emailEnvelopeIllustration from '../../../img/email-envelope-illustration.svg'
 import LoginForm, { type LoginOutcome } from './LoginForm'
@@ -108,21 +108,6 @@ function MfaExpiredPanel({ onRestart }: { onRestart: () => void }) {
   )
 }
 
-/** allauth accepted the password and then asked for a step that is not built yet - verifying a phone, say. */
-function AnotherStepRequiredPanel() {
-  return (
-    <Stack gap='md' ta='center'>
-      <Title order={1} size='h3'>
-        {t('One more step')}
-      </Title>
-      <Text>{t('This account needs an extra verification step, which is not available on this page yet.')}</Text>
-      <ButtonNew component='a' href={PATHS.MFA_AUTHENTICATE} size='lg' fullWidth>
-        {t('Continue signing in')}
-      </ButtonNew>
-    </Stack>
-  )
-}
-
 export interface LoginRouteProps {
   /** What to do once the session exists */
   onAuthenticated?: (url: string) => void
@@ -136,6 +121,15 @@ export default function LoginRoute({ onAuthenticated }: LoginRouteProps) {
 
   // Where signing in leads
   const destinationUrl = getUrlForNextRoute(useNextRoute())
+
+  // Clears allauth's pending code step. Best effort, as the next login starts fresh anyway, so no error toast.
+  const endLoginAttempt = useAllauthBrowserV1AuthSessionDelete({ mutation: { onError: () => {} } })
+
+  async function handleMfaGoBack() {
+    // Waits, or a new login sent meanwhile could have its session cleared by this logout
+    await endLoginAttempt.mutateAsync().catch(() => {})
+    setOutcome(null)
+  }
 
   function handleOutcome(next: LoginOutcome | MfaOutcome) {
     setOutcome(next)
@@ -164,7 +158,7 @@ export default function LoginRoute({ onAuthenticated }: LoginRouteProps) {
     if (outcome?.kind === 'mfaRequired') {
       return (
         <AuthCard aside={aside} brand={brand}>
-          <MfaForm onOutcome={handleOutcome} />
+          <MfaForm onOutcome={handleOutcome} onGoBack={handleMfaGoBack} isGoingBack={endLoginAttempt.isPending} />
         </AuthCard>
       )
     }
@@ -175,7 +169,6 @@ export default function LoginRoute({ onAuthenticated }: LoginRouteProps) {
           {outcome.kind === 'alreadyAuthenticated' && <AlreadyLoggedInPanel continueUrl={destinationUrl} />}
           {outcome.kind === 'emailVerificationRequired' && <EmailVerificationRequiredPanel />}
           {outcome.kind === 'mfaExpired' && <MfaExpiredPanel onRestart={() => setOutcome(null)} />}
-          {outcome.kind === 'unsupportedStep' && <AnotherStepRequiredPanel />}
         </AuthCard>
       )
     }

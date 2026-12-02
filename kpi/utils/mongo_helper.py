@@ -20,23 +20,6 @@ PermissionFilter = dict[str, Any]
 LimitedCount: TypeAlias = int | str
 
 
-def drop_mock_only(func):
-    """
-    This decorator should be used on every method that drop data in MongoDB
-    in a testing environment. It ensures that MockMongo is used and no production
-    data is deleted
-    """
-
-    def _inner(*args, **kwargs):
-        # Ensure we are using MockMongo before deleting data
-        mongo_db_driver__repr = repr(settings.MONGO_DB)
-        if 'mongomock' not in mongo_db_driver__repr:
-            raise Exception('Cannot run tests on a production database')
-        return func(*args, **kwargs)
-
-    return _inner
-
-
 class MongoHelper:
     """
     Mongo's helper.
@@ -85,6 +68,8 @@ class MongoHelper:
     USERFORM_ID = '_userform_id'
     SUBMISSION_UUID = '_uuid'
     SUBMISSION_ROOT_UUID = 'meta/rootUuid'
+    SUBMISSION_TIME = '_submission_time'
+    DATE_MODIFIED = '_date_modified'
     COLLECTION = 'instances'
 
     @classmethod
@@ -432,6 +417,15 @@ class MongoHelper:
                     fields.append(cls.SUBMISSION_ROOT_UUID)
                 else:
                     fields[cls.SUBMISSION_ROOT_UUID] = 1
+
+            # `cls.SUBMISSION_TIME` must come along with `cls.DATE_MODIFIED`.
+            # Submissions written before `_date_modified` was introduced do not
+            # have it in Mongo, it is injected on the fly using `_submission_time`
+            if cls.DATE_MODIFIED in fields and cls.SUBMISSION_TIME not in fields:
+                if isinstance(fields, list):
+                    fields.append(cls.SUBMISSION_TIME)
+                else:
+                    fields[cls.SUBMISSION_TIME] = 1
 
             # Retrieve only specified fields from Mongo. Remove
             # `cls.USERFORM_ID` from those fields in case users try to add it.

@@ -31,8 +31,12 @@ from kobo.apps.subsequences.exceptions import (
     AnalysisQuestionIncorrectlyConfigured,
     AnalysisQuestionNotFound,
     InvalidAction,
+    InvalidImageDimensions,
+    InvalidImageFile,
+    InvalidSourceLanguage,
     InvalidXPath,
     ManualQualNotFound,
+    SourceLanguageNotFound,
     SubsequenceAcceptanceError,
     SubsequenceDeletionError,
     SubsequenceVerificationError,
@@ -115,13 +119,6 @@ from kpi.utils.xml import (
             location=OpenApiParameter.PATH,
             required=True,
             description='UID of the parent asset',
-        ),
-        OpenApiParameter(
-            name='id',
-            type=int,
-            location=OpenApiParameter.PATH,
-            required=False,
-            description='ID of the data (when applicable)',
         ),
     ],
 )
@@ -619,6 +616,8 @@ class DataViewSet(
             raise serializers.ValidationError({'detail': 'Invalid payload'})
         except TranscriptionNotFound:
             raise serializers.ValidationError({'detail': 'No transcription found'})
+        except (InvalidSourceLanguage, SourceLanguageNotFound) as e:
+            raise serializers.ValidationError({'detail': str(e)})
         except SubsequenceVerificationError:
             raise serializers.ValidationError({'detail': 'No response to verify'})
         except SubsequenceAcceptanceError:
@@ -637,6 +636,14 @@ class DataViewSet(
             )
         except AttachmentNotFoundException:
             raise serializers.ValidationError({'detail': 'Attachment not found'})
+        except InvalidImageDimensions:
+            raise serializers.ValidationError(
+                {'detail': 'Image cannot be rescaled for LLM analysis'}
+            )
+        except InvalidImageFile:
+            raise serializers.ValidationError(
+                {'detail': 'Invalid image type or corrupted image file'}
+            )
 
         return Response(supplemental_data)
 
@@ -1031,15 +1038,23 @@ class DataViewSet(
         }
         # Add attachments if any.
         attachments = deployment.get_attachment_objects_from_dict(submission_json)
+        # `to_internal_or_external_url()` reads a constance setting on each call.
+        # Convert one URL that has a placeholder instead of the attachment UID,
+        # then replace the placeholder for each attachment. The placeholder is
+        # plain text because `reverse()` URL-encodes `{}`, which rules out
+        # `str.format()`.
+        attachment_url_template = to_internal_or_external_url(
+            reverse(
+                'attachment-detail',
+                args=(self.asset.uid, submission_id, 'ATTACHMENT_UID'),
+                request=request,
+            ),
+            openrosa=False,
+        )
         for attachment in attachments:
             key_ = f'instance_attachments[{attachment.media_file_basename}]'
-            data[key_] = to_internal_or_external_url(
-                reverse(
-                    'attachment-detail',
-                    args=(self.asset.uid, submission_id, attachment.uid),
-                    request=request,
-                ),
-                openrosa=False,
+            data[key_] = attachment_url_template.replace(
+                'ATTACHMENT_UID', attachment.uid
             )
 
         response = requests.post(

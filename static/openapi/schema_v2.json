@@ -66,7 +66,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -116,7 +116,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -161,7 +161,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -262,7 +262,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -312,7 +312,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -357,7 +357,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -433,7 +433,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -536,7 +536,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -630,7 +630,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -824,7 +824,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "description": "No response body"
@@ -867,7 +867,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -944,7 +944,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     }
                 }
             },
@@ -982,7 +982,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "400": {
                         "content": {
@@ -1042,7 +1042,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -1167,7 +1167,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -1267,7 +1267,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     }
                 }
             },
@@ -1326,7 +1326,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -1426,7 +1426,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -1510,7 +1510,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -1882,7 +1882,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -2125,7 +2125,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -2405,7 +2405,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -2785,7 +2785,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -3015,7 +3015,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -3252,7 +3252,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -3426,7 +3426,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -3601,7 +3601,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -3859,7 +3859,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -3944,7 +3944,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -3988,7 +3988,7 @@
         "/api/v2/assets/{uid_asset}/data/": {
             "get": {
                 "operationId": "api_v2_assets_data_list",
-                "description": "## List of submissions for a specific asset\n\nBy default, JSON format is used, but XML and GeoJSON are also available:\n\n```shell\ncurl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/\n```\n\n### Pagination\nTwo parameters can be used to control pagination.\n\n* `start`: Index (zero-based) from which the results start\n* `limit`: Number of results per page <span class='label label-warning'>Maximum results per page cannot exceed  **1000**, unless changed by server configuration</span>\n* `count` in the response is exact up to the server's limit (`limited_count_max_rows` in `/api/v2/environment/`), `\"many\"` past it, and `\"unknown\"` when counting takes too long. Use `next` to page through results.\n\n```shell\ncurl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?start=0&limit=10\n```\n\n### Query submitted data\nProvides a list of submitted data for a specific form. Use `query`\nparameter to apply form data specific, see\n<a href=\"http://docs.mongodb.org/manual/reference/operator/query/\">http://docs.mongodb.org/manual/reference/operator/query/</a>.\n\nFor more details see\n<a href=\"https://github.com/SEL-Columbia/formhub/wiki/Formhub-Access-Points-(API)#api-parameters\">API Parameters</a>.\n\n```shell\ncurl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={\"__version__\": \"vWvkKzNE8xCtfApJvabfjG\"}\ncurl https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={\"_submission_time\": {\"$gt\": \"2019-09-01T01:02:03\"}}\n```\n\n### About the GeoJSON format\nRequesting the `geojson` format returns a `FeatureCollection` where each\nsubmission is a `Feature`. If your form has multiple geographic questions,\nuse the `geo_question_name` query parameter to determine which question's\nresponses populate the `geometry` for each `Feature`; otherwise, the first\ngeographic question is used.  All question/response pairs are included in\nthe `properties` of each `Feature`, but _repeating groups are omitted_.\n\nQuestion types are mapped to GeoJSON geometry types as follows:\n\n* `geopoint` to `Point`;\n* `geotrace` to `LineString`;\n* `geoshape` to `Polygon`.\n\n\n\n### ⚠️ Note: DRF-Spectacular Limitation\n\nDue to limitations in **DRF-Spectacular**, the `ACCEPT` headers do not sync properly with the request. As a result, all responses will default to `application/json`, regardless of the specified format.\n\nThis means that while alternative formats (like XML) are technically supported and will work via command-line tools (e.g., `curl`), **they will not work** when trying out the endpoint directly from the documentation page.\n\nWe’ve still included the header to show supported formats, but keep in mind:\n**Only `application/json` will be used in the docs UI.**\n",
+                "description": "## List of submissions for a specific asset\n\nBy default, JSON format is used, but XML and GeoJSON are also available:\n\n```shell\ncurl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/\n```\n\n### Pagination\nTwo parameters can be used to control pagination.\n\n* `start`: Index (zero-based) from which the results start\n* `limit`: Number of results per page <span class='label label-warning'>Maximum results per page cannot exceed  **1000**, unless changed by server configuration</span>\n* `count` in the response is exact up to the server's limit (`limited_count_max_rows` in `/api/v2/environment/`), `\"many\"` past it, and `\"unknown\"` when counting takes too long. Use `next` to page through results.\n\n```shell\ncurl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?start=0&limit=10\n```\n\n### Query submitted data\nProvides a list of submitted data for a specific form. Use `query`\nparameter to apply form data specific, see\n<a href=\"http://docs.mongodb.org/manual/reference/operator/query/\">http://docs.mongodb.org/manual/reference/operator/query/</a>.\n\nFor more details see\n<a href=\"https://github.com/SEL-Columbia/formhub/wiki/Formhub-Access-Points-(API)#api-parameters\">API Parameters</a>.\n\n```shell\ncurl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={\"__version__\": \"vWvkKzNE8xCtfApJvabfjG\"}\ncurl https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={\"_submission_time\": {\"$gt\": \"2019-09-01T01:02:03\"}}\n```\n\n### Detect modified submissions\nEach submission has a `_date_modified` timestamp, in the same format as\n`_submission_time` (UTC, to the second, e.g. `2026-07-16T08:26:30+00:00`).\n`_submission_time` is set when the submission is created and never changes.\n`_date_modified` starts with the same value and is refreshed every time:\n\n* the submission is edited (one at a time or in bulk);\n* its validation status is changed or removed (one at a time or in bulk);\n* an attachment is added to it or deleted from it.\n\nUse it in `query` to retrieve only the submissions created or modified since a\nprevious request, instead of downloading all of them again:\n\n```shell\ncurl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={\"_date_modified\": {\"$gte\": \"2026-07-16T08:26:30%2B00:00\"}}\n```\n\n`_date_modified` tells that a submission has changed. It is not an exact\ncursor: several changes can happen within the same second, and a change can\nbecome visible shortly after its timestamp. To keep an external copy of the\ndata up to date:\n\n1. Download all the submissions once, without `_date_modified` in `query`, and\n   keep the highest `_date_modified` received.\n2. On each later run, request the submissions whose `_date_modified` is greater\n   than **or equal to** (`$gte`) that value minus a few minutes.\n3. Insert or replace the submissions received using their `_id`, since some of\n   them were already received in the previous run. Keep the highest\n   `_date_modified` for the next run.\n\nPlease note that:\n\n* Values are compared as text. Pass a value in `query` the way it is returned,\n  in UTC, not converted to another time zone. In a URL, its `+` must be encoded\n  as `%2B`, otherwise it is read as a space.\n* Submissions which have not been modified since `_date_modified` was\n  introduced return their `_submission_time` as `_date_modified`, and are not\n  matched by a `query` on `_date_modified` until their next modification. This\n  is why the first download must not filter on it.\n* Deleted submissions are not reported. To detect them, compare the `_id`s of\n  the external copy with the ones returned with `fields=[\"_id\"]`.\n* Changes to `_supplementalDetails` (e.g. transcripts and translations) do not\n  refresh `_date_modified`.\n\n### About the GeoJSON format\nRequesting the `geojson` format returns a `FeatureCollection` where each\nsubmission is a `Feature`. If your form has multiple geographic questions,\nuse the `geo_question_name` query parameter to determine which question's\nresponses populate the `geometry` for each `Feature`; otherwise, the first\ngeographic question is used.  All question/response pairs are included in\nthe `properties` of each `Feature`, but _repeating groups are omitted_.\n\nQuestion types are mapped to GeoJSON geometry types as follows:\n\n* `geopoint` to `Point`;\n* `geotrace` to `LineString`;\n* `geoshape` to `Polygon`.\n\n\n\n### ⚠️ Note: DRF-Spectacular Limitation\n\nDue to limitations in **DRF-Spectacular**, the `ACCEPT` headers do not sync properly with the request. As a result, all responses will default to `application/json`, regardless of the specified format.\n\nThis means that while alternative formats (like XML) are technically supported and will work via command-line tools (e.g., `curl`), **they will not work** when trying out the endpoint directly from the documentation page.\n\nWe’ve still included the header to show supported formats, but keep in mind:\n**Only `application/json` will be used in the docs UI.**\n",
                 "parameters": [
                     {
                         "in": "query",
@@ -4009,15 +4009,6 @@
                                 "xml"
                             ]
                         }
-                    },
-                    {
-                        "in": "path",
-                        "name": "id",
-                        "schema": {
-                            "type": "integer"
-                        },
-                        "description": "ID of the data (when applicable)",
-                        "required": true
                     },
                     {
                         "name": "limit",
@@ -4097,7 +4088,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -4181,7 +4172,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -4316,7 +4307,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -4383,7 +4374,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -4468,7 +4459,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -4553,7 +4544,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -4638,7 +4629,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -4723,7 +4714,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -4808,7 +4799,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -4882,7 +4873,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -5398,7 +5389,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -5478,7 +5469,7 @@
             },
             "patch": {
                 "operationId": "api_v2_assets_data_supplement_partial_update",
-                "description": "## Update submission supplementary data\n\nThis endpoint allows you to add, update, or delete supplementary data for a submission.\n\nIt supports the same action types as the GET endpoint:\n\n* NLP actions (manual and automatic transcription / translation)\n* Qualitative analysis (manual and automatic)\n\nThe PATCH payload follows the same per-question structure as the GET response.\n\nTo delete a submission supplement, you need to PATCH the submission supplement\nwith the appropriate null or empty value.\n\n⚠️ In this documentation, request and response examples present each action in\nisolation for clarity. In practice, multiple actions may be combined within the same\npayload or response, including for the same question, and a single submission may\ncontain multiple questions.\n",
+                "description": "## Update submission supplementary data\n\nThis endpoint allows you to add, update, or delete supplementary data for a submission.\n\nIt supports the same action types as the GET endpoint:\n\n* NLP actions (manual and automatic transcription / translation)\n* Qualitative analysis (manual and automatic)\n\nThe PATCH payload follows the same per-question structure as the GET response.\n\nTo translate a text question, also send the language the response is written\nin with `source_language` (required), e.g.\n`{\"language\": \"en\", \"source_language\": \"es\"}`. It must differ from `language`.\nOther questions are translated from their accepted transcript, so this property\nis rejected for them.\n\nTo delete a submission supplement, you need to PATCH the submission supplement\nwith the appropriate null or empty value.\n\n⚠️ In this documentation, request and response examples present each action in\nisolation for clarity. In practice, multiple actions may be combined within the same\npayload or response, including for the same question, and a single submission may\ncontain multiple questions.\n",
                 "parameters": [
                     {
                         "in": "path",
@@ -6102,7 +6093,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -6463,15 +6454,6 @@
                 "parameters": [
                     {
                         "in": "path",
-                        "name": "id",
-                        "schema": {
-                            "type": "integer"
-                        },
-                        "description": "ID of the data (when applicable)",
-                        "required": true
-                    },
-                    {
-                        "in": "path",
                         "name": "uid_asset",
                         "schema": {
                             "type": "string"
@@ -6509,7 +6491,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -6535,15 +6517,6 @@
                 "operationId": "api_v2_assets_data_bulk_destroy",
                 "description": "## Bulk delete submissions\n\n```curl\n  curl -X DELETE https://kf.kobotoolbox.org/api/v2/assets/aSAvYreNzVEkrWg5Gdcvg/data/bulk/\n```\n\n**Payload**\n```json\n{\n           \"submissions_ids\": [\n               1,\n               2\n           ]\n        }\n```\n* Where: `submissions_ids` (required) is a list of submission root id on the data\nto delete\n\n\n**Response**\n```json\n{\n           \"detail\": \"{number_of_submissions} submissions have been deleted\"\n}\n```\n* Where: `number_of_submissions` is the number of items that was deleted\n\n\n_Due to limitations with DRF-Spectacular current version, `DELETE` actions do not support showing a request body OR a response body. This is due to the 'vague' nature of the action which generally does *not* recommend the use of a payload. To still document this endpoint, example for the payload and response will be included but it will not be possible to test this endpoint. The HTTP code and the errors example are, for their part, factual and can be considered when working with the endpoint._\n",
                 "parameters": [
-                    {
-                        "in": "path",
-                        "name": "id",
-                        "schema": {
-                            "type": "integer"
-                        },
-                        "description": "ID of the data (when applicable)",
-                        "required": true
-                    },
                     {
                         "in": "path",
                         "name": "uid_asset",
@@ -6670,7 +6643,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -6720,15 +6693,6 @@
                 "parameters": [
                     {
                         "in": "path",
-                        "name": "id",
-                        "schema": {
-                            "type": "integer"
-                        },
-                        "description": "ID of the data (when applicable)",
-                        "required": true
-                    },
-                    {
-                        "in": "path",
                         "name": "uid_asset",
                         "schema": {
                             "type": "string"
@@ -6766,7 +6730,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -6792,15 +6756,6 @@
                 "operationId": "api_v2_assets_data_validation_statuses_destroy",
                 "description": "## Bulk delete submissions status\n\n```curl\n  curl -X DELETE https://kf.kobotoolbox.org/api/v2/assets/aSAvYreNzVEkrWg5Gdcvg/data/validation_statuses/\n```\n\n**Payload**\n```json\n{\n  \"payload\": {\n    \"submission_ids\": [\n        1,\n        2\n      ],\n    \"validation_status.uid\": \"validation_status\"\n  }\n}\n```\n* Where: \"submissions_ids\" (required) is a list of submission root id on the data\nto delete\n\nThe validation status of the submission can be updated. The `validation_status.uid` should be a `string`, and it must be one of the following values:\n- `validation_status_approved`\n- `validation_status_not_approved`\n- `validation_status_on_hold`\n\n**Response**\n```json\n{\n           \"detail\": \"{number_of_submissions} submissions have been updated\"\n}\n```\n\n_Due to limitations with DRF-Spectacular current version, `DELETE` actions do not support showing a request body OR a response body. This is due to the 'vague' nature of the action which generally does *not* recommend the use of a payload. To still document this endpoint, example for the payload and response will be included but it will not be possible to test this endpoint. The HTTP code and the errors example are, for their part, factual and can be considered when working with the endpoint._\n",
                 "parameters": [
-                    {
-                        "in": "path",
-                        "name": "id",
-                        "schema": {
-                            "type": "integer"
-                        },
-                        "description": "ID of the data (when applicable)",
-                        "required": true
-                    },
                     {
                         "in": "path",
                         "name": "uid_asset",
@@ -6881,7 +6836,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -6946,7 +6901,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -7048,7 +7003,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -7171,7 +7126,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -7237,7 +7192,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -7324,7 +7279,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -7398,7 +7353,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -7662,7 +7617,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -7746,7 +7701,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -7851,7 +7806,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -8039,7 +7994,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -8135,7 +8090,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -8221,7 +8176,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -8429,7 +8384,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -8505,7 +8460,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -8581,7 +8536,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -8684,7 +8639,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -8760,7 +8715,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -8847,7 +8802,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -8931,7 +8886,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -9133,7 +9088,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -9226,7 +9181,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -9338,7 +9293,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -9423,7 +9378,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -9508,7 +9463,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -9584,7 +9539,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -9671,7 +9626,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -9745,7 +9700,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -9890,7 +9845,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -9951,7 +9906,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -10064,7 +10019,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -10169,7 +10124,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -10337,7 +10292,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -10532,7 +10487,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -10679,7 +10634,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -10784,7 +10739,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -10869,7 +10824,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -10935,7 +10890,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -11107,7 +11062,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -11154,7 +11109,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     }
                 }
             }
@@ -11183,7 +11138,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -11230,7 +11185,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     }
                 }
             }
@@ -11285,7 +11240,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     }
                 }
             }
@@ -11350,7 +11305,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -11434,7 +11389,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "429": {
                         "content": {
@@ -11502,7 +11457,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     }
                 }
             }
@@ -11561,7 +11516,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -11616,7 +11571,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -11712,7 +11667,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -11756,7 +11711,7 @@
         "/api/v2/languages/": {
             "get": {
                 "operationId": "api_v2_languages_list",
-                "description": "## List the languages accessible to requesting (authenticated) user.\n\nSearch can be made with `q` parameter. By default, search for the term in language names or language codes.\n\nExamples:\n```shell\n  curl -X GET https://kf.kobotoolbox.org/api/v2/languages/?q=fr\n```\n\nComplex searches can be done on other fields, such as `transcription_services` and `translation_services`.\n\nExamples:\n```shell\n  curl -X GET https://kf.kobotoolbox.org/api/v2/languages/?q=transcription_services__code:goog AND translation_services__code:goog\n```\n\nResults are order by `featured` first (descending order), then by their name.\n",
+                "description": "## List the languages accessible to requesting (authenticated) user.\n\nSearch can be made with `q` parameter. By default, search for the term in language names or language codes.\n\nExamples:\n```shell\n  curl -X GET https://kf.kobotoolbox.org/api/v2/languages/?q=fr\n```\n\nComplex searches can be done on other fields, such as `transcription_services` and `translation_services`.\n\nExamples:\n```shell\n  curl -X GET https://kf.kobotoolbox.org/api/v2/languages/?q=transcription_services__code:goog AND translation_services__code:goog\n```\n\nResults are order by `featured` first (descending order), then by their name.\n\nThe services of a language are ordered by `priority` (lower values first), then by name.\n",
                 "parameters": [
                     {
                         "name": "limit",
@@ -11814,7 +11769,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -11840,7 +11795,7 @@
         "/api/v2/languages/{code}/": {
             "get": {
                 "operationId": "api_v2_languages_retrieve",
-                "description": "## Retrieve one language\n\n* `code` - is the unique identifier of a specific language\n",
+                "description": "## Retrieve one language\n\n* `code` - is the unique identifier of a specific language\n\nThe services of a language are ordered by `priority` (lower values first), then by name.\n",
                 "parameters": [
                     {
                         "in": "path",
@@ -11871,7 +11826,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -11965,7 +11920,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -12023,7 +11978,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -12088,7 +12043,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -12198,7 +12153,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -12256,7 +12211,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -12314,7 +12269,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -12396,7 +12351,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -12481,7 +12436,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -12547,7 +12502,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -12634,7 +12589,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -12722,7 +12677,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -12953,7 +12908,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -13020,7 +12975,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -13094,7 +13049,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -13227,6 +13182,782 @@
                             }
                         },
                         "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "BadRequest": {
+                                        "value": {
+                                            "detail": "Invalid request"
+                                        },
+                                        "summary": "Bad request"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v2/organizations/{uid_organization}/ownership-transfers/": {
+            "get": {
+                "operationId": "api_v2_organizations_ownership_transfers_list",
+                "description": "## List Organization Ownership Transfers\n\n* List ownership transfers for the current user and organization.\n* Accessible by organization owner and administrators.\n* Transfers can be filtered by `status` query parameter (e.g. `pending`, `accepted`, `declined`, `cancelled`).\n",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page. Use with `start`.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "Deprecated alias of `start`.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "start",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results. Use with `limit`.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter ownership transfers by status (e.g. pending, accepted)."
+                    },
+                    {
+                        "in": "path",
+                        "name": "uid_organization",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "UID of the organization",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "User / team / organization / usage"
+                ],
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "TokenAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedOrganizationOwnershipTransferList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "NotFound": {
+                                        "value": {
+                                            "detail": "Not found."
+                                        },
+                                        "summary": "Not Found"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "api_v2_organizations_ownership_transfers_create",
+                "description": "## Initiate Organization Ownership Transfer\n\n* Initiate a request to transfer organization ownership to another administrator.\n* Only the current organization owner can initiate an ownership transfer.\n* The recipient must be an active administrator within the same organization.\n* The recipient can be identified by username or email.\n",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid_organization",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "UID of the organization",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "User / team / organization / usage"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrganizationOwnershipTransfer"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrganizationOwnershipTransfer"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OrganizationOwnershipTransfer"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "TokenAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrganizationOwnershipTransfer"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "NotFound": {
+                                        "value": {
+                                            "detail": "Not found."
+                                        },
+                                        "summary": "Not Found"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorValidation"
+                                },
+                                "examples": {
+                                    "BadRequest": {
+                                        "value": {
+                                            "field_name": [
+                                                "Error message"
+                                            ]
+                                        },
+                                        "summary": "Bad request"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/": {
+            "get": {
+                "operationId": "api_v2_organizations_ownership_transfers_retrieve",
+                "description": "## Retrieve Organization Ownership Transfer\n\n* Retrieve the details of an organization ownership transfer by UID.\n* Accessible by the sender (owner) or recipient (invitee).\n",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "UID of the ownership transfer",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "uid_organization",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "UID of the organization",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "User / team / organization / usage"
+                ],
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "TokenAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrganizationOwnershipTransfer"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "NotFound": {
+                                        "value": {
+                                            "detail": "Not found."
+                                        },
+                                        "summary": "Not Found"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/accept/": {
+            "patch": {
+                "operationId": "api_v2_organizations_ownership_transfers_accept_partial_update",
+                "description": "## Accept Organization Ownership Transfer\n\n* Accept an organization ownership transfer request.\n* Can only be accepted by the designated recipient (invitee).\n* The recipient must still be an active administrator in the organization.\n* The sender must still be the current owner of the organization at the time of acceptance.\n",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "UID of the ownership transfer",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "uid_organization",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "UID of the organization",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "User / team / organization / usage"
+                ],
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "TokenAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrganizationOwnershipTransfer"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "NotAuthenticated": {
+                                        "value": {
+                                            "detail": "Authentication credentials were not provided."
+                                        },
+                                        "summary": "Not authenticated"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "AccessDenied": {
+                                        "value": {
+                                            "detail": "You do not have permission to perform this action."
+                                        },
+                                        "summary": "Access Denied"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "NotFound": {
+                                        "value": {
+                                            "detail": "Not found."
+                                        },
+                                        "summary": "Not Found"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "BadRequest": {
+                                        "value": {
+                                            "detail": "Transfer is not pending."
+                                        },
+                                        "summary": "Bad Request"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/cancel/": {
+            "patch": {
+                "operationId": "api_v2_organizations_ownership_transfers_cancel_partial_update",
+                "description": "## Cancel Organization Ownership Transfer\n\n* Cancel a pending organization ownership transfer request.\n* Can only be cancelled by the sender (current organization owner).\n",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "UID of the ownership transfer",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "uid_organization",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "UID of the organization",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "User / team / organization / usage"
+                ],
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "TokenAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrganizationOwnershipTransfer"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "NotAuthenticated": {
+                                        "value": {
+                                            "detail": "Authentication credentials were not provided."
+                                        },
+                                        "summary": "Not authenticated"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "AccessDenied": {
+                                        "value": {
+                                            "detail": "You do not have permission to perform this action."
+                                        },
+                                        "summary": "Access Denied"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "NotFound": {
+                                        "value": {
+                                            "detail": "Not found."
+                                        },
+                                        "summary": "Not Found"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "BadRequest": {
+                                        "value": {
+                                            "detail": "Transfer is not pending."
+                                        },
+                                        "summary": "Bad Request"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/decline/": {
+            "patch": {
+                "operationId": "api_v2_organizations_ownership_transfers_decline_partial_update",
+                "description": "## Decline Organization Ownership Transfer\n\n* Decline a pending organization ownership transfer request.\n* Can only be declined by the designated recipient (invitee).\n",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "UID of the ownership transfer",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "uid_organization",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "UID of the organization",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "User / team / organization / usage"
+                ],
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "TokenAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrganizationOwnershipTransfer"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "NotAuthenticated": {
+                                        "value": {
+                                            "detail": "Authentication credentials were not provided."
+                                        },
+                                        "summary": "Not authenticated"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "AccessDenied": {
+                                        "value": {
+                                            "detail": "You do not have permission to perform this action."
+                                        },
+                                        "summary": "Access Denied"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "NotFound": {
+                                        "value": {
+                                            "detail": "Not found."
+                                        },
+                                        "summary": "Not Found"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "BadRequest": {
+                                        "value": {
+                                            "detail": "Transfer is not pending."
+                                        },
+                                        "summary": "Bad Request"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/resend/": {
+            "post": {
+                "operationId": "api_v2_organizations_ownership_transfers_resend_create",
+                "description": "## Resend Organization Ownership Transfer Invitation\n\n* Resend the invitation email for a pending organization ownership transfer.\n* Can only be triggered by the sender (current organization owner).\n* Rate-limited to prevent rapid repeated invitations.\n",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "uid",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "UID of the ownership transfer",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "uid_organization",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "UID of the organization",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "User / team / organization / usage"
+                ],
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "TokenAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrganizationOwnershipTransfer"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "TooManyRequests": {
+                                        "value": {
+                                            "detail": "Request was throttled. Expected available in 60 seconds."
+                                        },
+                                        "summary": "Too many requests"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "NotAuthenticated": {
+                                        "value": {
+                                            "detail": "Authentication credentials were not provided."
+                                        },
+                                        "summary": "Not authenticated"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "AccessDenied": {
+                                        "value": {
+                                            "detail": "You do not have permission to perform this action."
+                                        },
+                                        "summary": "Access Denied"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "NotFound": {
+                                        "value": {
+                                            "detail": "Not found."
+                                        },
+                                        "summary": "Not Found"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "BadRequest": {
+                                        "value": {
+                                            "detail": "Invitation cannot be resent."
+                                        },
+                                        "summary": "Bad Request"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -13266,7 +13997,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -13343,7 +14074,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     }
                 }
             }
@@ -13383,7 +14114,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     }
                 }
             }
@@ -13448,7 +14179,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -13513,7 +14244,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -13576,7 +14307,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -13677,7 +14408,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -13732,7 +14463,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -13809,7 +14540,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -13891,7 +14622,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -14061,7 +14792,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -14173,7 +14904,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -14230,7 +14961,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -14314,7 +15045,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -14434,7 +15165,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -14516,8 +15247,19 @@
         "/api/v2/project-views/{uid_project_view}/assets/": {
             "get": {
                 "operationId": "api_v2_project_views_assets_retrieve",
-                "description": "## Retrieve assets available in project view\n",
+                "description": "## Retrieve assets available in project view\n\nSuperusers can add `?extra_fields=on` to get, for each project, its sharing `status`, its `summary`, the uid and the content hash of its latest version (`version_id`, `version__content_hash`), the uid of its deployed version (`deployed_version_id`) and its number of versions (`version_count`). Comparing `version_id` with a previous crawl tells which forms changed, so that only those need `/api/v2/assets/{uid_asset}/content/`. The parameter is ignored for other users.\n",
                 "parameters": [
+                    {
+                        "in": "query",
+                        "name": "extra_fields",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "on"
+                            ]
+                        },
+                        "description": "Superusers only: `on` adds `status`, `summary`, `version_id`, `version__content_hash`, `deployed_version_id` and `version_count` to each project"
+                    },
                     {
                         "in": "query",
                         "name": "limit",
@@ -14563,7 +15305,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -14658,7 +15400,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -14739,7 +15481,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -14812,7 +15554,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -16025,7 +16767,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -16040,6 +16782,30 @@
                                         },
                                         "summary": "Not authenticated"
                                     }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v2/social-accounts/provisioning/": {
+            "post": {
+                "operationId": "api_v2_social_accounts_provisioning_create",
+                "description": "## Check social account provisioning status\n\nPolls whether background SCIM user provisioning has completed for an ongoing single sign-on (SSO) login flow.\n\nWhen a first-time user authenticates via a SCIM-enabled Identity Provider, the browser is redirected to the provisioning wait screen while Keycloak or Okta asynchronously provisions the account in Kobo via SCIM. The client polls this endpoint to detect when the account has been provisioned and complete the login.\n\n### Session Requirement\nRequires an active browser session with the pending `scim_pending_sociallogin` state generated during the OIDC callback. If no pending provisioning session exists or it has expired, the endpoint responds with `200 OK` and `expired: true` (never `401 Unauthorized`).\n\n### Timeout Behavior\nThe pending provisioning state expires after 60 seconds (`SCIM_PROVISIONING_TIMEOUT`). If SCIM provisioning does not arrive within this window, the pending session is cleared and the endpoint returns `expired: true`.\n\nExamples:\n```shell\n  curl -X POST https://kf.kobotoolbox.org/api/v2/social-accounts/provisioning/ \\\n       -H \"Cookie: sessionid=...; csrftoken=...\" \\\n       -H \"X-CSRFToken: ...\"\n```\n\n> Response 200 (Waiting for SCIM)\n```json\n{\n    \"ready\": false,\n    \"expired\": false,\n    \"redirect_url\": null\n}\n```\n\n> Response 200 (Account Provisioned & Logged In)\n```json\n{\n    \"ready\": true,\n    \"expired\": false,\n    \"redirect_url\": \"/\"\n}\n```\n\n> Response 200 (Timed Out)\n```json\n{\n    \"ready\": false,\n    \"expired\": true,\n    \"redirect_url\": null\n}\n```\n",
+                "tags": [
+                    "Authentication"
+                ],
+                "security": [
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SocialAccountProvisioningResponse"
                                 }
                             }
                         },
@@ -16083,7 +16849,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -16315,7 +17081,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -16425,7 +17191,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -16579,7 +17345,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -16694,7 +17460,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -16744,7 +17510,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -16801,7 +17567,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -16845,7 +17611,7 @@
         "/api/v2/transcription-services/": {
             "get": {
                 "operationId": "api_v2_transcription_services_list",
-                "description": "## List the transcription services accessible to requesting user.\n\nSearch can be made with `q` parameter to search for the term in names and codes.\n\nResults are order by name.\n",
+                "description": "## List the transcription services accessible to requesting user.\n\nSearch can be made with `q` parameter to search for the term in names and codes.\n\nResults are ordered by priority (lower values first), then by name.\n\nEach service exposes `action_id`: the ID of the action to call to use it, or `null` when no action handles it.\n",
                 "parameters": [
                     {
                         "name": "limit",
@@ -16902,7 +17668,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -16959,7 +17725,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -17003,7 +17769,7 @@
         "/api/v2/translation-services/": {
             "get": {
                 "operationId": "api_v2_translation_services_list",
-                "description": "## List the translation services accessible to requesting (authenticated) user.\n\nSearch can be made with `q` parameter to search for the term in names and codes.\n\nResults are ordered by name.\n\n",
+                "description": "## List the translation services accessible to requesting (authenticated) user.\n\nSearch can be made with `q` parameter to search for the term in names and codes.\n\nResults are ordered by priority (lower values first), then by name.\n\nEach service exposes `action_id`: the ID of the action to call to use it, or `null` when no action handles it.\n",
                 "parameters": [
                     {
                         "name": "limit",
@@ -17060,7 +17826,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -17137,7 +17903,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -17240,7 +18006,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -17336,7 +18102,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "403": {
                         "content": {
@@ -17394,7 +18160,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "404": {
                         "content": {
@@ -17409,6 +18175,36 @@
                                         },
                                         "summary": "Not Found"
                                     }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/logout/": {
+            "post": {
+                "operationId": "logout_create",
+                "description": "## Log out current user session\n\nLog out the current user session and return a redirect URL if any was configured for the IdP used to log in.\n",
+                "tags": [
+                    "User / team / organization / usage"
+                ],
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "TokenAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LogoutResponse"
                                 }
                             }
                         },
@@ -17441,7 +18237,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -17505,7 +18301,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -17677,7 +18473,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -17758,7 +18554,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -17901,7 +18697,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -17967,7 +18763,7 @@
                                 }
                             }
                         },
-                        "description": null
+                        "description": ""
                     },
                     "401": {
                         "content": {
@@ -18108,11 +18904,7 @@
                     "Authentication (Allauth Headless)"
                 ],
                 "description": "There are many configuration options that alter the functionality\nand behavior of django-allauth, some of which can also impact the\nfrontend. Therefore, relevant configuration options are exposed via\nthis endpoint. The data returned is not user/authentication\ndependent. Hence, it suffices to only fetch this data once at boot\ntime of your application.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "responses": {
                     "200": {
                         "$ref": "#/components/responses/Configuration"
@@ -18128,11 +18920,7 @@
                     "Authentication (Allauth Headless)"
                 ],
                 "description": "There are many configuration options that alter the functionality\nand behavior of django-allauth, some of which can also impact the\nfrontend. Therefore, relevant configuration options are exposed via\nthis endpoint. The data returned is not user/authentication\ndependent. Hence, it suffices to only fetch this data once at boot\ntime of your application.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "responses": {
                     "200": {
                         "$ref": "#/components/responses/Configuration"
@@ -18148,11 +18936,7 @@
                 ],
                 "summary": "Login",
                 "description": "Login using a username-password or email-password combination.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/Login"
                 },
@@ -18217,11 +19001,7 @@
                 ],
                 "summary": "Login",
                 "description": "Login using a username-password or email-password combination.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/Login"
                 },
@@ -18286,11 +19066,7 @@
                 ],
                 "summary": "Signup",
                 "description": "Whether or not `username`, `email`, `phone` or combination of those are\nrequired depends on the configuration of django-allauth. Additionally,\nif a custom signup form is used there may be other custom properties\nrequired.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/Signup"
                 },
@@ -18359,11 +19135,7 @@
                 ],
                 "summary": "Signup",
                 "description": "Whether or not `username`, `email`, `phone` or combination of those are\nrequired depends on the configuration of django-allauth. Additionally,\nif a custom signup form is used there may be other custom properties\nrequired.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/Signup"
                 },
@@ -18435,9 +19207,6 @@
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/EmailVerificationKey"
-                    },
-                    {
-                        "$ref": "#/components/parameters/Client"
                     }
                 ],
                 "responses": {
@@ -18479,9 +19248,6 @@
                 "summary": "Verify an email",
                 "description": "Complete the email verification process. Depending on the configuration,\nemail addresses are either verified by opening a link that is sent to\ntheir email address, or, by inputting a code that is sent. On the API,\nboth cases are handled identically. Meaning, the required key is either\nthe one from the link, or, the code itself.\n\nNote that a status code of 401 does not imply failure. It indicates that\nthe email verification was successful, yet, the user is still not signed\nin. For example, in case `ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION` is set to\n`False`, a 401 is returned when verifying as part of login/signup.\n",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -18535,9 +19301,6 @@
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/EmailVerificationKey"
-                    },
-                    {
-                        "$ref": "#/components/parameters/Client"
                     }
                 ],
                 "responses": {
@@ -18579,9 +19342,6 @@
                 "summary": "Verify an email",
                 "description": "Complete the email verification process. Depending on the configuration,\nemail addresses are either verified by opening a link that is sent to\ntheir email address, or, by inputting a code that is sent. On the API,\nboth cases are handled identically. Meaning, the required key is either\nthe one from the link, or, the code itself.\n\nNote that a status code of 401 does not imply failure. It indicates that\nthe email verification was successful, yet, the user is still not signed\nin. For example, in case `ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION` is set to\n`False`, a 401 is returned when verifying as part of login/signup.\n",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -18634,9 +19394,6 @@
                 "description": "Requests a new email verification code.\nRequires `ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_RESEND = True`.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -18670,9 +19427,6 @@
                 "description": "Requests a new email verification code.\nRequires `ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_RESEND = True`.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -18705,9 +19459,6 @@
                 "summary": "Verify a phone number",
                 "description": "Complete the phone number verification process. Note that a status code\nof 401 does not imply failure. It merely indicates that the phone number\nverification was successful, yet, the user is still not signed in.\n",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -18755,9 +19506,6 @@
                 "description": "Complete the phone number verification process. Note that a status code\nof 401 does not imply failure. It merely indicates that the phone number\nverification was successful, yet, the user is still not signed in.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -18804,9 +19552,6 @@
                 "description": "Requests a new phone number verification code.\nRequires `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_RESEND = True`.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -18840,9 +19585,6 @@
                 "description": "Requests a new phone number verification code.\nRequires `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_RESEND = True`.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -18875,9 +19617,6 @@
                 "summary": "Reauthenticate",
                 "description": "In order to safeguard the account, some actions require the user to be\nrecently authenticated.  If you try to perform such an action without\nhaving been recently authenticated, a `401` status is returned, listing\nflows that can be performed to reauthenticate. One such flow is the flow\nwith ID `reauthenticate`, which allows for the user to input the\npassword. This is the endpoint related towards that flow.\n",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -18917,9 +19656,6 @@
                 "description": "In order to safeguard the account, some actions require the user to be\nrecently authenticated.  If you try to perform such an action without\nhaving been recently authenticated, a `401` status is returned, listing\nflows that can be performed to reauthenticate. One such flow is the flow\nwith ID `reauthenticate`, which allows for the user to input the\npassword. This is the endpoint related towards that flow.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -18956,11 +19692,7 @@
                 "tags": [
                     "Authentication (Allauth Headless)"
                 ],
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/RequestPassword"
                 },
@@ -18997,11 +19729,7 @@
                 "tags": [
                     "Authentication (Allauth Headless)"
                 ],
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/RequestPassword"
                 },
@@ -19039,9 +19767,6 @@
                     "Authentication (Allauth Headless)"
                 ],
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/PasswordResetKey"
                     }
@@ -19084,11 +19809,7 @@
                 "tags": [
                     "Authentication (Allauth Headless)"
                 ],
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/ResetPassword"
                 },
@@ -19137,9 +19858,6 @@
                 ],
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/PasswordResetKey"
                     }
                 ],
@@ -19181,11 +19899,7 @@
                 "tags": [
                     "Authentication (Allauth Headless)"
                 ],
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/ResetPassword"
                 },
@@ -19260,9 +19974,6 @@
                 "description": "Authenticates with a third-party provider using provider tokens received\nby other means. For example, in case of a mobile app, the authentication\nflow runs completely on the device itself, without any interaction with\nthe API. Then, when the (device) authentication completes and the mobile\napp receives an access and/or ID token, it can hand over these tokens\nvia this endpoint to authenticate on the server.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -19329,9 +20040,6 @@
                 "description": "Authenticates with a third-party provider using provider tokens received\nby other means. For example, in case of a mobile app, the authentication\nflow runs completely on the device itself, without any interaction with\nthe API. Then, when the (device) authentication completes and the mobile\napp receives an access and/or ID token, it can hand over these tokens\nvia this endpoint to authenticate on the server.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -19396,11 +20104,7 @@
                 ],
                 "summary": "Provider signup information",
                 "description": "If, while signing up using a third-party provider account, there is\ninsufficient information received from the provider to automatically\ncomplete the signup process, an additional step is needed to complete\nthe missing data before the user is fully signed up and authenticated.\nThe information available so far, such as the pending provider account,\ncan be retrieved via this endpoint.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "responses": {
                     "200": {
                         "$ref": "#/components/responses/ProviderSignup"
@@ -19424,11 +20128,7 @@
                 ],
                 "summary": "Provider signup",
                 "description": "If, while signing up using a third-party provider account, there is\ninsufficient information received from the provider to automatically\ncomplete the signup process, an additional step is needed to complete\nthe missing data before the user is fully signed up and authenticated.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/ProviderSignup"
                 },
@@ -19497,11 +20197,7 @@
                 ],
                 "summary": "Provider signup information",
                 "description": "If, while signing up using a third-party provider account, there is\ninsufficient information received from the provider to automatically\ncomplete the signup process, an additional step is needed to complete\nthe missing data before the user is fully signed up and authenticated.\nThe information available so far, such as the pending provider account,\ncan be retrieved via this endpoint.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "responses": {
                     "200": {
                         "$ref": "#/components/responses/ProviderSignup"
@@ -19525,11 +20221,7 @@
                 ],
                 "summary": "Provider signup",
                 "description": "If, while signing up using a third-party provider account, there is\ninsufficient information received from the provider to automatically\ncomplete the signup process, an additional step is needed to complete\nthe missing data before the user is fully signed up and authenticated.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/ProviderSignup"
                 },
@@ -19600,9 +20292,6 @@
                 "description": "If, during authentication,  a response with status 401 is encountered where one of the pending\nflows has ID `mfa_authenticate`, that indicates that the Two-Factor Authentication stage needs to\nbe completed.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -19643,9 +20332,6 @@
                 "summary": "Two-factor authentication",
                 "description": "If, during authentication,  a response with status 401 is encountered where one of the pending\nflows has ID `mfa_authenticate`, that indicates that the Two-Factor Authentication stage needs to\nbe completed.\n",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -19688,9 +20374,6 @@
                 "description": "In order to safeguard the account, some actions require the user to be\nrecently authenticated.  If you try to perform such an action without\nhaving been recently authenticated, a `401` status is returned, listing\nflows that can be performed to reauthenticate. One such flow is the flow\nwith ID `mfa_reauthenticate`, which allows for the user to input an\nauthenticator code (e.g. TOTP or recovery code). This is the endpoint\nrelated towards that flow.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -19729,9 +20412,6 @@
                 "description": "In order to safeguard the account, some actions require the user to be\nrecently authenticated.  If you try to perform such an action without\nhaving been recently authenticated, a `401` status is returned, listing\nflows that can be performed to reauthenticate. One such flow is the flow\nwith ID `mfa_reauthenticate`, which allows for the user to input an\nauthenticator code (e.g. TOTP or recovery code). This is the endpoint\nrelated towards that flow.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -19768,11 +20448,7 @@
                 ],
                 "summary": "Confirm login code",
                 "description": "Use this endpoint to pass along the received \"special\" login code.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/ConfirmLoginCode"
                 },
@@ -19831,11 +20507,7 @@
                 ],
                 "summary": "Confirm login code",
                 "description": "Use this endpoint to pass along the received \"special\" login code.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    }
-                ],
+                "parameters": [],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/ConfirmLoginCode"
                 },
@@ -19895,9 +20567,6 @@
                 "summary": "List the connected third-party provider accounts",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -19915,9 +20584,6 @@
                 "summary": "Disconnect a third-party provider account\n",
                 "description": "Disconnect a third-party provider account, returning the remaining\naccounts that are still connected. The disconnect is not allowed if it\nwould leave the account unusable. For example, if no password was\nset up yet.\n",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -19959,9 +20625,6 @@
                 "summary": "List the connected third-party provider accounts",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -19979,9 +20642,6 @@
                 "summary": "Disconnect a third-party provider account\n",
                 "description": "Disconnect a third-party provider account, returning the remaining\naccounts that are still connected. The disconnect is not allowed if it\nwould leave the account unusable. For example, if no password was\nset up yet.\n",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -20015,416 +20675,6 @@
                 "operationId": "api_v2_allauth_app_v1_account_providers_delete"
             }
         },
-        "/api/v2/allauth/browser/v1/account/email": {
-            "get": {
-                "tags": [
-                    "Authentication (Allauth Headless)"
-                ],
-                "summary": "List email addresses",
-                "description": "Retrieves the list of email addresses of the account.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "$ref": "#/components/responses/EmailAddresses"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Authentication"
-                    }
-                },
-                "operationId": "api_v2_allauth_browser_v1_account_email_get"
-            },
-            "post": {
-                "tags": [
-                    "Authentication (Allauth Headless)"
-                ],
-                "summary": "Add/Change email address\n",
-                "description": "The following functionality is available:\n\n  - Adding a new email address for an already signed in user (`ACCOUNT_CHANGE_EMAIL = False`).\n  - Change to a new email address for an already signed in user   (`ACCOUNT_CHANGE_EMAIL = True`).\n  - Change to a new email address during the email verification process at signup (`ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_CHANGE = True`).\n\nIn all cases, an email verification mail will be sent containing a link or code that needs to be verified.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
-                ],
-                "requestBody": {
-                    "$ref": "#/components/requestBodies/Email"
-                },
-                "responses": {
-                    "200": {
-                        "$ref": "#/components/responses/EmailAddresses"
-                    },
-                    "400": {
-                        "description": "An input error occurred.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
-                                },
-                                "examples": {
-                                    "invalid_code": {
-                                        "$ref": "#/components/examples/InvalidEmail"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationOrReauthentication"
-                    },
-                    "409": {
-                        "description": "Conflict. For example, when no user is authenticated and no email verification flow is pending.\n",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ConflictResponse"
-                                }
-                            }
-                        }
-                    }
-                },
-                "operationId": "api_v2_allauth_browser_v1_account_email_post"
-            },
-            "put": {
-                "tags": [
-                    "Authentication (Allauth Headless)"
-                ],
-                "summary": "Request email verification",
-                "description": "Requests for (another) email verification email to be sent. Note that\nsending emails is rate limited, so when you send too many requests the\nemail will not be sent.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
-                ],
-                "requestBody": {
-                    "$ref": "#/components/requestBodies/Email"
-                },
-                "responses": {
-                    "200": {
-                        "$ref": "#/components/responses/StatusOK"
-                    },
-                    "400": {
-                        "description": "An input error occurred.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
-                                },
-                                "examples": {
-                                    "invalid_code": {
-                                        "$ref": "#/components/examples/InvalidEmail"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "Too many email verification mails were already sent.\n",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ForbiddenResponse"
-                                }
-                            }
-                        }
-                    }
-                },
-                "operationId": "api_v2_allauth_browser_v1_account_email_put"
-            },
-            "patch": {
-                "tags": [
-                    "Authentication (Allauth Headless)"
-                ],
-                "summary": "Change primary email address",
-                "description": "Used to change primary email address to a different one. Note that only verified email addresses\ncan be marked as primary.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
-                ],
-                "requestBody": {
-                    "$ref": "#/components/requestBodies/MarkPrimaryEmail"
-                },
-                "responses": {
-                    "200": {
-                        "$ref": "#/components/responses/EmailAddresses"
-                    },
-                    "400": {
-                        "description": "An input error occurred.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
-                                },
-                                "examples": {
-                                    "invalid_code": {
-                                        "$ref": "#/components/examples/InvalidEmail"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                "operationId": "api_v2_allauth_browser_v1_account_email_patch"
-            },
-            "delete": {
-                "tags": [
-                    "Authentication (Allauth Headless)"
-                ],
-                "summary": "Remove an email address",
-                "description": "Used to remove an email address.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
-                ],
-                "requestBody": {
-                    "$ref": "#/components/requestBodies/Email"
-                },
-                "responses": {
-                    "200": {
-                        "$ref": "#/components/responses/EmailAddresses"
-                    },
-                    "400": {
-                        "description": "An input error occurred.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
-                                },
-                                "examples": {
-                                    "invalid_code": {
-                                        "$ref": "#/components/examples/InvalidEmail"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                "operationId": "api_v2_allauth_browser_v1_account_email_delete"
-            }
-        },
-        "/api/v2/allauth/app/v1/account/email": {
-            "get": {
-                "tags": [
-                    "Authentication (Allauth Headless)"
-                ],
-                "summary": "List email addresses",
-                "description": "Retrieves the list of email addresses of the account.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "$ref": "#/components/responses/EmailAddresses"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Authentication"
-                    }
-                },
-                "operationId": "api_v2_allauth_app_v1_account_email_get"
-            },
-            "post": {
-                "tags": [
-                    "Authentication (Allauth Headless)"
-                ],
-                "summary": "Add/Change email address\n",
-                "description": "The following functionality is available:\n\n  - Adding a new email address for an already signed in user (`ACCOUNT_CHANGE_EMAIL = False`).\n  - Change to a new email address for an already signed in user   (`ACCOUNT_CHANGE_EMAIL = True`).\n  - Change to a new email address during the email verification process at signup (`ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_CHANGE = True`).\n\nIn all cases, an email verification mail will be sent containing a link or code that needs to be verified.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
-                ],
-                "requestBody": {
-                    "$ref": "#/components/requestBodies/Email"
-                },
-                "responses": {
-                    "200": {
-                        "$ref": "#/components/responses/EmailAddresses"
-                    },
-                    "400": {
-                        "description": "An input error occurred.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
-                                },
-                                "examples": {
-                                    "invalid_code": {
-                                        "$ref": "#/components/examples/InvalidEmail"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationOrReauthentication"
-                    },
-                    "409": {
-                        "description": "Conflict. For example, when no user is authenticated and no email verification flow is pending.\n",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ConflictResponse"
-                                }
-                            }
-                        }
-                    }
-                },
-                "operationId": "api_v2_allauth_app_v1_account_email_post"
-            },
-            "put": {
-                "tags": [
-                    "Authentication (Allauth Headless)"
-                ],
-                "summary": "Request email verification",
-                "description": "Requests for (another) email verification email to be sent. Note that\nsending emails is rate limited, so when you send too many requests the\nemail will not be sent.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
-                ],
-                "requestBody": {
-                    "$ref": "#/components/requestBodies/Email"
-                },
-                "responses": {
-                    "200": {
-                        "$ref": "#/components/responses/StatusOK"
-                    },
-                    "400": {
-                        "description": "An input error occurred.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
-                                },
-                                "examples": {
-                                    "invalid_code": {
-                                        "$ref": "#/components/examples/InvalidEmail"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "Too many email verification mails were already sent.\n",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ForbiddenResponse"
-                                }
-                            }
-                        }
-                    }
-                },
-                "operationId": "api_v2_allauth_app_v1_account_email_put"
-            },
-            "patch": {
-                "tags": [
-                    "Authentication (Allauth Headless)"
-                ],
-                "summary": "Change primary email address",
-                "description": "Used to change primary email address to a different one. Note that only verified email addresses\ncan be marked as primary.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
-                ],
-                "requestBody": {
-                    "$ref": "#/components/requestBodies/MarkPrimaryEmail"
-                },
-                "responses": {
-                    "200": {
-                        "$ref": "#/components/responses/EmailAddresses"
-                    },
-                    "400": {
-                        "description": "An input error occurred.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
-                                },
-                                "examples": {
-                                    "invalid_code": {
-                                        "$ref": "#/components/examples/InvalidEmail"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                "operationId": "api_v2_allauth_app_v1_account_email_patch"
-            },
-            "delete": {
-                "tags": [
-                    "Authentication (Allauth Headless)"
-                ],
-                "summary": "Remove an email address",
-                "description": "Used to remove an email address.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
-                ],
-                "requestBody": {
-                    "$ref": "#/components/requestBodies/Email"
-                },
-                "responses": {
-                    "200": {
-                        "$ref": "#/components/responses/EmailAddresses"
-                    },
-                    "400": {
-                        "description": "An input error occurred.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
-                                },
-                                "examples": {
-                                    "invalid_code": {
-                                        "$ref": "#/components/examples/InvalidEmail"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                "operationId": "api_v2_allauth_app_v1_account_email_delete"
-            }
-        },
         "/api/v2/allauth/browser/v1/account/phone": {
             "get": {
                 "tags": [
@@ -20433,9 +20683,6 @@
                 "summary": "Get the phone number",
                 "description": "Retrieves the phone number of the account, if any. Note that while the\nendpoint returns a list of phone numbers, at most one entry is returned.\n",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -20457,9 +20704,6 @@
                 "summary": "Change the phone number\n",
                 "description": "The following functionality is available:\n\n- Initiate the phone number change process for signed in users.\n- Change to a new phone number during the phone number verification\n  process at signup for unauthenticated users. Note that this requires:\n  `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_CHANGE = True`.\n\nIn both cases, after posting a new phone number, proceed with the phone\nverification endpoint to confirm the change of the phone number by\nposting the verification code.\n",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -20514,9 +20758,6 @@
                 "description": "Retrieves the phone number of the account, if any. Note that while the\nendpoint returns a list of phone numbers, at most one entry is returned.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -20537,9 +20778,6 @@
                 "summary": "Change the phone number\n",
                 "description": "The following functionality is available:\n\n- Initiate the phone number change process for signed in users.\n- Change to a new phone number during the phone number verification\n  process at signup for unauthenticated users. Note that this requires:\n  `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_CHANGE = True`.\n\nIn both cases, after posting a new phone number, proceed with the phone\nverification endpoint to confirm the change of the phone number by\nposting the verification code.\n",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -20593,9 +20831,6 @@
                 "summary": "List authenticators",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -20620,9 +20855,6 @@
                 ],
                 "summary": "List authenticators",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -20650,9 +20882,6 @@
                 "description": "Retrieve the information about the current TOTP authenticator, if any.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -20676,9 +20905,6 @@
                 "summary": "Activate TOTP",
                 "description": "The code should be provided from the consuming TOTP authenticator\napplication which was generated using the TOTP authenticator secret\nretrieved from the TOTP authenticator status endpoint.\n",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -20722,9 +20948,6 @@
                 "description": "Deactivates TOTP authentication. If the user authentication is not\nsufficiently recent, a reauthentication flow (`401`) will is presented.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -20747,9 +20970,6 @@
                 "summary": "TOTP authenticator status",
                 "description": "Retrieve the information about the current TOTP authenticator, if any.\n",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -20774,9 +20994,6 @@
                 "summary": "Activate TOTP",
                 "description": "The code should be provided from the consuming TOTP authenticator\napplication which was generated using the TOTP authenticator secret\nretrieved from the TOTP authenticator status endpoint.\n",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -20820,9 +21037,6 @@
                 "description": "Deactivates TOTP authentication. If the user authentication is not\nsufficiently recent, a reauthentication flow (`401`) will is presented.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -20846,9 +21060,6 @@
                 "description": "List recovery codes.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -20871,9 +21082,6 @@
                 ],
                 "summary": "Regenerate recovery codes",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -20910,9 +21118,6 @@
                 "description": "List recovery codes.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -20935,9 +21140,6 @@
                 ],
                 "summary": "Regenerate recovery codes",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -20974,9 +21176,6 @@
                 "description": "Retrieve information about the authentication status for the current\nsession.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -21001,9 +21200,6 @@
                 "description": "Logs out the user from the current session.\n",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -21023,9 +21219,6 @@
                 "summary": "Get authentication status\n",
                 "description": "Retrieve information about the authentication status for the current\nsession.\n",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -21050,9 +21243,6 @@
                 "summary": "Logout",
                 "description": "Logs out the user from the current session.\n",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -21093,64 +21283,6 @@
                 "operationId": "api_v2_allauth_app_v1_tokens_refresh_post"
             }
         },
-        "/api/v2/allauth/browser/v1/account/password/change": {
-            "post": {
-                "tags": [
-                    "Authentication (Allauth Headless)"
-                ],
-                "summary": "Change password",
-                "description": "In order to change the password of an account, the current and new\npassword must be provider.  However, accounts that were created by\nsigning up using a third-party provider do not have a password set. In\nthat case, the current password is not required.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
-                ],
-                "requestBody": {
-                    "$ref": "#/components/requestBodies/ChangePassword"
-                },
-                "responses": {
-                    "400": {
-                        "$ref": "#/components/responses/Error"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Authentication"
-                    }
-                },
-                "operationId": "api_v2_allauth_browser_v1_account_password_change_post"
-            }
-        },
-        "/api/v2/allauth/app/v1/account/password/change": {
-            "post": {
-                "tags": [
-                    "Authentication (Allauth Headless)"
-                ],
-                "summary": "Change password",
-                "description": "In order to change the password of an account, the current and new\npassword must be provider.  However, accounts that were created by\nsigning up using a third-party provider do not have a password set. In\nthat case, the current password is not required.\n",
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
-                ],
-                "requestBody": {
-                    "$ref": "#/components/requestBodies/ChangePassword"
-                },
-                "responses": {
-                    "400": {
-                        "$ref": "#/components/responses/Error"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Authentication"
-                    }
-                },
-                "operationId": "api_v2_allauth_app_v1_account_password_change_post"
-            }
-        },
         "/api/v2/allauth/browser/v1/auth/sessions": {
             "get": {
                 "tags": [
@@ -21158,9 +21290,6 @@
                 ],
                 "summary": "List sessions",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -21178,9 +21307,6 @@
                 ],
                 "summary": "End one or more sessions",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -21207,9 +21333,6 @@
                 "summary": "List sessions",
                 "parameters": [
                     {
-                        "$ref": "#/components/parameters/Client"
-                    },
-                    {
                         "$ref": "#/components/parameters/SessionToken"
                     }
                 ],
@@ -21226,9 +21349,6 @@
                 ],
                 "summary": "End one or more sessions",
                 "parameters": [
-                    {
-                        "$ref": "#/components/parameters/Client"
-                    },
                     {
                         "$ref": "#/components/parameters/SessionToken"
                     }
@@ -25010,6 +25130,11 @@
                         "format": "date-time",
                         "title": " submission time"
                     },
+                    "_date_modified": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": " date modified"
+                    },
                     "_validation_status": {
                         "oneOf": [
                             {
@@ -25129,6 +25254,7 @@
                 "required": [
                     "__version__",
                     "_attachments",
+                    "_date_modified",
                     "_geolocation",
                     "_id",
                     "_status",
@@ -27437,6 +27563,16 @@
                                 },
                                 "name": {
                                     "type": "string"
+                                },
+                                "priority": {
+                                    "type": "integer"
+                                },
+                                "action_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "nullable": true
                                 }
                             }
                         },
@@ -27452,6 +27588,16 @@
                                 },
                                 "name": {
                                     "type": "string"
+                                },
+                                "priority": {
+                                    "type": "integer"
+                                },
+                                "action_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "nullable": true
                                 }
                             }
                         },
@@ -27487,6 +27633,18 @@
                 "required": [
                     "code",
                     "name"
+                ]
+            },
+            "LogoutResponse": {
+                "type": "object",
+                "properties": {
+                    "redirect_url": {
+                        "type": "string",
+                        "description": "URL to redirect to after logout"
+                    }
+                },
+                "required": [
+                    "redirect_url"
                 ]
             },
             "LogsRetryResponse": {
@@ -27813,11 +27971,22 @@
                                 "type": "null"
                             }
                         ]
+                    },
+                    "pending_transfer": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/OrganizationOwnershipTransfer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
                     "date_joined",
                     "invite",
+                    "pending_transfer",
                     "role",
                     "url",
                     "user",
@@ -28036,6 +28205,87 @@
                 "type": "string",
                 "description": "* `accept` - accept"
             },
+            "OrganizationOwnershipTransfer": {
+                "type": "object",
+                "properties": {
+                    "uid": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "organization_id": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "organization_name": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "sender": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "sender_name": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "sender_email": {
+                        "type": "string",
+                        "format": "email",
+                        "readOnly": true
+                    },
+                    "recipient": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/OrganizationOwnershipTransferStatusEnum"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "billing_review_requested": {
+                        "type": "boolean",
+                        "default": false
+                    },
+                    "created": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "modified": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "created",
+                    "modified",
+                    "organization_id",
+                    "organization_name",
+                    "recipient",
+                    "sender",
+                    "sender_email",
+                    "sender_name",
+                    "status",
+                    "uid"
+                ]
+            },
+            "OrganizationOwnershipTransferStatusEnum": {
+                "enum": [
+                    "accepted",
+                    "cancelled",
+                    "complete",
+                    "declined",
+                    "expired",
+                    "failed",
+                    "in_progress",
+                    "pending"
+                ],
+                "type": "string",
+                "description": "* `accepted` - Accepted\n* `cancelled` - Cancelled\n* `complete` - Complete\n* `declined` - Declined\n* `expired` - Expired\n* `failed` - Failed\n* `in_progress` - In Progress\n* `pending` - Pending"
+            },
             "OrganizationResponse": {
                 "type": "object",
                 "properties": {
@@ -28085,6 +28335,10 @@
                         "type": "boolean",
                         "readOnly": true
                     },
+                    "has_pending_ownership_transfer": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
                     "request_user_role": {
                         "allOf": [
                             {
@@ -28122,6 +28376,7 @@
                     "asset_usage",
                     "assets",
                     "created",
+                    "has_pending_ownership_transfer",
                     "id",
                     "is_mmo",
                     "is_owner",
@@ -29370,6 +29625,55 @@
                     }
                 }
             },
+            "PaginatedOrganizationOwnershipTransferList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "oneOf": [
+                            {
+                                "type": "integer",
+                                "example": 123
+                            },
+                            {
+                                "type": "string",
+                                "enum": [
+                                    "many",
+                                    "unknown"
+                                ]
+                            }
+                        ],
+                        "description": "Exact number of results, or 'many' when it exceeds the server's configured row limit (exposed as `limited_count_max_rows` in `/environment`), or 'unknown' when counting timed out"
+                    },
+                    "next": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "https://kf.kobotoolbox.org/api-endpoint/?start=400&limit=100"
+                    },
+                    "previous": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "https://kf.kobotoolbox.org/api-endpoint/?start=200&limit=100"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrganizationOwnershipTransfer"
+                        }
+                    }
+                }
+            },
             "PaginatedOrganizationResponseList": {
                 "type": "object",
                 "required": [
@@ -29650,26 +29954,9 @@
             "PaginatedProjectViewAssetResponseList": {
                 "type": "object",
                 "required": [
-                    "count",
                     "results"
                 ],
                 "properties": {
-                    "count": {
-                        "oneOf": [
-                            {
-                                "type": "integer",
-                                "example": 123
-                            },
-                            {
-                                "type": "string",
-                                "enum": [
-                                    "many",
-                                    "unknown"
-                                ]
-                            }
-                        ],
-                        "description": "Exact number of results, or 'many' when it exceeds the server's configured row limit (exposed as `limited_count_max_rows` in `/environment`), or 'unknown' when counting timed out"
-                    },
                     "next": {
                         "type": [
                             "string",
@@ -30535,6 +30822,10 @@
                         "type": "string",
                         "writeOnly": true
                     },
+                    "mfa_code": {
+                        "type": "string",
+                        "writeOnly": true
+                    },
                     "git_rev": {
                         "type": "string",
                         "readOnly": true
@@ -30657,6 +30948,9 @@
                             "value": {
                                 "type": "string",
                                 "nullable": true
+                            },
+                            "source_language": {
+                                "type": "string"
                             }
                         },
                         "additionalProperties": false,
@@ -30706,6 +31000,9 @@
                                     null
                                 ],
                                 "nullable": true
+                            },
+                            "source_language": {
+                                "type": "string"
                             }
                         },
                         "additionalProperties": false,
@@ -32080,6 +32377,138 @@
                     },
                     "owner_label": {
                         "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "summary": {
+                        "type": "object",
+                        "properties": {
+                            "geo": {
+                                "type": "boolean"
+                            },
+                            "labels": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "columns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "lock_all": {
+                                "type": "boolean"
+                            },
+                            "lock_any": {
+                                "type": "boolean"
+                            },
+                            "languages": {
+                                "type": "array",
+                                "items": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "nullable": true
+                                }
+                            },
+                            "row_count": {
+                                "type": "integer"
+                            },
+                            "name_quality": {
+                                "type": "object",
+                                "properties": {
+                                    "ok": {
+                                        "type": "integer"
+                                    },
+                                    "bad": {
+                                        "type": "integer"
+                                    },
+                                    "good": {
+                                        "type": "integer"
+                                    },
+                                    "total": {
+                                        "type": "integer"
+                                    },
+                                    "firsts": {
+                                        "type": "object",
+                                        "properties": {
+                                            "ok": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "index": {
+                                                        "type": "integer"
+                                                    },
+                                                    "label": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "bad": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "index": {
+                                                        "type": "integer"
+                                                    },
+                                                    "label": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "default_translation": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "nullable": true
+                            },
+                            "naming_conflicts": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "version_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "version__content_hash": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "deployed_version_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "version_count": {
+                        "type": "integer"
                     }
                 },
                 "required": [
@@ -33091,6 +33520,31 @@
                     "username"
                 ]
             },
+            "SocialAccountProvisioningResponse": {
+                "type": "object",
+                "description": "Response schema for the social account provisioning polling endpoint.",
+                "properties": {
+                    "ready": {
+                        "type": "boolean",
+                        "description": "Whether the account provisioning has completed."
+                    },
+                    "expired": {
+                        "type": "boolean",
+                        "description": "Whether the provisioning session has timed out."
+                    },
+                    "redirect_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Destination URL to redirect to once logged in."
+                    }
+                },
+                "required": [
+                    "expired",
+                    "ready"
+                ]
+            },
             "SocialApp": {
                 "type": "object",
                 "properties": {
@@ -33744,6 +34198,9 @@
                     "locale": {
                         "type": "string"
                     },
+                    "source_language": {
+                        "type": "string"
+                    },
                     "status": {
                         "type": "string",
                         "const": "complete"
@@ -33766,6 +34223,9 @@
                         "type": "string"
                     },
                     "locale": {
+                        "type": "string"
+                    },
+                    "source_language": {
                         "type": "string"
                     },
                     "status": {
@@ -33792,6 +34252,9 @@
                     "locale": {
                         "type": "string"
                     },
+                    "source_language": {
+                        "type": "string"
+                    },
                     "status": {
                         "type": "string",
                         "const": "failed"
@@ -33816,6 +34279,9 @@
                     "locale": {
                         "type": "string"
                     },
+                    "source_language": {
+                        "type": "string"
+                    },
                     "status": {
                         "type": "string",
                         "const": "in_progress"
@@ -33834,6 +34300,9 @@
                         "type": "string"
                     },
                     "locale": {
+                        "type": "string"
+                    },
+                    "source_language": {
                         "type": "string"
                     },
                     "value": {
@@ -34279,9 +34748,24 @@
                     "code": {
                         "type": "string",
                         "maxLength": 10
+                    },
+                    "priority": {
+                        "type": "integer",
+                        "maximum": 32767,
+                        "minimum": 0,
+                        "description": "Lower values come first"
+                    },
+                    "action_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "ID of the action that calls this service, null when no action does",
+                        "readOnly": true
                     }
                 },
                 "required": [
+                    "action_id",
                     "code",
                     "name"
                 ]
@@ -34346,9 +34830,24 @@
                     "code": {
                         "type": "string",
                         "maxLength": 10
+                    },
+                    "priority": {
+                        "type": "integer",
+                        "maximum": 32767,
+                        "minimum": 0,
+                        "description": "Lower values come first"
+                    },
+                    "action_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "ID of the action that calls this service, null when no action does",
+                        "readOnly": true
                     }
                 },
                 "required": [
+                    "action_id",
                     "code",
                     "name"
                 ]
@@ -38397,9 +38896,7 @@
     "tags": [
         {
             "name": "Manage projects and library content",
-            "description": [
-                "Create, organize, and manage projects, assets (projects/library content), and tags"
-            ]
+            "description": "Create, organize, and manage projects, assets (projects/library content), and tags"
         },
         {
             "name": "Form content",

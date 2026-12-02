@@ -3,7 +3,6 @@ import React, { Suspense } from 'react'
 import { Navigate, Route, createHashRouter, createRoutesFromElements } from 'react-router-dom'
 import accountRoutes from '#/account/routes'
 import App from '#/app'
-import authAccountRoutes from '#/auth/accountRoutes'
 import authRoutes from '#/auth/routes'
 import { FormPage, LibraryAssetEditor } from '#/components/formEditors'
 import LibraryItemRoute from '#/components/library/LibraryItemRoute'
@@ -13,6 +12,7 @@ import { PERMISSIONS_CODENAMES } from '#/components/permissions/permConstants'
 import processingRoutes from '#/components/processing/routes'
 import projectsRoutes from '#/projects/routes'
 import PermProtectedRoute from '#/router/permProtectedRoute'
+import RouteErrorFallback from './RouteErrorFallback'
 import { injectRouter } from './legacy'
 import RequireAuth from './requireAuth'
 import { PROJECTS_ROUTES, ROUTES } from './routerConstants'
@@ -24,18 +24,19 @@ const FormSubScreens = React.lazy(() => import(/* webpackPrefetch: true */ '#/pr
 const FormXform = React.lazy(() => import(/* webpackPrefetch: true */ '#/components/formXform'))
 const FormJson = React.lazy(() => import(/* webpackPrefetch: true */ '#/components/formJson'))
 const SectionNotFound = React.lazy(() => import(/* webpackPrefetch: true */ '#/components/sectionNotFound'))
+const SubmissionRoute = React.lazy(
+  () => import(/* webpackPrefetch: true */ '#/components/submissions/single/submissionRoute'),
+)
 const FormNotFound = React.lazy(() => import(/* webpackPrefetch: true */ '#/components/formNotFound'))
 
 export const router = createHashRouter(
   createRoutesFromElements(
-    <>
+    // Pathless, so one error screen covers both the auth screens and the app
+    <Route errorElement={<RouteErrorFallback />}>
       {authRoutes()}
       <Route path={ROUTES.ROOT} element={<App />}>
         <Route path={ROUTES.ROOT} element={<Navigate to={ROUTES.FORMS} replace />} />
-        <Route path={ROUTES.ACCOUNT_ROOT}>
-          {accountRoutes()}
-          {authAccountRoutes()}
-        </Route>
+        <Route path={ROUTES.ACCOUNT_ROOT}>{accountRoutes()}</Route>
         {projectsRoutes()}
         <Route path={ROUTES.LIBRARY}>
           <Route path='' element={<Navigate to={ROUTES.MY_LIBRARY} replace />} />
@@ -157,7 +158,10 @@ export const router = createHashRouter(
                     requiredPermissions={[PERMISSIONS_CODENAMES.view_submissions]}
                   />
                 }
-              />
+              >
+                {/* Nested, so the table can stay mounted under a record opened from it */}
+                <Route path={ROUTES.FORM_SUBMISSION} element={<SubmissionRoute />} />
+              </Route>
               <Route
                 path={ROUTES.FORM_DOWNLOADS}
                 element={
@@ -333,7 +337,7 @@ export const router = createHashRouter(
           }
         />
       </Route>
-    </>,
+    </Route>,
   ),
 )
 

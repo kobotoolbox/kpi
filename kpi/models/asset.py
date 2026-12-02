@@ -66,6 +66,7 @@ from kpi.models.asset_user_partial_permission import AssetUserPartialPermission
 from kpi.models.asset_version import AssetVersion
 from kpi.utils.asset_content_analyzer import AssetContentAnalyzer
 from kpi.utils.autoname import HandleDuplicatesOptions
+from kpi.utils.django_orm_helper import OrderCustomCharField
 from kpi.utils.hash import calculate_content_hash
 from kpi.utils.object_permission import (
     get_cached_code_names,
@@ -89,6 +90,14 @@ class AssetDeploymentStatus(models.TextChoices):
     ARCHIVED = 'archived', 'Archived'
     DEPLOYED = 'deployed', 'Deployed'
     DRAFT = 'draft', 'Draft'
+
+    @classmethod
+    def default_order(cls) -> list[str]:
+        """
+        Order of the statuses in the default sort of project lists
+        """
+
+        return [cls.DEPLOYED.value, cls.DRAFT.value, cls.ARCHIVED.value]
 
 
 class AssetSetting:
@@ -288,6 +297,20 @@ class Asset(
             #  `_deployment_data__backend_response__formid` but not used anymore.
             BTreeIndex(
                 F('_deployment_data__formid'), name='deployment_data__formid_idx'
+            ),
+            # Matches the default sort of `AssetOrderingFilter`, so that project
+            # views can read their first page without sorting every survey.
+            BTreeIndex(
+                OrderCustomCharField(
+                    '_deployment_status', AssetDeploymentStatus.default_order()
+                ),
+                F('date_modified').desc(),
+                F('id'),
+                condition=Q(asset_type=ASSET_TYPE_SURVEY, pending_delete=False),
+                name='asset_survey_default_order_idx',
+            ),
+            BTreeIndex(
+                fields=['-date_created', 'id'], name='asset_date_created_id_idx'
             ),
         ]
 
@@ -608,11 +631,11 @@ class Asset(
         elif only_cached_data:
             return None
 
-        # See `get_attachment_xpaths_from_version_uids()` for why the contents
-        # are deferred
+        # See `get_attachment_xpaths_from_version_uids()` for why the content is
+        # deferred
         versions = (
             self.asset_versions.filter(deployed=True)
-            .defer('version_content', 'deployed_content')
+            .defer('version_content')
             .iterator()
         )
         xpaths = set()
@@ -653,8 +676,9 @@ class Asset(
 
             # Read the content only once the cache has been given its chance:
             # expanding a version's content is the expensive part of this method,
-            # and `self.content` may be a deferred field
-            content = version.to_formpack_schema()['content']
+            # and `self.content` may be a deferred field. Xpaths come from the
+            # questions alone, so there is no need to pay for the choices
+            content = version.to_formpack_schema(include_choices=False)['content']
         else:
             content = self.content
 
@@ -712,12 +736,12 @@ class Asset(
 
         # A `version_content` weighs several megabytes on a large form, and
         # `iterator()` alone still fetches rows by chunks of 2000, i.e. every
-        # version at once. Deferring the contents keeps the rows small, and
+        # version at once. Deferring the content keeps the rows small, and
         # `get_attachment_xpaths_from_version()` loads a content only when the
         # version misses the Redis cache, one version at a time
         versions = (
             self.asset_versions.filter(uid__in=version_uids, deployed=True)
-            .defer('version_content', 'deployed_content')
+            .defer('version_content')
             .iterator()
         )
 
@@ -1000,6 +1024,7 @@ class Asset(
         self.content = av.version_content
         self.save()
 
+    @transaction.atomic
     def save(
         self,
         force_insert=False,

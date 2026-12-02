@@ -1,4 +1,3 @@
-# coding: utf-8
 import json
 import os
 import tempfile
@@ -13,7 +12,6 @@ from django.http import (
     StreamingHttpResponse,
 )
 from django.shortcuts import get_object_or_404, render
-from django.template import loader
 from django.utils.translation import gettext as t
 from django.views.decorators.http import require_POST
 
@@ -22,7 +20,6 @@ from kobo.apps.openrosa import koboform
 from kobo.apps.openrosa.apps.logger.import_tools import import_instances_from_zip
 from kobo.apps.openrosa.apps.logger.models.xform import XForm
 from kobo.apps.openrosa.libs.utils.logger_tools import (
-    BaseOpenRosaResponse,
     response_with_mimetype_and_name,
 )
 from kobo.apps.openrosa.libs.utils.user_auth import (
@@ -35,17 +32,9 @@ from kpi.deployment_backends.kc_access.storage import (
 )
 from ...koboform.pyxform_utils import convert_csv_to_xls
 
-IO_ERROR_STRINGS = ['request data read error', 'error during read(65536) on wsgi.input']
-
-
-def _bad_request(e):
-    strerror = str(e)
-
-    return strerror and strerror in IO_ERROR_STRINGS
-
 
 def _extract_uuid(text):
-    text = text[text.find('@key='): -1].replace('@key=', '')
+    text = text[text.find('@key=') : -1].replace('@key=', '')
     if text.startswith('uuid:'):
         text = text.replace('uuid:', '')
     return text
@@ -56,21 +45,6 @@ def _parse_int(num):
         return num and int(num)
     except ValueError:
         pass
-
-
-def _submission_response(request, instance):
-    data = {
-        'message': t('Successful submission.'),
-        'formid': instance.xform.id_string,
-        'encrypted': instance.xform.encrypted,
-        'instanceID': f'uuid:{instance.uuid}',
-        'submissionDate': instance.date_created.isoformat(),
-        'markedAsCompleteDate': instance.date_modified.isoformat(),
-    }
-
-    template_ = loader.get_template('submission.xml')
-
-    return BaseOpenRosaResponse(template_.render(data, request=request))
 
 
 @require_POST
@@ -164,7 +138,7 @@ def download_xlsform(request, username, id_string):
     )
     owner = User.objects.get(username__iexact=username)
 
-    if not has_permission(xform, owner, request, xform.shared):
+    if not has_permission(xform, owner, request):
         return HttpResponseForbidden('Not shared.')
 
     file_path = xform.xls.name
@@ -217,7 +191,7 @@ def download_jsonform(request, username, id_string):
         add_cors_headers(response)
         return response
 
-    if not has_permission(xform, owner, request, xform.shared):
+    if not has_permission(xform, owner, request):
         response = HttpResponseForbidden(t('Not shared.'))
         add_cors_headers(response)
         return response

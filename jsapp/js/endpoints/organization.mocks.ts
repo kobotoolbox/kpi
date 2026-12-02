@@ -1,5 +1,5 @@
 import type { OrganizationResponse } from '#/api/models/organizationResponse'
-import { getApiV2OrganizationsRetrieveMockHandler } from '#/api/react-query/user-team-organization-usage/msw'
+import { getOrganizationsRetrieveMockHandler } from '#/api/react-query/user-team-organization-usage/msw'
 import { meMockResponse } from './me.mocks'
 
 /**
@@ -10,7 +10,7 @@ import { meMockResponse } from './me.mocks'
 const organizationMock = (override?: Partial<OrganizationResponse>) => {
   const id = override?.id ?? meMockResponse.organization?.uid ?? 'default-org-id'
 
-  return getApiV2OrganizationsRetrieveMockHandler({
+  return getOrganizationsRetrieveMockHandler({
     id,
     url: `http://kf.kobo.local/api/v2/organizations/${id}/`,
     name: 'mocked organization',
@@ -20,6 +20,7 @@ const organizationMock = (override?: Partial<OrganizationResponse>) => {
     modified: '2025-08-04T12:10:49.395459Z',
     is_owner: true,
     is_mmo: false,
+    has_pending_ownership_transfer: false,
     request_user_role: 'owner',
     members: `http://kf.kobo.local/api/v2/organizations/${id}/members/`,
     assets: `http://kf.kobo.local/api/v2/organizations/${id}/assets/`,

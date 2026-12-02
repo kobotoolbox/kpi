@@ -1,6 +1,8 @@
 import { GroupTypeBeginName, GroupTypeEndName, QuestionTypeName, SUPPLEMENTAL_DETAILS_PROP } from '#/constants'
 import type { AnyRowTypeName } from '#/constants'
 import type { SubmissionResponse, SurveyChoice, SurveyRow } from '#/dataInterface'
+import type { TableColumn } from './table.types'
+import { SortValues } from './tableConstants'
 import {
   CELL_PREVIEW_MAX_LENGTH,
   buildColumnRowFinder,
@@ -10,6 +12,8 @@ import {
   getColumnLabel,
   getMetadataColumns,
   getSelectResponseLabel,
+  getTableSort,
+  getVisibleAudioXpaths,
   isTableColumnFilterableByTextInput,
   selectNestedRow,
   shouldDropLegacyAttachmentColumn,
@@ -22,6 +26,25 @@ import {
 } from './tableUtils.mocks'
 
 describe('tableUtils', () => {
+  describe('getTableSort', () => {
+    it('lists newest first with no sort set', () => {
+      chai.expect(getTableSort(null)).to.deep.equal([{ id: '_id', desc: true }])
+    })
+
+    it('breaks ties on the sorted column newest first, so tied rows keep one order', () => {
+      chai.expect(getTableSort({ fieldId: 'Your_name', value: SortValues.ASCENDING })).to.deep.equal([
+        { id: 'Your_name', desc: false },
+        { id: '_id', desc: true },
+      ])
+    })
+
+    it('needs no tie-break when sorting by `_id`, which is unique', () => {
+      chai
+        .expect(getTableSort({ fieldId: '_id', value: SortValues.ASCENDING }))
+        .to.deep.equal([{ id: '_id', desc: false }])
+    })
+  })
+
   describe('getColumnLabel', () => {
     it('should return proper label for background-audio question', () => {
       const test = getColumnLabel(assetWithBgAudioAndNLP, 'background-audio', true)
@@ -908,6 +931,41 @@ describe('tableUtils', () => {
       const findRowForColumn = buildColumnRowFinder(SURVEY)
 
       chai.expect(findRowForColumn(`${SUPPLEMENTAL_DETAILS_PROP}/recording/transcript`)).to.equal(undefined)
+    })
+  })
+
+  describe('getVisibleAudioXpaths', () => {
+    function column(id: string, type?: AnyRowTypeName, legacyAttachmentPaths?: string[]) {
+      return { id, question: type && ({ type } as SurveyRow), legacyAttachmentPaths } as TableColumn
+    }
+
+    it('should list audio and background audio columns, but not other questions', () => {
+      const columns = [
+        column('voice', QuestionTypeName.audio),
+        column('background', QuestionTypeName['background-audio']),
+        column('photo', QuestionTypeName.image),
+      ]
+
+      chai
+        .expect(getVisibleAudioXpaths(columns))
+        .to.deep.equal({ audioQuestion: ['voice', 'background'], noQuestion: [] })
+    })
+
+    // A renamed question leaves its old answers in a column with no question.
+    it('should list a column with no question separately, as only its mimetypes tell audio apart', () => {
+      chai.expect(getVisibleAudioXpaths([column('Your_voice')])).to.deep.equal({
+        audioQuestion: [],
+        noQuestion: ['Your_voice'],
+      })
+    })
+
+    it("should list the legacy paths of a moved question's column", () => {
+      const columns = [column('new_group/voice', QuestionTypeName.audio, ['old_group/voice'])]
+
+      chai.expect(getVisibleAudioXpaths(columns)).to.deep.equal({
+        audioQuestion: ['new_group/voice', 'old_group/voice'],
+        noQuestion: [],
+      })
     })
   })
 })

@@ -3,10 +3,10 @@ from collections import defaultdict
 from typing import Optional
 
 from bson import json_util
-from dateutil import parser
 from django.conf import settings
 from django.db import models
 from django.db.transaction import get_connection
+from django.utils import timezone
 from django.utils.translation import gettext as t
 from pymongo import UpdateOne
 from pymongo.errors import PyMongoError
@@ -17,6 +17,7 @@ from kobo.apps.openrosa.apps.logger.models.attachment import AttachmentDeleteSta
 from kobo.apps.openrosa.apps.logger.xform_instance_parser import add_uuid_prefix
 from kobo.apps.openrosa.libs.utils.common_tags import (
     ATTACHMENTS,
+    DATE_MODIFIED,
     GEOLOCATION,
     ID,
     META_ROOT_UUID,
@@ -35,23 +36,10 @@ from kpi.utils.mongo_helper import MongoHelper
 
 # this is Mongo Collection where we will store the parsed submissions
 xform_instances = settings.MONGO_DB.instances
-DATETIME_FORMAT = '%Y-%m-%dT%H:%M:%S'
 
 
 class ParseError(Exception):
     pass
-
-
-def datetime_from_str(text):
-    # Assumes text looks like 2011-01-01T09:50:06.966
-    if text is None:
-        return None
-    dt = None
-    try:
-        dt = parser.parse(text)
-    except Exception:
-        return None
-    return dt
 
 
 @celery_app.task
@@ -138,61 +126,6 @@ class ParsedInstance(models.Model):
 
         if start < 0 or limit < 0:
             raise ValueError(t('Invalid start/limit params'))
-
-        return cls._get_paginated_and_sorted_cursor(cursor, start, limit, sort)
-
-    @classmethod
-    @apply_form_field_names
-    def mongo_aggregate(cls, query, pipeline):
-        """Perform mongo aggregate queries
-        query - is a dict which is to be passed to $match, a pipeline operator
-        pipeline - list of dicts or dict of mongodb pipeline operators,
-        http://docs.mongodb.org/manual/reference/operator/aggregation-pipeline
-        """
-        if isinstance(query, str):
-            query = json.loads(
-                query, object_hook=json_util.object_hook) if query else {}
-        if not (isinstance(pipeline, dict) or isinstance(pipeline, list)):
-            raise Exception(t('Invalid pipeline! %s' % pipeline))
-        if not isinstance(query, dict):
-            raise Exception(t('Invalid query! %s' % query))
-        query = MongoHelper.to_safe_dict(query)
-        k = [{'$match': query}]
-        if isinstance(pipeline, list):
-            k.extend(pipeline)
-        else:
-            k.append(pipeline)
-        results = xform_instances.aggregate(k)
-        return results['result']
-
-    @classmethod
-    @apply_form_field_names
-    def query_mongo_minimal(
-            cls, query, fields, sort, start=0, limit=DEFAULT_LIMIT,
-            count=False):
-
-        query = cls._get_mongo_cursor_query(query)
-
-        if count:
-            return [
-                {
-                    'count': xform_instances.count_documents(
-                        query, maxTimeMS=MongoHelper.get_max_time_ms()
-                    )
-                }
-            ]
-
-        cursor = cls._get_mongo_cursor(query, fields)
-
-        if isinstance(sort, str):
-            sort = json.loads(sort, object_hook=json_util.object_hook)
-        sort = sort if sort else {}
-
-        if start < 0 or limit < 0:
-            raise ValueError(t('Invalid start/limit params'))
-
-        if limit > cls.DEFAULT_LIMIT:
-            limit = cls.DEFAULT_LIMIT
 
         return cls._get_paginated_and_sorted_cursor(cursor, start, limit, sort)
 
@@ -308,6 +241,9 @@ class ParsedInstance(models.Model):
             self.STATUS: self.instance.status,
             GEOLOCATION: [self.lat, self.lng],
             SUBMISSION_TIME: self.instance.date_created.strftime(MONGO_STRFTIME),
+            DATE_MODIFIED: (
+                self.instance.date_modified or self.instance.date_created
+            ).strftime(MONGO_STRFTIME),
             VALIDATION_STATUS: self.instance.get_validation_status(),
             SUBMITTED_BY: self.submitted_by,
         }
@@ -357,8 +293,11 @@ class ParsedInstance(models.Model):
         return True
 
     @staticmethod
-    def bulk_update_validation_statuses(query, validation_status):
-        return MongoHelper.update_many(query, {VALIDATION_STATUS: validation_status})
+    def bulk_update_validation_statuses(query, validation_status, date_modified=None):
+        fields_to_update = {VALIDATION_STATUS: validation_status}
+        if date_modified is not None:
+            fields_to_update[DATE_MODIFIED] = date_modified.strftime(MONGO_STRFTIME)
+        return MongoHelper.update_many(query, fields_to_update)
 
     @staticmethod
     def bulk_delete(query):
@@ -376,20 +315,6 @@ class ParsedInstance(models.Model):
         qs = cls.objects.filter(instance__xform=xform)
         for parsed_instance in queryset_iterator(qs):
             yield parsed_instance.to_dict()
-
-    def _get_name_for_type(self, type_value):
-        """
-        We cannot assume that start time and end times always use the same
-        XPath. This is causing problems for other peoples' forms.
-
-        This is a quick fix to determine from the original XLSForm's JSON
-        representation what the 'name' was for a given
-        type_value ('start' or 'end')
-        """
-        datadict = json.loads(self.instance.xform.json)
-        for item in datadict['children']:
-            if type(item) == dict and item.get('type') == type_value:
-                return item['name']
 
     def get_data_dictionary(self):
         # TODO: fix hack to get around a circular import
@@ -447,22 +372,34 @@ class ParsedInstance(models.Model):
         """
         Bulk update attachments for given instances. Mostly used to set/update
         the `is_deleted` flag in Mongo's `_attachments`.
+
+        Also refreshes `date_modified` on the affected instances (in both
+        PostgreSQL and Mongo) so that API consumers can detect the change.
         """
         if not instance_ids:
             return
 
         grouped_attachments = _get_grouped_attachments_for_instances(instance_ids)
+        date_modified = timezone.now()
 
         attachments_to_update = []
         for inst_id in instance_ids:
             attachments_to_update.append(
                 UpdateOne(
                     {'_id': inst_id},
-                    {'$set': {'_attachments': grouped_attachments.get(inst_id, [])}},
+                    {
+                        '$set': {
+                            '_attachments': grouped_attachments.get(inst_id, []),
+                            DATE_MODIFIED: date_modified.strftime(MONGO_STRFTIME),
+                        }
+                    },
                 )
             )
 
         if attachments_to_update:
+            Instance.objects.filter(pk__in=instance_ids).update(
+                date_modified=date_modified
+            )
             xform_instances.bulk_write(attachments_to_update)
 
 
