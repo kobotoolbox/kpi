@@ -17,7 +17,11 @@ from django.utils.translation import gettext_lazy as t
 from kobo.apps.accounts.utils import user_is_managed_by_sso
 from kobo.static_lists import COUNTRIES, USER_METADATA_DEFAULT_LABELS
 from .models import SocialAppManagedDomain, get_normalized_domain
-from .signup_fields import apply_user_metadata_config, validate_email_domain
+from .signup_fields import (
+    apply_user_metadata_config,
+    provider_allows_open_signup,
+    validate_email_domain,
+)
 
 
 class LoginForm(BaseLoginForm):
@@ -168,10 +172,11 @@ class KoboSignupMixin(forms.Form):
 
         return self.cleaned_data
 
-    def clean_email(self, allow_managed_domains=False):
+    def clean_email(self, allow_managed_domains=False, allow_any_domain=False):
         return validate_email_domain(
             self.cleaned_data['email'],
             allow_managed_domains=allow_managed_domains,
+            allow_any_domain=allow_any_domain,
         )
 
 
@@ -196,7 +201,12 @@ class SocialSignupForm(KoboSignupMixin, BaseSocialSignupForm):
 
     def clean_email(self):
         # do not allow any other email besides the one retrieved from the SSO server
-        email = super().clean_email(allow_managed_domains=True)
+        email = super().clean_email(
+            allow_managed_domains=True,
+            allow_any_domain=provider_allows_open_signup(
+                getattr(self, 'sociallogin', None)
+            ),
+        )
         if email != self.initial['email']:
             raise forms.ValidationError(t('Email must match SSO server email'))
         return email

@@ -12,6 +12,11 @@ import {
   getOrganizationsMembersListQueryKey,
   getOrganizationsMembersPartialUpdateMutationOptions,
   getOrganizationsMembersRetrieveQueryKey,
+  getOrganizationsOwnershipTransfersAcceptPartialUpdateMutationOptions,
+  getOrganizationsOwnershipTransfersCreateMutationOptions,
+  getOrganizationsOwnershipTransfersDeclinePartialUpdateMutationOptions,
+  getOrganizationsOwnershipTransfersListQueryKey,
+  getOrganizationsOwnershipTransfersRetrieveQueryKey,
   getOrganizationsPartialUpdateMutationOptions,
   getOrganizationsRetrieveQueryKey,
   type organizationsInvitesRetrieveResponse,
@@ -70,6 +75,48 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
       },
     }),
   )
+
+  client.setMutationDefaults(
+    getOrganizationsOwnershipTransfersCreateMutationOptions().mutationKey!,
+    getOrganizationsOwnershipTransfersCreateMutationOptions({
+      mutation: {
+        onSuccess: (_data, { uidOrganization }) => {
+          invalidatePaginatedList(getOrganizationsMembersListQueryKey(uidOrganization), client)
+        },
+      },
+    }),
+  )
+
+  /**
+   * Accepting or declining changes the transfer status, and with it the recipient's row in the member list.
+   *
+   * Responses contain the whole updated transfer, so on success it goes straight into the item cache instead of
+   * being refetched. On error the item is invalidated, since a failure may mean the transfer changed in the meantime
+   * (e.g. it expired). The lists are invalidated either way.
+   */
+  for (const getMutationOptions of [
+    getOrganizationsOwnershipTransfersAcceptPartialUpdateMutationOptions,
+    getOrganizationsOwnershipTransfersDeclinePartialUpdateMutationOptions,
+  ]) {
+    client.setMutationDefaults(
+      getMutationOptions().mutationKey!,
+      getMutationOptions({
+        mutation: {
+          onSuccess: (response, { uidOrganization, uid }) => {
+            client.setQueryData(getOrganizationsOwnershipTransfersRetrieveQueryKey(uidOrganization, uid), response)
+          },
+          onSettled: (_data, error, { uidOrganization, uid }) => {
+            if (error) {
+              invalidateItem(getOrganizationsOwnershipTransfersRetrieveQueryKey(uidOrganization, uid), client)
+            }
+            invalidatePaginatedList(getOrganizationsOwnershipTransfersListQueryKey(uidOrganization), client)
+            invalidatePaginatedList(getOrganizationsMembersListQueryKey(uidOrganization), client)
+          },
+        },
+      }),
+    )
+  }
+
   client.setMutationDefaults(
     getOrganizationsInvitesDestroyMutationOptions().mutationKey!,
     getOrganizationsInvitesDestroyMutationOptions({
