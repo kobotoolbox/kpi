@@ -2630,7 +2630,15 @@ AUTOQA_GEMMA_MODEL_AIP_ARN = env.str(
 )
 
 # 24 months x 31 days/month = 744 default
-AUDIT_LOG_LIFESPAN = env.int('AUDIT_LOG_LIFESPAN', 744)
+# Prefer AUDIT_LOG_LIFESPAN; fall back to the max of the two legacy vars.
+AUDIT_LOG_LIFESPAN = env.int(
+    'AUDIT_LOG_LIFESPAN',
+    default=max(
+        env.int('PROJECT_HISTORY_LOG_LIFESPAN', default=0),
+        env.int('ACCESS_LOG_LIFESPAN', default=0),
+    )
+    or 744,
+)
 
 # Minimum gap between two ExtraUserDetail.last_project_activity writes for the same
 # user. Prevents write storms when a user submits many forms in a short window.
