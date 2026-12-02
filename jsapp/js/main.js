@@ -32,7 +32,6 @@ import React from 'react'
 
 import * as Sentry from '@sentry/react'
 import moment from 'moment'
-import { Cookies } from 'react-cookie'
 import { createRoot } from 'react-dom/client'
 import Modal from 'react-modal'
 import { watchJqueryResponses } from '#/auth/jqueryAuthWatcher'
@@ -87,10 +86,9 @@ if (gaTokenEl !== null && gaTokenEl.content) {
 // Setup the authentication of AJAX calls
 $.ajaxSetup({
   beforeSend: function (xhr, settings) {
-    if (!csrfSafeMethod(settings.type) && !this.crossDomain) {
-      const cookies = new Cookies()
-      // The fallback covers a token of any other length, which `getCsrfToken` deliberately ignores.
-      xhr.setRequestHeader('X-CSRFToken', getCsrfToken() || cookies.get('csrftoken'))
+    const csrfToken = getCsrfToken()
+    if (!csrfSafeMethod(settings.type) && !this.crossDomain && csrfToken) {
+      xhr.setRequestHeader('X-CSRFToken', csrfToken)
     }
   },
 })
