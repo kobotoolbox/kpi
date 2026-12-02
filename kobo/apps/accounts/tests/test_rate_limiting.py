@@ -440,6 +440,8 @@ class SingleRateLimitTestCaseMixin:
             )
             if expect_error:
                 self.assert_rate_limited(response)
+            else:
+                assert response.status_code == self.success_code
 
         with freeze_time(self.three_minutes_later):
             mfa_token = get_mfa_code_for_user(current_user) if mfa else None
