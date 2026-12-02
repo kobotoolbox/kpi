@@ -746,6 +746,8 @@ class RateLimitingContextManagerTestCase(TestCase):
     # allauth's lock expires after 10 s; 1 s keeps the test short
     @patch('allauth.core.internal.ratelimit.CACHE_LOCK_TIMEOUT', 1)
     def test_rollback_keeps_entries_of_other_requests(self):
+        failure_event = threading.Event()
+
         some_signal = django.dispatch.Signal()
         slow_request = RequestFactory().post(path='/', HTTP_X_FORWARDED_FOR=IP_1)
 
@@ -756,7 +758,7 @@ class RateLimitingContextManagerTestCase(TestCase):
                 request=slow_request,
                 rollback_signal=some_signal,
             ):
-                time.sleep(1.5)
+                failure_event.wait()
                 some_signal.send(sender=None, request=slow_request)
 
         def failed_login(username):
@@ -767,12 +769,11 @@ class RateLimitingContextManagerTestCase(TestCase):
                 request=request,
                 rollback_signal=some_signal,
             ):
-                pass
+                failure_event.set()
 
         thread = threading.Thread(target=slow_successful_login)
         thread.start()
         # 'barney' fails while 'fred' is still logging in
-        time.sleep(1.2)
         failed_login('barney')
         thread.join()
         failed_login('wilma')
