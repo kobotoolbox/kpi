@@ -1,6 +1,5 @@
 import { type ReactNode, useState } from 'react'
 
-import { Tooltip } from '@mantine/core'
 import subscriptionStore from '#/account/subscriptionStore'
 import { MemberRoleEnum } from '#/api/models/memberRoleEnum'
 import type { OrganizationOwnershipTransfer } from '#/api/models/organizationOwnershipTransfer'
@@ -11,12 +10,12 @@ import {
   useOrganizationsOwnershipTransfersResendCreate,
 } from '#/api/react-query/user-team-organization-usage'
 import Menu from '#/components/common/Menu'
+import MenuItemWithDisabledReason from '#/components/common/MenuItemWithDisabledReason'
 import envStore from '#/envStore'
 import { FeatureFlag, useFeatureFlag } from '#/featureFlags'
 import router from '#/router/router'
 import { ROUTES } from '#/router/routerConstants'
 import { useProfile } from '#/stores/useProfile'
-import { KOBO_Z_INDEX } from '#/theme/kobo/zIndex'
 import { notify } from '#/utils'
 import MemberRemoveModal from './MemberRemoveModal'
 import TransferTeamOwnershipModal from './TransferTeamOwnershipModal'
@@ -40,17 +39,6 @@ interface MemberActionsDropdownProps {
   currentUserRole: MemberRoleEnum
 }
 
-/** A menu item that can't be used right now, with the reason as its tooltip. */
-function DisabledMenuItem({ label, reason }: { label: string; reason: string }) {
-  return (
-    <Tooltip label={reason} zIndex={KOBO_Z_INDEX.dropdownTooltip}>
-      <Menu.Item data-disabled aria-disabled closeMenuOnClick={false}>
-        {label}
-      </Menu.Item>
-    </Tooltip>
-  )
-}
-
 /**
  * A dropdown with all actions that can be taken towards an organization member.
  */
@@ -70,12 +58,9 @@ export default function MemberActionsDropdown({
   const [isRemoveModalVisible, setIsRemoveModalVisible] = useState(false)
   const [isTransferOwnerVisible, setIsTransferOwnerVisible] = useState(false)
   const transferMutation = useOrganizationsOwnershipTransfersCreate()
-  const resendMutation = useOrganizationsOwnershipTransfersResendCreate({
-    mutation: { onSuccess: () => notify(t('Ownership transfer request resent')) },
-  })
-  const cancelMutation = useOrganizationsOwnershipTransfersCancelPartialUpdate({
-    mutation: { onSuccess: () => notify(t('Ownership transfer request cancelled')) },
-  })
+  // Callbacks go on `mutate`, as hook options would replace the mutation defaults' callbacks
+  const resendMutation = useOrganizationsOwnershipTransfersResendCreate()
+  const cancelMutation = useOrganizationsOwnershipTransfersCancelPartialUpdate()
   const isRespondingToTransfer = resendMutation.isPending || cancelMutation.isPending
 
   // Accepted or in progress transfers can't be resent or cancelled anymore, but still block everything else
@@ -120,10 +105,22 @@ export default function MemberActionsDropdown({
       const ids = { uidOrganization: orgId, uid: targetOwnershipTransfer.uid }
       return (
         <>
-          <Menu.Item variant='light' disabled={isRespondingToTransfer} onClick={() => resendMutation.mutate(ids)}>
+          <Menu.Item
+            variant='light'
+            disabled={isRespondingToTransfer}
+            onClick={() =>
+              resendMutation.mutate(ids, { onSuccess: () => notify(t('Ownership transfer request resent')) })
+            }
+          >
             {t('Resend request')}
           </Menu.Item>
-          <Menu.Item variant='danger' disabled={isRespondingToTransfer} onClick={() => cancelMutation.mutate(ids)}>
+          <Menu.Item
+            variant='danger'
+            disabled={isRespondingToTransfer}
+            onClick={() =>
+              cancelMutation.mutate(ids, { onSuccess: () => notify(t('Ownership transfer request cancelled')) })
+            }
+          >
             {t('Cancel request')}
           </Menu.Item>
         </>
@@ -131,7 +128,11 @@ export default function MemberActionsDropdown({
     }
 
     if (targetOwnershipTransfer) {
-      return <DisabledMenuItem label={t('Cancel request')} reason={transferInProgressReason} />
+      return (
+        <MenuItemWithDisabledReason disabledReason={transferInProgressReason}>
+          {t('Cancel request')}
+        </MenuItemWithDisabledReason>
+      )
     }
 
     // Only starting a transfer is behind the flag, so an existing one can always be handled
@@ -140,7 +141,11 @@ export default function MemberActionsDropdown({
     }
 
     if (teamHasActiveOwnershipTransfer) {
-      return <DisabledMenuItem label={t('Make owner')} reason={transferInProgressReason} />
+      return (
+        <MenuItemWithDisabledReason disabledReason={transferInProgressReason}>
+          {t('Make owner')}
+        </MenuItemWithDisabledReason>
+      )
     }
 
     return (
