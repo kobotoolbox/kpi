@@ -302,7 +302,8 @@ function MembersRoute() {
               targetFullName={member.user__extra_details__name}
               orgName={organization.name}
               orgId={organization.id}
-              isPendingOwnershipTransfer={!!obj.pending_transfer}
+              targetOwnershipTransfer={member.pending_transfer}
+              teamHasActiveOwnershipTransfer={organization.has_pending_ownership_transfer}
             />
           )
         } else if (invite) {
