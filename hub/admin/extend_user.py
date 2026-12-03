@@ -276,7 +276,11 @@ class ExtendedUserAdmin(AdvancedSearchMixin, UserAdmin):
 
         users = list(queryset.values('pk', 'username'))
         self._remove_or_delete(
-            request, users=users, grace_period=0, retain_placeholder=False
+            request,
+            users=users,
+            grace_period=0,
+            retain_placeholder=False,
+            empty_now=True,
         )
 
     @admin.action(description='Mark selected users active')
@@ -467,10 +471,16 @@ class ExtendedUserAdmin(AdvancedSearchMixin, UserAdmin):
         grace_period: int,
         users: list[dict],
         retain_placeholder: bool = True,
+        empty_now: bool = False,
     ):
         try:
             move_to_trash(
-                request.user, users, grace_period, 'user', retain_placeholder
+                request.user,
+                users,
+                grace_period,
+                'user',
+                retain_placeholder,
+                empty_now=empty_now,
             )
         except TrashIntegrityError:
             self.message_user(
