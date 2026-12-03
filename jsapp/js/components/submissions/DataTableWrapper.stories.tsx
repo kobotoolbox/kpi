@@ -32,6 +32,7 @@ import organizationMock from '#/endpoints/organization.mocks'
 import * as organizationServiceUsageFactory from '#/endpoints/organizationServiceUsage.factory'
 import organizationServiceUsageMock from '#/endpoints/organizationServiceUsage.mocks'
 import subscriptionMock from '#/endpoints/subscription.mocks'
+import { seedEnvStore } from '#/envStore.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import { ROUTES } from '#/router/routerConstants'
 import { withBulkProcessingBannerSessionReset } from './BulkProcessingBannerStoriesUtils'
@@ -484,6 +485,43 @@ export const HideColumn: Story = {
     await clickColumnMenuItem(canvasElement, 'Record a sound', 'Hide field')
     await waitFor(() => expect(within(canvasElement).queryByText('Record a sound')).not.toBeInTheDocument())
     expect(getHeaderCell(canvasElement, 'Validation')).toBeInTheDocument()
+  },
+}
+
+/** Serves the default rows with a capped count. */
+const withCount = (count: 'many' | 'unknown', next: string | null): Story => ({
+  ...Default,
+  parameters: {
+    ...Default.parameters,
+    msw: {
+      handlers: [
+        assetDataMock(minimalAsset.uid, minimalSubmissions, { count, next }),
+        ...Default.parameters!.msw.handlers,
+      ],
+    },
+  },
+  beforeEach: seedEnvStore({ limited_count_max_rows: 1000 }),
+})
+
+/** Past the limit, the footer drops the page total and paging goes on. */
+export const ManyCount: Story = {
+  ...withCount('many', 'http://kf.kobo.local/next-page/'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('1000+ results')
+    expect(canvasElement.querySelector('.-totalPages')).not.toBeInTheDocument()
+    expect(canvas.getByRole('button', { name: 'Next' })).toBeEnabled()
+  },
+}
+
+/** A timed out count, on the last page. */
+export const UnknownCount: Story = {
+  ...withCount('unknown', null),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('unknown results')
+    expect(canvasElement.querySelector('.-totalPages')).not.toBeInTheDocument()
+    expect(canvas.getByRole('button', { name: 'Next' })).toBeDisabled()
   },
 }
 

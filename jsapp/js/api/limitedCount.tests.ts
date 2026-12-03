@@ -1,4 +1,4 @@
-import { formatCount, getPageCount, isExactCount } from './limitedCount'
+import { formatCount, getKnownPageCount, getPageCount, isExactCount } from './limitedCount'
 
 jest.mock('#/envStore', () => ({ __esModule: true, default: { data: { limited_count_max_rows: 4999 } } }))
 
@@ -45,5 +45,27 @@ describe('getPageCount', () => {
     chai.expect(getPageCount('many', 100)).to.equal(undefined)
     chai.expect(getPageCount('unknown', 100)).to.equal(undefined)
     chai.expect(getPageCount(undefined, 100)).to.equal(undefined)
+  })
+})
+
+describe('getKnownPageCount', () => {
+  it('has every page for an exact count', () => {
+    chai.expect(getKnownPageCount(101, 100, 0, true)).to.equal(2)
+    chai.expect(getKnownPageCount(0, 100, 0, false)).to.equal(0)
+  })
+
+  it("has the pages a 'many' proves, past the limit", () => {
+    chai.expect(getKnownPageCount('many', 100, 0, true)).to.equal(50)
+    chai.expect(getKnownPageCount('many', 100, 0, true, 100)).to.equal(2)
+  })
+
+  it('has one more page while there is a next one', () => {
+    chai.expect(getKnownPageCount('unknown', 100, 3, true)).to.equal(5)
+    chai.expect(getKnownPageCount('many', 100, 60, true)).to.equal(62)
+  })
+
+  it('ends at the current page when there is no next one', () => {
+    chai.expect(getKnownPageCount('unknown', 100, 3, false)).to.equal(4)
+    chai.expect(getKnownPageCount('unknown', 100, 0, false)).to.equal(1)
   })
 })

@@ -27,3 +27,24 @@ export function formatCount(count: LimitedCount, limit = envStore.data.limited_c
 export function getPageCount(count: LimitedCount | undefined, pageSize: number): number | undefined {
   return isExactCount(count) ? Math.ceil(count / pageSize) : undefined
 }
+
+/**
+ * Pages known to exist. Without an exact count: those a 'many' proves, or up to the next page when there is one.
+ *
+ * @param limit - Where the API stops counting
+ */
+export function getKnownPageCount(
+  count: LimitedCount | undefined,
+  pageSize: number,
+  pageIndex: number,
+  hasNextPage: boolean,
+  limit = envStore.data.limited_count_max_rows,
+): number {
+  const exactPageCount = getPageCount(count, pageSize)
+  if (exactPageCount !== undefined) {
+    return exactPageCount
+  }
+  // 'many' means more than `limit` items
+  const provenPageCount = count === 'many' ? Math.ceil((limit + 1) / pageSize) : 0
+  return Math.max(provenPageCount, pageIndex + (hasNextPage ? 2 : 1))
+}
