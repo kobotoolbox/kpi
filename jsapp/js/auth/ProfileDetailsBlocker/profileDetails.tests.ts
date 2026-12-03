@@ -152,7 +152,7 @@ describe('getProfileDetailsFieldNames', () => {
     'newsletter_subscription',
   ]
 
-  it('shows the required fields and the whitelisted optional ones, in configured order', () => {
+  it('shows the required fields and the extra ones, in configured order', () => {
     const result = getProfileDetailsFieldNames({
       configuredFieldNames: EVERY_FIELD,
       requiredFieldNames: ['name', 'city'],
@@ -174,7 +174,7 @@ describe('getProfileDetailsFieldNames', () => {
     chai.expect(result).to.deep.equal(['newsletter_subscription'])
   })
 
-  it('leaves out a whitelisted field the instance does not configure', () => {
+  it('leaves out an extra field the instance does not configure', () => {
     const result = getProfileDetailsFieldNames({
       configuredFieldNames: ['name', 'country'],
       requiredFieldNames: ['name'],

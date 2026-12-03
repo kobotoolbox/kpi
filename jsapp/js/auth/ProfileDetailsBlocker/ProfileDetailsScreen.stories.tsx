@@ -100,8 +100,8 @@ export const Default: Story = {
 }
 
 /**
- * Only `name` is required. Of the optional fields only the whitelisted ones are on offer, the rest wait for
- * the account settings page. No newsletter either, signup asks for it already.
+ * Only `name` is required. Besides it only the extra fields are on offer, the rest wait for the account settings
+ * page. No newsletter either, signup asks for it already.
  */
 export const EveryConfiguredField: Story = {
   args: { fieldsConfig: configFor(EVERY_FIELD) },

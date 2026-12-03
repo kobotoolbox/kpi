@@ -40,8 +40,8 @@ export function getProfileFieldsContext(
   }
 }
 
-/** The optional fields worth asking for on the profile details screen. Required ones are always on it. */
-const PROFILE_DETAILS_OPTIONAL_FIELD_NAMES: readonly UserFieldName[] = [
+/** Shown besides the required fields, if the instance asks for them at all. Each can still be required or not. */
+const PROFILE_DETAILS_EXTRA_FIELD_NAMES: readonly UserFieldName[] = [
   'country',
   'sector',
   'organization_type',
@@ -49,10 +49,10 @@ const PROFILE_DETAILS_OPTIONAL_FIELD_NAMES: readonly UserFieldName[] = [
   'organization_website',
 ]
 
-/** Required fields plus the optional ones above. The rest wait for the account settings page. */
+/** Required fields plus the extra ones above. The rest wait for the account settings page. */
 export function getProfileDetailsFieldNames(context: ProfileFieldsContext): UserFieldName[] {
   return getEditableProfileFieldNames(context).filter(
-    (name) => context.requiredFieldNames.includes(name) || PROFILE_DETAILS_OPTIONAL_FIELD_NAMES.includes(name),
+    (name) => context.requiredFieldNames.includes(name) || PROFILE_DETAILS_EXTRA_FIELD_NAMES.includes(name),
   )
 }
 

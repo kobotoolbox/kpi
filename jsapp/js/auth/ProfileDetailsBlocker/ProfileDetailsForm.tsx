@@ -39,7 +39,7 @@ export interface ProfileDetailsFormProps {
 
 /**
  * The form behind the profile details blocker: the required fields as the price of getting into the app, and a
- * few optional ones - see {@link getProfileDetailsFieldNames}.
+ * few extra ones - see {@link getProfileDetailsFieldNames}.
  *
  * Field errors and general ones are both possible from the same response, so both are catered for - see
  * {@link splitProfileUpdateErrors}.
