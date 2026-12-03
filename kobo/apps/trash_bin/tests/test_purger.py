@@ -1,17 +1,33 @@
+import threading
+from datetime import timedelta
 from unittest.mock import MagicMock, call, patch
 
 import pytest
 from constance import config
 from constance.test import override_config
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.db import connection, transaction
+from django.test import TestCase, TransactionTestCase, override_settings
+from django.utils import timezone
 
+from kpi.models import Asset
 from ..constants import PURGER_SLOT_KEY
+from ..models import TrashPriority, TrashStatus
+from ..models.account import AccountTrash
+from ..models.attachment import AttachmentTrash
+from ..models.project import ProjectTrash
 from ..tasks.purger import purge_trash, start_purgers
-from ..utils.purger import count_free_purger_slots, purger_slot, run_purger
+from ..utils.purger import (
+    claim_trash_records,
+    count_free_purger_slots,
+    purger_slot,
+    run_purger,
+)
 
 MINUTE = 60
+ACCOUNT, PROJECT, ATTACHMENT = 0, 1, 2
 
 
 def _clear_purger_slots():
@@ -120,8 +136,24 @@ class RunPurgerTestCase(TestCase):
 
         run_purger(slot_index=0)
 
-        claim_mock.assert_called_once_with()
+        claim_mock.assert_called_once()
         purge_chunk_mock.assert_not_called()
+
+    @patch('kobo.apps.trash_bin.utils.purger.random.randrange', return_value=PROJECT)
+    def test_each_claim_starts_with_the_next_trash_model(
+        self, randrange_mock, time_mock, claim_mock, purge_chunk_mock
+    ):
+        time_mock.monotonic.return_value = 0
+        claim_mock.side_effect = [[MagicMock()], [MagicMock()], [MagicMock()], []]
+
+        run_purger(slot_index=0)
+
+        assert claim_mock.call_args_list == [
+            call(PROJECT),
+            call(ATTACHMENT),
+            call(ACCOUNT),
+            call(PROJECT),
+        ]
 
     def test_purger_exits_when_the_slot_count_drops_to_its_slot(
         self, time_mock, claim_mock, purge_chunk_mock
@@ -166,6 +198,175 @@ class RunPurgerTestCase(TestCase):
         purge_chunk_mock.side_effect = advance_clock
 
         run_purger(slot_index=0)
+
+
+class TrashRecordsMixin:
+    """
+    Create trash records of the three trash models, trashed `days_ago` days ago
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.trash_author = get_user_model().objects.create(username='trash_author')
+
+    def _account_trash(self, days_ago: int, **fields) -> AccountTrash:
+        user = get_user_model().objects.create(
+            username=f'trashed_user_{get_user_model().objects.count()}'
+        )
+        return AccountTrash.objects.create(
+            user=user,
+            request_author=self.trash_author,
+            date_created=timezone.now() - timedelta(days=days_ago),
+            **fields,
+        )
+
+    def _attachment_trash(self, days_ago: int, **fields) -> AttachmentTrash:
+        # `bulk_create()` skips `AttachmentTrash.save()`, which requires an
+        # attachment that the claim does not read
+        (record,) = AttachmentTrash.objects.bulk_create(
+            [
+                AttachmentTrash(
+                    attachment_id=AttachmentTrash.objects.count() + 1,
+                    request_author=self.trash_author,
+                    date_created=timezone.now() - timedelta(days=days_ago),
+                    **fields,
+                )
+            ]
+        )
+        return record
+
+    def _project_trash(self, days_ago: int, **fields) -> ProjectTrash:
+        asset = Asset.objects.create(owner=self.trash_author, asset_type='survey')
+        return ProjectTrash.objects.create(
+            asset=asset,
+            request_author=self.trash_author,
+            date_created=timezone.now() - timedelta(days=days_ago),
+            **fields,
+        )
+
+
+@override_config(
+    AUTO_EMPTY_TRASH_BIN=True,
+    ACCOUNT_TRASH_RETENTION=30,
+    ATTACHMENT_TRASH_RETENTION=30,
+    PROJECT_TRASH_RETENTION=30,
+)
+@patch.object(AttachmentTrash, 'purger_chunk_size', 3)
+class ClaimTrashRecordsTestCase(TrashRecordsMixin, TestCase):
+    """
+    Test which due trash records a purger claims, and in which order
+    """
+
+    def test_claim_starts_with_the_given_trash_model(self):
+        account_trash = self._account_trash(days_ago=31)
+        project_trash = self._project_trash(days_ago=31)
+        attachment_trash = self._attachment_trash(days_ago=31)
+
+        assert claim_trash_records(ACCOUNT) == [account_trash]
+        assert claim_trash_records(PROJECT) == [project_trash]
+        assert claim_trash_records(ATTACHMENT) == [attachment_trash]
+
+    def test_claim_moves_to_the_next_trash_model_when_nothing_is_due(self):
+        account_trash = self._account_trash(days_ago=31)
+
+        assert claim_trash_records(PROJECT) == [account_trash]
+
+    def test_user_records_of_any_model_go_before_system_records(self):
+        self._attachment_trash(days_ago=60, priority=TrashPriority.SYSTEM)
+        account_trash = self._account_trash(days_ago=31)
+
+        assert claim_trash_records(ATTACHMENT) == [account_trash]
+
+    def test_system_records_are_claimed_when_no_user_record_is_due(self):
+        attachment_trash = self._attachment_trash(
+            days_ago=31, priority=TrashPriority.SYSTEM
+        )
+
+        assert claim_trash_records(ACCOUNT) == [attachment_trash]
+
+    def test_empty_now_records_go_before_older_records(self):
+        self._project_trash(days_ago=60)
+        project_trash = self._project_trash(days_ago=1, empty_now=True)
+
+        assert claim_trash_records(PROJECT) == [project_trash]
+
+    def test_oldest_due_record_goes_first(self):
+        self._project_trash(days_ago=31)
+        project_trash = self._project_trash(days_ago=60)
+
+        assert claim_trash_records(PROJECT) == [project_trash]
+
+    def test_attachment_claim_fills_up_with_the_oldest_due_records(self):
+        empty_now = self._attachment_trash(days_ago=1, empty_now=True)
+        # The newest due record does not fit in the chunk size of 3
+        self._attachment_trash(days_ago=31)
+        oldest = self._attachment_trash(days_ago=60)
+        middle = self._attachment_trash(days_ago=45)
+
+        assert claim_trash_records(ATTACHMENT) == [empty_now, oldest, middle]
+
+    def test_records_that_are_not_due_are_not_claimed(self):
+        self._account_trash(days_ago=29)
+        self._project_trash(days_ago=60, status=TrashStatus.FAILED)
+        self._attachment_trash(
+            days_ago=60,
+            empty_now=True,
+            next_attempt_at=timezone.now() + timedelta(minutes=5),
+        )
+
+        assert claim_trash_records(ACCOUNT) == []
+
+    def test_record_is_claimed_again_once_its_next_attempt_time_has_passed(self):
+        account_trash = self._account_trash(
+            days_ago=31, next_attempt_at=timezone.now() - timedelta(minutes=1)
+        )
+
+        assert claim_trash_records(ACCOUNT) == [account_trash]
+
+    @override_config(AUTO_EMPTY_TRASH_BIN=False)
+    def test_only_empty_now_records_are_claimed_when_auto_empty_is_off(self):
+        self._attachment_trash(days_ago=60)
+        empty_now = self._attachment_trash(days_ago=1, empty_now=True)
+
+        assert claim_trash_records(ATTACHMENT) == [empty_now]
+
+    @override_config(PROJECT_TRASH_RETENTION=90)
+    def test_claim_follows_the_current_retention(self):
+        self._project_trash(days_ago=60)
+
+        assert claim_trash_records(PROJECT) == []
+
+
+@override_config(AUTO_EMPTY_TRASH_BIN=True, PROJECT_TRASH_RETENTION=30)
+class ClaimSkipLockedTestCase(TrashRecordsMixin, TransactionTestCase):
+    """
+    Test that a purger skips the trash records that another purger holds
+    """
+
+    def test_claim_skips_the_records_that_another_purger_holds(self):
+        held = self._project_trash(days_ago=60)
+        free = self._project_trash(days_ago=31)
+        record_held = threading.Event()
+        claim_done = threading.Event()
+
+        def hold_oldest_record():
+            try:
+                with transaction.atomic():
+                    assert claim_trash_records(PROJECT) == [held]
+                    record_held.set()
+                    claim_done.wait(timeout=10)
+            finally:
+                connection.close()
+
+        other_purger = threading.Thread(target=hold_oldest_record)
+        other_purger.start()
+        try:
+            assert record_held.wait(timeout=10)
+            with transaction.atomic():
+                assert claim_trash_records(PROJECT) == [free]
+        finally:
+            claim_done.set()
+            other_purger.join()
 
 
 class PurgerTasksTestCase(TestCase):

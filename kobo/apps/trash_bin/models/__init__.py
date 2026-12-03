@@ -4,9 +4,14 @@ from typing import Optional
 from constance import config
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from kpi.models.abstract_models import AbstractTimeStampedModel
-from ..type_aliases import ObjectIdentifiers, UpdatedQuerySetAndCount
+from ..type_aliases import (
+    ClaimedTrashRecords,
+    ObjectIdentifiers,
+    UpdatedQuerySetAndCount,
+)
 
 
 class TrashPriority(models.IntegerChoices):
@@ -34,6 +39,16 @@ class BaseTrash(AbstractTimeStampedModel):
 
     class Meta:
         abstract = True
+        indexes = [
+            # Serves the claim of the trash purgers, which reads the records that
+            # are not failed, by priority, `empty_now`, then oldest first.
+            # `%(class)s` gives each trash model its own index name
+            models.Index(
+                fields=['priority', 'empty_now', 'date_created'],
+                condition=~models.Q(status=TrashStatus.FAILED),
+                name='%(class)s_claim_idx',
+            ),
+        ]
 
     status = models.CharField(
         max_length=11, choices=TrashStatus, default=TrashStatus.PENDING, db_index=True
@@ -66,6 +81,10 @@ class BaseTrash(AbstractTimeStampedModel):
     # type of object
     retention_setting: str
 
+    # Number of records of this type that a purger claims, and deletes, in one
+    # chunk
+    purger_chunk_size = 1
+
     @property
     def scheduled_time(self) -> Optional[datetime]:
         """
@@ -85,6 +104,43 @@ class BaseTrash(AbstractTimeStampedModel):
 
         retention = getattr(config, self.retention_setting)
         return self.date_created + timedelta(days=retention)
+
+    @classmethod
+    def claim_due_records(cls, priority: TrashPriority) -> ClaimedTrashRecords:
+        """
+        Claim up to `purger_chunk_size` due records of `priority`, locked until
+        the end of the current transaction. Records that another purger holds
+        are skipped, not waited for.
+
+        Records with `empty_now` go first, then the records whose retention has
+        passed, oldest first, when `AUTO_EMPTY_TRASH_BIN` is on.
+        """
+
+        size = cls.purger_chunk_size
+        now = timezone.now()
+        claimable = (
+            cls.objects.exclude(status=TrashStatus.FAILED)
+            .filter(
+                models.Q(next_attempt_at__isnull=True)
+                | models.Q(next_attempt_at__lte=now),
+                priority=priority,
+            )
+            .order_by('date_created')
+            .select_for_update(skip_locked=True)
+        )
+
+        # Two queries, each in the order of the claim index, so that Postgres
+        # stops at the first record that is not due yet. With `empty_now OR
+        # date_created <= cutoff`, it would read every record that is not due
+        # yet on each claim
+        records = list(claimable.filter(empty_now=True)[:size])
+        if len(records) < size and config.AUTO_EMPTY_TRASH_BIN:
+            retention = getattr(config, cls.retention_setting)
+            records += claimable.filter(
+                empty_now=False, date_created__lte=now - timedelta(days=retention)
+            )[: size - len(records)]
+
+        return records
 
     @classmethod
     def toggle_statuses(
