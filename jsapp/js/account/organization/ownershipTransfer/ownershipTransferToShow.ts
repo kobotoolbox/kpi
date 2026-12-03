@@ -15,27 +15,30 @@ export interface OwnershipTransferToShowInput {
   pendingTransfers: OrganizationOwnershipTransfer[] | undefined
   /** `undefined` until the profile has loaded */
   username: string | undefined
-  /** The transfer the user closed during this page load, if any */
-  dismissedTransferUid: string | null
+  /** The user closed the modal during this page load, whichever transfer it showed */
+  isDismissed: boolean
 }
 
 export function getOwnershipTransferToShow({
   urlIds,
   pendingTransfers,
   username,
-  dismissedTransferUid,
+  isDismissed,
 }: OwnershipTransferToShowInput): OwnershipTransferIds | null {
   // Following the link is asking for it, so it opens even after being closed
   if (urlIds) {
     return urlIds
   }
 
+  // Any close counts, not only of this transfer: after closing an old link's transfer, opening the pending one in its
+  // place would put "Accept transfer" right where "Close" was
+  if (isDismissed) {
+    return null
+  }
+
   // The API also returns transfers the user sent, which only their recipient can respond to
   const transfer = pendingTransfers?.find(
-    ({ status, recipient, uid }) =>
-      status === OrganizationOwnershipTransferStatusEnum.pending &&
-      recipient === username &&
-      uid !== dismissedTransferUid,
+    ({ status, recipient }) => status === OrganizationOwnershipTransferStatusEnum.pending && recipient === username,
   )
   return transfer ? { orgId: transfer.organization_id, transferUid: transfer.uid } : null
 }

@@ -1,31 +1,27 @@
 import * as chai from 'chai'
 import type { OrganizationOwnershipTransfer } from '#/api/models/organizationOwnershipTransfer'
 import { OrganizationOwnershipTransferStatusEnum } from '#/api/models/organizationOwnershipTransferStatusEnum'
+import { getOrganizationsOwnershipTransfersRetrieveResponseMock } from '#/api/react-query/user-team-organization-usage/msw'
 import { type OwnershipTransferToShowInput, getOwnershipTransferToShow } from './ownershipTransferToShow'
 
 const ORG_ID = 'orgTPJXhV6Mvvx8CqUyTNk9s'
 
-const transfer = (overrides: Partial<OrganizationOwnershipTransfer> = {}): OrganizationOwnershipTransfer => ({
-  uid: 'poiPending',
-  organization_id: ORG_ID,
-  organization_name: 'Field Research Collective',
-  sender: 'ada',
-  sender_name: 'Ada Lovelace',
-  sender_email: 'ada@kbtdev.org',
-  recipient: 'grace',
-  status: OrganizationOwnershipTransferStatusEnum.pending,
-  billing_review_requested: false,
-  created: '2026-11-20T10:00:00Z',
-  modified: '2026-11-20T10:00:00Z',
-  ...overrides,
-})
+/** A pending transfer sent to Grace, with the fields the cases below don't depend on left to the mock. */
+const transfer = (overrides: Partial<OrganizationOwnershipTransfer> = {}): OrganizationOwnershipTransfer =>
+  getOrganizationsOwnershipTransfersRetrieveResponseMock({
+    uid: 'poiPending',
+    organization_id: ORG_ID,
+    recipient: 'grace',
+    status: OrganizationOwnershipTransferStatusEnum.pending,
+    ...overrides,
+  })
 
 /** Grace is signed in, with nothing in the URL or looked up - each case below states only the part it is about. */
 const input = (overrides: Partial<OwnershipTransferToShowInput> = {}): OwnershipTransferToShowInput => ({
   urlIds: null,
   pendingTransfers: undefined,
   username: 'grace',
-  dismissedTransferUid: null,
+  isDismissed: false,
   ...overrides,
 })
 
@@ -49,11 +45,9 @@ describe('getOwnershipTransferToShow', () => {
     chai.expect(getOwnershipTransferToShow(input({ pendingTransfers }))).to.equal(null)
   })
 
-  it('keeps a closed transfer closed', () => {
-    const ids = getOwnershipTransferToShow(
-      input({ pendingTransfers: [transfer()], dismissedTransferUid: 'poiPending' }),
-    )
-    chai.expect(ids).to.equal(null)
+  // Covers closing the modal opened by an old link too, e.g. for a request that was cancelled and sent again
+  it('keeps the pending transfer closed once the modal was closed', () => {
+    chai.expect(getOwnershipTransferToShow(input({ pendingTransfers: [transfer()], isDismissed: true }))).to.equal(null)
   })
 
   it('waits for the profile before matching the recipient', () => {
@@ -71,9 +65,7 @@ describe('getOwnershipTransferToShow', () => {
 
     // Following the link is asking for it
     it('shows the linked transfer even after it was closed', () => {
-      chai
-        .expect(getOwnershipTransferToShow(input({ urlIds, dismissedTransferUid: 'poiFromLink' })))
-        .to.deep.equal(urlIds)
+      chai.expect(getOwnershipTransferToShow(input({ urlIds, isDismissed: true }))).to.deep.equal(urlIds)
     })
   })
 })

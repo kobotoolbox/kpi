@@ -12,10 +12,9 @@ import { useOwnershipTransferParams } from './useOwnershipTransferParams'
 const PENDING_PARAMS = { status: 'pending' }
 
 /**
- * The transfer the user closed during this page load. Kept outside React, as the route showing the modal remounts on
- * every navigation, and there can only be one: a team allows one pending transfer, and a user belongs to one team.
+ * Whether the user closed the modal during this page load.
  */
-let dismissedTransferUid: string | null = null
+let isDismissed = false
 
 /**
  * Which ownership transfer to show the accept modal for: the one linked from the request email, or else a pending one
@@ -51,7 +50,7 @@ export function useOwnershipTransferToShow() {
     urlIds: urlParams.ids,
     pendingTransfers: pendingTransfersQuery.data,
     username: profile.currentLoggedAccount?.username,
-    dismissedTransferUid,
+    isDismissed,
   })
 
   const [lastIds, setLastIds] = useState<OwnershipTransferIds | null>(null)
@@ -60,8 +59,11 @@ export function useOwnershipTransferToShow() {
   }
 
   function close() {
-    dismissedTransferUid = idsToShow?.transferUid ?? dismissedTransferUid
-    urlParams.clear()
+    isDismissed = true
+    // Only when the link opened it
+    if (urlParams.ids) {
+      urlParams.clear()
+    }
     rerender()
   }
 
