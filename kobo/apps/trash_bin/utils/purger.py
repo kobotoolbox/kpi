@@ -106,6 +106,7 @@ def purge_chunk(records: ClaimedTrashRecords):
 
     No chunk can be deleted yet, so nothing is deleted.
     """
+    pass
 
 
 def run_purger(slot_index: int):
@@ -133,7 +134,7 @@ def run_purger(slot_index: int):
             if not records:
                 logging.info(f'[trash purger {slot_index}] nothing to claim, exiting')
                 break
-            logging.info(
+            logging.debug(
                 f'[trash purger {slot_index}] claimed {len(records)} '
                 f'{records[0]._meta.model_name} records'
             )
@@ -141,7 +142,7 @@ def run_purger(slot_index: int):
         chunk_duration = time.monotonic() - chunk_started_at
         longest_chunk = max(longest_chunk, chunk_duration)
         chunk_count += 1
-        logging.info(
+        logging.debug(
             f'[trash purger {slot_index}] chunk {chunk_count} took '
             f'{chunk_duration:.1f} s'
         )
