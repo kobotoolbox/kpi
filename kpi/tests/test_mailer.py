@@ -27,12 +27,14 @@ from kpi.utils.mailer import (
     AuthenticatedSMTP,
     AuthenticatedSMTPSSL,
     EmailBackend,
+)
+from kpi.utils.mailer import EmailMessage as MailerEmailMessage
+from kpi.utils.mailer import (
     Mailer,
     _get_smtp_oauth_cache_key,
     get_smtp_oauth_access_token,
     with_smtp_connection,
 )
-from kpi.utils.mailer import EmailMessage as MailerEmailMessage
 
 OAUTH_SETTINGS = {
     'EMAIL_OAUTH_TOKEN_URL': 'https://login.example.com/tenant/oauth2/v2.0/token',
