@@ -306,8 +306,8 @@ export const CancelOwnerTransfer: Story = {
   },
   beforeEach: enableTransferFlag,
   play: async ({ canvasElement }) => {
-    const { page } = await openRowMenu(canvasElement, 'Matthew Sungur')
-    await userEvent.click(await page.findByRole('menuitem', { name: 'Cancel request' }))
+    const { page: menuPage } = await openRowMenu(canvasElement, 'Matthew Sungur')
+    await userEvent.click(await menuPage.findByRole('menuitem', { name: 'Cancel request' }))
 
     // Looked up afresh each time, as the refetched row may be a new element
     const canvas = within(canvasElement)
@@ -316,9 +316,16 @@ export const CancelOwnerTransfer: Story = {
       expect(within(row).getByText('Active')).toBeInTheDocument()
     })
 
-    const { page: pageAfter } = await openRowMenu(canvasElement, 'Alvin Ailey')
-    const makeOwnerItem = await pageAfter.findByRole('menuitem', { name: 'Make owner' })
-    expect(makeOwnerItem).not.toHaveAttribute('aria-disabled')
+    // The organization refreshes in its own request, which can land after the members did. When it does, the table
+    // rebuilds its cells, closing any open menu - so reopen it until "Make owner" shows as available.
+    const page = within(canvasElement.ownerDocument.body)
+    await waitFor(async () => {
+      if (!page.queryByRole('menu')) {
+        const row = canvas.getByText('Alvin Ailey').closest('tr')!
+        await userEvent.click(within(row).getByRole('button'))
+      }
+      expect(page.getByRole('menuitem', { name: 'Make owner' })).not.toHaveAttribute('aria-disabled')
+    })
   },
 }
 
