@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import smtplib
 from functools import wraps
 from smtplib import (
@@ -112,8 +113,21 @@ def get_smtp_oauth_access_token() -> str:
 
 
 def _get_smtp_oauth_cache_key() -> str:
-    # Keyed by client so that a token is never reused after reconfiguration
-    return f'smtp_oauth_access_token:{settings.EMAIL_OAUTH_CLIENT_ID}'
+    """
+    Return the cache key of the access token issued for the current settings
+
+    The settings that determine which token gets issued are part of the key,
+    so that a token cached before a reconfiguration is never handed out
+    afterwards.
+    """
+
+    token_request = (
+        settings.EMAIL_OAUTH_TOKEN_URL,
+        settings.EMAIL_OAUTH_CLIENT_ID,
+        settings.EMAIL_OAUTH_SCOPE,
+    )
+    digest = hashlib.sha256(repr(token_request).encode()).hexdigest()
+    return f'smtp_oauth_access_token:{digest}'
 
 
 class SMTPAuthMixin:
