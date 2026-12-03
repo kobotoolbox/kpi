@@ -116,11 +116,19 @@ export type assetsListResponse200 = {
   status: 200
 }
 
+export type assetsListResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsListResponseSuccess = assetsListResponse200 & {
   headers: Headers
 }
+export type assetsListResponseError = assetsListResponse429 & {
+  headers: Headers
+}
 
-export type assetsListResponse = assetsListResponseSuccess
+export type assetsListResponse = assetsListResponseSuccess | assetsListResponseError
 
 export const getAssetsListUrl = (params?: AssetsListParams) => {
   const normalizedParams = new URLSearchParams()
@@ -191,7 +199,7 @@ export const getAssetsListQueryKey = (params?: AssetsListParams) => {
   return ['api', 'v2', 'assets', ...(params ? [params] : [])] as const
 }
 
-export const getAssetsListQueryOptions = <TData = Awaited<ReturnType<typeof assetsList>>, TError = unknown>(
+export const getAssetsListQueryOptions = <TData = Awaited<ReturnType<typeof assetsList>>, TError = ErrorDetail>(
   params?: AssetsListParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsList>>, TError, TData>
@@ -213,9 +221,9 @@ export const getAssetsListQueryOptions = <TData = Awaited<ReturnType<typeof asse
 }
 
 export type AssetsListQueryResult = NonNullable<Awaited<ReturnType<typeof assetsList>>>
-export type AssetsListQueryError = unknown
+export type AssetsListQueryError = ErrorDetail
 
-export function useAssetsList<TData = Awaited<ReturnType<typeof assetsList>>, TError = unknown>(
+export function useAssetsList<TData = Awaited<ReturnType<typeof assetsList>>, TError = ErrorDetail>(
   params?: AssetsListParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsList>>, TError, TData>
@@ -244,10 +252,19 @@ export type assetsCreateResponse401 = {
   status: 401
 }
 
+export type assetsCreateResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsCreateResponseSuccess = assetsCreateResponse201 & {
   headers: Headers
 }
-export type assetsCreateResponseError = (assetsCreateResponse400 | assetsCreateResponse401) & {
+export type assetsCreateResponseError = (
+  | assetsCreateResponse400
+  | assetsCreateResponse401
+  | assetsCreateResponse429
+) & {
   headers: Headers
 }
 
@@ -364,13 +381,18 @@ export type assetsRetrieveResponse404 = {
   status: 404
 }
 
+export type assetsRetrieveResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsRetrieveResponseSuccess = (
   | assetsRetrieveResponse200ApplicationJson
   | assetsRetrieveResponse200ApplicationVndOpenxmlformatsOfficedocumentSpreadsheetmlSheet
 ) & {
   headers: Headers
 }
-export type assetsRetrieveResponseError = assetsRetrieveResponse404 & {
+export type assetsRetrieveResponseError = (assetsRetrieveResponse404 | assetsRetrieveResponse429) & {
   headers: Headers
 }
 
@@ -471,6 +493,11 @@ export type assetsPartialUpdateResponse404 = {
   status: 404
 }
 
+export type assetsPartialUpdateResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsPartialUpdateResponseSuccess = assetsPartialUpdateResponse200 & {
   headers: Headers
 }
@@ -478,6 +505,7 @@ export type assetsPartialUpdateResponseError = (
   | assetsPartialUpdateResponse400
   | assetsPartialUpdateResponse401
   | assetsPartialUpdateResponse404
+  | assetsPartialUpdateResponse429
 ) & {
   headers: Headers
 }
@@ -601,10 +629,19 @@ export type assetsDestroyResponse404 = {
   status: 404
 }
 
+export type assetsDestroyResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsDestroyResponseSuccess = assetsDestroyResponse204 & {
   headers: Headers
 }
-export type assetsDestroyResponseError = (assetsDestroyResponse401 | assetsDestroyResponse404) & {
+export type assetsDestroyResponseError = (
+  | assetsDestroyResponse401
+  | assetsDestroyResponse404
+  | assetsDestroyResponse429
+) & {
   headers: Headers
 }
 
@@ -687,10 +724,19 @@ export type assetsCountsListResponse404 = {
   status: 404
 }
 
+export type assetsCountsListResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsCountsListResponseSuccess = assetsCountsListResponse200 & {
   headers: Headers
 }
-export type assetsCountsListResponseError = (assetsCountsListResponse401 | assetsCountsListResponse404) & {
+export type assetsCountsListResponseError = (
+  | assetsCountsListResponse401
+  | assetsCountsListResponse404
+  | assetsCountsListResponse429
+) & {
   headers: Headers
 }
 
@@ -795,10 +841,18 @@ export type assetsDeploymentRetrieveResponse404 = {
   status: 404
 }
 
+export type assetsDeploymentRetrieveResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsDeploymentRetrieveResponseSuccess = assetsDeploymentRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsDeploymentRetrieveResponseError = assetsDeploymentRetrieveResponse404 & {
+export type assetsDeploymentRetrieveResponseError = (
+  | assetsDeploymentRetrieveResponse404
+  | assetsDeploymentRetrieveResponse429
+) & {
   headers: Headers
 }
 
@@ -892,6 +946,11 @@ export type assetsDeploymentCreateResponse404 = {
   status: 404
 }
 
+export type assetsDeploymentCreateResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsDeploymentCreateResponseSuccess = assetsDeploymentCreateResponse200 & {
   headers: Headers
 }
@@ -899,6 +958,7 @@ export type assetsDeploymentCreateResponseError = (
   | assetsDeploymentCreateResponse400
   | assetsDeploymentCreateResponse401
   | assetsDeploymentCreateResponse404
+  | assetsDeploymentCreateResponse429
 ) & {
   headers: Headers
 }
@@ -1020,6 +1080,11 @@ export type assetsDeploymentPartialUpdateResponse404 = {
   status: 404
 }
 
+export type assetsDeploymentPartialUpdateResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsDeploymentPartialUpdateResponseSuccess = assetsDeploymentPartialUpdateResponse200 & {
   headers: Headers
 }
@@ -1027,6 +1092,7 @@ export type assetsDeploymentPartialUpdateResponseError = (
   | assetsDeploymentPartialUpdateResponse400
   | assetsDeploymentPartialUpdateResponse401
   | assetsDeploymentPartialUpdateResponse404
+  | assetsDeploymentPartialUpdateResponse429
 ) & {
   headers: Headers
 }
@@ -1144,10 +1210,15 @@ export type assetsVersionsListResponse404 = {
   status: 404
 }
 
+export type assetsVersionsListResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsVersionsListResponseSuccess = assetsVersionsListResponse200 & {
   headers: Headers
 }
-export type assetsVersionsListResponseError = assetsVersionsListResponse404 & {
+export type assetsVersionsListResponseError = (assetsVersionsListResponse404 | assetsVersionsListResponse429) & {
   headers: Headers
 }
 
@@ -1241,10 +1312,18 @@ export type assetsVersionsRetrieveResponse404 = {
   status: 404
 }
 
+export type assetsVersionsRetrieveResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsVersionsRetrieveResponseSuccess = assetsVersionsRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsVersionsRetrieveResponseError = assetsVersionsRetrieveResponse404 & {
+export type assetsVersionsRetrieveResponseError = (
+  | assetsVersionsRetrieveResponse404
+  | assetsVersionsRetrieveResponse429
+) & {
   headers: Headers
 }
 
@@ -1331,10 +1410,15 @@ export type assetsXformRetrieveResponse404 = {
   status: 404
 }
 
+export type assetsXformRetrieveResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsXformRetrieveResponseSuccess = assetsXformRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsXformRetrieveResponseError = assetsXformRetrieveResponse404 & {
+export type assetsXformRetrieveResponseError = (assetsXformRetrieveResponse404 | assetsXformRetrieveResponse429) & {
   headers: Headers
 }
 
@@ -1365,7 +1449,7 @@ export const getAssetsXformRetrieveQueryKey = (uidAsset: string) => {
 
 export const getAssetsXformRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsXformRetrieve>>,
-  TError = void,
+  TError = void | ErrorDetail,
 >(
   uidAsset: string,
   options?: {
@@ -1389,9 +1473,12 @@ export const getAssetsXformRetrieveQueryOptions = <
 }
 
 export type AssetsXformRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof assetsXformRetrieve>>>
-export type AssetsXformRetrieveQueryError = void
+export type AssetsXformRetrieveQueryError = void | ErrorDetail
 
-export function useAssetsXformRetrieve<TData = Awaited<ReturnType<typeof assetsXformRetrieve>>, TError = void>(
+export function useAssetsXformRetrieve<
+  TData = Awaited<ReturnType<typeof assetsXformRetrieve>>,
+  TError = void | ErrorDetail,
+>(
   uidAsset: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsXformRetrieve>>, TError, TData>
@@ -1415,10 +1502,15 @@ export type assetsBulkCreateResponse404 = {
   status: 404
 }
 
+export type assetsBulkCreateResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsBulkCreateResponseSuccess = assetsBulkCreateResponse200 & {
   headers: Headers
 }
-export type assetsBulkCreateResponseError = assetsBulkCreateResponse404 & {
+export type assetsBulkCreateResponseError = (assetsBulkCreateResponse404 | assetsBulkCreateResponse429) & {
   headers: Headers
 }
 
@@ -1525,11 +1617,19 @@ export type assetsCountsRetrieveResponse200 = {
   status: 200
 }
 
+export type assetsCountsRetrieveResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsCountsRetrieveResponseSuccess = assetsCountsRetrieveResponse200 & {
   headers: Headers
 }
+export type assetsCountsRetrieveResponseError = assetsCountsRetrieveResponse429 & {
+  headers: Headers
+}
 
-export type assetsCountsRetrieveResponse = assetsCountsRetrieveResponseSuccess
+export type assetsCountsRetrieveResponse = assetsCountsRetrieveResponseSuccess | assetsCountsRetrieveResponseError
 
 export const getAssetsCountsRetrieveUrl = () => {
   return `/api/v2/assets/counts/`
@@ -1553,7 +1653,7 @@ export const getAssetsCountsRetrieveQueryKey = () => {
 
 export const getAssetsCountsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsCountsRetrieve>>,
-  TError = unknown,
+  TError = ErrorDetail,
 >(options?: {
   query?: UseQueryOptions<Awaited<ReturnType<typeof assetsCountsRetrieve>>, TError, TData>
   request?: SecondParameter<typeof fetchWithAuth>
@@ -1573,11 +1673,11 @@ export const getAssetsCountsRetrieveQueryOptions = <
 }
 
 export type AssetsCountsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof assetsCountsRetrieve>>>
-export type AssetsCountsRetrieveQueryError = unknown
+export type AssetsCountsRetrieveQueryError = ErrorDetail
 
 export function useAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof assetsCountsRetrieve>>,
-  TError = unknown,
+  TError = ErrorDetail,
 >(options?: {
   query?: UseQueryOptions<Awaited<ReturnType<typeof assetsCountsRetrieve>>, TError, TData>
   request?: SecondParameter<typeof fetchWithAuth>
@@ -1599,10 +1699,15 @@ export type assetsHashRetrieveResponse401 = {
   status: 401
 }
 
+export type assetsHashRetrieveResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsHashRetrieveResponseSuccess = assetsHashRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsHashRetrieveResponseError = assetsHashRetrieveResponse401 & {
+export type assetsHashRetrieveResponseError = (assetsHashRetrieveResponse401 | assetsHashRetrieveResponse429) & {
   headers: Headers
 }
 
@@ -1673,11 +1778,19 @@ export type assetsMetadataRetrieveResponse200 = {
   status: 200
 }
 
+export type assetsMetadataRetrieveResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsMetadataRetrieveResponseSuccess = assetsMetadataRetrieveResponse200 & {
   headers: Headers
 }
+export type assetsMetadataRetrieveResponseError = assetsMetadataRetrieveResponse429 & {
+  headers: Headers
+}
 
-export type assetsMetadataRetrieveResponse = assetsMetadataRetrieveResponseSuccess
+export type assetsMetadataRetrieveResponse = assetsMetadataRetrieveResponseSuccess | assetsMetadataRetrieveResponseError
 
 export const getAssetsMetadataRetrieveUrl = () => {
   return `/api/v2/assets/metadata/`
@@ -1701,7 +1814,7 @@ export const getAssetsMetadataRetrieveQueryKey = () => {
 
 export const getAssetsMetadataRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsMetadataRetrieve>>,
-  TError = unknown,
+  TError = ErrorDetail,
 >(options?: {
   query?: UseQueryOptions<Awaited<ReturnType<typeof assetsMetadataRetrieve>>, TError, TData>
   request?: SecondParameter<typeof fetchWithAuth>
@@ -1721,11 +1834,11 @@ export const getAssetsMetadataRetrieveQueryOptions = <
 }
 
 export type AssetsMetadataRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof assetsMetadataRetrieve>>>
-export type AssetsMetadataRetrieveQueryError = unknown
+export type AssetsMetadataRetrieveQueryError = ErrorDetail
 
 export function useAssetsMetadataRetrieve<
   TData = Awaited<ReturnType<typeof assetsMetadataRetrieve>>,
-  TError = unknown,
+  TError = ErrorDetail,
 >(options?: {
   query?: UseQueryOptions<Awaited<ReturnType<typeof assetsMetadataRetrieve>>, TError, TData>
   request?: SecondParameter<typeof fetchWithAuth>
@@ -1742,11 +1855,21 @@ export type assetsMinimalListRetrieveResponse200 = {
   status: 200
 }
 
+export type assetsMinimalListRetrieveResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsMinimalListRetrieveResponseSuccess = assetsMinimalListRetrieveResponse200 & {
   headers: Headers
 }
+export type assetsMinimalListRetrieveResponseError = assetsMinimalListRetrieveResponse429 & {
+  headers: Headers
+}
 
-export type assetsMinimalListRetrieveResponse = assetsMinimalListRetrieveResponseSuccess
+export type assetsMinimalListRetrieveResponse =
+  | assetsMinimalListRetrieveResponseSuccess
+  | assetsMinimalListRetrieveResponseError
 
 export const getAssetsMinimalListRetrieveUrl = (params?: AssetsMinimalListRetrieveParams) => {
   const normalizedParams = new URLSearchParams()
@@ -1789,7 +1912,7 @@ export const getAssetsMinimalListRetrieveQueryKey = (params?: AssetsMinimalListR
 
 export const getAssetsMinimalListRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsMinimalListRetrieve>>,
-  TError = unknown,
+  TError = ErrorDetail,
 >(
   params?: AssetsMinimalListRetrieveParams,
   options?: {
@@ -1812,11 +1935,11 @@ export const getAssetsMinimalListRetrieveQueryOptions = <
 }
 
 export type AssetsMinimalListRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof assetsMinimalListRetrieve>>>
-export type AssetsMinimalListRetrieveQueryError = unknown
+export type AssetsMinimalListRetrieveQueryError = ErrorDetail
 
 export function useAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof assetsMinimalListRetrieve>>,
-  TError = unknown,
+  TError = ErrorDetail,
 >(
   params?: AssetsMinimalListRetrieveParams,
   options?: {
@@ -1841,10 +1964,15 @@ export type importsListResponse401 = {
   status: 401
 }
 
+export type importsListResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type importsListResponseSuccess = importsListResponse200 & {
   headers: Headers
 }
-export type importsListResponseError = importsListResponse401 & {
+export type importsListResponseError = (importsListResponse401 | importsListResponse429) & {
   headers: Headers
 }
 
@@ -1939,6 +2067,11 @@ export type importsCreateResponse404 = {
   status: 404
 }
 
+export type importsCreateResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type importsCreateResponseSuccess = importsCreateResponse201 & {
   headers: Headers
 }
@@ -1946,6 +2079,7 @@ export type importsCreateResponseError = (
   | importsCreateResponse400
   | importsCreateResponse401
   | importsCreateResponse404
+  | importsCreateResponse429
 ) & {
   headers: Headers
 }
@@ -2061,10 +2195,19 @@ export type importsRetrieveResponse404 = {
   status: 404
 }
 
+export type importsRetrieveResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type importsRetrieveResponseSuccess = importsRetrieveResponse200 & {
   headers: Headers
 }
-export type importsRetrieveResponseError = (importsRetrieveResponse401 | importsRetrieveResponse404) & {
+export type importsRetrieveResponseError = (
+  | importsRetrieveResponse401
+  | importsRetrieveResponse404
+  | importsRetrieveResponse429
+) & {
   headers: Headers
 }
 
@@ -2143,10 +2286,18 @@ export type projectOwnershipInvitesListResponse403 = {
   status: 403
 }
 
+export type projectOwnershipInvitesListResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type projectOwnershipInvitesListResponseSuccess = projectOwnershipInvitesListResponse200 & {
   headers: Headers
 }
-export type projectOwnershipInvitesListResponseError = projectOwnershipInvitesListResponse403 & {
+export type projectOwnershipInvitesListResponseError = (
+  | projectOwnershipInvitesListResponse403
+  | projectOwnershipInvitesListResponse429
+) & {
   headers: Headers
 }
 
@@ -2256,12 +2407,18 @@ export type projectOwnershipInvitesCreateResponse403 = {
   status: 403
 }
 
+export type projectOwnershipInvitesCreateResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type projectOwnershipInvitesCreateResponseSuccess = projectOwnershipInvitesCreateResponse201 & {
   headers: Headers
 }
 export type projectOwnershipInvitesCreateResponseError = (
   | projectOwnershipInvitesCreateResponse400
   | projectOwnershipInvitesCreateResponse403
+  | projectOwnershipInvitesCreateResponse429
 ) & {
   headers: Headers
 }
@@ -2381,12 +2538,18 @@ export type projectOwnershipInvitesRetrieveResponse404 = {
   status: 404
 }
 
+export type projectOwnershipInvitesRetrieveResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type projectOwnershipInvitesRetrieveResponseSuccess = projectOwnershipInvitesRetrieveResponse200 & {
   headers: Headers
 }
 export type projectOwnershipInvitesRetrieveResponseError = (
   | projectOwnershipInvitesRetrieveResponse403
   | projectOwnershipInvitesRetrieveResponse404
+  | projectOwnershipInvitesRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -2487,6 +2650,11 @@ export type projectOwnershipInvitesPartialUpdateResponse404 = {
   status: 404
 }
 
+export type projectOwnershipInvitesPartialUpdateResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type projectOwnershipInvitesPartialUpdateResponseSuccess = projectOwnershipInvitesPartialUpdateResponse200 & {
   headers: Headers
 }
@@ -2494,6 +2662,7 @@ export type projectOwnershipInvitesPartialUpdateResponseError = (
   | projectOwnershipInvitesPartialUpdateResponse400
   | projectOwnershipInvitesPartialUpdateResponse403
   | projectOwnershipInvitesPartialUpdateResponse404
+  | projectOwnershipInvitesPartialUpdateResponse429
 ) & {
   headers: Headers
 }
@@ -2633,12 +2802,18 @@ export type projectOwnershipInvitesDestroyResponse404 = {
   status: 404
 }
 
+export type projectOwnershipInvitesDestroyResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type projectOwnershipInvitesDestroyResponseSuccess = projectOwnershipInvitesDestroyResponse204 & {
   headers: Headers
 }
 export type projectOwnershipInvitesDestroyResponseError = (
   | projectOwnershipInvitesDestroyResponse403
   | projectOwnershipInvitesDestroyResponse404
+  | projectOwnershipInvitesDestroyResponse429
 ) & {
   headers: Headers
 }
@@ -2742,6 +2917,11 @@ export type projectOwnershipInvitesTransfersRetrieveResponse404 = {
   status: 404
 }
 
+export type projectOwnershipInvitesTransfersRetrieveResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type projectOwnershipInvitesTransfersRetrieveResponseSuccess =
   projectOwnershipInvitesTransfersRetrieveResponse200 & {
     headers: Headers
@@ -2750,6 +2930,7 @@ export type projectOwnershipInvitesTransfersRetrieveResponseError = (
   | projectOwnershipInvitesTransfersRetrieveResponse401
   | projectOwnershipInvitesTransfersRetrieveResponse403
   | projectOwnershipInvitesTransfersRetrieveResponse404
+  | projectOwnershipInvitesTransfersRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -2844,10 +3025,15 @@ export type tagsListResponse401 = {
   status: 401
 }
 
+export type tagsListResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type tagsListResponseSuccess = tagsListResponse200 & {
   headers: Headers
 }
-export type tagsListResponseError = tagsListResponse401 & {
+export type tagsListResponseError = (tagsListResponse401 | tagsListResponse429) & {
   headers: Headers
 }
 

@@ -90,10 +90,15 @@ export type assetsHooksListResponse404 = {
   status: 404
 }
 
+export type assetsHooksListResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsHooksListResponseSuccess = assetsHooksListResponse200 & {
   headers: Headers
 }
-export type assetsHooksListResponseError = assetsHooksListResponse404 & {
+export type assetsHooksListResponseError = (assetsHooksListResponse404 | assetsHooksListResponse429) & {
   headers: Headers
 }
 
@@ -194,10 +199,19 @@ export type assetsHooksCreateResponse404 = {
   status: 404
 }
 
+export type assetsHooksCreateResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsHooksCreateResponseSuccess = assetsHooksCreateResponse201 & {
   headers: Headers
 }
-export type assetsHooksCreateResponseError = (assetsHooksCreateResponse400 | assetsHooksCreateResponse404) & {
+export type assetsHooksCreateResponseError = (
+  | assetsHooksCreateResponse400
+  | assetsHooksCreateResponse404
+  | assetsHooksCreateResponse429
+) & {
   headers: Headers
 }
 
@@ -336,10 +350,15 @@ export type assetsHooksRetrieveResponse404 = {
   status: 404
 }
 
+export type assetsHooksRetrieveResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsHooksRetrieveResponseSuccess = assetsHooksRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsHooksRetrieveResponseError = assetsHooksRetrieveResponse404 & {
+export type assetsHooksRetrieveResponseError = (assetsHooksRetrieveResponse404 | assetsHooksRetrieveResponse429) & {
   headers: Headers
 }
 
@@ -426,12 +445,18 @@ export type assetsHooksPartialUpdateResponse404 = {
   status: 404
 }
 
+export type assetsHooksPartialUpdateResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsHooksPartialUpdateResponseSuccess = assetsHooksPartialUpdateResponse200 & {
   headers: Headers
 }
 export type assetsHooksPartialUpdateResponseError = (
   | assetsHooksPartialUpdateResponse400
   | assetsHooksPartialUpdateResponse404
+  | assetsHooksPartialUpdateResponse429
 ) & {
   headers: Headers
 }
@@ -548,10 +573,15 @@ export type assetsHooksDestroyResponse404 = {
   status: 404
 }
 
+export type assetsHooksDestroyResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsHooksDestroyResponseSuccess = assetsHooksDestroyResponse204 & {
   headers: Headers
 }
-export type assetsHooksDestroyResponseError = assetsHooksDestroyResponse404 & {
+export type assetsHooksDestroyResponseError = (assetsHooksDestroyResponse404 | assetsHooksDestroyResponse429) & {
   headers: Headers
 }
 
@@ -646,10 +676,19 @@ export type assetsHooksLogsListResponse404 = {
   status: 404
 }
 
+export type assetsHooksLogsListResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsHooksLogsListResponseSuccess = assetsHooksLogsListResponse200 & {
   headers: Headers
 }
-export type assetsHooksLogsListResponseError = (assetsHooksLogsListResponse403 | assetsHooksLogsListResponse404) & {
+export type assetsHooksLogsListResponseError = (
+  | assetsHooksLogsListResponse403
+  | assetsHooksLogsListResponse404
+  | assetsHooksLogsListResponse429
+) & {
   headers: Headers
 }
 
@@ -775,12 +814,18 @@ export type assetsHooksLogsRetrieveResponse404 = {
   status: 404
 }
 
+export type assetsHooksLogsRetrieveResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsHooksLogsRetrieveResponseSuccess = assetsHooksLogsRetrieveResponse200 & {
   headers: Headers
 }
 export type assetsHooksLogsRetrieveResponseError = (
   | assetsHooksLogsRetrieveResponse403
   | assetsHooksLogsRetrieveResponse404
+  | assetsHooksLogsRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -882,12 +927,18 @@ export type assetsHooksLogsRetryPartialUpdateResponse404 = {
   status: 404
 }
 
+export type assetsHooksLogsRetryPartialUpdateResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsHooksLogsRetryPartialUpdateResponseSuccess = assetsHooksLogsRetryPartialUpdateResponse200 & {
   headers: Headers
 }
 export type assetsHooksLogsRetryPartialUpdateResponseError = (
   | assetsHooksLogsRetryPartialUpdateResponse403
   | assetsHooksLogsRetryPartialUpdateResponse404
+  | assetsHooksLogsRetryPartialUpdateResponse429
 ) & {
   headers: Headers
 }
@@ -1011,10 +1062,18 @@ export type assetsHooksRetryPartialUpdateResponse404 = {
   status: 404
 }
 
+export type assetsHooksRetryPartialUpdateResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetsHooksRetryPartialUpdateResponseSuccess = assetsHooksRetryPartialUpdateResponse200 & {
   headers: Headers
 }
-export type assetsHooksRetryPartialUpdateResponseError = assetsHooksRetryPartialUpdateResponse404 & {
+export type assetsHooksRetryPartialUpdateResponseError = (
+  | assetsHooksRetryPartialUpdateResponse404
+  | assetsHooksRetryPartialUpdateResponse429
+) & {
   headers: Headers
 }
 

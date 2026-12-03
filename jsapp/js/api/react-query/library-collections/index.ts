@@ -56,11 +56,19 @@ export type assetSubscriptionsListResponse200 = {
   status: 200
 }
 
+export type assetSubscriptionsListResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetSubscriptionsListResponseSuccess = assetSubscriptionsListResponse200 & {
   headers: Headers
 }
+export type assetSubscriptionsListResponseError = assetSubscriptionsListResponse429 & {
+  headers: Headers
+}
 
-export type assetSubscriptionsListResponse = assetSubscriptionsListResponseSuccess
+export type assetSubscriptionsListResponse = assetSubscriptionsListResponseSuccess | assetSubscriptionsListResponseError
 
 export const getAssetSubscriptionsListUrl = (params?: AssetSubscriptionsListParams) => {
   const normalizedParams = new URLSearchParams()
@@ -97,7 +105,7 @@ export const getAssetSubscriptionsListQueryKey = (params?: AssetSubscriptionsLis
 
 export const getAssetSubscriptionsListQueryOptions = <
   TData = Awaited<ReturnType<typeof assetSubscriptionsList>>,
-  TError = unknown,
+  TError = ErrorDetail,
 >(
   params?: AssetSubscriptionsListParams,
   options?: {
@@ -120,9 +128,12 @@ export const getAssetSubscriptionsListQueryOptions = <
 }
 
 export type AssetSubscriptionsListQueryResult = NonNullable<Awaited<ReturnType<typeof assetSubscriptionsList>>>
-export type AssetSubscriptionsListQueryError = unknown
+export type AssetSubscriptionsListQueryError = ErrorDetail
 
-export function useAssetSubscriptionsList<TData = Awaited<ReturnType<typeof assetSubscriptionsList>>, TError = unknown>(
+export function useAssetSubscriptionsList<
+  TData = Awaited<ReturnType<typeof assetSubscriptionsList>>,
+  TError = ErrorDetail,
+>(
   params?: AssetSubscriptionsListParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsList>>, TError, TData>
@@ -146,10 +157,18 @@ export type assetSubscriptionsCreateResponse400 = {
   status: 400
 }
 
+export type assetSubscriptionsCreateResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetSubscriptionsCreateResponseSuccess = assetSubscriptionsCreateResponse201 & {
   headers: Headers
 }
-export type assetSubscriptionsCreateResponseError = assetSubscriptionsCreateResponse400 & {
+export type assetSubscriptionsCreateResponseError = (
+  | assetSubscriptionsCreateResponse400
+  | assetSubscriptionsCreateResponse429
+) & {
   headers: Headers
 }
 
@@ -194,7 +213,10 @@ export const assetSubscriptionsCreate = async (
 
 export const getAssetSubscriptionsCreateMutationKey = () => ['assetSubscriptionsCreate'] as const
 
-export const getAssetSubscriptionsCreateMutationOptions = <TError = ErrorValidation, TContext = unknown>(options?: {
+export const getAssetSubscriptionsCreateMutationOptions = <
+  TError = ErrorValidation | ErrorDetail,
+  TContext = unknown,
+>(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof assetSubscriptionsCreate>>,
     TError,
@@ -229,10 +251,10 @@ export const getAssetSubscriptionsCreateMutationOptions = <TError = ErrorValidat
 
 export type AssetSubscriptionsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof assetSubscriptionsCreate>>>
 export type AssetSubscriptionsCreateMutationBody = AssetSubscriptionRequest
-export type AssetSubscriptionsCreateMutationError = ErrorValidation
+export type AssetSubscriptionsCreateMutationError = ErrorValidation | ErrorDetail
 export type AssetSubscriptionsCreateMutationVariables = { data: AssetSubscriptionRequest }
 
-export const useAssetSubscriptionsCreate = <TError = ErrorValidation, TContext = unknown>(options?: {
+export const useAssetSubscriptionsCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof assetSubscriptionsCreate>>,
     TError,
@@ -258,10 +280,18 @@ export type assetSubscriptionsRetrieveResponse404 = {
   status: 404
 }
 
+export type assetSubscriptionsRetrieveResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetSubscriptionsRetrieveResponseSuccess = assetSubscriptionsRetrieveResponse200 & {
   headers: Headers
 }
-export type assetSubscriptionsRetrieveResponseError = assetSubscriptionsRetrieveResponse404 & {
+export type assetSubscriptionsRetrieveResponseError = (
+  | assetSubscriptionsRetrieveResponse404
+  | assetSubscriptionsRetrieveResponse429
+) & {
   headers: Headers
 }
 
@@ -345,10 +375,18 @@ export type assetSubscriptionsDestroyResponse404 = {
   status: 404
 }
 
+export type assetSubscriptionsDestroyResponse429 = {
+  data: ErrorDetail
+  status: 429
+}
+
 export type assetSubscriptionsDestroyResponseSuccess = assetSubscriptionsDestroyResponse204 & {
   headers: Headers
 }
-export type assetSubscriptionsDestroyResponseError = assetSubscriptionsDestroyResponse404 & {
+export type assetSubscriptionsDestroyResponseError = (
+  | assetSubscriptionsDestroyResponse404
+  | assetSubscriptionsDestroyResponse429
+) & {
   headers: Headers
 }
 
