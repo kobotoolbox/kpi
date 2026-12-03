@@ -1,5 +1,7 @@
 # coding: utf-8
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from oauth2_provider.views import TokenView as OPOTokenView
 from rest_framework import exceptions, status
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
@@ -57,3 +59,24 @@ class TokenView(APIView):
         # actually exists!
         token.delete()
         return Response({}, status=status.HTTP_204_NO_CONTENT)
+
+
+class OauthTokenView(OPOTokenView):
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        except exceptions.Throttled as exc:
+            # imitate drf handling of throttled exception
+            headers = {}
+            if getattr(exc, 'auth_header', None):
+                headers['WWW-Authenticate'] = exc.auth_header
+            if getattr(exc, 'wait', None):
+                headers['Retry-After'] = '%d' % exc.wait
+
+            if isinstance(exc.detail, (list, dict)):
+                data = exc.detail
+            else:
+                data = {'detail': exc.detail}
+            return JsonResponse(
+                data, status=status.HTTP_429_TOO_MANY_REQUESTS, headers=headers
+            )

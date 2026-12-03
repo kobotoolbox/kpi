@@ -1,7 +1,13 @@
 import hashlib
+from contextlib import contextmanager
 
 import constance
-from rest_framework.exceptions import APIException
+from allauth.account.adapter import get_adapter
+from allauth.core.internal import ratelimit
+from allauth.core.internal.ratelimit import (
+    get_rates,
+)
+from rest_framework.exceptions import APIException, Throttled
 from rest_framework.throttling import SimpleRateThrottle
 
 
@@ -89,3 +95,25 @@ class EmailConfirmationRequestEmailThrottle(SimpleRateThrottle):
         # The cache key format is inherited from `SimpleRateThrottle.cache_format`
         # and follows the pattern: 'throttle_<scope>_<ident>'
         return self.cache_format % {'scope': self.scope, 'ident': ident}
+
+
+def get_login_failed_retry_after():
+    rates = get_rates(app='allauth.account', action='login_failed')
+    if not rates:
+        return None
+    return max(*[rate.duration for rate in rates])
+
+
+@contextmanager
+def rate_limit_login_failed(request, username):
+    cache_key = get_adapter()._get_login_attempts_cache_key(request, username=username)
+    login_failed_history_manager = ratelimit.consume(
+        request=request,
+        app='allauth.account',
+        action='login_failed',
+        key=cache_key,
+        limit_get=True,
+    )
+    if not login_failed_history_manager:
+        raise Throttled(wait=get_login_failed_retry_after())
+    yield login_failed_history_manager.rollback

@@ -1,18 +1,31 @@
 # coding: utf-8
+import oauthlib.common
+import python_digest
 from django.conf import settings
+from django.http import HttpRequest
 from django.template import context_processors
 from django.utils.translation import gettext as t
 from django_digest import HttpDigestAuthenticator
+from oauth2_provider.contrib.rest_framework import (
+    OAuth2Authentication as OPOAuth2Authentication,
+)
+from oauth2_provider.oauth2_validators import OAuth2Validator as OPOAuth2Validator
 from rest_framework.authentication import (
     BaseAuthentication,
-    BasicAuthentication as DRFBasicAuthentication,
-    TokenAuthentication as DRFTokenAuthentication,
+)
+from rest_framework.authentication import BasicAuthentication as DRFBasicAuthentication
+from rest_framework.authentication import (
     SessionAuthentication as DRFSessionAuthentication,
+)
+from rest_framework.authentication import TokenAuthentication as DRFTokenAuthentication
+from rest_framework.authentication import (
     get_authorization_header,
 )
 from rest_framework.exceptions import AuthenticationFailed
-from oauth2_provider.contrib.rest_framework import OAuth2Authentication as OPOAuth2Authentication
 
+from kobo.apps.accounts.throttling import (
+    rate_limit_login_failed,
+)
 from kobo.apps.audit_log.mixins import RequiresAccessLogMixin
 from kpi.mixins.mfa import MfaBlockerMixin
 
@@ -35,9 +48,14 @@ class BasicAuthentication(MfaBlockerMixin, DRFBasicAuthentication, RequiresAcces
         return user, creds
 
     def authenticate_credentials(self, userid, password, request=None):
-        user, _ = super().authenticate_credentials(
-            userid=userid, password=password, request=request
-        )
+        with rate_limit_login_failed(
+            request=request, username=userid
+        ) as rollback_history:
+            user, _ = super().authenticate_credentials(
+                userid=userid, password=password, request=request
+            )
+            if user:
+                rollback_history()
         self.validate_mfa_not_active(user)
         return user, _
 
@@ -50,13 +68,19 @@ class DigestAuthentication(MfaBlockerMixin, BaseAuthentication, RequiresAccessLo
         self.authenticator = HttpDigestAuthenticator()
 
     def authenticate(self, request):
-
         auth = get_authorization_header(request).split()
         if not auth or auth[0].lower() != b'digest':
             return None
-
-        if self.authenticator.authenticate(request):
-
+        digest_response = python_digest.parse_digest_credentials(
+            request.META['HTTP_AUTHORIZATION']
+        )
+        with rate_limit_login_failed(
+            request=request, username=digest_response.username
+        ) as rollback_history:
+            authenticated = self.authenticator.authenticate(request)
+            if authenticated:
+                rollback_history()
+        if authenticated:
             # If user provided correct credentials but their account is
             # disabled, return a 401
             if not request.user.is_active:
@@ -172,3 +196,40 @@ class OAuth2Authentication(OPOAuth2Authentication, RequiresAccessLogMixin):
         user, creds = result
         self.create_access_log(request, user, 'oauth2')
         return user, creds
+
+
+class OAuthRequestValidator(OPOAuth2Validator):
+    @staticmethod
+    def _django_request_from_oauthlib(oauthlib_request) -> HttpRequest:
+        """
+        Build a minimal Django HttpRequest from an oauthlib request.
+
+        oauthlib passes its own Request object to validate_user; allauth's
+        ratelimit helpers expect a real Django HttpRequest (they call
+        request.get_host() and read request.META['REMOTE_ADDR']).
+        """
+        http_request = HttpRequest()
+        http_request.path = oauthlib_request.uri
+        http_request.method = oauthlib_request.http_method
+        http_request.META = oauthlib_request.headers
+        return http_request
+
+    def validate_user(
+        self,
+        username,
+        password,
+        client,
+        request: oauthlib.common.Request,
+        *args,
+        **kwargs
+    ):
+        as_http_request: HttpRequest = self._django_request_from_oauthlib(request)
+        with rate_limit_login_failed(
+            request=as_http_request, username=username
+        ) as rollback_history:
+            valid_user = super().validate_user(
+                username, password, client, request, *args, **kwargs
+            )
+            if valid_user:
+                rollback_history()
+        return valid_user
