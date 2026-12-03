@@ -20,6 +20,7 @@ from ..models.attachment import AttachmentTrash
 from ..models.project import ProjectTrash
 from ..tasks.purger import purge_trash, start_purgers
 from ..utils.purger import (
+    TRASH_MODELS,
     claim_trash_records,
     count_free_purger_slots,
     purger_slot,
@@ -27,7 +28,10 @@ from ..utils.purger import (
 )
 
 MINUTE = 60
-ACCOUNT, PROJECT, ATTACHMENT = 0, 1, 2
+# Indexes of the trash models in the rotation of the claim
+ACCOUNT, PROJECT, ATTACHMENT = (
+    TRASH_MODELS.index(model) for model in (AccountTrash, ProjectTrash, AttachmentTrash)
+)
 
 
 def _clear_purger_slots():
@@ -149,10 +153,7 @@ class RunPurgerTestCase(TestCase):
         run_purger(slot_index=0)
 
         assert claim_mock.call_args_list == [
-            call(PROJECT),
-            call(ATTACHMENT),
-            call(ACCOUNT),
-            call(PROJECT),
+            call((PROJECT + offset) % len(TRASH_MODELS)) for offset in range(4)
         ]
 
     def test_purger_exits_when_the_slot_count_drops_to_its_slot(
