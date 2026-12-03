@@ -120,6 +120,21 @@ class ExtendedUserAdminActionsTestCase(TestCase):
         self.someuser.refresh_from_db()
         assert self.someuser.is_active
 
+    def test_delete_now_makes_the_account_due_right_away(self):
+        self._run_action('delete', [self.someuser])
+
+        account_trash = AccountTrash.objects.get(user=self.someuser)
+        assert account_trash.empty_now is True
+        assert account_trash.retain_placeholder is False
+        assert account_trash.scheduled_time == account_trash.date_created
+
+    def test_move_to_trash_waits_for_the_retention(self):
+        self._run_action('remove', [self.someuser])
+
+        account_trash = AccountTrash.objects.get(user=self.someuser)
+        assert account_trash.empty_now is False
+        assert account_trash.retain_placeholder is True
+
     def _get_action_names(self, query_string: str = '') -> list[str]:
         response = self.client.get(f'{self.url}{query_string}')
         choices = response.context['action_form'].fields['action'].choices
