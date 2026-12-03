@@ -8,9 +8,7 @@ import {
   isInRepeatGroup,
 } from '#/components/processing/common/questionType'
 import { isNlpSupported } from '#/components/processing/common/utils'
-import { QuestionTypeName } from '#/constants'
 import type { AssetResponse, SubmissionResponse } from '#/dataInterface'
-import { FeatureFlag, useFeatureFlag } from '#/featureFlags'
 import { getSubmissionRootUuid } from '#/utils'
 import styles from './AttachmentActionsDropdown.module.scss'
 import AttachmentDeleteModal from './AttachmentDeleteModal'
@@ -46,18 +44,13 @@ export default function AttachmentActionsDropdown(props: AttachmentActionsDropdo
     props.submission,
     props.attachmentUid,
   )
-  const isNlpImageActionsEnabled = useFeatureFlag(FeatureFlag.nlpImageActionsEnabled)
 
   // Safety check, ideally parent component should not render this component if attachment is deleted.
   if (!attachment || !questionXpath) {
     return null
   }
 
-  // TODO: drop the image check along with `FeatureFlag.nlpImageActionsEnabled` once NLP for images is complete.
-  const isProcessingActionShown =
-    props.showProcessingAction &&
-    isNlpSupported(questionType) &&
-    (questionType !== QuestionTypeName.image || isNlpImageActionsEnabled)
+  const isProcessingActionShown = props.showProcessingAction && isNlpSupported(questionType)
 
   return (
     <span className={styles.attachmentActionsDropdown}>
