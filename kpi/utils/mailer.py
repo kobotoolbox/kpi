@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import smtplib
 from functools import wraps
 from smtplib import (
+    SMTPAuthenticationError,
     SMTPException,
     SMTPRecipientsRefused,
     SMTPResponseException,
@@ -9,7 +11,9 @@ from smtplib import (
 from time import monotonic
 from typing import Optional, Union
 
+import requests
 from django.conf import settings
+from django.core.cache import cache
 from django.core.mail import EmailMultiAlternatives, get_connection, send_mail
 from django.core.mail.backends.base import BaseEmailBackend
 from django.core.mail.backends.smtp import EmailBackend as UpstreamEmailBackend
@@ -22,6 +26,7 @@ from kpi.exceptions import (
     MailerError,
     MailerProviderQuotaExhaustedError,
     MailerProviderRateThrottledError,
+    SMTPOAuthTokenError,
 )
 from kpi.utils.log import logging
 
@@ -57,7 +62,131 @@ def with_smtp_connection(func):
     return wrapper
 
 
+def get_smtp_oauth_access_token() -> str:
+    """
+    Return an access token to authenticate with the SMTP server over XOAUTH2
+
+    The token comes from the OAuth 2.0 client credentials grant. It is cached,
+    and thus shared across workers, until shortly before it expires, so that
+    opening a connection does not cost a round trip to the identity provider.
+    """
+
+    cache_key = _get_smtp_oauth_cache_key()
+    if access_token := cache.get(cache_key):
+        return access_token
+
+    try:
+        response = requests.post(
+            settings.EMAIL_OAUTH_TOKEN_URL,
+            data={
+                'grant_type': 'client_credentials',
+                'client_id': settings.EMAIL_OAUTH_CLIENT_ID,
+                'client_secret': settings.EMAIL_OAUTH_CLIENT_SECRET,
+                'scope': settings.EMAIL_OAUTH_SCOPE,
+            },
+            timeout=settings.EMAIL_OAUTH_TOKEN_REQUEST_TIMEOUT,
+        )
+        # Also raises a `RequestException` if the body is not JSON
+        payload = response.json()
+    except requests.RequestException as e:
+        raise SMTPOAuthTokenError(f'Token request failed: {e}') from e
+
+    if 'access_token' not in payload:
+        # `error_description` is the standard OAuth 2.0 field explaining why a
+        # request was refused
+        raise SMTPOAuthTokenError(
+            payload.get('error_description')
+            or f'Token request failed with HTTP {response.status_code}'
+        )
+
+    access_token = payload['access_token']
+    # `expires_in` is optional. Without it, there is no telling how long the
+    # token can be reused, so it is not cached at all
+    cache_timeout = (
+        int(payload.get('expires_in', 0)) - settings.EMAIL_OAUTH_TOKEN_EXPIRY_MARGIN
+    )
+    if cache_timeout > 0:
+        cache.set(cache_key, access_token, cache_timeout)
+
+    return access_token
+
+
+def _get_smtp_oauth_cache_key() -> str:
+    # Keyed by client so that a token is never reused after reconfiguration
+    return f'smtp_oauth_access_token:{settings.EMAIL_OAUTH_CLIENT_ID}'
+
+
+class SMTPAuthMixin:
+    """
+    Authenticate `smtplib` connections over XOAUTH2 when configured, and raise
+    the alarm whenever authentication fails
+
+    Django's SMTP backend calls `login()` with `EMAIL_HOST_USER` and
+    `EMAIL_HOST_PASSWORD`. When `EMAIL_OAUTH_TOKEN_URL` is set, the password is
+    ignored and an access token is sent instead.
+    """
+
+    def login(self, user, password, *, initial_response_ok=True):
+        try:
+            if settings.EMAIL_OAUTH_TOKEN_URL:
+                return self._login_xoauth2(user, initial_response_ok)
+            return super().login(
+                user, password, initial_response_ok=initial_response_ok
+            )
+        except SMTPException as e:
+            # Logged here rather than left to callers, because Django swallows
+            # the error when `fail_silently` is set. Without authentication, no
+            # email goes out at all, which breaks e.g. account registration
+            logging.critical(f'SMTP authentication failed for {user}: {e}')
+            raise
+
+    def _login_xoauth2(self, user, initial_response_ok):
+        access_token = get_smtp_oauth_access_token()
+        # https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth#sasl-xoauth2  # noqa
+        auth_string = f'user={user}\x01auth=Bearer {access_token}\x01\x01'
+
+        def respond(challenge=None):
+            # Credentials go out first, either as the initial response or in
+            # reply to the server's empty challenge. A rejected token gets a
+            # second challenge carrying the error details, which the server
+            # expects to be acknowledged with an empty response before it
+            # reports the failure
+            return '' if challenge else auth_string
+
+        self.ehlo_or_helo_if_needed()
+        try:
+            return self.auth(
+                'XOAUTH2', respond, initial_response_ok=initial_response_ok
+            )
+        except SMTPAuthenticationError:
+            # Do not keep handing out a token the server refuses, e.g. one
+            # issued before the client was granted permission to send.
+            cache.delete(_get_smtp_oauth_cache_key())
+            raise
+
+
+class AuthenticatedSMTP(SMTPAuthMixin, smtplib.SMTP):
+    pass
+
+
+class AuthenticatedSMTPSSL(SMTPAuthMixin, smtplib.SMTP_SSL):
+    pass
+
+
 class EmailBackend(UpstreamEmailBackend):
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if settings.EMAIL_OAUTH_TOKEN_URL:
+            # Django only calls `login()` when it has a password. Under OAuth,
+            # the client secret plays that part, so that `SMTPAuthMixin` still
+            # gets to authenticate the connection
+            self.password = settings.EMAIL_OAUTH_CLIENT_SECRET
+
+    @property
+    def connection_class(self):
+        # Hooks into authentication without reimplementing Django's `open()`
+        return AuthenticatedSMTPSSL if self.use_ssl else AuthenticatedSMTP
 
     def _send(self, email_message):
 
