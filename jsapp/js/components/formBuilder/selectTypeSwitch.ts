@@ -80,7 +80,7 @@ export function switchSelectTypeWithWarning(row: Row, onSwitched: () => void) {
     t('Change question type?'),
     t('Change type'),
     `<p>${t(
-      'These questions use this one in their skip logic, validation or calculation. Select One and Select Many answers are matched differently, so these rules may stop working and need to be updated:',
+      'The questions listed below reference this question in their skip logic, validation criteria, or calculations. Changing the question type may cause existing rules to stop working. Review and update these rules as needed.',
     )}</p><ul class="select-type-switch__references">${rowsHtml}</ul>`,
   )
 }
