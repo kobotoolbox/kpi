@@ -8,6 +8,7 @@ from django.test import override_settings
 from google.genai import errors as genai_errors
 from google.genai import types as genai_types
 
+from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.languages.models.transcription import TranscriptionService
 from kobo.apps.organizations.constants import UsageType
 from kobo.apps.subsequences.exceptions import ServiceQuotaExceededError
@@ -17,7 +18,14 @@ from kobo.apps.subsequences.integrations.gemini.gemini_transcribe import (
     GeminiTranscriptionService,
 )
 from kobo.apps.subsequences.integrations.rate_limit import ServiceRateLimitExceeded
+from kobo.apps.subsequences.models import (
+    BulkActionItemStatus,
+    SubsequenceBulkAction,
+    SubsequenceBulkActionItem,
+)
+from kobo.apps.subsequences.utils.chunked_transcription import CANCELLED_ERROR
 from kpi.exceptions import UsageLimitExceededException
+from kpi.models import Asset
 
 MODULE = 'kobo.apps.subsequences.integrations.gemini.gemini_transcribe'
 
@@ -59,6 +67,8 @@ def service():
     """
     A service with every outside call replaced: language lookup, audio
     conversion, Cloud Storage, usage limit and counters, and the Gemini client
+
+    It runs as in a Celery worker, the only place a request is sent from
     """
     service = object.__new__(GeminiTranscriptionService)
     service.submission_root_uuid = 'submission-1'
@@ -87,10 +97,13 @@ def service():
         f'{MODULE}.get_gemini_location', return_value='global'
     ), patch(
         'kobo.apps.subsequences.integrations.google.audio.constance'
-    ) as mock_constance, override_settings(
+    ) as mock_constance, patch(
+        f'{MODULE}.celery_app'
+    ) as mock_celery_app, override_settings(
         GS_BUCKET_NAME='bucket'
     ):
         mock_constance.config.ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX = 'prefix'
+        service.mock_celery_app = mock_celery_app
         service.mock_raise_if_exceeded = mock_raise_if_exceeded
         service.mock_require_quota = mock_require_quota
         yield service
@@ -301,6 +314,130 @@ def test_process_data_checks_usage_limit_before_converting_audio(service):
 
     service._get_attachment.assert_not_called()
     service.get_converted_audio.assert_not_called()
+
+
+def test_process_data_leaves_a_web_launch_to_the_poll(service):
+    """
+    A web request must not wait for Gemini: it checks the usage limit and
+    lets the poll scheduled by the caller send the audio
+    """
+    service.mock_celery_app.current_worker_task = None
+
+    result = service.process_data('audio', {'language': 'fr'}, **RUN)
+
+    assert result == {'status': 'in_progress'}
+    service.mock_raise_if_exceeded.assert_called_once()
+    service.get_converted_audio.assert_not_called()
+    service.client.models.generate_content.assert_not_called()
+
+    # The poll, in Celery, then sends the run the web request left alone
+    service.mock_celery_app.current_worker_task = MagicMock()
+    poll = service.process_data(
+        'audio', {'language': 'fr'}, version_uuid='version-1', is_launch=False
+    )
+
+    assert poll == {'status': 'complete', 'value': 'Hello world'}
+
+
+def test_process_data_refuses_a_web_launch_over_the_usage_limit(service):
+    service.mock_celery_app.current_worker_task = None
+    service.mock_raise_if_exceeded.side_effect = UsageLimitExceededException
+
+    with pytest.raises(UsageLimitExceededException):
+        service.process_data('audio', {'language': 'fr'}, **RUN)
+
+
+def test_process_data_does_not_check_the_limit_of_a_repeated_web_request(service):
+    """
+    A repeated request on a running transcription starts nothing new
+    """
+    service.mock_celery_app.current_worker_task = None
+
+    result = service.process_data(
+        'audio', {'language': 'fr'}, version_uuid='version-1', is_launch=False
+    )
+
+    assert result == {'status': 'in_progress'}
+    service.mock_raise_if_exceeded.assert_not_called()
+    service.client.models.generate_content.assert_not_called()
+
+
+def _create_bulk_action_item(status, submission_root_uuid='submission-1'):
+    owner = User.objects.create(username='gemini_bulk_owner')
+    asset = Asset.objects.create(
+        owner=owner, content={'survey': [{'type': 'audio', 'name': 'audio'}]}
+    )
+    bulk_action = SubsequenceBulkAction.objects.create(
+        asset=asset,
+        action_id='automatic_gemini_transcription',
+        question_xpath='audio',
+        params={'language': 'fr'},
+        created_by=owner.username,
+    )
+    return SubsequenceBulkActionItem.objects.create(
+        parent=bulk_action,
+        submission_root_uuid=submission_root_uuid,
+        action_id=bulk_action.action_id,
+        question_xpath=bulk_action.question_xpath,
+        status=status,
+        hash=bulk_action.make_params_hash(bulk_action.params),
+    )
+
+
+@pytest.mark.django_db
+def test_process_data_does_not_send_a_cancelled_bulk_item(service):
+    """
+    A retry that comes after the user cancelled must not charge the audio
+    """
+    item = _create_bulk_action_item(BulkActionItemStatus.CANCELLED)
+
+    result = service.process_data(
+        'audio', {'language': 'fr'}, bulk_action_uid=item.parent.uid, **RUN
+    )
+
+    assert result == {'status': 'failed', 'error': CANCELLED_ERROR}
+    service.get_converted_audio.assert_not_called()
+    service.client.models.generate_content.assert_not_called()
+    service.update_counters.assert_not_called()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    'status, submission_root_uuid',
+    [
+        (BulkActionItemStatus.IN_PROGRESS, 'submission-1'),
+        # Another submission of the same bulk action was cancelled
+        (BulkActionItemStatus.CANCELLED, 'submission-2'),
+    ],
+)
+def test_process_data_sends_a_bulk_item_that_is_not_cancelled(
+    service, status, submission_root_uuid
+):
+    item = _create_bulk_action_item(status, submission_root_uuid)
+
+    result = service.process_data(
+        'audio', {'language': 'fr'}, bulk_action_uid=item.parent.uid, **RUN
+    )
+
+    assert result == {'status': 'complete', 'value': 'Hello world'}
+
+
+@pytest.mark.django_db
+def test_process_data_keeps_a_transcript_back_before_the_cancel(service):
+    """
+    The run was charged before the user cancelled: its transcript, which the
+    caller is about to save, must not be replaced by a failure
+    """
+    item = _create_bulk_action_item(BulkActionItemStatus.IN_PROGRESS)
+    run = {'bulk_action_uid': item.parent.uid, **RUN}
+    service.process_data('audio', {'language': 'fr'}, **run)
+    item.status = BulkActionItemStatus.CANCELLED
+    item.save()
+
+    result = service.process_data('audio', {'language': 'fr'}, **run)
+
+    assert result == {'status': 'in_progress'}
+    service.client.models.generate_content.assert_called_once()
 
 
 def test_process_data_fails_when_audio_is_too_long(service):

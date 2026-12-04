@@ -17,6 +17,7 @@ from google.genai import types as genai_types
 from kobo.apps.languages.exceptions import LanguageNotSupported
 from kobo.apps.languages.models.transcription import TranscriptionService
 from kobo.apps.organizations.constants import UsageType
+from kobo.celery import celery_app
 from kpi.exceptions import (
     AttachmentNotFoundException,
     InvalidXPathException,
@@ -26,6 +27,7 @@ from kpi.exceptions import (
 )
 from kpi.utils.log import logging
 from ...exceptions import ServiceQuotaExceededError
+from ...utils.chunked_transcription import CANCELLED_ERROR
 from ..google.audio import GoogleStorageAudioMixin
 from ..google.base import GoogleService
 from ..google.locations import get_gemini_location
@@ -45,7 +47,8 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
 
     Unlike Google Speech-to-Text, the model has no batch API: one request
     blocks until the transcript comes back, so there is no operation to save
-    and poll.
+    and poll. The request is therefore only sent from a Celery worker, see
+    `process_data()`.
     """
 
     SERVICE_CODE = 'gemini'
@@ -134,6 +137,12 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
         `GoogleService.process_data()`. A request leaves nothing to resume, so
         a launch and a poll do the same thing
 
+        Outside Celery, the caller is a web request. Waiting for Gemini there
+        would hold a web worker, and a request killed for running too long
+        would leave its `in_progress` version without a poll to end it. So
+        the call only checks the usage limit and returns `in_progress`: the
+        poll the caller schedules sends the audio
+
         The same audio must not be sent, and charged, twice. A call gets
         `in_progress` instead when:
         - another request for the recording is still waiting for Gemini
@@ -143,8 +152,10 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
         Returns:
         - `complete` with the transcript
         - `failed` with a user-facing error for expected failures
+        - `failed` when the bulk action was cancelled before the audio was
+          sent
         - `in_progress` when Google could not be reached, so Celery retries,
-          or when another request is already running
+          when another request is already running, or outside Celery
 
         Raises `ServiceQuotaExceededError` when our own token bucket or Google
         refuses the request, so the caller retries later.
@@ -171,6 +182,12 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
 
         source_language = language_config.language_code
 
+        if not celery_app.current_worker_task:
+            if is_launch:
+                # Refused now, so the user gets the error in the response
+                self._before_new_operation()
+            return {'status': 'in_progress'}
+
         cache_key = self._get_cache_key(xpath, source_language, None)
         # Held while a request for this recording is at Gemini. `cache.add()`
         # only sets a missing key, so one caller gets it, and it expires on its
@@ -194,6 +211,11 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
             # and the lock
             if done_key and cache.get(done_key):
                 return {'status': 'in_progress'}
+
+            # Checked after the marker: a transcript that is already back is
+            # charged, so it is still saved
+            if self._is_bulk_action_cancelled(bulk_action_uid):
+                return {'status': 'failed', 'error': CANCELLED_ERROR}
 
             result = self._transcribe(xpath, source_language)
             if done_key and result['status'] == 'complete':
@@ -223,6 +245,26 @@ class GeminiTranscriptionService(GoogleStorageAudioMixin, GoogleService):
             # The SDK takes the timeout in milliseconds
             http_options=genai_types.HttpOptions(timeout=timeout_ms),
         )
+
+    def _is_bulk_action_cancelled(self, bulk_action_uid: str | None) -> bool:
+        """
+        Tell whether this submission was cancelled in its bulk action
+
+        A request Gemini could not answer is retried for hours: without this
+        check, a retry would still send and charge the audio after the user
+        cancelled.
+        """
+        if not bulk_action_uid:
+            return False
+
+        # Imported here: the models import this module
+        from ...models import BulkActionItemStatus, SubsequenceBulkActionItem
+
+        return SubsequenceBulkActionItem.objects.filter(
+            parent__uid=bulk_action_uid,
+            submission_root_uuid=self.submission_root_uuid,
+            status=BulkActionItemStatus.CANCELLED,
+        ).exists()
 
     def _transcribe(self, xpath: str, source_language: str) -> dict:
         """
