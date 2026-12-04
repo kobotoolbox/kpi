@@ -7,66 +7,66 @@
 }
 
 .root[data-variant='gray-light'] {
-  background-color: var(--mantine-color-gray-7);
-  color: var(--mantine-color-gray-2);
+  background-color: var(--mantine-color-gray-1);
+  color: var(--mantine-color-gray-7);
 
   .remove {
-    color: var(--mantine-color-gray-2);
+    color: var(--mantine-color-gray-7);
 
     &:hover {
-      color: var(--mantine-color-gray-1);
+      color: var(--mantine-color-gray-8);
     }
   }
 }
 
 .root[data-variant='amber-light'] {
-  background-color: var(--mantine-color-amber-8);
-  color: var(--mantine-color-amber-1);
+  background-color: var(--mantine-color-amber-1);
+  color: var(--mantine-color-amber-8);
 
   .remove {
-    color: var(--mantine-color-amber-1);
+    color: var(--mantine-color-amber-8);
 
     &:hover {
-      color: var(--mantine-color-amber-0);
+      color: var(--mantine-color-amber-9);
     }
   }
 }
 
 .root[data-variant='red-light'] {
-  background-color: var(--mantine-color-red-9);
-  color: var(--mantine-color-red-6);
+  background-color: var(--mantine-color-red-0);
+  color: var(--mantine-color-error);
 
   .remove {
-    color: var(--mantine-color-red-6);
+    color: var(--mantine-color-error);
 
     &:hover {
-      color: var(--mantine-color-red-5);
+      color: var(--mantine-color-red-6);
     }
   }
 }
 
 .root[data-variant='teal-light'] {
-  background-color: var(--mantine-color-teal-6);
-  color: var(--mantine-color-teal-2);
+  background-color: var(--mantine-color-teal-1);
+  color: var(--mantine-color-teal-7);
 
   .remove {
-    color: var(--mantine-color-teal-2);
+    color: var(--mantine-color-teal-7);
 
     &:hover {
-      color: var(--mantine-color-teal-3);
+      color: var(--mantine-color-teal-6);
     }
   }
 }
 
 .root[data-variant='blue-light'] {
-  background-color: var(--mantine-color-blue-8);
-  color: var(--mantine-color-blue-4);
+  background-color: var(--mantine-color-blue-1);
+  color: var(--mantine-color-blue-7);
 
   .remove {
-    color: var(--mantine-color-blue-4);
+    color: var(--mantine-color-blue-7);
 
     &:hover {
-      color: var(--mantine-color-blue-3);
+      color: var(--mantine-color-blue-8);
     }
   }
 }

@@ -2,25 +2,25 @@
 // styles
 
 table.SimpleTableRoot {
-  background-color: var(--mantine-color-gray-9);
+  background-color: var(--mantine-color-white);
   border-collapse: separate;
   border-radius: var(--mantine-radius-md);
 }
 
 thead.SimpleTableThead {
-  background-color: var(--mantine-color-gray-8);
+  background-color: var(--mantine-color-gray-0);
 }
 
 th.SimpleTableTh {
   font-size: var(--mantine-font-size-sm);
-  color: var(--mantine-color-gray-2);
+  color: var(--mantine-color-gray-7);
   font-weight: 400;
 }
 
 td.SimpleTableTd {
   font-size: var(--mantine-font-size-md);
   border-top-width: 1px;
-  border-top-color: var(--mantine-color-gray-7);
+  border-top-color: var(--mantine-color-gray-1);
   border-top-style: solid;
   white-space: normal;
   word-break: break-word;
