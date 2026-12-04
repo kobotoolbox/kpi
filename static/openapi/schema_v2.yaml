@@ -2901,6 +2901,50 @@ paths:
         curl https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={"_submission_time": {"$gt": "2019-09-01T01:02:03"}}
         ```
 
+        ### Detect modified submissions
+        Each submission has a `_date_modified` timestamp, in the same format as
+        `_submission_time` (UTC, to the second, e.g. `2026-07-16T08:26:30+00:00`).
+        `_submission_time` is set when the submission is created and never changes.
+        `_date_modified` starts with the same value and is refreshed every time:
+
+        * the submission is edited (one at a time or in bulk);
+        * its validation status is changed or removed (one at a time or in bulk);
+        * an attachment is added to it or deleted from it.
+
+        Use it in `query` to retrieve only the submissions created or modified since a
+        previous request, instead of downloading all of them again:
+
+        ```shell
+        curl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={"_date_modified": {"$gte": "2026-07-16T08:26:30%2B00:00"}}
+        ```
+
+        `_date_modified` tells that a submission has changed. It is not an exact
+        cursor: several changes can happen within the same second, and a change can
+        become visible shortly after its timestamp. To keep an external copy of the
+        data up to date:
+
+        1. Download all the submissions once, without `_date_modified` in `query`, and
+           keep the highest `_date_modified` received.
+        2. On each later run, request the submissions whose `_date_modified` is greater
+           than **or equal to** (`$gte`) that value minus a few minutes.
+        3. Insert or replace the submissions received using their `_id`, since some of
+           them were already received in the previous run. Keep the highest
+           `_date_modified` for the next run.
+
+        Please note that:
+
+        * Values are compared as text. Pass a value in `query` the way it is returned,
+          in UTC, not converted to another time zone. In a URL, its `+` must be encoded
+          as `%2B`, otherwise it is read as a space.
+        * Submissions which have not been modified since `_date_modified` was
+          introduced return their `_submission_time` as `_date_modified`, and are not
+          matched by a `query` on `_date_modified` until their next modification. This
+          is why the first download must not filter on it.
+        * Deleted submissions are not reported. To detect them, compare the `_id`s of
+          the external copy with the ones returned with `fields=["_id"]`.
+        * Changes to `_supplementalDetails` (e.g. transcripts and translations) do not
+          refresh `_date_modified`.
+
         ### About the GeoJSON format
         Requesting the `geojson` format returns a `FeatureCollection` where each
         submission is a `Feature`. If your form has multiple geographic questions,
@@ -4024,6 +4068,12 @@ paths:
         * Qualitative analysis (manual and automatic)
 
         The PATCH payload follows the same per-question structure as the GET response.
+
+        To translate a text question, also send the language the response is written
+        in with `source_language` (required), e.g.
+        `{"language": "en", "source_language": "es"}`. It must differ from `language`.
+        Other questions are translated from their accepted transcript, so this property
+        is rejected for them.
 
         To delete a submission supplement, you need to PATCH the submission supplement
         with the appropriate null or empty value.
@@ -8692,6 +8742,8 @@ paths:
         ```
 
         Results are order by `featured` first (descending order), then by their name.
+
+        The services of a language are ordered by `priority` (lower values first), then by name.
       parameters:
       - name: limit
         required: false
@@ -8747,6 +8799,8 @@ paths:
         ## Retrieve one language
 
         * `code` - is the unique identifier of a specific language
+
+        The services of a language are ordered by `priority` (lower values first), then by name.
       parameters:
       - in: path
         name: code
@@ -13266,6 +13320,26 @@ paths:
                   value:
                     detail: Not found.
                   summary: Not Found
+          description: ''
+  /logout/:
+    post:
+      operationId: logout_create
+      description: |
+        ## Log out current user session
+
+        Log out the current user session and return a redirect URL if any was configured for the IdP used to log in.
+      tags:
+      - User / team / organization / usage
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
           description: ''
   /me/:
     get:
@@ -18216,6 +18290,10 @@ components:
           type: string
           format: date-time
           title: ' submission time'
+        _date_modified:
+          type: string
+          format: date-time
+          title: ' date modified'
         _validation_status:
           oneOf:
           - $ref: '#/components/schemas/DataValidationStatus'
@@ -18289,6 +18367,7 @@ components:
       required:
       - __version__
       - _attachments
+      - _date_modified
       - _geolocation
       - _id
       - _status
@@ -19970,6 +20049,14 @@ components:
       required:
       - code
       - name
+    LogoutResponse:
+      type: object
+      properties:
+        redirect_url:
+          type: string
+          description: URL to redirect to after logout
+      required:
+      - redirect_url
     LogsRetryResponse:
       type: object
       properties:
@@ -22313,6 +22400,8 @@ components:
             value:
               type: string
               nullable: true
+            source_language:
+              type: string
           additionalProperties: false
           required:
           - language
@@ -22346,6 +22435,8 @@ components:
               enum:
               - null
               nullable: true
+            source_language:
+              type: string
           additionalProperties: false
           required:
           - language
@@ -24651,6 +24742,8 @@ components:
           type: string
         locale:
           type: string
+        source_language:
+          type: string
         status:
           type: string
           const: complete
@@ -24667,6 +24760,8 @@ components:
         language:
           type: string
         locale:
+          type: string
+        source_language:
           type: string
         status:
           type: string
@@ -24685,6 +24780,8 @@ components:
           type: string
         locale:
           type: string
+        source_language:
+          type: string
         status:
           type: string
           const: failed
@@ -24702,6 +24799,8 @@ components:
           type: string
         locale:
           type: string
+        source_language:
+          type: string
         status:
           type: string
           const: in_progress
@@ -24715,6 +24814,8 @@ components:
         language:
           type: string
         locale:
+          type: string
+        source_language:
           type: string
         value:
           type: string

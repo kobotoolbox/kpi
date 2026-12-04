@@ -19,7 +19,7 @@ import { dataInterface } from '#/dataInterface'
 import type { AssetResponse, FailResponse, SurveyRow } from '#/dataInterface'
 import type { WithRouterProps } from '#/router/legacy'
 import { launchPrinting, notify, txtid } from '#/utils'
-import CustomReportEditor from './customReportEditor.component'
+import CustomReportModal from './customReportModal.component'
 import ReportContents from './reportContents.component'
 import ReportStyleSettings from './reportStyleSettings.component'
 import ReportStyleSettingsSingleQuestion from './reportStyleSettingsSingleQuestion.component'
@@ -50,6 +50,8 @@ const DEFAULT_REPORT_OPTION_VALUE = '__default_report__'
 export interface ReportsState {
   asset?: AssetResponse
   currentCustomReport?: CustomReportSettings
+  /** Report open in `CustomReportModal`. Not cleared on close, so the modal doesn't go blank while fading out. */
+  editedCustomReport?: CustomReportSettings
   /** This is question name. */
   currentQuestionGraph?: string
   error?: FailResponse
@@ -314,27 +316,11 @@ export default function Reports(props: ReportsProps) {
     return hasAny
   }
 
-  /**
-   * If you don't pass `crid`, new report would be created.
-   */
-  function setCustomReport(crid?: string) {
+  function setCustomReport(crid: string) {
     if (!state.showCustomReportModal) {
-      let currentCustomReport: CustomReportSettings | undefined
-      if (crid) {
-        // existing report
-        currentCustomReport = state.reportCustom?.[crid]
-      } else {
-        // new custom report
-        currentCustomReport = {
-          crid: txtid(),
-          name: '',
-          questions: [],
-          reportStyle: DEFAULT_MINIMAL_REPORT_STYLE,
-        }
-      }
       setState((currentState) => ({
         ...currentState,
-        currentCustomReport: currentCustomReport,
+        currentCustomReport: state.reportCustom?.[crid],
       }))
     }
   }
@@ -343,23 +329,25 @@ export default function Reports(props: ReportsProps) {
     if (state.currentCustomReport) {
       setState((currentState) => ({
         ...currentState,
+        editedCustomReport: currentState.currentCustomReport,
         showCustomReportModal: true,
       }))
     }
   }
 
+  /** Opens the modal with a new report. */
   function openCustomReportModal() {
-    if (!state.showCustomReportModal) {
-      setCustomReport()
-    } else if (state.currentCustomReport) {
-      var crid = state.currentCustomReport.crid
-      if (state.reportCustom?.[crid] == undefined) {
-        setDefaultReport()
-      }
+    const newReport: CustomReportSettings = {
+      crid: txtid(),
+      name: '',
+      questions: [],
+      reportStyle: DEFAULT_MINIMAL_REPORT_STYLE,
     }
 
     setState((currentState) => ({
       ...currentState,
+      currentCustomReport: newReport,
+      editedCustomReport: newReport,
       showCustomReportModal: true,
     }))
   }
@@ -644,17 +632,13 @@ export default function Reports(props: ReportsProps) {
             </Modal>
           )}
 
-          {state.showCustomReportModal && (
-            <Modal open onClose={closeCustomReportModal} title={t('Custom Report')}>
-              {state.currentCustomReport && (
-                <CustomReportEditor
-                  reportData={state.reportData}
-                  customReport={state.currentCustomReport}
-                  asset={state.asset}
-                />
-              )}
-            </Modal>
-          )}
+          <CustomReportModal
+            opened={state.showCustomReportModal}
+            onClose={closeCustomReportModal}
+            customReport={state.editedCustomReport}
+            reportData={state.reportData}
+            asset={state.asset}
+          />
 
           {state.currentQuestionGraph && (
             <Modal open onClose={closeQuestionSettings} title={t('Question Style')}>

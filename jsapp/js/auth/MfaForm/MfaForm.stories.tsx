@@ -8,6 +8,7 @@ import LoginRoute from '#/auth/LoginRoute/LoginRoute'
 import { type Canvas, field, findField } from '#/auth/authStoryHelpers'
 import {
   MFA_AUTHENTICATE_URL,
+  SESSION_URL,
   loginMfaRequiredMock,
   mfaErrorsMock,
   mfaFlowExpiredMock,
@@ -173,6 +174,36 @@ export const ServerErrors: Story = {
 
     expect(field(canvas, 'Code')).toHaveValue(TOKEN)
     expect(onAuthenticated).not.toHaveBeenCalled()
+  },
+}
+
+let isLoginAttemptEnded = false
+
+/** Changed their mind: back to the password step, and allauth stops waiting for the code. */
+export const GoBack: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        ...storyHandlers(),
+        http.delete(SESSION_URL, () => {
+          isLoginAttemptEnded = true
+          return HttpResponse.json(
+            { status: 401, data: { flows: [{ id: 'login' }] }, meta: { is_authenticated: false } },
+            { status: 401 },
+          )
+        }),
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    isLoginAttemptEnded = false
+    await reachCodeForm(canvas)
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Go back' }))
+
+    expect(await findField(canvas, 'Username')).toBeInTheDocument()
+    await waitFor(() => expect(isLoginAttemptEnded).toBe(true))
   },
 }
 
