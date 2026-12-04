@@ -342,11 +342,7 @@ def create_instance(
     # compares what the client sent and stays unaffected by a redeployment
     # landing between two POSTs of the same submission
     xml_hash = Instance.get_hash(xml)
-    if (
-        settings.STRIPE_ENABLED
-        and constance.config.USAGE_LIMIT_ENFORCEMENT
-        and check_usage_limits
-    ):
+    if constance.config.USAGE_LIMIT_ENFORCEMENT and check_usage_limits:
         calculator = ServiceUsageCalculator(xform.user)
         balances = calculator.get_usage_balances()
         exceeded_types = [
@@ -355,9 +351,12 @@ def create_instance(
             if balances[usage_type] and balances[usage_type]['exceeded']
         ]
         if exceeded_types:
-            check_exceeded_limits(
-                xform.user, [UsageType.SUBMISSION, UsageType.STORAGE_BYTES]
-            )
+            # The counter row is Stripe bookkeeping. The block is the
+            # exception below, which also applies to a manual organization cap.
+            if settings.STRIPE_ENABLED:
+                check_exceeded_limits(
+                    xform.user, [UsageType.SUBMISSION, UsageType.STORAGE_BYTES]
+                )
 
             raise ExceededUsageLimitError({'type': exceeded_types[0]})
 

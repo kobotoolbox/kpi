@@ -25,12 +25,13 @@ from ..models import Organization
 from ..tasks import transfer_member_data_ownership_to_org
 from ..utils import revoke_org_asset_perms
 from .organization_owner import OwnerInline
+from .organization_usage_limit import OrganizationUsageLimitInline
 from .organization_user import OrgUserInline, max_users_for_edit_mode
 
 
 @admin.register(Organization)
 class OrgAdmin(BaseOrganizationAdmin):
-    inlines = [OwnerInline, OrgUserInline]
+    inlines = [OwnerInline, OrgUserInline, OrganizationUsageLimitInline]
     view_on_site = False
     readonly_fields = ['id', 'subscription_plan']
     fields = ['id', 'name', 'mmo_override', 'subscription_plan']

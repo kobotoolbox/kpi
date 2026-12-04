@@ -294,6 +294,10 @@ class TestAdminAuditLogIntegration(BaseTestCase):
             'organization_users-TOTAL_FORMS': 0,
             'organization_users-INITIAL_FORMS': 0,
             'organization_users-MIN_NUM_FORMS': 0,
+            'usage_limit-TOTAL_FORMS': 0,
+            'usage_limit-INITIAL_FORMS': 0,
+            'usage_limit-MIN_NUM_FORMS': 0,
+            'usage_limit-MAX_NUM_FORMS': 1,
         }
 
         with immediate_on_commit():
@@ -339,6 +343,10 @@ class TestAdminAuditLogIntegration(BaseTestCase):
             'organization_users-TOTAL_FORMS': 0,
             'organization_users-INITIAL_FORMS': 0,
             'organization_users-MIN_NUM_FORMS': 0,
+            'usage_limit-TOTAL_FORMS': 0,
+            'usage_limit-INITIAL_FORMS': 0,
+            'usage_limit-MIN_NUM_FORMS': 0,
+            'usage_limit-MAX_NUM_FORMS': 1,
         }
 
         with immediate_on_commit():

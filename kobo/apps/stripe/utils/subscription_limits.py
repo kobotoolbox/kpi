@@ -9,7 +9,7 @@ from django.db.models import F, Max, Q, QuerySet, Window
 from django.db.models.functions import Coalesce
 
 from kobo.apps.organizations.constants import USAGE_TYPES_WITH_COUNTERS, UsageType
-from kobo.apps.organizations.models import Organization
+from kobo.apps.organizations.models import Organization, OrganizationUsageLimit
 from kobo.apps.organizations.types import UsageLimits
 from kobo.apps.stripe.constants import ACTIVE_STRIPE_STATUSES
 from kobo.apps.stripe.utils.import_management import requires_stripe
@@ -204,6 +204,31 @@ def get_organizations_subscription_limits(
     return results
 
 
+def _apply_manual_usage_limits(effective_limits, organizations):
+    """
+    Replace plan limits with numbers set on `OrganizationUsageLimit`.
+
+    A blank field keeps the plan value, or unlimited when Stripe is off.
+    The number is the cap for that type. It is not added to the plan.
+    """
+    manual_limits = OrganizationUsageLimit.objects.all()
+    if organizations is not None:
+        manual_limits = manual_limits.filter(
+            organization_id__in=[org.id for org in organizations]
+        )
+    for manual_limit in manual_limits.iterator():
+        applied = manual_limit.applied_limits()
+        if not applied:
+            continue
+        base = effective_limits.get(manual_limit.organization_id)
+        if base is None:
+            continue
+        updated = dict(base)
+        updated.update(applied)
+        effective_limits[manual_limit.organization_id] = updated
+    return effective_limits
+
+
 def get_organizations_effective_limits(
     organizations: list[Organization] = None,
     include_storage_addons=True,
@@ -212,7 +237,8 @@ def get_organizations_effective_limits(
     """
     Return the all usage limits for given organizations based on their recurring
     subscriptions and one-time addons. If Stripe is not enabled, returns inf for
-    all limits.
+    all limits. A manual `OrganizationUsageLimit` value replaces the plan for
+    that usage type in either case.
 
     Example result:
     { 'org1':
@@ -238,7 +264,10 @@ def get_organizations_effective_limits(
             org_ids = Organization.objects.values_list('id', flat=True).iterator()
         # Share one read-only default-limits mapping across all orgs.
         shared_default_limits = MappingProxyType(_get_default_usage_limits())
-        return {org_id: shared_default_limits for org_id in org_ids}
+        return _apply_manual_usage_limits(
+            {org_id: shared_default_limits for org_id in org_ids},
+            organizations,
+        )
 
     effective_limits = get_organizations_subscription_limits(
         include_storage_addons=include_storage_addons, organizations=organizations
@@ -258,7 +287,7 @@ def get_organizations_effective_limits(
                 addon = org_addons.get(f'total_{usage_type}_limit', 0)
                 limits[f'{usage_type}_limit'] += addon
             effective_limits[org_id] = limits
-    return effective_limits
+    return _apply_manual_usage_limits(effective_limits, organizations)
 
 
 @requires_stripe

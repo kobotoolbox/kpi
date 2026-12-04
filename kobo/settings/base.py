@@ -404,8 +404,11 @@ CONSTANCE_CONFIG = {
             'USAGE_LIMIT_ENFORCEMENT',
             False,
         ),
-        'For Stripe-enabled instances, determines whether usage limits will be enforced'
-        'by blocking submissions/NLP actions or deleting stored files.',
+        'Block new submissions and NLP actions when an organization is over '
+        'its limit. Stripe plans supply limits when Stripe is enabled. A '
+        'manual organization usage limit supplies any type that has a number '
+        'set, including when Stripe is off. Automatic deletion of stored '
+        'files still runs through Stripe.',
     ),
     'ASR_MT_INVITEE_USERNAMES': (
         '',

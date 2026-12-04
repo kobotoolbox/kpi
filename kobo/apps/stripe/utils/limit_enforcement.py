@@ -84,9 +84,12 @@ def raise_if_usage_limit_exceeded(
 ) -> None:
     """
     Raise `UsageLimitExceededException` if `user` has exceeded their
-    `usage_type` limit, when limits are enforced
+    `usage_type` limit, when limits are enforced.
+
+    Stripe is not required. With no plan and no manual cap the balance is
+    `None`, and this returns without raising.
     """
-    if not settings.STRIPE_ENABLED or not config.USAGE_LIMIT_ENFORCEMENT:
+    if not config.USAGE_LIMIT_ENFORCEMENT:
         return
 
     calculator = ServiceUsageCalculator(user)

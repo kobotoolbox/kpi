@@ -35,6 +35,7 @@ from .constants import (
     ORG_EXTERNAL_ROLE,
     ORG_MEMBER_ROLE,
     ORG_OWNER_ROLE,
+    UsageType,
 )
 from .exceptions import NotMultiMemberOrganizationException
 
@@ -517,6 +518,76 @@ class OrganizationInvitation(AbstractOrganizationInvitation):
             Mailer.send(email_message)
         except MailerError as e:
             logging.warning(f'Failed to send organization invite refusal email: {e}')
+
+
+class OrganizationUsageLimit(models.Model):
+    """
+    Per-organization caps an admin sets by hand.
+
+    A blank field does not cap that usage type. When Stripe is enabled, the
+    plan still supplies it. A number replaces the plan for that type, whether
+    or not Stripe is enabled.
+    """
+
+    organization = models.OneToOneField(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name='usage_limit',
+    )
+    submission_limit = models.PositiveBigIntegerField(
+        null=True,
+        blank=True,
+        help_text='Maximum submissions in the current period. Blank means unlimited.',
+    )
+    storage_bytes_limit = models.PositiveBigIntegerField(
+        null=True,
+        blank=True,
+        help_text='Maximum stored attachment bytes. Blank means unlimited.',
+    )
+    mt_characters_limit = models.PositiveBigIntegerField(
+        null=True,
+        blank=True,
+        help_text=(
+            'Maximum translation characters in the current period. '
+            'Blank means unlimited.'
+        ),
+    )
+    asr_seconds_limit = models.PositiveBigIntegerField(
+        null=True,
+        blank=True,
+        help_text=(
+            'Maximum transcription seconds in the current period. '
+            'Blank means unlimited.'
+        ),
+    )
+    llm_requests_limit = models.PositiveBigIntegerField(
+        null=True,
+        blank=True,
+        help_text='Maximum LLM requests in the current period. Blank means unlimited.',
+    )
+    log_lookback_days_limit = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text=(
+            'Days of project history and access logs to keep visible. '
+            'Blank keeps the server default.'
+        ),
+    )
+
+    class Meta:
+        verbose_name = 'organization usage limit'
+        verbose_name_plural = 'organization usage limits'
+
+    def __str__(self):
+        return f'{self.organization} usage limits'
+
+    def applied_limits(self) -> dict[str, int]:
+        limits = {}
+        for usage_type, _label in UsageType.choices:
+            value = getattr(self, f'{usage_type}_limit')
+            if value is not None:
+                limits[f'{usage_type}_limit'] = value
+        return limits
 
 
 create_organization = partial(create_organization_base, model=Organization)
