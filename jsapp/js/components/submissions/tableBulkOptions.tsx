@@ -2,6 +2,7 @@ import React from 'react'
 
 import alertify from 'alertifyjs'
 import { actions } from '#/actions'
+import { type LimitedCount, formatCount, isExactCount } from '#/api/limitedCount'
 import BulkDeleteMediaFiles from '#/attachments/BulkDeleteMediaFiles'
 import bem from '#/bem'
 import ButtonNew from '#/components/common/ButtonNew'
@@ -29,7 +30,9 @@ interface TableBulkOptionsProps {
   asset: AssetResponse
   pageSize: number
   data: SubmissionResponse[]
-  totalRowsCount: number
+  totalRowsCount: LimitedCount
+  /** Whether the list has rows outside the page on display. */
+  hasMultiplePages: boolean
   selectedRows: DataTableSelectedRows
   selectedAllPages: boolean
   fetchState: any
@@ -59,9 +62,13 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
     this.props.onClearSelection()
   }
 
+  /** With all pages selected, it's the whole list. */
+  getSelectedCount(): LimitedCount {
+    return this.props.selectedAllPages ? this.props.totalRowsCount : recordKeys(this.props.selectedRows).length
+  }
+
   onUpdateStatus(newStatus: ValidationStatusOptionName) {
     const requestObj: BulkSubmissionsRequest = {}
-    let selectedCount
 
     // setting empty value requires deleting the statuses with different API call
     let apiFn = actions.submissions.bulkPatchStatus
@@ -82,11 +89,9 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
         requestObj.confirm = true
         requestObj['validation_status.uid'] = newStatus as ValidationStatusName
       }
-      selectedCount = this.props.totalRowsCount
     } else {
       requestObj.submission_ids = recordKeys(this.props.selectedRows)
       requestObj['validation_status.uid'] = newStatus as ValidationStatusName
-      selectedCount = requestObj.submission_ids.length
     }
 
     this.closeCurrentDialog() // just for safety sake
@@ -95,7 +100,7 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
       title: t('Update status of selected submissions'),
       message: t(
         'You have selected ## submissions. Are you sure you would like to update their status? This action is irreversible.',
-      ).replace('##', String(selectedCount)),
+      ).replace('##', formatCount(this.getSelectedCount())),
       labels: { ok: t('Update validation status'), cancel: t('Cancel') },
       onok: () => {
         apiFn(this.props.asset.uid, requestObj)
@@ -109,7 +114,6 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
 
   onDelete() {
     const requestObj: BulkSubmissionsRequest = {}
-    let selectedCount
 
     if (this.props.selectedAllPages) {
       if (this.props.fetchState.filtered.length) {
@@ -122,15 +126,13 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
       } else {
         requestObj.confirm = true
       }
-      selectedCount = this.props.totalRowsCount
     } else {
       requestObj.submission_ids = recordKeys(this.props.selectedRows)
-      selectedCount = requestObj.submission_ids.length
     }
     let msg
     msg = t(
       'You are about to permanently delete ##count## submissions. It is not possible to recover deleted submissions.',
-    ).replace('##count##', String(selectedCount))
+    ).replace('##count##', formatCount(this.getSelectedCount()))
     msg = `${renderCheckbox('dt1', msg)}`
 
     this.closeCurrentDialog() // just for safety sake
@@ -173,7 +175,6 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
     openDataAttachmentColumnsModal({
       asset: this.props.asset,
       data: this.props.data,
-      totalSubmissions: this.props.totalRowsCount,
       selectedSubmissions: recordKeys(this.props.selectedRows),
     })
   }
@@ -193,19 +194,17 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
   }
 
   render() {
-    let selectedCount = recordKeys(this.props.selectedRows).length
-    if (this.props.selectedAllPages) {
-      selectedCount = this.props.totalRowsCount
-    }
-    const selectedLabel = t('##count## selected').replace('##count##', String(selectedCount))
+    const selectedCount = this.getSelectedCount()
+    const selectedLabel = t('##count## selected').replace('##count##', formatCount(selectedCount))
 
     const maxPageRes = Math.min(this.props.pageSize, this.props.data.length)
     const isSelectAllAvailable =
-      recordKeys(this.props.selectedRows).length === maxPageRes && this.props.totalRowsCount > this.props.pageSize
+      recordKeys(this.props.selectedRows).length === maxPageRes && this.props.hasMultiplePages
 
     return (
       <bem.TableMeta__bulkOptions>
-        {selectedCount > 1 && (
+        {/* A capped count is always more than one */}
+        {(!isExactCount(selectedCount) || selectedCount > 1) && (
           <Badge
             color='light-storm'
             size='s'
