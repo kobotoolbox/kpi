@@ -304,7 +304,7 @@ class Organization(AbstractOrganization):
         )
         return OrgOwnershipTransferInvite.objects.filter(
             metadata__organization_id=str(self.id),
-            status=OrgOwnershipTransferInvite.Status.PENDING,
+            status__in=OrgOwnershipTransferInvite.ACTIVE_STATUSES,
         ).exists()
 
 
