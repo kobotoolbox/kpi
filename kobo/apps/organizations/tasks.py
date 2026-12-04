@@ -7,7 +7,7 @@ from django.apps import apps
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 from django.utils.translation import gettext as t
 from more_itertools import chunked
@@ -329,10 +329,7 @@ def _try_finalize_org_ownership_transfer(transfer_id: int) -> bool:
             date_created__gte=transfer.date_created,
         )
         if batch_invites.filter(
-            status__in=(
-                InviteStatusChoices.PENDING,
-                InviteStatusChoices.IN_PROGRESS,
-            )
+            status__in=OrgOwnershipTransferInvite.ACTIVE_STATUSES
         ).exists():
             return False
 
@@ -408,15 +405,19 @@ def restart_stuck_org_ownership_transfers():
         seconds=settings.CELERY_LONG_RUNNING_TASK_TIME_LIMIT + 60 * 5
     )
 
+    not_dispatched = Q(metadata__batches_dispatched=False) | ~Q(
+        metadata__has_key='batches_dispatched'
+    )
+
     stuck_pks = list(
         OrgOwnershipTransferInvite.objects.filter(
+            not_dispatched,
             status__in=(
                 InviteStatusChoices.ACCEPTED,
                 InviteStatusChoices.IN_PROGRESS,
             ),
             date_modified__lte=stuck_threshold,
         )
-        .exclude(metadata__batches_dispatched=True)
         .order_by('date_modified')
         .values_list('pk', flat=True)[: settings.MAX_RESTARTED_TRANSFERS]
     )
@@ -426,6 +427,7 @@ def restart_stuck_org_ownership_transfers():
             transfer = (
                 OrgOwnershipTransferInvite.objects.select_for_update(skip_locked=True)
                 .filter(
+                    not_dispatched,
                     pk=transfer_pk,
                     status__in=(
                         InviteStatusChoices.ACCEPTED,
@@ -433,7 +435,6 @@ def restart_stuck_org_ownership_transfers():
                     ),
                     date_modified__lte=stuck_threshold,
                 )
-                .exclude(metadata__batches_dispatched=True)
                 .first()
             )
             if not transfer:
