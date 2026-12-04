@@ -1,6 +1,6 @@
 import { Group, Loader, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { IconInfoCircleFilled } from '@tabler/icons-react'
+import { IconInfoCircleFilled, IconSparkles } from '@tabler/icons-react'
 import { useQueries } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { getLanguagesRetrieveQueryOptions, useLanguagesList } from '#/api/react-query/other'
@@ -9,6 +9,7 @@ import { KOBO_Z_INDEX } from '#/theme/kobo/zIndex'
 import KoboIcon from '../common/KoboIcon'
 import Select from '../common/Select'
 import type { LanguageCode } from '../languages/languagesStore'
+import { type AutomaticServiceType, hasAutomaticService } from './languagesUtils'
 
 interface LanguageSelectorProps {
   onLanguageChange: (language: LanguageCode | null) => void
@@ -20,12 +21,20 @@ interface LanguageSelectorProps {
   disabled?: boolean
   required?: boolean
   nothingFoundMessage?: string
+  /** Marks languages that support this automatic service with an icon. */
+  automaticServiceType?: AutomaticServiceType
 }
 
 const MINIMUM_SEARCH_LENGTH = 2
 // Timeout chosen based on same debounce time in old languageSelector.tsx
 const SEARCH_DEBOUNCE_MS = 300
 const LANGUAGE_SELECTOR_SUPPORT_URL = 'transcription-translation.html#language-list'
+
+function AutomaticServiceIcon({ type }: { type: AutomaticServiceType }) {
+  const label = type === 'transcript' ? t('Automatic transcription available') : t('Automatic translation available')
+  // `title` gives both a hover tooltip and the accessible name
+  return <KoboIcon icon={IconSparkles} size='sm' color='blue' role='img' title={label} />
+}
 
 const LanguageSelector = (props: LanguageSelectorProps) => {
   const [searchValue, setSearchValue] = useState('')
@@ -55,6 +64,15 @@ const LanguageSelector = (props: LanguageSelectorProps) => {
         .filter((result) => result.isSuccess)
         .flatMap((result) => (result.data?.status === 200 ? [result.data.data] : []))
     : []
+
+  const knownLanguages = [...suggestedLanguages, ...languages]
+  const { automaticServiceType } = props
+  const automaticCodes = new Set(
+    knownLanguages
+      .filter((lang) => automaticServiceType && hasAutomaticService(lang, automaticServiceType))
+      .map((lang) => lang.code),
+  )
+  const automaticIcon = automaticServiceType && <AutomaticServiceIcon type={automaticServiceType} />
 
   // We memoize here for a slight performance improvement, but mainly it makes the logic to group the suggested and 'main'
   // languages easier to read
@@ -103,8 +121,7 @@ const LanguageSelector = (props: LanguageSelectorProps) => {
   }, [languages, isSearching, props.hiddenLanguages, props.suggestedLanguages, suggestedLanguages])
 
   const onLanguageSelected = (selectedLanguage: string | null) => {
-    const allLanguages = [...suggestedLanguages, ...languages]
-    const selectedLanguageObject = allLanguages.find((lang) => lang.code === selectedLanguage) || null
+    const selectedLanguageObject = knownLanguages.find((lang) => lang.code === selectedLanguage) || null
     props.onLanguageChange(selectedLanguageObject?.code || null)
   }
 
@@ -151,7 +168,14 @@ const LanguageSelector = (props: LanguageSelectorProps) => {
           </Group>
         )
       }
-      renderOption={(item) => <Text>{item.option.label}</Text>}
+      renderOption={(item) => (
+        <Group gap='xs' wrap='nowrap'>
+          <Text>{item.option.label}</Text>
+          {automaticCodes.has(item.option.value) && automaticIcon}
+        </Group>
+      )}
+      // The input can't place the icon after its text, so it goes on the left
+      leftSection={props.value && automaticCodes.has(props.value) ? automaticIcon : undefined}
       required={props.required}
       rightSection={isLoading ? <Loader size='xs' /> : undefined}
     />
