@@ -15,16 +15,19 @@ from ..models import TrashPriority
 from ..models.account import AccountTrash
 from ..models.attachment import AttachmentTrash
 from ..models.project import ProjectTrash
-from ..type_aliases import ClaimedTrashRecords
+from ..type_aliases import ClaimedTrashRecords, TrashModel
 
 # The trash models in the order that the claim rotates through them
 TRASH_MODELS = (AccountTrash, ProjectTrash, AttachmentTrash)
 
 
-def claim_trash_records(first_model_index: int) -> ClaimedTrashRecords:
+def claim_trash_records(
+    first_model_index: int,
+) -> tuple[TrashModel, ClaimedTrashRecords] | None:
     """
     Claim the next due trash records, locked until the end of the current
-    transaction, or return an empty list when nothing is due.
+    transaction, and return them with their trash model, or None when nothing
+    is due.
 
     A USER record of any trash model goes before every SYSTEM record. Within a
     priority, the models are tried in turn from `TRASH_MODELS[first_model_index]`,
@@ -36,9 +39,9 @@ def claim_trash_records(first_model_index: int) -> ClaimedTrashRecords:
         for offset in range(len(TRASH_MODELS)):
             model = TRASH_MODELS[(first_model_index + offset) % len(TRASH_MODELS)]
             if records := model.claim_due_records(priority):
-                return records
+                return model, records
 
-    return []
+    return None
 
 
 def count_free_purger_slots() -> int:
@@ -100,15 +103,6 @@ def purger_slot() -> Generator[int | None, None, None]:
                 logging.info(f'[trash purger {slot_index}] released slot {slot_index}')
 
 
-def purge_chunk(records: ClaimedTrashRecords):
-    """
-    Delete one chunk of the objects of the claimed trash `records`.
-
-    No chunk can be deleted yet, so nothing is deleted.
-    """
-    pass
-
-
 def run_purger(slot_index: int):
     """
     Claim trash records and delete one chunk of them per transaction, until
@@ -129,20 +123,22 @@ def run_purger(slot_index: int):
     while _can_start_chunk(slot_index, started_at, longest_chunk):
         chunk_started_at = time.monotonic()
         with transaction.atomic():
-            records = claim_trash_records(model_index)
-            model_index = (model_index + 1) % len(TRASH_MODELS)
-            if not records:
+            if not (claim := claim_trash_records(model_index)):
                 logging.info(f'[trash purger {slot_index}] nothing to claim, exiting')
                 break
-            logging.debug(
+
+            model_index = (model_index + 1) % len(TRASH_MODELS)
+            trash_model, records = claim
+            logging.info(
                 f'[trash purger {slot_index}] claimed {len(records)} '
-                f'{records[0]._meta.model_name} records'
+                f'{trash_model._meta.model_name} records'
             )
-            purge_chunk(records)
+            trash_model.purge_chunk(records)
+
         chunk_duration = time.monotonic() - chunk_started_at
         longest_chunk = max(longest_chunk, chunk_duration)
         chunk_count += 1
-        logging.debug(
+        logging.info(
             f'[trash purger {slot_index}] chunk {chunk_count} took '
             f'{chunk_duration:.1f} s'
         )

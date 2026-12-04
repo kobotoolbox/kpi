@@ -36,7 +36,6 @@ from ..models.attachment import AttachmentTrash
 from ..models.project import ProjectTrash
 from ..tasks import (
     empty_account,
-    empty_attachment,
     empty_project,
     task_restarter,
 )
@@ -47,6 +46,7 @@ from ..utils import (
     trash_bin_task_failure,
     trash_bin_task_retry,
 )
+from ..utils.purger import run_purger
 
 
 @ddt
@@ -886,11 +886,11 @@ class AttachmentTrashTestCase(TestCase, AssetSubmissionTestMixin):
         assert self.xform.attachment_storage_bytes == 0
         assert AttachmentTrash.objects.filter(pk=trash_obj.pk).exists()
 
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3373')
+    @override_config(TRASH_BIN_PURGER_SLOTS=1)
     def test_trashing_attachment_deletes_file_but_preserves_db_object(self):
         """
-        Test that moving an attachment to trash removes the file from storage
-        but not the attachment object itself
+        Test that a purger removes the file of a trashed attachment from
+        storage but not the attachment object itself
         """
         media_file = self.attachment.media_file
         assert self.attachment.media_file.storage.exists(str(media_file))
@@ -898,7 +898,10 @@ class AttachmentTrashTestCase(TestCase, AssetSubmissionTestMixin):
         trash_obj = self._move_attachment_to_trash(
             self.asset, self.attachment, self.user
         )
-        empty_attachment(trash_obj.pk)
+        AttachmentTrash.objects.filter(pk=trash_obj.pk).update(empty_now=True)
+        # The first chunk marks the record as started, the second one deletes
+        # the attachment
+        run_purger(slot_index=0)
 
         assert Attachment.all_objects.filter(pk=self.attachment.pk).exists()
         assert not self.attachment.media_file.storage.exists(str(media_file))
