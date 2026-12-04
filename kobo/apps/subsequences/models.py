@@ -1189,10 +1189,12 @@ class SubsequenceBulkActionItem(AbstractTimeStampedModel):
         service.cancel_google_operation(self.service_id)
 
     def _get_external_service(self):
+        from .integrations.gemini.gemini_transcribe import GeminiTranscriptionService
         from .integrations.google.google_transcribe import GoogleTranscriptionService
         from .integrations.google.google_translate import GoogleTranslationService
 
         service_class_by_action = {
+            Action.AUTOMATIC_GEMINI_TRANSCRIPTION: GeminiTranscriptionService,
             Action.AUTOMATIC_GOOGLE_TRANSCRIPTION: GoogleTranscriptionService,
             Action.AUTOMATIC_GOOGLE_TRANSLATION: GoogleTranslationService,
         }

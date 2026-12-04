@@ -21431,6 +21431,7 @@
             "ActionEnum": {
                 "enum": [
                     "automatic_google_transcription",
+                    "automatic_gemini_transcription",
                     "automatic_google_translation",
                     "manual_transcription",
                     "manual_translation",
@@ -21438,15 +21439,16 @@
                     "automatic_bedrock_qual"
                 ],
                 "type": "string",
-                "description": "* `automatic_google_transcription` - automatic_google_transcription\n* `automatic_google_translation` - automatic_google_translation\n* `manual_transcription` - manual_transcription\n* `manual_translation` - manual_translation\n* `manual_qual` - manual_qual\n* `automatic_bedrock_qual` - automatic_bedrock_qual"
+                "description": "* `automatic_google_transcription` - automatic_google_transcription\n* `automatic_gemini_transcription` - automatic_gemini_transcription\n* `automatic_google_translation` - automatic_google_translation\n* `manual_transcription` - manual_transcription\n* `manual_translation` - manual_translation\n* `manual_qual` - manual_qual\n* `automatic_bedrock_qual` - automatic_bedrock_qual"
             },
             "ActionIdEnum": {
                 "enum": [
                     "automatic_google_transcription",
+                    "automatic_gemini_transcription",
                     "automatic_google_translation"
                 ],
                 "type": "string",
-                "description": "* `automatic_google_transcription` - automatic_google_transcription\n* `automatic_google_translation` - automatic_google_translation"
+                "description": "* `automatic_google_transcription` - automatic_google_transcription\n* `automatic_gemini_transcription` - automatic_gemini_transcription\n* `automatic_google_translation` - automatic_google_translation"
             },
             "AdvancedFeatureCreateResponse": {
                 "type": "object",
@@ -25195,6 +25197,21 @@
                                     },
                                     "required": [
                                         "automatic_google_transcription"
+                                    ]
+                                }
+                            },
+                            {
+                                "type": "object",
+                                "description": "Automatic transcription supplemental details",
+                                "additionalProperties": {
+                                    "type": "object",
+                                    "properties": {
+                                        "automatic_gemini_transcription": {
+                                            "$ref": "#/components/schemas/SupplementalDataAutomaticTranscription"
+                                        }
+                                    },
+                                    "required": [
+                                        "automatic_gemini_transcription"
                                     ]
                                 }
                             },
@@ -30983,6 +31000,30 @@
                             "language"
                         ]
                     },
+                    "automatic_gemini_transcription": {
+                        "type": "object",
+                        "properties": {
+                            "language": {
+                                "type": "string"
+                            },
+                            "locale": {
+                                "type": "string"
+                            },
+                            "accepted": {
+                                "type": "boolean"
+                            },
+                            "value": {
+                                "enum": [
+                                    null
+                                ],
+                                "nullable": true
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "language"
+                        ]
+                    },
                     "automatic_google_translation": {
                         "type": "object",
                         "properties": {
@@ -31058,6 +31099,11 @@
                     {
                         "required": [
                             "automatic_google_transcription"
+                        ]
+                    },
+                    {
+                        "required": [
+                            "automatic_gemini_transcription"
                         ]
                     },
                     {
@@ -34477,6 +34523,9 @@
                     "automatic_google_transcription": {
                         "$ref": "#/components/schemas/SupplementalDataAutomaticTranscription"
                     },
+                    "automatic_gemini_transcription": {
+                        "$ref": "#/components/schemas/SupplementalDataAutomaticTranscription"
+                    },
                     "automatic_google_translation": {
                         "$ref": "#/components/schemas/SupplementalDataAutomaticTranslation"
                     },
@@ -34502,6 +34551,11 @@
                     {
                         "required": [
                             "automatic_google_transcription"
+                        ]
+                    },
+                    {
+                        "required": [
+                            "automatic_gemini_transcription"
                         ]
                     },
                     {

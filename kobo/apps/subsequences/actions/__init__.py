@@ -1,4 +1,5 @@
 from .automatic_bedrock_qual import AutomaticBedrockQual
+from .automatic_gemini_transcription import AutomaticGeminiTranscriptionAction
 from .automatic_google_transcription import AutomaticGoogleTranscriptionAction
 from .automatic_google_translation import AutomaticGoogleTranslationAction
 from .automatic_transcription import BaseAutomaticTranscriptionAction
@@ -11,6 +12,7 @@ from .mixins import TranscriptionActionMixin, TranslationActionMixin
 
 ACTIONS = (
     AutomaticGoogleTranscriptionAction,
+    AutomaticGeminiTranscriptionAction,
     AutomaticGoogleTranslationAction,
     ManualTranscriptionAction,
     ManualTranslationAction,
