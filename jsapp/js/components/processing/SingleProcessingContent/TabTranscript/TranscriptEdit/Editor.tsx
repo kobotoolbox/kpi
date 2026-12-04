@@ -15,7 +15,10 @@ import { userCan } from '#/components/permissions/utils'
 import ConflictingOngoingJobAlert from '#/components/processing/common/ConflictingOngoingJobAlert'
 import { isConflictingOngoingJobForSubmission } from '#/components/processing/common/conflictingOngoingJob'
 import type { TranscriptVersionItem } from '#/components/processing/common/types'
-import { isSupplementVersionAutomatic } from '#/components/processing/common/utils'
+import {
+  getAutomaticTranscriptionActionForVersion,
+  isSupplementVersionAutomatic,
+} from '#/components/processing/common/utils'
 import type { AssetResponse } from '#/dataInterface'
 import { getSubmissionRootUuid, notify } from '#/utils'
 import { SUBSEQUENCES_SCHEMA_VERSION } from '../../../common/constants'
@@ -50,6 +53,8 @@ export default function Editor({
   const initialValue = 'value' in transcriptVersion._data ? transcriptVersion._data.value : null
   const unacceptedAutomaticTranscript =
     isSupplementVersionAutomatic(transcriptVersion) && !transcriptVersion._dateAccepted
+  // Accepting or discarding an automatic transcript goes through the action of the service that made it
+  const automaticAction = getAutomaticTranscriptionActionForVersion(supplement, questionXpath, transcriptVersion)
   const [value, setValue] = useState(initialValue)
   const hasUnsavedChanges = value !== initialValue || unacceptedAutomaticTranscript
 
@@ -109,14 +114,14 @@ export default function Editor({
     // here too and bail out if a conflicting job has just appeared.
     if (hasConflictingOngoingJob) return
     if (!value) return // Just a typeguard, button is disabled.
-    if (value === initialValue && isSupplementVersionAutomatic(transcriptVersion)) {
+    if (value === initialValue && automaticAction) {
       await patch.mutateAsync({
         uidAsset: asset.uid,
         rootUuid: getSubmissionRootUuid(submission),
         data: {
           _version: SUBSEQUENCES_SCHEMA_VERSION,
           [questionXpath]: {
-            [ActionEnum.automatic_google_transcription]: {
+            [automaticAction]: {
               language: transcriptVersion._data.language,
               accepted: true,
             },
@@ -155,7 +160,7 @@ export default function Editor({
       return
     }
 
-    if (unacceptedAutomaticTranscript) {
+    if (unacceptedAutomaticTranscript && automaticAction) {
       await assertManualAdvancedFeature(transcriptVersion._data.language)
       await patch.mutateAsync({
         uidAsset: asset.uid,
@@ -163,7 +168,7 @@ export default function Editor({
         data: {
           _version: SUBSEQUENCES_SCHEMA_VERSION,
           [questionXpath]: {
-            [ActionEnum.automatic_google_transcription]: {
+            [automaticAction]: {
               language: transcriptVersion._data.language,
               value: null,
             },

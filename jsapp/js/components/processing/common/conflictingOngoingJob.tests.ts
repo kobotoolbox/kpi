@@ -66,6 +66,24 @@ describe('isConflictingOngoingJobForSubmission', () => {
     chai.expect(result).to.equal(true)
   })
 
+  it('returns true for transcript when the ongoing transcription comes from another service', () => {
+    const result = isConflictingOngoingJobForSubmission({
+      activeBulkActions: [
+        buildBulkAction(submissionUuid, 'en', {
+          action_id: ActionIdEnum.automatic_gemini_transcription,
+          question_xpath: fieldXpath,
+          status: BulkActionResponseStatusEnum.in_progress,
+        }),
+      ],
+      actionType: 'transcript',
+      fieldXpath,
+      submissionUuid,
+      selectedLanguage: 'en',
+    })
+
+    chai.expect(result).to.equal(true)
+  })
+
   it('returns true for transcript when ongoing translation exists on same field and submission', () => {
     const result = isConflictingOngoingJobForSubmission({
       activeBulkActions: [

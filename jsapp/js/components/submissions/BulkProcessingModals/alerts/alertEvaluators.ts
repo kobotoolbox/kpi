@@ -1,5 +1,6 @@
 import { ActionIdEnum } from '#/api/models/actionIdEnum'
 import { BulkActionResponseStatusEnum } from '#/api/models/bulkActionResponseStatusEnum'
+import { isAutomaticTranscriptionAction } from '#/components/processing/common/utils'
 import { getSupplementalPathParts } from '#/components/processing/processingUtils'
 import {
   getOngoingBulkActionSubmissionUuids,
@@ -114,8 +115,7 @@ export function evaluateConflictingJob(context: AlertEvaluationContext): AlertEv
   if (actionType === 'transcript') {
     // For transcription: check for ongoing transcription jobs on the same field
     conflictingJobs = ongoingJobs.filter(
-      (action) =>
-        action.action_id === ActionIdEnum.automatic_google_transcription && action.question_xpath === fieldXpath,
+      (action) => isAutomaticTranscriptionAction(action.action_id) && action.question_xpath === fieldXpath,
     )
   } else {
     // For translation: check for ongoing jobs that would conflict
@@ -125,7 +125,7 @@ export function evaluateConflictingJob(context: AlertEvaluationContext): AlertEv
       }
 
       // Transcription jobs on the same field conflict (they write to the input transcript)
-      if (action.action_id === ActionIdEnum.automatic_google_transcription) {
+      if (isAutomaticTranscriptionAction(action.action_id)) {
         return true
       }
 

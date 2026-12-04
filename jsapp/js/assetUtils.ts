@@ -14,6 +14,7 @@ import {
 import permConfig from '#/components/permissions/permConfig'
 import { PERMISSIONS_CODENAMES } from '#/components/permissions/permConstants'
 import { isDisplayableSupplementalField } from '#/components/processing/SingleProcessingContent/TabAnalysis/common/constants'
+import { isAutomaticTranscriptionAction } from '#/components/processing/common/utils'
 import type { AnyRowTypeName, AssetTypeName } from '#/constants'
 import {
   ACCESS_TYPES,
@@ -750,7 +751,7 @@ export function getVirtualSupplementalFieldsForBulkActions(
       key = key.slice(`${SUPPLEMENTAL_DETAILS_PROP}/`.length)
     }
     let type: string
-    if (bulkAction.action_id === ActionIdEnum.automatic_google_transcription) {
+    if (isAutomaticTranscriptionAction(bulkAction.action_id)) {
       type = 'transcript'
     } else if (bulkAction.action_id === ActionIdEnum.automatic_google_translation) {
       type = 'translation'
