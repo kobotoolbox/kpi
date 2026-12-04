@@ -137,6 +137,30 @@ class TestEmailBackend(TestCase):
     def test_password_is_kept_without_oauth(self):
         assert EmailBackend(password='password').password == 'password'
 
+    def test_incomplete_oauth_configuration_is_logged_as_critical(self):
+        incomplete_configurations = {
+            'missing mailbox': ({}, ''),
+            'missing client secret': (
+                {'EMAIL_OAUTH_CLIENT_SECRET': None},
+                'sender@example.com',
+            ),
+        }
+
+        for case, (overrides, username) in incomplete_configurations.items():
+            with (
+                self.subTest(case=case),
+                override_settings(**{**OAUTH_SETTINGS, **overrides}),
+                self.assertLogs('console_logger', level='CRITICAL') as logs,
+            ):
+                EmailBackend(username=username)
+
+            assert 'SMTP authentication failed' in logs.output[0]
+
+    @override_settings(**OAUTH_SETTINGS)
+    def test_complete_oauth_configuration_logs_nothing(self):
+        with self.assertNoLogs('console_logger', level='CRITICAL'):
+            EmailBackend(username='sender@example.com')
+
 
 @override_settings(**OAUTH_SETTINGS)
 class TestSMTPOAuthAccessToken(TestCase):
@@ -186,6 +210,40 @@ class TestSMTPOAuthAccessToken(TestCase):
             self.assertRaisesRegex(SMTPOAuthTokenError, 'AADSTS7000222'),
         ):
             get_smtp_oauth_access_token()
+
+        assert cache.get(_get_smtp_oauth_cache_key()) is None
+
+    def test_refusal_without_description_raises_the_error_code(self):
+        response = token_response({'error': 'invalid_client'}, status_code=401)
+
+        with (
+            patch('requests.post', return_value=response),
+            self.assertRaisesRegex(SMTPOAuthTokenError, 'invalid_client'),
+        ):
+            get_smtp_oauth_access_token()
+
+    def test_unexpected_response_is_reported_as_a_refusal(self):
+        unexpected_payloads = [
+            ['access_token'],
+            'access_token',
+            {'access_token': None},
+            {'access_token': ''},
+            {'access_token': 123},
+        ]
+
+        for payload in unexpected_payloads:
+            with (
+                self.subTest(payload=payload),
+                patch('requests.post', return_value=token_response(payload)),
+                self.assertRaisesRegex(SMTPOAuthTokenError, 'HTTP 200'),
+            ):
+                get_smtp_oauth_access_token()
+
+    def test_token_with_unusable_expiry_is_not_cached(self):
+        response = token_response({'access_token': 'token', 'expires_in': 'soon'})
+
+        with patch('requests.post', return_value=response):
+            assert get_smtp_oauth_access_token() == 'token'
 
         assert cache.get(_get_smtp_oauth_cache_key()) is None
 

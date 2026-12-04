@@ -92,20 +92,24 @@ def get_smtp_oauth_access_token() -> str:
     except requests.RequestException as e:
         raise SMTPOAuthTokenError(f'Token request failed: {e}') from e
 
-    if 'access_token' not in payload:
-        # `error_description` is the standard OAuth 2.0 field explaining why a
-        # request was refused
+    if not isinstance(payload, dict):
+        payload = {}
+
+    access_token = payload.get('access_token')
+    if not isinstance(access_token, str) or not access_token:
         raise SMTPOAuthTokenError(
             payload.get('error_description')
+            or payload.get('error')
             or f'Token request failed with HTTP {response.status_code}'
         )
 
-    access_token = payload['access_token']
-    # `expires_in` is optional. Without it, there is no telling how long the
-    # token can be reused, so it is not cached at all
-    cache_timeout = (
-        int(payload.get('expires_in', 0)) - settings.EMAIL_OAUTH_TOKEN_EXPIRY_MARGIN
-    )
+    # `expires_in` is optional. Without a usable one, there is no telling how
+    # long the token can be reused, so it is not cached at all
+    try:
+        expires_in = int(payload.get('expires_in', 0))
+    except (TypeError, ValueError):
+        expires_in = 0
+    cache_timeout = expires_in - settings.EMAIL_OAUTH_TOKEN_EXPIRY_MARGIN
     if cache_timeout > 0:
         cache.set(cache_key, access_token, cache_timeout)
 
@@ -196,6 +200,12 @@ class EmailBackend(UpstreamEmailBackend):
             # the client secret plays that part, so that `SMTPAuthMixin` still
             # gets to authenticate the connection
             self.password = settings.EMAIL_OAUTH_CLIENT_SECRET
+            if not (self.username and self.password):
+                logging.critical(
+                    'SMTP authentication failed: EMAIL_HOST_USER and '
+                    'EMAIL_OAUTH_CLIENT_SECRET are required when '
+                    'EMAIL_OAUTH_TOKEN_URL is set'
+                )
 
     @property
     def connection_class(self):
