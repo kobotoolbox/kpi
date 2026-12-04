@@ -1,16 +1,13 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import posixpath
 from concurrent.futures import TimeoutError
 from dataclasses import dataclass
-from datetime import timedelta
 from typing import Any, Union
 
 import constance
 from django.apps import apps
-from django.conf import settings
 from django.core.cache import cache
 from google.api_core import client_options
 from google.api_core.exceptions import (
@@ -54,6 +51,7 @@ from ...utils.chunked_transcription import (
     JobReport,
 )
 from ..rate_limit import ServiceRateLimitExceeded, require_service_quota
+from .audio import GoogleStorageAudioMixin
 from .base import GoogleService
 from .locations import (
     get_asr_language_code_overrides,
@@ -86,7 +84,9 @@ class SpeechConfig:
     location: str
 
 
-class GoogleTranscriptionService(GoogleService, ChunkedTranscriptionEngine):
+class GoogleTranscriptionService(
+    GoogleStorageAudioMixin, GoogleService, ChunkedTranscriptionEngine
+):
     API_NAME = 'speech'
     API_VERSION = 'v2'
     API_RESOURCE = 'projects.locations.operations'
@@ -179,13 +179,6 @@ class GoogleTranscriptionService(GoogleService, ChunkedTranscriptionEngine):
     @property
     def counter_name(self):
         return 'google_asr_seconds'
-
-    def get_converted_audio(self, attachment: Attachment) -> tuple[bytes, timedelta]:
-        """
-        Converts attachment audio or video file to flac
-        """
-
-        return attachment.get_transcoded_audio('flac', include_duration=True)
 
     def process_data(
         self,
@@ -564,19 +557,6 @@ class GoogleTranscriptionService(GoogleService, ChunkedTranscriptionEngine):
 
         return JobReport('complete', transcript=transcript)
 
-    def store_file(self, content: bytes, destination_path: str) -> str:
-        """
-        Store temporary file. Needed to avoid limits.
-        Set Life cycle expiration to delete after 1 day
-        https://cloud.google.com/storage/docs/lifecycle
-        """
-        destination = self.bucket.blob(destination_path)
-        destination.upload_from_string(
-            content,
-            content_type='audio/flac',
-        )
-        return self._get_gcs_uri(destination_path)
-
     def store_chunk_file(self, local_path: str, version_uuid: str, index: int) -> str:
         """
         Upload one chunk of a long recording to GCS, where `BatchRecognize`
@@ -778,45 +758,11 @@ class GoogleTranscriptionService(GoogleService, ChunkedTranscriptionEngine):
             ),
         )
 
-    @staticmethod
-    def _get_gcs_uri(path: str) -> str:
-        return f'gs://{settings.GS_BUCKET_NAME}/{path}'
-
-    def _get_attachment(self, xpath: str) -> Attachment:
-        """
-        Return the attachment answering the question at `xpath`
-
-        Raises when the submission, the question or its attachment cannot be
-        found, and `process_data()` turns those into a `failed` result
-        """
-        return self.asset.deployment.get_attachment(
-            self.submission_root_uuid, self.asset.owner, xpath=xpath
-        )
-
     def _get_batch_paths(self, xpath: str, source_lang: str) -> tuple[str, str]:
         """
         Build deterministic GCS paths for the input file and batch output
-
-        Using a stable hash lets later polling requests find the same output
-        directory without storing an extra output-path field in the database.
         """
-        base_hash = hashlib.md5(
-            ':'.join(
-                [
-                    str(self.asset.owner_id),
-                    self.submission_root_uuid,
-                    xpath,
-                    source_lang.lower(),
-                ]
-            ).encode(),
-            usedforsecurity=False,
-        ).hexdigest()[:16]
-
-        base_dir = posixpath.join(
-            constance.config.ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX,
-            'speech-v2',
-            base_hash,
-        )
+        base_dir = self._get_storage_dir('speech-v2', xpath, source_lang)
         return (
             posixpath.join(base_dir, 'input.flac'),
             posixpath.join(base_dir, 'output'),
