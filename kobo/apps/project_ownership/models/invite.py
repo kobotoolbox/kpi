@@ -271,6 +271,7 @@ class OrgOwnershipTransferInvite(Invite):
     METADATA_SCHEMA = {
         'type': 'object',
         'properties': {
+            'batches_dispatched': {'type': 'boolean'},
             'billing_review_requested': {'type': 'boolean'},
             'organization_id': {'type': 'string'},
             'restart_count': {'type': 'integer', 'minimum': 0},

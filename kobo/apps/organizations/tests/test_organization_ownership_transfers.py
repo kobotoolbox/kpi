@@ -37,6 +37,7 @@ from kobo.apps.organizations.serializers import (
 )
 from kobo.apps.organizations.tasks import (
     MAX_OWNERSHIP_TRANSFER_RESTARTS,
+    finalize_org_ownership_transfer,
     restart_stuck_org_ownership_transfers,
     transfer_organization_ownership,
 )
@@ -51,6 +52,7 @@ from kobo.apps.project_ownership.models import (
     Transfer,
     TransferStatusChoices,
 )
+from kobo.apps.project_ownership.models.invite import OrgMembershipAutoInvite
 from kpi.exceptions import MailerError
 from kpi.models.asset import Asset
 from kpi.tests.utils.transaction import immediate_on_commit
@@ -1849,3 +1851,50 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         transfer.refresh_from_db()
         self.assertEqual(transfer.status, InviteStatusChoices.COMPLETE)
         self.assertIsNotNone(pending_proj_transfer.pk)
+
+    def test_transfer_stays_in_progress_until_project_data_jobs_complete(self):
+        """
+        While batch OrgMembershipAutoInvite jobs are still IN_PROGRESS, the org
+        transfer stays IN_PROGRESS and no completion emails are sent. Once all
+        batches complete, finalize_org_ownership_transfer marks it COMPLETE and
+        sends completion emails.
+        """
+        self._create_transfer(self.owner_user, self.admin_user.username)
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
+        Asset.objects.create(name='Deployed Project', owner=self.owner_user)
+        mail.outbox.clear()
+
+        def create_in_progress_batch(**kwargs):
+            return OrgMembershipAutoInvite.objects.create(
+                sender=kwargs['sender'],
+                recipient=kwargs['recipient'],
+                status=InviteStatusChoices.IN_PROGRESS,
+            )
+
+        with (
+            immediate_on_commit(),
+            patch(
+                'kobo.apps.organizations.tasks.create_invite',
+                side_effect=create_in_progress_batch,
+            ),
+        ):
+            transfer_organization_ownership(transfer.pk)
+
+        transfer.refresh_from_db()
+        self.assertEqual(transfer.status, InviteStatusChoices.IN_PROGRESS)
+        self.assertTrue(transfer.metadata.get('batches_dispatched'))
+        self.assertEqual(len(mail.outbox), 0)
+
+        # Complete the batch and run finalization
+        OrgMembershipAutoInvite.objects.filter(
+            sender=self.owner_user, recipient=self.admin_user
+        ).update(status=InviteStatusChoices.COMPLETE)
+
+        with immediate_on_commit():
+            finalize_org_ownership_transfer(self.owner_user.pk, self.admin_user.pk)
+
+        transfer.refresh_from_db()
+        self.assertEqual(transfer.status, InviteStatusChoices.COMPLETE)
+        self.assertEqual(len(mail.outbox), 2)

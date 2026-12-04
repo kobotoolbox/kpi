@@ -1312,7 +1312,7 @@ class OrganizationOwnershipTransferViewSet(
                 )
 
             new_org_user = (
-                OrganizationUser.objects.select_for_update()
+                OrganizationUser.objects.select_for_update(of=('self',))
                 .select_related('user')
                 .filter(
                     organization_id=org_id,

@@ -12,6 +12,7 @@ from django.utils.translation import gettext_noop as t
 from kobo.apps.help.models import InAppMessage, InAppMessageUsers, MessageType
 from kobo.apps.openrosa.apps.logger.models import XForm
 from kobo.apps.organizations.utils import get_real_owner
+from kobo.celery import celery_app
 from kpi.constants import PERM_MANAGE_ASSET
 from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 from kpi.exceptions import InvalidXFormException, MissingXFormException
@@ -346,6 +347,20 @@ class Transfer(AbstractTimeStampedModel):
             invite.save(update_fields=['status', 'date_modified'])
             if invite.status == InviteStatusChoices.FAILED:
                 send_email_to_admins.delay(invite.uid)
+
+            if invite.invite_type == InviteType.ORG_MEMBERSHIP and invite.status in (
+                InviteStatusChoices.COMPLETE,
+                InviteStatusChoices.FAILED,
+            ):
+                sender_id = invite.sender_id
+                recipient_id = invite.recipient_id
+                transaction.on_commit(
+                    lambda: celery_app.send_task(
+                        'kobo.apps.organizations.tasks.finalize_org_ownership_transfer',
+                        args=(sender_id, recipient_id),
+                        queue='kpi_queue',
+                    )
+                )
 
             self.invite.status = invite.status
             self.invite.date_modified = invite.date_modified
