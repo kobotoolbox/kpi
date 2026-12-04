@@ -825,6 +825,14 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
             self.assertEqual(transfer.status, InviteStatusChoices.ACCEPTED)
             mock_task.assert_called_once_with(transfer.pk)
 
+            # Owner swap happens synchronously on accept
+            self.organization.refresh_from_db()
+            self.assertEqual(self.organization.owner_user_object, self.admin_user)
+            outgoing_org_user = OrganizationUser.objects.get(
+                organization=self.organization, user=self.owner_user
+            )
+            self.assertTrue(outgoing_org_user.is_admin)
+
         # 5. Calling accept on already accepted transfer fails with 400
         res_reaccept = self.client.patch(accept_url)
         self.assertEqual(res_reaccept.status_code, status.HTTP_400_BAD_REQUEST)
@@ -1137,17 +1145,30 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
             res = self.client.post(resend_url)
             self.assertEqual(res.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
 
+    def _accept_transfer_without_worker(self, transfer):
+        accept_url = self._get_action_url('accept', transfer.uid)
+        self.client.force_login(transfer.recipient)
+        with patch(
+            'kobo.apps.organizations.views.transfer_organization_ownership.delay'
+        ):
+            res = self.client.patch(accept_url)
+            self.assertEqual(res.status_code, status.HTTP_200_OK)
+        transfer.refresh_from_db()
+        return transfer
+
     def test_transfer_organization_ownership_task_success(self):
         """
-        When transfer_organization_ownership executes:
-        - OrganizationOwner is atomically reassigned to the recipient.
+        When a transfer is accepted and transfer_organization_ownership executes:
+        - OrganizationOwner is atomically reassigned to the recipient on accept.
         - Outgoing owner's member record is updated to Admin (is_admin = True).
         - create_invite is called with OrgMembershipAutoInvite for owner assets.
         - Transfer status is updated to COMPLETE.
         - Completion email is sent to both the outgoing and incoming owners.
         """
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
         asset = Asset.objects.create(name='Org Project', owner=self.owner_user)
 
         with (
@@ -1200,7 +1221,9 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         - Transfer is marked COMPLETE and completion emails are sent.
         """
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
         self.owner_user.assets.all().delete()
 
         with (
@@ -1218,11 +1241,13 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
     def test_transfer_organization_ownership_task_failure_marks_status_failed(self):
         """
         When an exception occurs during transfer execution:
-        - The atomic block rolls back (OrganizationOwner not switched).
+        - OrganizationOwner stays reassigned (swapped synchronously on accept).
         - Transfer status is updated to FAILED.
         """
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
         Asset.objects.create(name='Failing Project', owner=self.owner_user)
 
         with (
@@ -1466,7 +1491,9 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         resume and complete the transfer.
         """
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
         Asset.objects.create(name='Org Project', owner=self.owner_user)
 
         with (
@@ -1514,7 +1541,9 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         Transfer.objects.filter(pk=old_transfer.pk).update(date_created=past)
 
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
 
         with (
             immediate_on_commit(),
@@ -1561,7 +1590,9 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
             organization=self.organization, user=third_admin, is_admin=True
         )
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
 
         org_owner = OrganizationOwner.objects.get(organization=self.organization)
         org_owner.organization_user = third_org_user
@@ -1582,7 +1613,9 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         is marked FAILED and completion emails are not sent.
         """
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
         asset = Asset.objects.create(name='Broken Project', owner=self.owner_user)
         mail.outbox.clear()
 
@@ -1788,7 +1821,9 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         Transfer rows instead of skipping them.
         """
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
         self.owner_user.assets.all().delete()
         asset = Asset.objects.create(
             name='Pending Batch Project', owner=self.owner_user

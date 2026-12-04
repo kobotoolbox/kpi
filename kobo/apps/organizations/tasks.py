@@ -80,7 +80,6 @@ def transfer_organization_ownership(transfer_id: int):
         'project_ownership', 'OrgOwnershipTransferInvite'
     )
     OrganizationOwner = apps.get_model('organizations', 'OrganizationOwner')
-    OrganizationUser = apps.get_model('organizations', 'OrganizationUser')
 
     lock_key = f'org_ownership_transfer:{transfer_id}'
     lock_ttl = settings.CELERY_LONG_RUNNING_TASK_TIME_LIMIT + 60 * 5
@@ -92,11 +91,9 @@ def transfer_organization_ownership(transfer_id: int):
         return
 
     try:
-        # Phase 1: Atomically swap OrganizationOwner and update outgoing
-        # owner role to Admin in its own transaction so row locks are released
-        # quickly and do not block concurrent requests.
-        # Resolve the organization ID before locking so we can lock in strict
-        # order: OrganizationOwner -> OrgOwnershipTransferInvite -> OrganizationUser.
+        # Phase 1: Verify the owner swap already completed synchronously in
+        # accept() and transition the transfer to IN_PROGRESS. Lock in strict
+        # order: OrganizationOwner -> OrgOwnershipTransferInvite.
         metadata = OrgOwnershipTransferInvite.objects.values_list(
             'metadata', flat=True
         ).get(pk=transfer_id)
@@ -119,6 +116,7 @@ def transfer_organization_ownership(transfer_id: int):
             )
 
             if transfer.status in (
+                InviteStatusChoices.PENDING,
                 InviteStatusChoices.COMPLETE,
                 InviteStatusChoices.CANCELLED,
                 InviteStatusChoices.DECLINED,
@@ -136,72 +134,21 @@ def transfer_organization_ownership(transfer_id: int):
                 transfer.save(update_fields=['status', 'date_modified'])
                 return
 
-            new_org_user = (
-                OrganizationUser.objects.select_for_update()
-                .select_related('user')
-                .get(
-                    organization_id=org_id,
-                    user=transfer.recipient,
-                )
-            )
-
-            if (
-                transfer.status == InviteStatusChoices.FAILED
-                and org_owner.organization_user_id != new_org_user.id
-            ):
+            owner_swapped = org_owner.organization_user.user_id == transfer.recipient_id
+            if not owner_swapped:
                 logging.warning(
-                    f'Transfer {transfer_id} is in status {transfer.status} '
-                    'and owner was not swapped; skipping reassignment.'
+                    f'Transfer {transfer_id} is stale: recipient '
+                    f'{transfer.recipient_id} is not the owner of organization '
+                    f'{org_id}.'
                 )
-                return
-
-            is_retry = transfer.status in (
-                InviteStatusChoices.IN_PROGRESS,
-                InviteStatusChoices.FAILED,
-            )
-            if (
-                not is_retry
-                and org_owner.organization_user.user_id != transfer.sender_id
-            ) or (
-                is_retry
-                and org_owner.organization_user_id != new_org_user.id
-                and org_owner.organization_user.user_id != transfer.sender_id
-            ):
-                logging.warning(
-                    f'Transfer {transfer_id} is stale: sender {transfer.sender_id} '
-                    f'is no longer the owner of organization {org_id}.'
-                )
-                transfer.status = InviteStatusChoices.FAILED
-                transfer.save(update_fields=['status', 'date_modified'])
-                return
-
-            if not is_retry and (
-                not new_org_user.is_admin or not new_org_user.user.is_active
-            ):
-                logging.warning(
-                    f'Transfer {transfer_id} is invalid: recipient '
-                    f'{transfer.recipient_id} is no longer an active admin of '
-                    f'organization {org_id}.'
-                )
-                transfer.status = InviteStatusChoices.FAILED
-                transfer.save(update_fields=['status', 'date_modified'])
+                if transfer.status != InviteStatusChoices.FAILED:
+                    transfer.status = InviteStatusChoices.FAILED
+                    transfer.save(update_fields=['status', 'date_modified'])
                 return
 
             if transfer.status != InviteStatusChoices.IN_PROGRESS:
                 transfer.status = InviteStatusChoices.IN_PROGRESS
                 transfer.save(update_fields=['status', 'date_modified'])
-
-            if org_owner.organization_user_id != new_org_user.id:
-                org_owner.organization_user = new_org_user
-                org_owner.save(update_fields=['organization_user'])
-
-                outgoing_org_user = OrganizationUser.objects.select_for_update().get(
-                    organization_id=org_id,
-                    user=transfer.sender,
-                )
-                if not outgoing_org_user.is_admin:
-                    outgoing_org_user.is_admin = True
-                    outgoing_org_user.save(update_fields=['is_admin'])
 
         # Phase 2: First resume any PENDING project transfers left behind by a
         # previous attempt that timed out mid-batch after create_invite()

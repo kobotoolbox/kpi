@@ -1274,8 +1274,20 @@ class OrganizationOwnershipTransferViewSet(
     @action(detail=True, methods=['patch'])
     def accept(self, request, *args, **kwargs):
         transfer = self.get_object()
+        org_id = transfer.metadata.get('organization_id')
 
         with transaction.atomic():
+            # Lock in strict order: OrganizationOwner -> OrgOwnershipTransferInvite
+            # -> OrganizationUser, matching transfer creation and member removal.
+            org_owner = (
+                OrganizationOwner.objects.select_for_update()
+                .select_related('organization_user')
+                .filter(organization_id=org_id)
+                .first()
+                if org_id
+                else None
+            )
+
             locked_transfer = (
                 OrgOwnershipTransferInvite.objects.select_for_update(of=('self',))
                 .select_related('sender__extra_details', 'recipient')
@@ -1290,15 +1302,40 @@ class OrganizationOwnershipTransferViewSet(
                     {'detail': TRANSFER_NOT_PENDING_ERROR}
                 )
 
-            org = locked_transfer.organization
             if (
-                not org
-                or locked_transfer.sender != org.owner_user_object
-                or not org.is_admin_only(locked_transfer.recipient)
+                not org_owner
+                or org_owner.organization_user.user_id != locked_transfer.sender_id
             ):
                 raise serializers.ValidationError(
                     {'detail': TRANSFER_NO_LONGER_VALID_ERROR}
                 )
+
+            new_org_user = (
+                OrganizationUser.objects.select_for_update()
+                .select_related('user')
+                .filter(
+                    organization_id=org_id,
+                    user=locked_transfer.recipient,
+                )
+                .first()
+            )
+            if (
+                not new_org_user
+                or not new_org_user.is_admin
+                or not new_org_user.user.is_active
+                or new_org_user.id == org_owner.organization_user_id
+            ):
+                raise serializers.ValidationError(
+                    {'detail': TRANSFER_NO_LONGER_VALID_ERROR}
+                )
+
+            outgoing_org_user = org_owner.organization_user
+            org_owner.organization_user = new_org_user
+            org_owner.save(update_fields=['organization_user'])
+
+            if not outgoing_org_user.is_admin:
+                outgoing_org_user.is_admin = True
+                outgoing_org_user.save(update_fields=['is_admin'])
 
             locked_transfer.status = InviteStatusChoices.ACCEPTED
             locked_transfer.save(update_fields=['status', 'date_modified'])
