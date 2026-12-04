@@ -201,6 +201,25 @@ describe('evaluateConflictingJob', () => {
     })
   })
 
+  it('should show alert for transcription when the ongoing job comes from another service', () => {
+    const context: AlertEvaluationContext = {
+      ...baseContext,
+      activeBulkActions: [
+        bulkActionFactory('uuid-1', 'en', {
+          status: BulkActionResponseStatusEnum.in_progress,
+          question_xpath: 'audio_question',
+          action_id: ActionIdEnum.automatic_gemini_transcription,
+          submission_uuids: ['uuid-1', 'uuid-2'],
+        }),
+      ],
+    }
+
+    const result = evaluateConflictingJob(context)
+
+    expect(result?.type).to.equal('warning')
+    expect(result?.filteredSubmissionUuids).to.deep.equal(['uuid-1', 'uuid-2'])
+  })
+
   it('should show alert for transcription when pending job conflicts', () => {
     const context: AlertEvaluationContext = {
       ...baseContext,
