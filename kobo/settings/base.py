@@ -2653,6 +2653,10 @@ TRASH_BIN_PURGER_SOFT_TIME_LIMIT = TRASH_BIN_PURGER_TIME_BUDGET + 120
 # that the slot frees itself when the purger is killed
 TRASH_BIN_PURGER_TIME_LIMIT = TRASH_BIN_PURGER_SOFT_TIME_LIMIT + 180
 
+# Number of attachment trash records that a trash purger claims, and deletes, in
+# one chunk. Accounts and projects are claimed one at a time
+TRASH_BIN_ATTACHMENT_CHUNK_SIZE = env.int('TRASH_BIN_ATTACHMENT_CHUNK_SIZE', 1000)
+
 # Number of transfer log records rendered inline on a transfer admin page
 PROJECT_OWNERSHIP_MAX_DISPLAYED_LOGS = 100
 

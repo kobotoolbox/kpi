@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.conf import settings
 from django.db import models
 from django.db.models.fields.json import KeyTransform
 from django.db.utils import IntegrityError
@@ -27,6 +28,7 @@ class AttachmentTrash(BaseTrash):
     class Meta(BaseTrash.Meta):
         verbose_name = 'attachment'
         indexes = [
+            *BaseTrash.Meta.indexes,
             # Serves the admin order and `task_restarter`, which reads the due
             # records oldest first
             models.Index(fields=['date_created'], name='attachmenttrash_created_idx'),
@@ -41,6 +43,7 @@ class AttachmentTrash(BaseTrash):
         ]
 
     retention_setting = 'ATTACHMENT_TRASH_RETENTION'
+    purger_chunk_size = settings.TRASH_BIN_ATTACHMENT_CHUNK_SIZE
 
     def __str__(self) -> str:
         return f'{self.attachment} - {self.scheduled_time}'
