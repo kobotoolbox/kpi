@@ -39,7 +39,8 @@ type ColorScheme = 'light' | 'dark'
 
 /**
  * Points Mantine's own semantic vars at our tokens, so stock components match Figma. `--mantine-color-text` is
- * left out on purpose: gray/800 text makes inline blue links fail contrast.
+ * left out on purpose: next to gray/800 text, blue/500 links are too similar in lightness (2.7:1, needs 3:1)
+ * to tell apart without an underline.
  */
 const MANTINE_SEMANTIC_VARS = {
   '--mantine-color-body': 'var(--kobo-color-surface-primary)',
