@@ -271,7 +271,7 @@ $s-form-builder-content-width: 1024px;
 
   .mantine-Switch-input:disabled:not(:checked) + .mantine-Switch-track,
   .mantine-Switch-input[data-disabled]:not(:checked) + .mantine-Switch-track {
-    background-color: var(--mantine-color-gray-5);
+    background-color: var(--mantine-color-gray-3);
   }
 }
 

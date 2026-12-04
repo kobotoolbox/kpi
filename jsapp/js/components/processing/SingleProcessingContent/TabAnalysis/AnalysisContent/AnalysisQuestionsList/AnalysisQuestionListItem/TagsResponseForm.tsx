@@ -48,7 +48,7 @@ export default function SelectMultipleResponseForm({ qaAnswer, onSave, disabled,
         }}
       />
       {isError && (
-        <Text c='var(--mantine-color-red-5)' size='sm' ta={'left'} mt={2}>
+        <Text c='var(--mantine-color-error)' size='sm' ta={'left'} mt={2}>
           {t('Failed to get tag suggestions')}
         </Text>
       )}

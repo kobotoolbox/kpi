@@ -1,5 +1,5 @@
 .input {
-  border-color: var(--mantine-color-gray-6);
+  border-color: var(--mantine-color-gray-2);
 }
 
 .input:focus-visible:not([data-error]) {
@@ -13,22 +13,22 @@
 }
 
 .dropdown {
-  border-color: var(--mantine-color-gray-6);
+  border-color: var(--mantine-color-gray-2);
   padding: 0;
 }
 
 .option {
   border-radius: 0;
-  color: var(--mantine-color-gray-1);
+  color: var(--mantine-color-gray-8);
 }
 
 .option:hover {
-  background-color: var(--mantine-color-blue-9);
+  background-color: var(--mantine-color-blue-0);
 }
 
 .option[data-combobox-selected],
 .option[data-combobox-active] {
-  background-color: var(--mantine-color-blue-9);
+  background-color: var(--mantine-color-blue-0);
 }
 
 .section[data-position='right'] {
@@ -67,7 +67,7 @@
 /* Mantine dims these with `--mantine-color-dimmed`, which resolves to a very light gray, making it hard to read */
 .empty,
 .description {
-  color: var(--mantine-color-gray-2);
+  color: var(--mantine-color-gray-7);
 }
 
 .groupLabel {
@@ -75,7 +75,7 @@
 }
 
 .groupLabel::after {
-  background-color: var(--mantine-color-gray-6);
+  background-color: var(--mantine-color-gray-2);
 }
 
 .required {

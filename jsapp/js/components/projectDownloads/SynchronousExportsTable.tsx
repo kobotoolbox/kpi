@@ -79,7 +79,7 @@ export default function SynchronousExportsTable(props: SynchronousExportsTablePr
             )}
             aria-label={t('About synchronous exports')}
           >
-            <KoboIcon icon={IconHelpCircleFilled} color='var(--mantine-color-gray-2)' size='sm' />
+            <KoboIcon icon={IconHelpCircleFilled} color='var(--mantine-color-gray-7)' size='sm' />
           </ActionIcon>
         </Group>
         {envStore.isReady && envStore.data.support_url && (
@@ -139,11 +139,11 @@ export default function SynchronousExportsTable(props: SynchronousExportsTablePr
                         icon={IconLink}
                         size='md'
                         variant='light'
-                        color='blue.4'
+                        color='blue.7'
                         aria-hidden
                         tabIndex={-1}
                       />
-                      <KoboIcon icon={IconChevronDown} size='xs' color='var(--mantine-color-blue-4)' aria-hidden />
+                      <KoboIcon icon={IconChevronDown} size='xs' color='var(--mantine-color-blue-7)' aria-hidden />
                     </Group>
                   </UnstyledButton>
                 </Menu.Target>

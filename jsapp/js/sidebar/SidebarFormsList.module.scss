@@ -1,25 +1,25 @@
 .categoryButton {
-  color: var(--mantine-color-gray-2);
+  color: var(--mantine-color-gray-7);
 }
 
 .categoryButtonIcon {
-  color: var(--mantine-color-gray-2);
+  color: var(--mantine-color-gray-7);
 }
 
 .categoryButton:hover {
-  color: var(--mantine-color-gray-0);
+  color: var(--mantine-color-gray-9);
 
   .categoryButtonIcon {
-    color: var(--mantine-color-gray-0);
+    color: var(--mantine-color-gray-9);
   }
 }
 
 .projectLink {
-  color: var(--mantine-color-gray-2);
+  color: var(--mantine-color-gray-7);
 }
 
 .projectLink:hover {
-  color: var(--mantine-color-gray-0);
+  color: var(--mantine-color-gray-9);
 }
 
 .categoryList {

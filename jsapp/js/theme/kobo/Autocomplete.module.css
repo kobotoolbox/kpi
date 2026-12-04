@@ -1,9 +1,9 @@
 .root:focus-within .section {
-  color: var(--mantine-color-gray-1);
+  color: var(--mantine-color-gray-8);
 }
 
 .section {
-  color: var(--mantine-color-gray-3);
+  color: var(--mantine-color-gray-5);
 }
 
 .input:focus-visible:not([data-error]) {
@@ -12,22 +12,22 @@
 }
 
 .input {
-  border-color: var(--mantine-color-gray-6);
+  border-color: var(--mantine-color-gray-2);
 
   &::placeholder {
-    color: var(--mantine-color-gray-3);
+    color: var(--mantine-color-gray-5);
     opacity: 1;
   }
 }
 
 .dropdown {
   border-color: transparent;
-  box-shadow: 3px 3px 37px 0 var(--mantine-color-blue-8);
+  box-shadow: 3px 3px 37px 0 var(--mantine-color-blue-1);
 }
 
 .option {
   &:hover {
-    background-color: var(--mantine-color-gray-8);
+    background-color: var(--mantine-color-gray-0);
   }
 }
 

@@ -6,7 +6,7 @@ export const CodeThemeKobo = Code.extend({
     root: {
       // Default `--code-bg` is `gray-0`, which is our darkest gray (inverted
       // scale). Use a light gray instead.
-      '--code-bg': theme.colors.gray[7],
+      '--code-bg': theme.colors.gray[1],
     },
   }),
 })

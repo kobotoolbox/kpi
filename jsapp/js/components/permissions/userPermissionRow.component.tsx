@@ -224,7 +224,7 @@ export default class UserPermissionRow extends React.Component<UserPermissionRow
           </Group>
 
           {this.state.isEditFormVisible && (
-            <Box p='md' bg='gray.7' bdrs='sm'>
+            <Box p='md' bg='gray.1' bdrs='sm'>
               <UserAssetPermsEditor
                 asset={this.props.asset}
                 username={this.props.username}

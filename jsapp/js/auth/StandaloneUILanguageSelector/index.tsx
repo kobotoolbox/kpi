@@ -159,7 +159,7 @@ export default function StandaloneUILanguageSelector(props: StandaloneUILanguage
             )
           })}
 
-          {setLanguageMutation.isError && <Menu.Label c='red.5'>{errorMessage}</Menu.Label>}
+          {setLanguageMutation.isError && <Menu.Label c='var(--mantine-color-error)'>{errorMessage}</Menu.Label>}
         </Menu.Dropdown>
       </Menu>
 

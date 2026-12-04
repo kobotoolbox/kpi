@@ -39,37 +39,34 @@ export const ButtonThemeKobo = Button.extend({
         '--button-bd': '0',
 
         // TODO: Consider standardizing global colors, or using them in a more standard way.
-        ...(props.variant === 'filled' && {
-          '--button-hover': theme.colors.blue[5],
-        }),
         ...(props.variant === 'light' && {
-          '--button-color': theme.colors.blue[5],
-          '--button-bg': theme.colors.blue[9],
-          '--button-hover': theme.colors.blue[8],
+          '--button-color': theme.colors.blue[6],
+          '--button-bg': theme.colors.blue[0],
+          '--button-hover': theme.colors.blue[1],
         }),
         ...(props.variant === 'outline' && {
-          '--button-bg': theme.colors.gray[9],
-          '--button-bd': '1px solid var(--mantine-color-gray-6)',
-          '--button-color': theme.colors.gray[2],
-          '--button-hover': theme.colors.gray[7],
+          '--button-bg': theme.white,
+          '--button-bd': '1px solid var(--mantine-color-gray-2)',
+          '--button-color': theme.colors.gray[7],
+          '--button-hover': theme.colors.gray[1],
         }),
         ...(props.variant === 'transparent' && {
-          '--button-color': theme.colors.blue[4],
-          '--button-hover-color': theme.colors.blue[3],
+          '--button-color': theme.colors.blue[7],
+          '--button-hover-color': theme.colors.blue[8],
         }),
         ...(props.variant === 'danger' && {
           '--button-color': 'var(--mantine-color-white)',
-          '--button-bg': theme.colors.red[6],
-          '--button-hover': theme.colors.red[5],
-        }),
-        ...(props.variant === 'danger-secondary' && {
-          '--button-color': theme.colors.red[6],
-          '--button-bg': theme.colors.red[9],
+          '--button-bg': theme.colors.red[7],
           '--button-hover': theme.colors.red[8],
         }),
+        ...(props.variant === 'danger-secondary' && {
+          '--button-color': theme.colors.red[7],
+          '--button-bg': theme.colors.red[0],
+          '--button-hover': theme.colors.red[2],
+        }),
         ...(props.variant === 'danger-transparent' && {
-          '--button-color': theme.colors.red[6],
-          '--button-hover-color': theme.colors.red[4],
+          '--button-color': theme.colors.red[7],
+          '--button-hover-color': theme.colors.red[9],
           '--button-bg': 'transparent',
           '--button-hover': 'transparent',
         }),

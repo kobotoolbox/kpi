@@ -1,11 +1,11 @@
 .root {
-  border: 2px dashed var(--mantine-color-gray-5);
-  background-color: var(--mantine-color-gray-8);
+  border: 2px dashed var(--mantine-color-gray-3);
+  background-color: var(--mantine-color-gray-0);
   border-radius: var(--mantine-radius-md);
   padding: 30px;
   text-align: center;
   cursor: pointer;
-  color: var(--mantine-color-gray-1);
+  color: var(--mantine-color-gray-8);
   transition:
     border-color 120ms ease,
     background-color 120ms ease,
@@ -14,11 +14,11 @@
 
 .root:hover,
 .root[data-accept] {
-  border-color: var(--mantine-color-blue-5);
-  background-color: var(--mantine-color-blue-9);
+  border-color: var(--mantine-color-blue-6);
+  background-color: var(--mantine-color-blue-0);
 }
 
 .root[data-reject] {
-  border-color: var(--mantine-color-red-6);
-  background-color: var(--mantine-color-red-9);
+  border-color: var(--mantine-color-error);
+  background-color: var(--mantine-color-red-0);
 }
