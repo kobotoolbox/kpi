@@ -129,7 +129,7 @@ def run_purger(slot_index: int):
 
             model_index = (model_index + 1) % len(TRASH_MODELS)
             trash_model, records = claim
-            logging.debug(
+            logging.info(
                 f'[trash purger {slot_index}] claimed {len(records)} '
                 f'{trash_model._meta.model_name} records'
             )
@@ -138,12 +138,12 @@ def run_purger(slot_index: int):
         chunk_duration = time.monotonic() - chunk_started_at
         longest_chunk = max(longest_chunk, chunk_duration)
         chunk_count += 1
-        logging.debug(
+        logging.info(
             f'[trash purger {slot_index}] chunk {chunk_count} took '
             f'{chunk_duration:.1f} s'
         )
 
-    logging.debug(
+    logging.info(
         f'[trash purger {slot_index}] ran {chunk_count} chunks in '
         f'{time.monotonic() - started_at:.1f} s'
     )

@@ -10,6 +10,7 @@ from storages.backends.azure_storage import AzureStorage
 from storages.backends.s3 import S3Storage
 
 from kobo.apps.storage_backends.s3boto3 import S3Boto3Storage
+from kpi.exceptions import S3DeleteError
 
 
 def bulk_delete_files(
@@ -100,13 +101,21 @@ def rmdir(directory: str, storage: Storage):
 def _bulk_delete_files_s3(file_paths: Iterable[str], storage: S3Boto3Storage) -> None:
     """
     Delete S3 objects by exact key, with no listing step.
+
+    Raise `S3DeleteError` when S3 fails to delete any of them. A missing key
+    is not an error: S3 reports it as deleted.
     """
+
     bucket = storage.bucket
     location = getattr(storage, 'location', '').strip('/')
     pending: list[dict] = []
 
     def _flush(keys: list[dict]) -> None:
-        bucket.delete_objects(Delete={'Objects': keys, 'Quiet': True})
+        # `delete_objects()` raises nothing when some keys fail: it lists them
+        # in `Errors`, which `Quiet` keeps as the only content of the response
+        response = bucket.delete_objects(Delete={'Objects': keys, 'Quiet': True})
+        if errors := response.get('Errors'):
+            raise S3DeleteError(errors)
 
     for path in file_paths:
         path = path.strip('/')
