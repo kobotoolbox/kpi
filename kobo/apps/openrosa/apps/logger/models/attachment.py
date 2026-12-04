@@ -174,6 +174,29 @@ class Attachment(AbstractTimeStampedModel, AudioTranscodingMixin):
         """
         return f'{self.storage_path}.mp3'
 
+    @property
+    def storage_paths(self) -> list[str]:
+        """
+        Return the paths on storage of every file of the attachment: the
+        original, plus its resized copies for an image, or its MP3 conversion
+        for an audio or video file. The resized copies and the MP3 conversion
+        are made on demand, so they may not exist.
+        """
+
+        if not self.media_file:
+            return []
+
+        paths = [self.storage_path]
+        if self.mimetype.startswith('image/'):
+            paths += [
+                get_optimized_image_path(self.storage_path, suffix)
+                for suffix in settings.THUMB_CONF
+            ]
+        elif self.mimetype.startswith(self.SUPPORTED_INPUT_MIMETYPE_PREFIXES):
+            paths.append(self.mp3_storage_path)
+
+        return paths
+
     def protected_path(
         self, format_: Optional[str] = None, suffix: Optional[str] = None
     ) -> str:

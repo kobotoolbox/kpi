@@ -2583,6 +2583,9 @@ DEFAULT_BATCH_SIZE = 1000
 LOG_DELETION_BATCH_SIZE = 1000
 USER_ASSET_ORG_TRANSFER_BATCH_SIZE = 1000
 SUBMISSION_DELETION_BATCH_SIZE = 1000
+# Number of attachments that a trash purger deletes in one chunk, i.e. the
+# number of attachment trash records that it claims at once
+ATTACHMENT_DELETION_BATCH_SIZE = env.int('ATTACHMENT_DELETION_BATCH_SIZE', 1000)
 LONG_RUNNING_MIGRATION_BATCH_SIZE = 2000
 LONG_RUNNING_MIGRATION_SMALL_BATCH_SIZE = 100
 VERSION_DELETION_BATCH_SIZE = 2000
@@ -2629,10 +2632,6 @@ TRASH_BIN_PURGER_SOFT_TIME_LIMIT = TRASH_BIN_PURGER_TIME_BUDGET + 120
 # Celery hard time limit of a trash purger. It is also the TTL of its slot, so
 # that the slot frees itself when the purger is killed
 TRASH_BIN_PURGER_TIME_LIMIT = TRASH_BIN_PURGER_SOFT_TIME_LIMIT + 180
-
-# Number of attachment trash records that a trash purger claims, and deletes, in
-# one chunk. Accounts and projects are claimed one at a time
-TRASH_BIN_ATTACHMENT_CHUNK_SIZE = env.int('TRASH_BIN_ATTACHMENT_CHUNK_SIZE', 1000)
 
 # Number of transfer log records rendered inline on a transfer admin page
 PROJECT_OWNERSHIP_MAX_DISPLAYED_LOGS = 100
