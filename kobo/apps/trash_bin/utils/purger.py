@@ -1,4 +1,5 @@
 import logging
+import random
 import time
 from collections.abc import Generator
 from contextlib import contextmanager
@@ -10,16 +11,32 @@ from django.db import transaction
 from redis.exceptions import LockError
 
 from ..constants import PURGER_SLOT_KEY
+from ..models import TrashPriority
+from ..models.account import AccountTrash
+from ..models.attachment import AttachmentTrash
+from ..models.project import ProjectTrash
 from ..type_aliases import ClaimedTrashRecords
 
+# The trash models in the order that the claim rotates through them
+TRASH_MODELS = (AccountTrash, ProjectTrash, AttachmentTrash)
 
-def claim_trash_records() -> ClaimedTrashRecords:
+
+def claim_trash_records(first_model_index: int) -> ClaimedTrashRecords:
     """
     Claim the next due trash records, locked until the end of the current
-    transaction.
+    transaction, or return an empty list when nothing is due.
 
-    Nothing can be claimed yet, so the list is always empty.
+    A USER record of any trash model goes before every SYSTEM record. Within a
+    priority, the models are tried in turn from `TRASH_MODELS[first_model_index]`,
+    and the first one that has due records gives the claim. Records that another
+    purger holds are skipped, not waited for.
     """
+
+    for priority in (TrashPriority.USER, TrashPriority.SYSTEM):
+        for offset in range(len(TRASH_MODELS)):
+            model = TRASH_MODELS[(first_model_index + offset) % len(TRASH_MODELS)]
+            if records := model.claim_due_records(priority):
+                return records
 
     return []
 
@@ -89,6 +106,7 @@ def purge_chunk(records: ClaimedTrashRecords):
 
     No chunk can be deleted yet, so nothing is deleted.
     """
+    pass
 
 
 def run_purger(slot_index: int):
@@ -104,15 +122,19 @@ def run_purger(slot_index: int):
     started_at = time.monotonic()
     longest_chunk = 0.0
     chunk_count = 0
+    # Each claim starts with the next trash model, from a random one, so that no
+    # model waits for another and the purgers spread over all of them
+    model_index = random.randrange(len(TRASH_MODELS))
 
     while _can_start_chunk(slot_index, started_at, longest_chunk):
         chunk_started_at = time.monotonic()
         with transaction.atomic():
-            records = claim_trash_records()
+            records = claim_trash_records(model_index)
+            model_index = (model_index + 1) % len(TRASH_MODELS)
             if not records:
                 logging.info(f'[trash purger {slot_index}] nothing to claim, exiting')
                 break
-            logging.info(
+            logging.debug(
                 f'[trash purger {slot_index}] claimed {len(records)} '
                 f'{records[0]._meta.model_name} records'
             )
@@ -120,7 +142,7 @@ def run_purger(slot_index: int):
         chunk_duration = time.monotonic() - chunk_started_at
         longest_chunk = max(longest_chunk, chunk_duration)
         chunk_count += 1
-        logging.info(
+        logging.debug(
             f'[trash purger {slot_index}] chunk {chunk_count} took '
             f'{chunk_duration:.1f} s'
         )

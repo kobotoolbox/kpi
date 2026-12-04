@@ -18,7 +18,7 @@ class AccountTrash(BaseTrash):
         settings.AUTH_USER_MODEL, related_name='trash', on_delete=models.CASCADE
     )
 
-    class Meta:
+    class Meta(BaseTrash.Meta):
         verbose_name = 'user'
         verbose_name_plural = 'users'
 
