@@ -17,6 +17,14 @@ TrashBinModel: TypeAlias = Union['trash_bin.AccountTrash', 'trash_bin.ProjectTra
 # expect an instance.
 TrashBinModelInstance: TypeAlias = TrashBinModel
 
+# The trash records that a purger claims for one chunk: one account or project,
+# or several attachments
+ClaimedTrashRecords: TypeAlias = list[
+    Union[
+        'trash_bin.AccountTrash', 'trash_bin.ProjectTrash', 'trash_bin.AttachmentTrash'
+    ]
+]
+
 # A callback function that takes a TrashBinModelInstance and returns nothing.
 # Used to define pre-deletion or deletion logic for a specific object.
 DeletionCallback: TypeAlias = Callable[[TrashBinModel], None]

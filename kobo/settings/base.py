@@ -552,15 +552,26 @@ CONSTANCE_CONFIG = {
     'ACCOUNT_TRASH_RETENTION': (
         30 * 6,
         'Number of days to keep deactivated accounts in trash before '
-        'automatically hard-deleting all their projects and data.\n'
-        'Use -1 to require a superuser to empty the trash manually instead of '
-        'having the system empty it automatically.',
-        'positive_int_minus_one',
+        'automatically hard-deleting all their projects and data.',
+        'positive_int',
     ),
     'ATTACHMENT_TRASH_RETENTION': (
         7,
         'Number of days to keep attachments in trash after users (soft-)deleted '
         'them and before automatically hard-deleting them by the system',
+        'positive_int',
+    ),
+    'AUTO_EMPTY_TRASH_BIN': (
+        True,
+        'Empty the trash bin automatically once the retention period of each '
+        'object has passed. When it is off, objects stay in trash until a '
+        'superuser empties them.',
+    ),
+    'TRASH_BIN_PURGER_SLOTS': (
+        2,
+        'Maximum number of trash purgers that run at the same time. Each one '
+        'deletes trashed objects one small chunk at a time. Set it to 0 to '
+        'pause the purge of the trash bin.',
         'positive_int',
     ),
     'AUTO_DELETE_ATTACHMENTS': (
@@ -780,7 +791,6 @@ CONSTANCE_ADDITIONAL_FIELDS = {
         {'widget': 'django.forms.Textarea'},
     ],
     'positive_int': ['django.forms.fields.IntegerField', {'min_value': 0}],
-    'positive_int_minus_one': ['django.forms.fields.IntegerField', {'min_value': -1}],
     'natural_int': ['django.forms.fields.IntegerField', {'min_value': 1}],
     'google_region_choice': [
         'django.forms.fields.ChoiceField',
@@ -879,6 +889,8 @@ CONSTANCE_CONFIG_FIELDSETS = OrderedDict(
             'AUTO_DELETE_ATTACHMENTS',
         ),
         'Trash bin': (
+            'AUTO_EMPTY_TRASH_BIN',
+            'TRASH_BIN_PURGER_SLOTS',
             'ACCOUNT_TRASH_RETENTION',
             'ATTACHMENT_TRASH_RETENTION',
             'PROJECT_TRASH_RETENTION',
@@ -1666,6 +1678,11 @@ CELERY_TASK_SOFT_TIME_LIMIT = int(
     os.environ.get('CELERYD_TASK_SOFT_TIME_LIMIT', 1800)  # seconds
 )
 
+# Seconds after which a message of a trash purger, or of their starter, expires
+# unless a worker has started it. Shorter than the one-minute interval of the
+# starter, so that messages cannot pile up in the queues
+TRASH_BIN_PURGER_MESSAGE_EXPIRY = 50
+
 CELERY_BEAT_SCHEDULE = {
     # Schedule every day at midnight UTC. Can be customized in admin section
     'send-hooks-failures-reports': {
@@ -1677,10 +1694,19 @@ CELERY_BEAT_SCHEDULE = {
     'trash-bin-task-restarter': {
         'task': 'kobo.apps.trash_bin.tasks.task_restarter',
         'schedule': crontab(minute='*/15'),
-        # On `kpi_queue`, not `kpi_low_priority_queue`: this task orchestrates
-        # the long deletions and transfers running there, and must not end up
-        # stuck behind the very backlog it exists to clear
+        # The task does nothing. It is kept for one release with this entry
         'options': {'queue': 'kpi_queue'},
+    },
+    # Schedule every minute
+    'trash-bin-purger-starter': {
+        'task': 'kobo.apps.trash_bin.tasks.purger.start_purgers',
+        'schedule': crontab(minute='*'),
+        # On `kpi_queue`, not `kpi_low_priority_queue`: this task starts the
+        # purgers there, and must not wait behind the backlog of that queue
+        'options': {
+            'queue': 'kpi_queue',
+            'expires': TRASH_BIN_PURGER_MESSAGE_EXPIRY,
+        },
     },
     'perform-maintenance': {
         'task': 'kpi.tasks.perform_maintenance',
@@ -2583,8 +2609,7 @@ USAGE_QUERY_USER_ID_BATCH_SIZE = 20000
 MAX_RESTARTED_TASKS = 100
 MAX_RESTARTED_TRANSFERS = 20
 
-# Number of trash bin deletions, due or stuck, that `task_restarter` sends per
-# run and per type. It runs every 15 minutes.
+# Not read: `task_restarter` does nothing. Kept for one release with it
 MAX_RESTARTED_ACCOUNT_DELETIONS = env.int('MAX_RESTARTED_ACCOUNT_DELETIONS', 50)
 MAX_RESTARTED_PROJECT_DELETIONS = env.int('MAX_RESTARTED_PROJECT_DELETIONS', 100)
 MAX_RESTARTED_ATTACHMENT_DELETIONS = env.int('MAX_RESTARTED_ATTACHMENT_DELETIONS', 1000)
@@ -2607,6 +2632,22 @@ TRASH_BIN_MAX_AUTO_RESTARTS = env.int('TRASH_BIN_MAX_AUTO_RESTARTS', 10)
 # How long a trash bin object stays locked while it is being deleted. Must be
 # greater than or equal to the Celery hard time limit of the task
 TRASH_BIN_DELETION_LOCK_TTL = CELERY_LONG_RUNNING_TASK_TIME_LIMIT + 60 * 5
+
+# Time budget of a trash purger, in seconds. A purger starts a new chunk only if
+# the time it has spent so far plus its longest chunk fits in this budget
+TRASH_BIN_PURGER_TIME_BUDGET = env.int('TRASH_BIN_PURGER_TIME_BUDGET', 300)
+
+# Celery soft time limit of a trash purger. It is two minutes past the time
+# budget, so only a chunk that runs much longer than expected reaches it
+TRASH_BIN_PURGER_SOFT_TIME_LIMIT = TRASH_BIN_PURGER_TIME_BUDGET + 120
+
+# Celery hard time limit of a trash purger. It is also the TTL of its slot, so
+# that the slot frees itself when the purger is killed
+TRASH_BIN_PURGER_TIME_LIMIT = TRASH_BIN_PURGER_SOFT_TIME_LIMIT + 180
+
+# Number of attachment trash records that a trash purger claims, and deletes, in
+# one chunk. Accounts and projects are claimed one at a time
+TRASH_BIN_ATTACHMENT_CHUNK_SIZE = env.int('TRASH_BIN_ATTACHMENT_CHUNK_SIZE', 1000)
 
 # Number of transfer log records rendered inline on a transfer admin page
 PROJECT_OWNERSHIP_MAX_DISPLAYED_LOGS = 100

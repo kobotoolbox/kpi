@@ -54,6 +54,7 @@ class AccountTrashTestCase(TestCase):
 
     fixtures = ['test_data']
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3375')
     def test_delete_user(self):
         """
         Test everything related to user is deleted even their account
@@ -99,6 +100,9 @@ class AccountTrashTestCase(TestCase):
         assert audit_log.user is None
         assert audit_log.user_uid == someuser_uid
 
+    @pytest.mark.skip(
+        reason='The old deletion tasks do nothing, see DEV-3370 and DEV-3375'
+    )
     def test_delete_user_starts_deletion_right_away(self):
         """
         "Delete selected users" uses a grace period of 0: the deletion must be
@@ -195,6 +199,7 @@ class AccountTrashTestCase(TestCase):
             log_type=AuditType.USER_MANAGEMENT,
         ).exists()
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3375')
     def test_remove_user(self):
         """
         Test related objects to user are deleted and user is anonymized, i.e.:
@@ -247,6 +252,7 @@ class AccountTrashTestCase(TestCase):
             log_type=AuditType.USER_MANAGEMENT,
         ).exists()
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     @data(
         # Format: (task status, within grace period, is stuck, expected restart count)
 
@@ -315,6 +321,7 @@ class AccountTrashTestCase(TestCase):
 
                 assert patched_spawned_task.call_count == restart_count
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
     def test_status_on_error_when_killed(self):
         someuser = get_user_model().objects.get(username='someuser')
         admin = get_user_model().objects.get(username='adminuser')
@@ -452,6 +459,7 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
             log_type=AuditType.ASSET_MANAGEMENT,
         ).exists()
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3374')
     def test_delete_project(self):
 
         project_trash = self.test_move_to_trash()
@@ -480,6 +488,7 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
             == 0
         )
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3374')
     def test_owner_other_projects_accept_submissions_during_deletion(self):
         project_trash = self.test_move_to_trash()
 
@@ -516,6 +525,7 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
         assert mock_delete.called
         assert captured.get('accepted') is True
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     @data(
         # Format: (task status, within grace period, is stuck, expected restart count)
         # Trivial case: Task is pending and still within the grace period
@@ -662,6 +672,7 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
         self.assertEqual(xform_storage_init, xform.attachment_storage_bytes)
         self.assertEqual(user_storage_init, self._get_user_storage(someuser))
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3374')
     def test_storage_does_not_go_negative_when_trashed_project_is_emptied(self):
         """
         Emptying a trashed project must not subtract its storage a second time.
@@ -728,6 +739,7 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
         assert xform.attachment_storage_bytes == 0
         assert self._get_user_storage(someuser) == 0
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
     def test_status_on_error_when_killed(self):
         someuser = get_user_model().objects.get(username='someuser')
         asset = someuser.assets.first()
@@ -874,6 +886,7 @@ class AttachmentTrashTestCase(TestCase, AssetSubmissionTestMixin):
         assert self.xform.attachment_storage_bytes == 0
         assert AttachmentTrash.objects.filter(pk=trash_obj.pk).exists()
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3373')
     def test_trashing_attachment_deletes_file_but_preserves_db_object(self):
         """
         Test that moving an attachment to trash removes the file from storage
@@ -907,6 +920,7 @@ class AttachmentTrashTestCase(TestCase, AssetSubmissionTestMixin):
             },
         ).exists()
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     @data(
         # Format: (task status, is time frozen, is stuck, expected restart count)
         # `is_time_frozen=True` simulates a past time (grace period expired)
@@ -1081,6 +1095,7 @@ class TaskRestarterTestCase(TestCase):
         self.someuser = get_user_model().objects.get(username='someuser')
         self.admin = get_user_model().objects.get(username='adminuser')
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
     @data(
         # Format: (error message, is it transient?)
         ('Worker exited prematurely: signal 9 (SIGKILL)', True),
@@ -1109,6 +1124,7 @@ class TaskRestarterTestCase(TestCase):
         assert account_trash.metadata['failure_error'] == error
         assert self._run_restarter() == (1 if retryable else 0)
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     def test_no_restart_before_the_task_looks_stuck(self):
         """
         A task which has just failed may still be retried by Celery itself, so
@@ -1122,19 +1138,20 @@ class TaskRestarterTestCase(TestCase):
         )
         assert self._run_restarter() == 0
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     def test_restart_is_not_delayed_by_the_retention(self):
         """
         A deletion which has already started has passed its scheduled time,
         so its restart must not wait for the retention again
         """
         account_trash = self._move_account_to_trash(freeze=False)
-        assert not account_trash.empty_manually
         assert account_trash.scheduled_time > timezone.now()
 
         self._fail(account_trash, 'deadlock detected')
         assert account_trash.status == TrashStatus.IN_PROGRESS
         assert self._run_restarter() == 1
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     def test_no_restart_when_pending_object_is_not_due_yet(self):
         """
         An object which never started must still wait for its scheduled time
@@ -1145,6 +1162,7 @@ class TaskRestarterTestCase(TestCase):
 
         assert self._run_restarter() == 0
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     def test_no_double_restart_while_one_is_queued(self):
         """
         Nothing updates the object until its restart actually starts, so
@@ -1159,6 +1177,7 @@ class TaskRestarterTestCase(TestCase):
         # touched the object since it was dispatched
         assert self._run_restarter() == 0
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
     def test_restart_is_dispatched_again_when_it_fails_anew(self):
         """
         Claiming an object must not strand it: once its restart has run and
@@ -1173,6 +1192,7 @@ class TaskRestarterTestCase(TestCase):
         assert account_trash.metadata['retryable_failure_count'] == 2
         assert self._run_restarter() == 1
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
     @override_settings(TRASH_BIN_MAX_AUTO_RESTARTS=2)
     def test_object_is_flagged_failed_when_budget_is_exhausted(self):
         """
@@ -1188,6 +1208,7 @@ class TaskRestarterTestCase(TestCase):
         assert account_trash.status == TrashStatus.FAILED
         assert account_trash.metadata['retryable_failure_count'] == 3
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3377')
     @override_settings(TRASH_BIN_MAX_AUTO_RESTARTS=1)
     def test_manual_run_resets_restart_budget(self):
         """
@@ -1223,6 +1244,7 @@ class TaskRestarterTestCase(TestCase):
         account_trash.refresh_from_db()
         assert 'retryable_failure_count' not in account_trash.metadata
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3377')
     def test_admin_does_not_start_a_deletion_being_retried(self):
         """
         An object waiting for an automatic restart is flagged as in progress, so
@@ -1240,56 +1262,56 @@ class TaskRestarterTestCase(TestCase):
         )
         assert not success
 
-    @override_config(ACCOUNT_TRASH_RETENTION=-1)
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
+    @override_config(AUTO_EMPTY_TRASH_BIN=False)
     def test_no_restart_when_trash_must_be_emptied_manually(self):
         """
         Objects waiting for a superuser to empty them manually must never be
         started automatically
         """
-        account_trash = self._move_account_to_trash(grace_period=-1, freeze=False)
-        assert account_trash.empty_manually
+        account_trash = self._move_account_to_trash(freeze=False)
         assert account_trash.scheduled_time is None
         self._make_stuck(account_trash, TrashStatus.PENDING)
 
         assert self._run_restarter() == 0
 
-    @override_config(ACCOUNT_TRASH_RETENTION=180)
-    def test_no_restart_when_manual_trash_is_pending_after_retention_change(self):
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
+    @override_config(AUTO_EMPTY_TRASH_BIN=False, ACCOUNT_TRASH_RETENTION=0)
+    def test_no_restart_when_retention_has_passed_and_auto_empty_is_off(self):
         """
-        `ACCOUNT_TRASH_RETENTION` may be changed after an object has been moved
-        to trash, but an object still waiting for a superuser must never be
-        started automatically
+        An object whose retention has passed must never be started
+        automatically while `AUTO_EMPTY_TRASH_BIN` is off
         """
-        account_trash = self._move_account_to_trash(grace_period=-1, freeze=False)
-        assert account_trash.empty_manually
+        account_trash = self._move_account_to_trash(freeze=False)
         self._make_stuck(account_trash, TrashStatus.PENDING)
 
         assert self._run_restarter() == 0
 
-    @override_config(ACCOUNT_TRASH_RETENTION=180)
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
+    @override_config(AUTO_EMPTY_TRASH_BIN=False)
     def test_restart_when_manually_emptied_trash_is_stuck(self):
         """
         Once a superuser has started the deletion, it is a stuck task like any
-        other and must be restarted - whatever the retention period is now
+        other and must be restarted, even when `AUTO_EMPTY_TRASH_BIN` is off
         """
-        account_trash = self._move_account_to_trash(grace_period=-1, freeze=False)
-        assert account_trash.empty_manually
+        account_trash = self._move_account_to_trash(freeze=False)
         self._make_stuck(account_trash, TrashStatus.IN_PROGRESS)
 
         assert self._run_restarter() == 1
 
-    @override_config(ACCOUNT_TRASH_RETENTION=-1)
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
+    @override_config(AUTO_EMPTY_TRASH_BIN=False)
     def test_restart_when_manually_emptied_trash_failed(self):
         """
         A superuser started the deletion and it failed on a transient error:
-        `empty_manually` must not prevent it from being restarted
+        `AUTO_EMPTY_TRASH_BIN` off must not prevent it from being restarted
         """
-        account_trash = self._move_account_to_trash(grace_period=-1, freeze=False)
-        assert account_trash.empty_manually
+        account_trash = self._move_account_to_trash(freeze=False)
         self._fail(account_trash, 'deadlock detected')
 
         assert self._run_restarter() == 1
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
     def test_failure_error_is_never_empty(self):
         """
         Argless exceptions stringify to '', which stranded FAILED objects with
@@ -1316,6 +1338,7 @@ class TaskRestarterTestCase(TestCase):
         assert account_trash.metadata['failure_error']
         assert account_trash.metadata['failure_error'] == str(MissingXFormException())
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
     def test_retry_error_is_never_empty(self):
         """
         The retry path suffers the same argless-exception bug and must also

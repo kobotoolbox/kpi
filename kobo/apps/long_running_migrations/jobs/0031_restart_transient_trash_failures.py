@@ -17,9 +17,8 @@ def run():
     error before those failures were kept in progress.
 
     They were flagged as `FAILED` and nothing ever restarted them, so they would
-    wait for a superuser forever. Putting them back in progress is enough for
-    `task_restarter` to pick them up, since they have not been updated for a
-    long time and therefore look stuck
+    wait for a superuser forever. Flagging them as `STARTED` is enough for the
+    purgers to pick them up again
     """
     retryable_errors = Q()
     for pattern in RETRYABLE_FAILURE_PATTERNS:
@@ -36,9 +35,6 @@ def run():
             if not batch:
                 break
 
-            # `date_modified` is deliberately left untouched: these objects have
-            # not been updated for a while, which is what makes `task_restarter`
-            # treat them as stuck and restart them
-            model.objects.filter(pk__in=batch).update(status=TrashStatus.IN_PROGRESS)
+            model.objects.filter(pk__in=batch).update(status=TrashStatus.STARTED)
             released += len(batch)
             logging.info(f'[LRM 0031] released {released} {model.__name__} objects')
