@@ -21,7 +21,7 @@ Change the source and regenerate: the backend view or serializer schema for API 
 
 ## Code comments
 
-Write self-documenting code: let names and structure carry the meaning, so most code needs no comment. Add one only when a reader who knows nothing about this task would otherwise get the code wrong: a reason that isn't obvious, a constraint that comes from outside the file, or a trap. Keep it to one line where possible.
+Write self-documenting code: let names and structure carry the meaning, so most code needs no comment. Add one only when someone reading the code cold, without this session or the PR, would otherwise get it wrong: a reason that isn't obvious, a constraint that comes from outside the file, or a trap. Keep it to one direct line where possible, written for a colleague who already knows the stack.
 
 Comments describe the code as it is, not how it got that way. The story of the change goes in the PR description: what the user asked for, alternatives considered, why this approach won, what changed. When it's worth keeping, put it in your reply so it can go in the PR.
 
