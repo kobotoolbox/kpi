@@ -19,6 +19,14 @@ The backend and frontend meet at the OpenAPI schema, and everything along that p
 
 Change the source and regenerate: the backend view or serializer schema for API shape, `orval.config.js` or the `scripts/orval-*.js` post-processors for generated client code. CI regenerates both steps and fails on any diff against the committed output, so commit the regenerated files together with the change that caused them.
 
+## Code comments
+
+Write self-documenting code: let names and structure carry the meaning, so most code needs no comment. Add one only when a reader who knows nothing about this task would otherwise get the code wrong: a reason that isn't obvious, a constraint that comes from outside the file, or a trap. Keep it to one line where possible.
+
+Comments describe the code as it is, not how it got that way. The story of the change goes in the PR description: what the user asked for, alternatives considered, why this approach won, what changed. When it's worth keeping, put it in your reply so it can go in the PR.
+
+Keep existing comments unless your change makes them wrong. If it does, update them.
+
 ## Pull requests
 
 Title PRs and squash commits `<type>(<scope>)<!>: <title> DEV-1234` (Conventional Commits; `DEV-1234` is the internal issue key). Fill in `.github/PULL_REQUEST_TEMPLATE.md`; its comments define the audience for each section.
