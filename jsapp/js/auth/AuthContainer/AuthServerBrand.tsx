@@ -9,12 +9,12 @@ const SERVER_TAGS: Record<AuthServerTagEnum, { label: () => string; variant: Pil
   [AuthServerTagEnum.global]: {
     label: () => t('Global server'),
     variant: 'blue-light',
-    border: 'var(--mantine-color-blue-3)',
+    border: 'var(--mantine-color-blue-8)',
   },
   [AuthServerTagEnum.eu]: {
     label: () => t('EU server'),
     variant: 'teal-light',
-    border: 'var(--mantine-color-teal-2)',
+    border: 'var(--mantine-color-teal-7)',
   },
 }
 

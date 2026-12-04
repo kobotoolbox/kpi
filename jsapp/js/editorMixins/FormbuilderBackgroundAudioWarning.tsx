@@ -43,7 +43,7 @@ export default function FormbuilderBackgroundAudioWarning(props: FormbuilderBack
           ),
           // Custom paragraph component to use mantine Text instead of <p>
           p: (paragraphProps) => (
-            <Text c='blue.4' mr='lg'>
+            <Text c='blue.7' mr='lg'>
               {paragraphProps.children}
             </Text>
           ),

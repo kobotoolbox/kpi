@@ -82,7 +82,7 @@ export default function LanguageForm(props: LanguageFormProps) {
       component='form'
       onSubmit={onSubmit}
       p='md'
-      bg='var(--mantine-color-gray-7)'
+      bg='var(--mantine-color-gray-1)'
       gap='sm'
       style={{ alignItems: 'flex-end' }}
     >

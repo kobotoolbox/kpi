@@ -3,7 +3,7 @@
   background-color: transparent;
 
   &:hover {
-    color: var(--mantine-color-gray-2);
+    color: var(--mantine-color-gray-7);
     background-color: transparent;
   }
 }
@@ -11,7 +11,7 @@
 .title {
   font-size: var(--mantine-font-size-xl);
   font-weight: var(--mantine-heading-font-weight);
-  color: var(--mantine-color-gray-0);
+  color: var(--mantine-color-gray-9);
   width: 100%;
 }
 

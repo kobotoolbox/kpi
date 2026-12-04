@@ -241,7 +241,7 @@ export default function SidebarDisplaySettings({
                         <ScrollArea
                           h={160}
                           p='xs'
-                          bd='var(--mantine-color-gray-6) 1px solid'
+                          bd='var(--mantine-color-gray-2) 1px solid'
                           style={{ borderRadius: 6 }}
                         >
                           <MultiCheckbox type='bare' items={getCheckboxes()} onChange={onCheckboxesChange} />
