@@ -6,6 +6,7 @@ from drf_spectacular.plumbing import (
 )
 from drf_spectacular.types import OpenApiTypes
 
+from kpi.schema_extensions.v2.assets import fields as asset_fields
 from kpi.schema_extensions.v2.generic.schema import (
     ASSET_URL_SCHEMA,
     GENERIC_ARRAY_SCHEMA,
@@ -31,23 +32,21 @@ from .schema import (
 
 
 class AccessTypeFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.AccessTypeField'
+    target_class = asset_fields.AccessTypeField
 
     def map_serializer_field(self, auto_schema, direction):
         return NULLABLE_ARRAY_SCHEMA
 
 
 class AdvancedFeatureFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.AdvancedFeatureField'
+    target_class = asset_fields.AdvancedFeatureField
 
     def map_serializer_field(self, auto_schema, direction):
         return ADVANCED_FEATURES_SCHEMA
 
 
 class AdvancedSubmissionSchemaFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = (
-        'kpi.schema_extensions.v2.assets.fields.AdvancedSubmissionSchemaField'
-    )
+    target_class = asset_fields.AdvancedSubmissionSchemaField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(
@@ -59,7 +58,7 @@ class AdvancedSubmissionSchemaFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class AnalysisFormJsonExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.AnalysisFormJsonField'
+    target_class = asset_fields.AnalysisFormJsonField
 
     def map_serializer_field(self, auto_schema, direction):
         # Define the structure for each additional_fields item
@@ -115,49 +114,49 @@ class AnalysisFormJsonExtension(OpenApiSerializerFieldExtension):
 
 
 class AssetCloneFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.AssetCloneField'
+    target_class = asset_fields.AssetCloneField
 
     def map_serializer_field(self, auto_schema, direction):
         return ASSET_CLONE_FROM_SCHEMA
 
 
 class AssetFieldsFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.AssetFieldsField'
+    target_class = asset_fields.AssetFieldsField
 
     def map_serializer_field(self, auto_schema, direction):
         return ASSET_FIELDS_SCHEMA
 
 
 class AssetURLFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.AssetURLField'
+    target_class = asset_fields.AssetURLField
 
     def map_serializer_field(self, auto_schema, direction):
         return ASSET_URL_SCHEMA
 
 
 class AssignablePermissionFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.AssignablePermissionField'
+    target_class = asset_fields.AssignablePermissionField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_array_type(schema=ASSIGNABLE_PERMISSION_SCHEMA)
 
 
 class AssetSettingsFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.AssetSettingsField'
+    target_class = asset_fields.AssetSettingsField
 
     def map_serializer_field(self, auto_schema, direction):
         return ASSET_SETTINGS_SCHEMA
 
 
 class BulkActionFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.BulkActionField'
+    target_class = asset_fields.BulkActionField
 
     def map_serializer_field(self, auto_schema, direction):
         return GENERIC_STRING_SCHEMA
 
 
 class BulkAssetUidsFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.BulkAssetUidsField'
+    target_class = asset_fields.BulkAssetUidsField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(
@@ -170,14 +169,14 @@ class BulkAssetUidsFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class BulkConfirmFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.serializers.BulkAssetConfirmField'
+    target_class = asset_fields.BulkAssetConfirmField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_basic_type(OpenApiTypes.BOOL)
 
 
 class ChildrenFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.ChildrenField'
+    target_class = asset_fields.ChildrenField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(
@@ -188,7 +187,7 @@ class ChildrenFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class ContentDataFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.ContentDataField'
+    target_class = asset_fields.ContentDataField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(
@@ -202,7 +201,7 @@ class ContentDataFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class ContentFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.ContentField'
+    target_class = asset_fields.ContentField
 
     def map_serializer_field(self, auto_schema, direction):
         # WriteableJsonWithSchemaField accepts JSON string for writes,
@@ -213,7 +212,7 @@ class ContentFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class CountDailySubmissionResponseFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.CountDailySubmissionResponseField'  # noqa
+    target_class = asset_fields.CountDailySubmissionResponseField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(
@@ -224,7 +223,7 @@ class CountDailySubmissionResponseFieldExtension(OpenApiSerializerFieldExtension
 
 
 class CountriesFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.CountriesField'
+    target_class = asset_fields.CountriesField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_array_type(
@@ -233,7 +232,7 @@ class CountriesFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class DataFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.DataURLField'
+    target_class = asset_fields.DataURLField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_url_type(
@@ -243,7 +242,7 @@ class DataFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class DataSharingFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.DataSharingField'
+    target_class = asset_fields.DataSharingField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(
@@ -256,9 +255,7 @@ class DataSharingFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class DeploymentDataDownloadLinksFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = (
-        'kpi.schema_extensions.v2.assets.fields.DeploymentDataDownloadLinksField'
-    )
+    target_class = asset_fields.DeploymentDataDownloadLinksField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(
@@ -282,14 +279,14 @@ class DeploymentDataDownloadLinksFieldExtension(OpenApiSerializerFieldExtension)
 
 
 class DeploymentLinkFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.DeploymentLinkField'
+    target_class = asset_fields.DeploymentLinkField
 
     def map_serializer_field(self, auto_schema, direction):
         return GENERIC_OBJECT_SCHEMA
 
 
 class DeployedVersionsFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.DeployedVersionsField'
+    target_class = asset_fields.DeployedVersionsField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(
@@ -325,7 +322,7 @@ class DeployedVersionsFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class DownloadsFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.DownloadsField'
+    target_class = asset_fields.DownloadsField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_array_type(
@@ -340,7 +337,7 @@ class DownloadsFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class EffectivePermissionFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.EffectivePermissionField'
+    target_class = asset_fields.EffectivePermissionField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_array_type(
@@ -353,7 +350,7 @@ class EffectivePermissionFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class ExportsURLFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.ExportsURLField'
+    target_class = asset_fields.ExportsURLField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_url_type(
@@ -363,7 +360,7 @@ class ExportsURLFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class FileListFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.FileListField'
+    target_class = asset_fields.FileListField
 
     def map_serializer_field(self, auto_schema, direction):
         # Files is an array of AssetFileSerializer objects
@@ -385,14 +382,14 @@ class FileListFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class HasDeploymentFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.HasDeploymentField'
+    target_class = asset_fields.HasDeploymentField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_basic_type(OpenApiTypes.BOOL)
 
 
 class HooksURLFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.HooksUrlField'
+    target_class = asset_fields.HooksUrlField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_url_type(
@@ -402,28 +399,28 @@ class HooksURLFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class MapCustomFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.MapCustomField'
+    target_class = asset_fields.MapCustomField
 
     def map_serializer_field(self, auto_schema, direction):
         return GENERIC_OBJECT_SCHEMA
 
 
 class MapStylesFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.MapStylesField'
+    target_class = asset_fields.MapStylesField
 
     def map_serializer_field(self, auto_schema, direction):
         return MAP_STYLES_SCHEMA
 
 
 class MetadataListFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.MetadataListField'
+    target_class = asset_fields.MetadataListField
 
     def map_serializer_field(self, auto_schema, direction):
         return GENERIC_ARRAY_SCHEMA
 
 
 class MetadataSectorFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.MetadataSectorField'
+    target_class = asset_fields.MetadataSectorField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_array_type(
@@ -432,14 +429,14 @@ class MetadataSectorFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class UserURLRelativeHyperlinkedRelatedFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.UserURLRelativeHyperlinkedRelatedField'  # noqa
+    target_class = asset_fields.UserURLRelativeHyperlinkedRelatedField
 
     def map_serializer_field(self, auto_schema, direction):
         return USER_URL_SCHEMA
 
 
 class PairedDataURLFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.PairedDataURLField'
+    target_class = asset_fields.PairedDataURLField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_url_type(
@@ -448,28 +445,28 @@ class PairedDataURLFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class ParentURLFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.ParentURLField'
+    target_class = asset_fields.ParentURLField
 
     def map_serializer_field(self, auto_schema, direction):
         return ASSET_URL_SCHEMA
 
 
 class PermissionsFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.PermissionsField'
+    target_class = asset_fields.PermissionsField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_array_type(schema=PERMISSION_ASSIGNMENT_SCHEMA)
 
 
 class ReportCustomFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.ReportCustomField'
+    target_class = asset_fields.ReportCustomField
 
     def map_serializer_field(self, auto_schema, direction):
         return GENERIC_OBJECT_SCHEMA
 
 
 class ReportStyleFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.ReportStyleField'
+    target_class = asset_fields.ReportStyleField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(
@@ -484,7 +481,7 @@ class ReportStyleFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class ReportListFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.ReportListField'
+    target_class = asset_fields.ReportListField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_array_type(
@@ -512,7 +509,7 @@ class ReportListFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class ReportURLFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.ReportURLField'
+    target_class = asset_fields.ReportURLField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_url_type(
@@ -521,7 +518,7 @@ class ReportURLFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class SettingsFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.SettingsField'
+    target_class = asset_fields.SettingsField
 
     def map_serializer_field(self, auto_schema, direction):
         # Base LabelValuePair schema reused for multiple fields
@@ -560,7 +557,7 @@ class SettingsFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class SummaryFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.SummaryField'
+    target_class = asset_fields.SummaryField
 
     def map_serializer_field(self, auto_schema, direction):
         name_quality_first_item_schema = build_object_type(
@@ -601,14 +598,14 @@ class SummaryFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class AssetHyperlinkedURLFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.AssetHyperlinkedURLField'
+    target_class = asset_fields.AssetHyperlinkedURLField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_url_type('api_v2:asset-detail', uid_asset='aBeA23YCYjkGTFvYVHuAyU')
 
 
 class ValidContentDataFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.ValidContentDataField'
+    target_class = asset_fields.ValidContentDataField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(
@@ -633,14 +630,14 @@ class ValidContentDataFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class XFormLinkFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.XFormLinkField'
+    target_class = asset_fields.XFormLinkField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_url_type('api_v2:asset-xform', uid_asset='aBeA23YCYjkGTFvYVHuAyU')
 
 
 class XLSLinkFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.assets.fields.XLSLinkField'
+    target_class = asset_fields.XLSLinkField
 
     def map_serializer_field(self, auto_schema, direction):
         return build_url_type('api_v2:asset-xls', uid_asset='aBeA23YCYjkGTFvYVHuAyU')
