@@ -4,8 +4,13 @@ from drf_spectacular.plumbing import (
     build_object_type,
 )
 from drf_spectacular.types import OpenApiTypes
+from formpack.constants import VALID_EXPORT_TYPES, VALID_MULTIPLE_SELECTS
 
-from kpi.schema_extensions.v2.generic.schema import NULLABLE_STRING_SCHEMA
+from kobo.apps.project_ownership.models.choices import InviteStatusChoices
+from kpi.schema_extensions.v2.generic.schema import (
+    NULLABLE_ARRAY_SCHEMA,
+    NULLABLE_STRING_SCHEMA,
+)
 
 """
 Common schemas to avoid redundancy
@@ -74,10 +79,29 @@ ASSIGNABLE_PERMISSION_SCHEMA = build_object_type(
 
 # Permission assignment response (actual permission grants)
 PARTIAL_PERMISSION_FILTER_SCHEMA = build_object_type(
+    required=['url', 'filters'],
     properties={
         'url': build_basic_type(OpenApiTypes.STR),
-        'filters': build_array_type(schema=build_object_type(properties={})),
-    }
+        'filters': build_array_type(
+            schema=build_object_type(
+                properties={
+                    '_submitted_by': {
+                        'oneOf': [
+                            build_basic_type(OpenApiTypes.STR),
+                            build_object_type(
+                                properties={
+                                    '$in': build_array_type(
+                                        schema=build_basic_type(OpenApiTypes.STR)
+                                    )
+                                }
+                            ),
+                        ]
+                    }
+                },
+                additionalProperties=build_basic_type(OpenApiTypes.STR),
+            )
+        ),
+    },
 )
 
 PERMISSION_ASSIGNMENT_SCHEMA = build_object_type(
@@ -105,6 +129,85 @@ REPORT_STYLE_SCHEMA = build_object_type(
         'report_colors': build_array_type(schema=build_basic_type(OpenApiTypes.STR)),
         'translationIndex': build_basic_type(OpenApiTypes.INT),
         'graphWidth': build_basic_type(OpenApiTypes.INT),
+    }
+)
+
+CUSTOM_REPORT_SETTINGS_SCHEMA = build_object_type(
+    required=['crid', 'name', 'questions', 'reportStyle'],
+    properties={
+        'crid': build_basic_type(OpenApiTypes.STR),
+        'name': build_basic_type(OpenApiTypes.STR),
+        'questions': build_array_type(schema=build_basic_type(OpenApiTypes.STR)),
+        'reportStyle': REPORT_STYLE_SCHEMA,
+        'specified': build_object_type(
+            additionalProperties=REPORT_STYLE_SCHEMA,
+        ),
+    },
+)
+
+ASSET_TABLE_SETTINGS_SCHEMA = build_object_type(
+    properties={
+        'selected-columns': NULLABLE_ARRAY_SCHEMA,
+        'frozen-column': NULLABLE_STRING_SCHEMA,
+        'show-group-name': {'type': ['boolean', 'null'], 'nullable': True},
+        'translation-index': {'type': ['integer', 'null'], 'nullable': True},
+        'show-hxl-tags': {'type': ['boolean', 'null'], 'nullable': True},
+        'sort-by': {
+            **build_object_type(
+                required=['fieldId', 'value'],
+                properties={
+                    'fieldId': build_basic_type(OpenApiTypes.STR),
+                    'value': {
+                        'type': 'string',
+                        'enum': ['ASCENDING', 'DESCENDING'],
+                    },
+                },
+            ),
+            'type': ['object', 'null'],
+            'nullable': True,
+        },
+    }
+)
+
+PROJECT_OWNERSHIP_SCHEMA = {
+    **build_object_type(
+        required=['invite', 'sender', 'recipient', 'status'],
+        properties={
+            'invite': build_basic_type(OpenApiTypes.STR),
+            'sender': build_basic_type(OpenApiTypes.STR),
+            'recipient': build_basic_type(OpenApiTypes.STR),
+            'status': {
+                'type': 'string',
+                'enum': list(InviteStatusChoices.values),
+            },
+        },
+    ),
+    'type': ['object', 'null'],
+    'nullable': True,
+}
+
+ASSET_EXPORT_SETTINGS_SCHEMA = build_object_type(
+    properties={
+        'lang': build_basic_type(OpenApiTypes.STR),
+        'type': {
+            'type': 'string',
+            'enum': sorted(VALID_EXPORT_TYPES),
+        },
+        'fields': build_array_type(schema=build_basic_type(OpenApiTypes.STR)),
+        'group_sep': build_basic_type(OpenApiTypes.STR),
+        'multiple_select': {
+            'type': 'string',
+            'enum': sorted(VALID_MULTIPLE_SELECTS),
+        },
+        'include_media_url': build_basic_type(OpenApiTypes.BOOL),
+        'xls_types_as_text': build_basic_type(OpenApiTypes.BOOL),
+        'hierarchy_in_labels': build_basic_type(OpenApiTypes.BOOL),
+        'fields_from_all_versions': build_basic_type(OpenApiTypes.BOOL),
+        'query': build_basic_type(OpenApiTypes.OBJECT),
+        'flatten': build_basic_type(OpenApiTypes.BOOL),
+        'submission_ids': build_array_type(
+            schema=build_basic_type(OpenApiTypes.INT)
+        ),
     }
 )
 

@@ -21,9 +21,10 @@ from formpack.constants import (
 from rest_framework import serializers
 from rest_framework.reverse import reverse
 
-from kpi.fields import WritableJSONField
 from kpi.models import Asset, AssetExportSettings
+from kpi.schema_extensions.v2.assets.fields import ExportSettingsField
 from kpi.utils.export_task import format_exception_values
+from kpi.utils.schema_extensions.fields import WriteableJsonWithSchemaField
 
 
 class AssetExportSettingsSerializer(serializers.ModelSerializer):
@@ -33,7 +34,9 @@ class AssetExportSettingsSerializer(serializers.ModelSerializer):
     data_url_xlsx = serializers.SerializerMethodField()
     name = serializers.CharField(allow_blank=True)
     date_modified = serializers.ReadOnlyField()
-    export_settings = WritableJSONField()
+    export_settings = WriteableJsonWithSchemaField(
+        schema_field=ExportSettingsField
+    )
 
     class Meta:
         model = AssetExportSettings

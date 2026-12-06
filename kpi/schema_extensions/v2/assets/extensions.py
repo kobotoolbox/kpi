@@ -22,9 +22,12 @@ from .schema import (
     ASSET_CLONE_FROM_SCHEMA,
     ASSET_CONTENT_REQUEST_SCHEMA,
     ASSET_CONTENT_RESPONSE_SCHEMA,
+    ASSET_EXPORT_SETTINGS_SCHEMA,
     ASSET_FIELDS_SCHEMA,
     ASSET_SETTINGS_SCHEMA,
+    ASSET_TABLE_SETTINGS_SCHEMA,
     ASSIGNABLE_PERMISSION_SCHEMA,
+    CUSTOM_REPORT_SETTINGS_SCHEMA,
     MAP_STYLES_SCHEMA,
     PERMISSION_ASSIGNMENT_SCHEMA,
     REPORT_STYLE_SCHEMA,
@@ -180,9 +183,10 @@ class ChildrenFieldExtension(OpenApiSerializerFieldExtension):
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(
+            required=['count'],
             properties={
                 'count': build_basic_type(OpenApiTypes.INT),
-            }
+            },
         )
 
 
@@ -359,12 +363,40 @@ class ExportsURLFieldExtension(OpenApiSerializerFieldExtension):
         )
 
 
+class ExportSettingsFieldExtension(OpenApiSerializerFieldExtension):
+    target_class = asset_fields.ExportSettingsField
+
+    def map_serializer_field(self, auto_schema, direction):
+        return ASSET_EXPORT_SETTINGS_SCHEMA
+
+
 class FileListFieldExtension(OpenApiSerializerFieldExtension):
     target_class = asset_fields.FileListField
 
     def map_serializer_field(self, auto_schema, direction):
         # Files is an array of AssetFileSerializer objects
+        asset_file_metadata_schema = build_object_type(
+            properties={
+                'hash': GENERIC_STRING_SCHEMA,
+                'filename': GENERIC_STRING_SCHEMA,
+                'mimetype': GENERIC_STRING_SCHEMA,
+                'redirect_url': GENERIC_STRING_SCHEMA,
+            },
+            additionalProperties=True,
+        )
         asset_file_schema = build_object_type(
+            required=[
+                'uid',
+                'url',
+                'asset',
+                'user',
+                'user__username',
+                'file_type',
+                'description',
+                'date_created',
+                'content',
+                'metadata',
+            ],
             properties={
                 'uid': GENERIC_STRING_SCHEMA,
                 'url': GENERIC_STRING_SCHEMA,
@@ -373,10 +405,10 @@ class FileListFieldExtension(OpenApiSerializerFieldExtension):
                 'user__username': GENERIC_STRING_SCHEMA,
                 'file_type': GENERIC_STRING_SCHEMA,
                 'description': GENERIC_STRING_SCHEMA,
-                'date_created': GENERIC_STRING_SCHEMA,
+                'date_created': build_basic_type(OpenApiTypes.DATETIME),
                 'content': GENERIC_STRING_SCHEMA,
-                'metadata': GENERIC_OBJECT_SCHEMA,
-            }
+                'metadata': asset_file_metadata_schema,
+            },
         )
         return build_array_type(schema=asset_file_schema)
 
@@ -462,21 +494,29 @@ class ReportCustomFieldExtension(OpenApiSerializerFieldExtension):
     target_class = asset_fields.ReportCustomField
 
     def map_serializer_field(self, auto_schema, direction):
-        return GENERIC_OBJECT_SCHEMA
+        return build_object_type(
+            additionalProperties=CUSTOM_REPORT_SETTINGS_SCHEMA,
+        )
 
 
 class ReportStyleFieldExtension(OpenApiSerializerFieldExtension):
     target_class = asset_fields.ReportStyleField
 
     def map_serializer_field(self, auto_schema, direction):
+        required = (
+            ['default', 'specified', 'kuid_names']
+            if direction != 'request'
+            else None
+        )
         return build_object_type(
+            required=required,
             properties={
                 'default': REPORT_STYLE_SCHEMA,
                 # additionalProperties pattern for dynamic row names
                 'specified': GENERIC_OBJECT_SCHEMA,
                 # additionalProperties pattern for dynamic row names
                 'kuid_names': GENERIC_OBJECT_SCHEMA,
-            }
+            },
         )
 
 
@@ -536,22 +576,26 @@ class SettingsFieldExtension(OpenApiSerializerFieldExtension):
             'nullable': True,
         }
 
-        # Orval-compatible nullable array: type: ['array', 'null'] AND nullable: True
-        nullable_label_value_pair_array_schema = {
-            'type': ['array', 'null'],
-            'items': label_value_pair_schema,
+        # Country can be a single LabelValuePair, an array of LabelValuePair, or null
+        country_schema = {
+            'oneOf': [
+                label_value_pair_schema,
+                build_array_type(schema=label_value_pair_schema),
+                {'type': 'null'},
+            ],
             'nullable': True,
         }
 
         return build_object_type(
             properties={
                 'sector': nullable_label_value_pair_schema,
-                'country': nullable_label_value_pair_array_schema,
+                'country': country_schema,
                 'description': GENERIC_STRING_SCHEMA,
                 'collects_pii': nullable_label_value_pair_schema,
                 'organization': NULLABLE_STRING_SCHEMA,
                 'country_codes': GENERIC_ARRAY_SCHEMA,
                 'operational_purpose': nullable_label_value_pair_schema,
+                'data-table': ASSET_TABLE_SETTINGS_SCHEMA,
             }
         )
 
