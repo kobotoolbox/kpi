@@ -10,9 +10,6 @@ import {
   goToSubmission,
 } from './submissionRouting'
 
-// `limitedCount` reads envStore, which fetches on import
-jest.mock('#/envStore', () => ({ __esModule: true, default: { data: {} } }))
-
 describe('submissionRouting', () => {
   const navigate = jest.fn()
 

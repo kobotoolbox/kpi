@@ -1,7 +1,5 @@
 import { formatCount, getPageCount, isExactCount } from './limitedCount'
 
-jest.mock('#/envStore', () => ({ __esModule: true, default: { data: { limited_count_max_rows: 4999 } } }))
-
 describe('isExactCount', () => {
   it('is true for a number, zero included', () => {
     chai.expect(isExactCount(17)).to.equal(true)
@@ -17,20 +15,16 @@ describe('isExactCount', () => {
 
 describe('formatCount', () => {
   it('shows a number as it is', () => {
-    chai.expect(formatCount(17)).to.equal('17')
-    chai.expect(formatCount(0)).to.equal('0')
+    chai.expect(formatCount(17, 4999)).to.equal('17')
+    chai.expect(formatCount(0, 4999)).to.equal('0')
   })
 
-  it("shows 'many' as the environment limit with a plus", () => {
-    chai.expect(formatCount('many')).to.equal('4999+')
-  })
-
-  it("shows 'many' with the limit it is given", () => {
-    chai.expect(formatCount('many', 100)).to.equal('100+')
+  it("shows 'many' as the limit with a plus", () => {
+    chai.expect(formatCount('many', 4999)).to.equal('4999+')
   })
 
   it("shows 'unknown' as unknown", () => {
-    chai.expect(formatCount('unknown')).to.equal('unknown')
+    chai.expect(formatCount('unknown', 4999)).to.equal('unknown')
   })
 })
 

@@ -1,5 +1,3 @@
-import envStore from '#/envStore'
-
 /** A list's `count`: 'many' past `limited_count_max_rows` (see `/environment`), 'unknown' when counting timed out */
 export type LimitedCount = number | 'many' | 'unknown'
 
@@ -11,9 +9,9 @@ export function isExactCount(count: LimitedCount | undefined): count is number {
 /**
  * The count as users read it: "17", "4999+" or "unknown"
  *
- * @param limit - Where the API stops counting
+ * @param limit - Where the API stops counting, e.g. `envStore.data.limited_count_max_rows`
  */
-export function formatCount(count: LimitedCount, limit = envStore.data.limited_count_max_rows): string {
+export function formatCount(count: LimitedCount, limit: number): string {
   if (count === 'many') {
     return `${limit}+`
   }

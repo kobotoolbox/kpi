@@ -8,9 +8,6 @@ import {
   unwrapLongitudes,
 } from './mapUtils'
 
-// `limitedCount` reads envStore, which fetches on import
-jest.mock('#/envStore', () => ({ __esModule: true, default: { data: {} } }))
-
 describe('unwrapLongitudes', () => {
   it('handles having no points at all', () => {
     chai.expect(unwrapLongitudes([])).to.deep.equal([])
