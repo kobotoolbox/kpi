@@ -10,6 +10,7 @@ from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, XForm
 from kpi.exceptions import InvalidXFormException, MissingXFormException
 from kpi.utils.log import logging
 from kpi.utils.mongo_helper import MongoHelper
+from kpi.utils.storage import bulk_delete_files
 from .attachment import AttachmentPurger
 from .base import BasePurger, ChunkResult
 from .submission import SubmissionPurger
@@ -44,14 +45,41 @@ class ProjectPurger(BasePurger):
         delete.
         """
 
+        # Imported here because `kpi.models` imports the trash models, which
+        # import the purgers
+        from kobo.apps.hook.models.hook_log import HookLog
+        from kobo.apps.subsequences.models import (
+            SubmissionSupplement,
+            SubsequenceBulkActionItem,
+            TranscriptionChunk,
+        )
+        from kpi.models.asset_snapshot import AssetSnapshot
+        from kpi.models.asset_version import AssetVersion
+
         asset = self.objects.get()
         xform = self._get_xform(asset)
 
         if (
+            # Step 1: attachments
             self._delete_attachments(xform)
             or self._delete_attachment_trash_records(asset)
+            # Step 2: submissions
             or self._delete_submissions(asset, xform)
             or self._delete_mongo_submissions(asset, xform)
+            # Step 3: versions. Their snapshots go first, so that the cascade
+            # of the versions finds almost nothing left
+            or self._delete_page(AssetSnapshot.objects.filter(asset_id=asset.pk))
+            or self._delete_page(AssetVersion.objects.filter(asset_id=asset.pk))
+            # Step 4: files
+            or self._delete_asset_files(asset)
+            or self._delete_exports(asset)
+            # Step 5: the other large tables that point to the project
+            or self._delete_page(HookLog.objects.filter(hook__asset_id=asset.pk))
+            or self._delete_page(SubmissionSupplement.objects.filter(asset_id=asset.pk))
+            or self._delete_page(TranscriptionChunk.objects.filter(asset_id=asset.pk))
+            or self._delete_page(
+                SubsequenceBulkActionItem.objects.filter(parent__asset_id=asset.pk)
+            )
         ):
             return ChunkResult.MORE_TO_DO
 
@@ -85,6 +113,34 @@ class ProjectPurger(BasePurger):
                 for submission in submissions
             ]
         )
+
+    def _delete_asset_files(self, asset: Asset) -> bool:
+        """
+        Delete the next batch of files of the project, e.g. form media, with
+        their content on storage, and return whether any was found.
+
+        The husk removes the folder of the project afterwards, with the files
+        that no row points to.
+        """
+
+        # Imported here because `kpi.models` imports the trash models, which
+        # import the purgers
+        from kpi.models.asset_file import AssetFile
+
+        asset_files = list(
+            AssetFile.objects.filter(asset_id=asset.pk)
+            .order_by()
+            .values_list('pk', 'content')[: settings.DEFAULT_BATCH_SIZE]
+        )
+        if not asset_files:
+            return False
+
+        self._delete_files(
+            [content for _, content in asset_files],
+            AssetFile._meta.get_field('content').storage,
+        )
+        AssetFile.objects.filter(pk__in=[pk for pk, _ in asset_files]).delete()
+        return True
 
     def _delete_attachment_trash_records(self, asset: Asset) -> bool:
         """
@@ -136,6 +192,48 @@ class ProjectPurger(BasePurger):
         ).process_chunk()
         return True
 
+    def _delete_exports(self, asset: Asset) -> bool:
+        """
+        Delete the next batch of exports of the project, with their files on
+        storage, and return whether any was found.
+        """
+
+        # Imported here because `kpi.models` imports the trash models, which
+        # import the purgers
+        from kpi.models.import_export_task import SubmissionExportTask
+
+        host = settings.KOBOFORM_URL
+        exports = list(
+            SubmissionExportTask.objects.filter(
+                models.Q(data__source=f'{host}/api/v2/assets/{asset.uid}/')
+                | models.Q(data__source=f'{host}/assets/{asset.uid}/')
+            )
+            .order_by()
+            .values_list('pk', 'result')[: settings.DEFAULT_BATCH_SIZE]
+        )
+        if not exports:
+            return False
+
+        self._delete_files(
+            [result for _, result in exports],
+            SubmissionExportTask._meta.get_field('result').storage,
+        )
+        SubmissionExportTask.objects.filter(pk__in=[pk for pk, _ in exports]).delete()
+        return True
+
+    def _delete_files(self, paths: list[str | None], storage):
+        """
+        Delete the files `paths` from `storage` at once, skipping empty paths.
+        """
+
+        # `bulk_delete_files()` picks the API of the storage class, which the
+        # proxy hides
+        bulk_delete_files(
+            [path for path in paths if path],
+            getattr(storage, 'backend', storage),
+            whole_folders=False,
+        )
+
     def _delete_mongo_submissions(self, asset: Asset, xform: XForm | None) -> bool:
         """
         Delete the next batch of submissions that are left in Mongo only, and
@@ -167,6 +265,28 @@ class ProjectPurger(BasePurger):
                 for submission in submissions
             ],
         )
+        return True
+
+    def _delete_page(self, queryset: models.QuerySet) -> bool:
+        """
+        Delete the next `DEFAULT_BATCH_SIZE` rows of `queryset`, and return
+        whether any was found.
+        """
+
+        ids = list(
+            queryset.order_by().values_list('pk', flat=True)[
+                : settings.DEFAULT_BATCH_SIZE
+            ]
+        )
+        if not ids:
+            return False
+
+        # `only('pk')`: when a model has a CASCADE child, e.g. `AssetVersion`
+        # and its snapshots, Django loads the rows before it deletes them.
+        # Without it, every field is loaded, e.g. the whole form in the JSON
+        # `version_content` of each version, which can run the worker out of
+        # memory
+        queryset.model.objects.filter(pk__in=ids).only('pk').delete()
         return True
 
     def _delete_submissions(self, asset: Asset, xform: XForm | None) -> bool:
