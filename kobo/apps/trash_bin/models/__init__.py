@@ -163,6 +163,9 @@ class BaseTrash(AbstractTimeStampedModel):
         `_on_purged()` runs.
         """
 
+        if not records:
+            return ChunkResult.DONE
+
         not_started_ids = [
             record.pk for record in records if record.status != TrashStatus.STARTED
         ]
@@ -178,7 +181,7 @@ class BaseTrash(AbstractTimeStampedModel):
         if cls.purger_class is None:
             return ChunkResult.MORE_TO_DO
 
-        result = cls._get_purger(records).process_chunk()
+        result = cls.purger_class(cls._get_purged_objects(records)).process_chunk()
         if result == ChunkResult.DONE:
             cls._on_purged(records)
         elif result == ChunkResult.WAITING_FOR_CHILDREN:
@@ -208,14 +211,6 @@ class BaseTrash(AbstractTimeStampedModel):
         """
 
         raise NotImplementedError
-
-    @classmethod
-    def _get_purger(cls, records: ClaimedTrashRecords) -> BasePurger:
-        """
-        Return the purger that deletes the objects of `records`.
-        """
-
-        return cls.purger_class(cls._get_purged_objects(records))
 
     @classmethod
     def _on_purged(cls, records: ClaimedTrashRecords):

@@ -37,10 +37,14 @@ class ProjectPurger(BasePurger):
     """
 
     def __init__(
-        self, objects: models.QuerySet, request_author: settings.AUTH_USER_MODEL
+        self,
+        objects: models.QuerySet,
+        request_author: settings.AUTH_USER_MODEL | None = None,
     ):
         super().__init__(objects)
-        # Author of the audit logs, e.g. the user who emptied the trash
+        # Author of the audit logs. `None`: the user who trashed the project,
+        # read from its trash record. A child of a collection has no record of
+        # its own, and gets the author of its collection
         self.request_author = request_author
 
     def process_chunk(self) -> ChunkResult:
@@ -61,6 +65,8 @@ class ProjectPurger(BasePurger):
         from kpi.models.asset_version import AssetVersion
 
         asset = self.objects.get()
+        if self.request_author is None:
+            self.request_author = asset.trash.request_author
         xform = self._get_xform(asset)
 
         if (

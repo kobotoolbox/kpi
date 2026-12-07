@@ -106,16 +106,3 @@ class ProjectTrash(BaseTrash):
     @classmethod
     def _get_purged_objects(cls, records: ClaimedTrashRecords) -> models.QuerySet:
         return Asset.all_objects.filter(pk__in=[record.asset_id for record in records])
-
-    @classmethod
-    def _get_purger(cls, records: ClaimedTrashRecords) -> ProjectPurger:
-        """
-        Return the purger of the project of `records`, which writes its audit
-        logs in the name of the user who trashed the project.
-
-        `records` holds one record: `purger_batch_size` is 1.
-        """
-
-        return cls.purger_class(
-            cls._get_purged_objects(records), records[0].request_author
-        )
