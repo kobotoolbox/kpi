@@ -104,7 +104,9 @@
               <div>
                   <input type="hidden" name="export_id" value="{{ export.id|stringformat:"d" }}">
                   <button type="button" class="link-button" data-dialog-open="delete-{{ export.id|stringformat:"d" }}" aria-label="{% trans "Delete" %}">
-                      <i class="fa fa-trash-o" aria-hidden="true"></i>
+                      <svg class="icon-trash" viewBox="0 0 13 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
+                          <path d="M.8 2.8h11.4M4.7 2.8V1.2h3.6v1.6M2.2 2.8l.7 9.6c.05.6.45 1 1 1h5.2c.55 0 .95-.4 1-1l.7-9.6M4.6 5.2v5.8M6.5 5.2v5.8M8.4 5.2v5.8"/>
+                      </svg>
                   </button>
                 </div>
               </span>

@@ -1,5 +1,0 @@
-name: CodeQL config
-paths-ignore:
-  # Vendored third-party code we don't maintain (DEV-2486).
-  # main/static/kobocat/js/ (kobocat.js etc.) is first-party, keep scanning it.
-  - kobo/apps/openrosa/apps/main/static/kobocat/bootstrap
