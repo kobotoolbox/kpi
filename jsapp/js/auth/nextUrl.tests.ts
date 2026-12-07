@@ -31,7 +31,7 @@ describe('readNextParam', () => {
 
   it('answers nothing when neither has one', () => {
     chai.expect(readNextParam('', '')).to.equal(null)
-    chai.expect(readNextParam('?ff_authRedesignEnabled=true', '?foo=bar')).to.equal(null)
+    chai.expect(readNextParam('?ff_exampleFeatureEnabled=true', '?foo=bar')).to.equal(null)
   })
 })
 

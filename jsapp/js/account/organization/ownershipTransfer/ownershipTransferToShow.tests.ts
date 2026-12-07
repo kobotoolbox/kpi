@@ -50,7 +50,7 @@ describe('getOwnershipTransferToShow', () => {
     chai.expect(getOwnershipTransferToShow(input({ pendingTransfers: [transfer()], isDismissed: true }))).to.equal(null)
   })
 
-  it('waits for the profile before matching the recipient', () => {
+  it('waits for the session before matching the recipient', () => {
     chai
       .expect(getOwnershipTransferToShow(input({ pendingTransfers: [transfer()], username: undefined })))
       .to.equal(null)
