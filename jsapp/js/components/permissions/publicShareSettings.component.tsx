@@ -17,7 +17,7 @@ interface PublicShareSettingsProps {
 /** Public access switches. Making submissions public asks for confirmation first. */
 export default function PublicShareSettings({ publicPerms, assetUid, userCanShare }: PublicShareSettingsProps) {
   const [isConfirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure()
-  const { hasPublicPerm, isPublicPermPending, togglePublicPerm } = usePublicPermToggle(assetUid, publicPerms)
+  const { hasPublicPerm, isSaving, togglePublicPerm } = usePublicPermToggle(assetUid, publicPerms)
   const publicDataLabelId = useId()
   const publicDataDescriptionId = useId()
 
@@ -25,7 +25,7 @@ export default function PublicShareSettings({ publicPerms, assetUid, userCanShar
   const anonCanViewData = hasPublicPerm('view_submissions')
 
   const onPublicDataChange = () => {
-    if (isPublicPermPending('view_submissions')) {
+    if (isSaving) {
       return
     }
     // Only making data public needs confirming
@@ -41,13 +41,13 @@ export default function PublicShareSettings({ publicPerms, assetUid, userCanShar
     togglePublicPerm('view_submissions')
   }
 
-  // Pending switches stay enabled, as disabling the focused one drops keyboard focus to `<body>`
+  // Switches stay enabled while saving, as disabling the focused one drops keyboard focus to `<body>`
   return (
     <Stack gap='sm'>
       <Switch
         checked={anonCanView}
         disabled={!userCanShare}
-        aria-busy={isPublicPermPending('view_asset')}
+        aria-busy={isSaving}
         onChange={() => togglePublicPerm('view_asset')}
         label={t('Anyone can view this form')}
       />
@@ -55,7 +55,7 @@ export default function PublicShareSettings({ publicPerms, assetUid, userCanShar
       <Switch
         checked={anonCanViewData}
         disabled={!userCanShare}
-        aria-busy={isPublicPermPending('view_submissions')}
+        aria-busy={isSaving}
         onChange={onPublicDataChange}
         // Mantine puts the description inside the `<label>`, so it would join the name. Switch doesn't pass `attributes`
         // on, hence the ids on spans.

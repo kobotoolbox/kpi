@@ -17,7 +17,7 @@ import ModalNew from '#/components/common/ModalNew'
 import { meMockResponse } from '#/endpoints/me.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import ToasterConfig from '#/toasterConfig'
-import { buildUserUrl } from '#/users/utils'
+import { ANON_USERNAME_URL, buildUserUrl } from '#/users/utils'
 import permConfig from './permConfig'
 import { endpoints } from './permParser.mocks'
 import SharingForm from './sharingForm.component'
@@ -165,25 +165,37 @@ export const ToggleAnonymousSubmissions: Story = {
   },
 }
 
-export const PendingIsPerSwitch: Story = {
+export const OneChangeAtATime: Story = {
   beforeEach: () => {
+    assignments = [
+      ownerPermission,
+      {
+        url: `/api/v2/assets/${ASSET_UID}/permission-assignments/view_asset/`,
+        user: ANON_USERNAME_URL,
+        permission: '/api/v2/permissions/view_asset/',
+        label: '',
+      },
+    ]
     saveDelays = { view_submissions: 1500 }
   },
   play: async () => {
     const viewFormToggle = await screen.findByRole('switch', { name: 'Anyone can view this form' })
     const dataToggle = await findPublicDataSwitch()
+    const anonymousToggle = await findAnonymousSubmissionsSwitch()
 
     await userEvent.click(dataToggle)
     await userEvent.click(await screen.findByRole('button', { name: 'Make public' }))
-    await userEvent.click(viewFormToggle)
 
-    // The faster save's refresh must not end the slower one's wait
-    await waitFor(() => expect(viewFormToggle).toHaveAttribute('aria-busy', 'false'))
-    await expect(dataToggle).toHaveAttribute('aria-busy', 'true')
-    await expect(dataToggle).toBeChecked()
+    // Removing `view_asset` would also remove the data being made public, so it has to wait
+    await userEvent.click(viewFormToggle)
+    await expect(viewFormToggle).toBeChecked()
+    await expect(viewFormToggle).toHaveAttribute('aria-busy', 'true')
+    // Also in the other hook instance
+    await expect(anonymousToggle).toHaveAttribute('aria-busy', 'true')
 
     await waitFor(() => expect(dataToggle).toHaveAttribute('aria-busy', 'false'), { timeout: 3000 })
     await expect(dataToggle).toBeChecked()
+    await expect(viewFormToggle).toBeChecked()
   },
 }
 
