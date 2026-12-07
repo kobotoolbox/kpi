@@ -1,7 +1,6 @@
 // Kobo global palette of colors.
-// Legacy names with Figma values (see `js/theme/kobo/colors.ts`), so legacy screens match Mantine ones.
-// The numbers in names don't match Figma steps, the comments say which step each one is. Values stay
-// hex, because Sass color functions like `color.adjust()` can't read CSS variables.
+// Legacy names with Figma values from `js/theme/kobo/colors.ts`. Numbers in names don't match Figma steps,
+// the comments do. Hex only, because Sass color functions can't read CSS variables.
 
 /*
  * The Kobo neutral scale
