@@ -2,7 +2,6 @@ import { Flex, Group, TextInput } from '@mantine/core'
 import { IconLanguage, IconX } from '@tabler/icons-react'
 import cx from 'classnames'
 import React, { useState } from 'react'
-import { ActionEnum } from '#/api/models/actionEnum'
 import type { AdvancedFeatureResponse } from '#/api/models/advancedFeatureResponse'
 import type { DataResponse } from '#/api/models/dataResponse'
 import { getLanguagesRetrieveQueryKey, useLanguagesRetrieve } from '#/api/react-query/other'
@@ -16,6 +15,7 @@ import KoboIcon from '#/components/common/KoboIcon'
 import Button from '#/components/common/button'
 import RegionSelector from '#/components/languages/RegionSelector'
 import type { LanguageCode, LocaleCode } from '#/components/languages/languagesStore'
+import { useTranscriptionService } from '#/components/languages/useTranscriptionService'
 import ConflictingOngoingJobAlert from '#/components/processing/common/ConflictingOngoingJobAlert'
 import { getLatestTranscriptVersionItem } from '#/components/processing/common/utils'
 import type { AssetResponse } from '#/dataInterface'
@@ -47,8 +47,11 @@ export default function StepCreateAutomated({
   const [locale, setLocale] = useState<null | string>(null)
   const sourceSeconds = useTranscriptionSourceSeconds(asset, questionXpath, submission)
 
+  // The service (and so the action) depends on the language
+  const { service, isLoading: isLoadingService } = useTranscriptionService(languageCode)
+
   const advancedFeature = advancedFeatures.find(
-    (af) => af.action === ActionEnum.automatic_google_transcription && af.question_xpath === questionXpath,
+    (af) => af.action === service?.actionId && af.question_xpath === questionXpath,
   )
 
   const mutationCreateAF = useAssetsAdvancedFeaturesCreate()
@@ -85,7 +88,8 @@ export default function StepCreateAutomated({
     mutationCreateAF.isPending ||
     mutationPatchAF.isPending ||
     mutationCreateAutomaticTranscript.isPending ||
-    isLoadingLanguages
+    isLoadingLanguages ||
+    isLoadingService
 
   function handleChangeLocale(newVal: LocaleCode | null) {
     setLocale(newVal)
@@ -99,6 +103,8 @@ export default function StepCreateAutomated({
     // Keep a runtime guard in addition to disabled controls.
     // Button state can lag behind fresh polling data for a moment.
     if (hasConflictingOngoingJob) return
+    // No service can transcribe this language
+    if (!service) return
 
     // Silently under the hook enable advanced features if needed.
     if (!advancedFeature) {
@@ -106,7 +112,7 @@ export default function StepCreateAutomated({
         uidAsset: asset.uid,
         data: {
           question_xpath: questionXpath,
-          action: ActionEnum.automatic_google_transcription,
+          action: service.actionId,
           params: [
             {
               language: languageCode,
@@ -119,7 +125,7 @@ export default function StepCreateAutomated({
         uidAsset: asset.uid,
         uidAdvancedFeature: advancedFeature.uid,
         data: {
-          action: ActionEnum.automatic_google_transcription,
+          action: service.actionId,
           question_xpath: questionXpath,
           params: advancedFeature.params.concat({
             language: languageCode,
@@ -134,7 +140,7 @@ export default function StepCreateAutomated({
       data: {
         _version: SUBSEQUENCES_SCHEMA_VERSION,
         [questionXpath]: {
-          automatic_google_transcription: { language: languageCode, locale },
+          [service.actionId]: { language: languageCode, locale },
         },
       },
     })
@@ -174,7 +180,7 @@ export default function StepCreateAutomated({
           <RegionSelector
             rootLanguage={languageCode}
             disabled={anyPending}
-            serviceCode='goog'
+            serviceCode={service?.code ?? ''}
             serviceType='transcription'
             onRegionChange={handleChangeLocale}
             size='sm'
@@ -215,7 +221,7 @@ export default function StepCreateAutomated({
             size='m'
             label={t('create transcript')}
             onClick={handleCreateTranscript}
-            isDisabled={anyPending || locale === null || hasConflictingOngoingJob}
+            isDisabled={anyPending || !service || locale === null || hasConflictingOngoingJob}
           />
         </div>
       </footer>
