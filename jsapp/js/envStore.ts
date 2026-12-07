@@ -123,8 +123,8 @@ export class EnvStoreData {
   public terms_of_service__sitewidemessage__exists = false
   public open_rosa_server = ''
   public allow_self_account_deletion = false
-  /** Where capped list counts stop. 4999 until `/environment` loads. */
-  public limited_count_max_rows = 4999
+  /** Where capped list counts stop. `app.jsx` renders nothing before it loads. */
+  public limited_count_max_rows = 0
 
   getProjectMetadataField(fieldName: ProjectMetadataFieldKey): EnvStoreFieldItem | boolean {
     for (const f of this.project_metadata_fields) {

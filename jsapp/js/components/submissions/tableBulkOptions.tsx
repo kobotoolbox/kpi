@@ -2,7 +2,6 @@ import React from 'react'
 
 import alertify from 'alertifyjs'
 import { actions } from '#/actions'
-import { type LimitedCount, formatCount, isExactCount } from '#/api/limitedCount'
 import BulkDeleteMediaFiles from '#/attachments/BulkDeleteMediaFiles'
 import bem from '#/bem'
 import ButtonNew from '#/components/common/ButtonNew'
@@ -30,7 +29,6 @@ interface TableBulkOptionsProps {
   asset: AssetResponse
   pageSize: number
   data: SubmissionResponse[]
-  totalRowsCount: LimitedCount
   /** Whether the list has rows outside the page on display. */
   hasMultiplePages: boolean
   selectedRows: DataTableSelectedRows
@@ -60,11 +58,6 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
 
   onClearSelection() {
     this.props.onClearSelection()
-  }
-
-  /** With all pages selected, it's the whole list. */
-  getSelectedCount(): LimitedCount {
-    return this.props.selectedAllPages ? this.props.totalRowsCount : recordKeys(this.props.selectedRows).length
   }
 
   onUpdateStatus(newStatus: ValidationStatusOptionName) {
@@ -98,9 +91,14 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
     this.currentDialog = alertify.dialog('confirm')
     const opts = {
       title: t('Update status of selected submissions'),
-      message: t(
-        'You have selected ## submissions. Are you sure you would like to update their status? This action is irreversible.',
-      ).replace('##', formatCount(this.getSelectedCount())),
+      // All pages go out as a query, so a count could be off by the time it runs.
+      message: this.props.selectedAllPages
+        ? t(
+            'You have selected all matching submissions. Are you sure you would like to update their status? This action is irreversible.',
+          )
+        : t(
+            'You have selected ## submissions. Are you sure you would like to update their status? This action is irreversible.',
+          ).replace('##', String(recordKeys(this.props.selectedRows).length)),
       labels: { ok: t('Update validation status'), cancel: t('Cancel') },
       onok: () => {
         apiFn(this.props.asset.uid, requestObj)
@@ -129,11 +127,13 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
     } else {
       requestObj.submission_ids = recordKeys(this.props.selectedRows)
     }
-    let msg
-    msg = t(
-      'You are about to permanently delete ##count## submissions. It is not possible to recover deleted submissions.',
-    ).replace('##count##', formatCount(this.getSelectedCount()))
-    msg = `${renderCheckbox('dt1', msg)}`
+    const msg = this.props.selectedAllPages
+      ? t(
+          'You are about to permanently delete all matching submissions. It is not possible to recover deleted submissions.',
+        )
+      : t(
+          'You are about to permanently delete ##count## submissions. It is not possible to recover deleted submissions.',
+        ).replace('##count##', String(recordKeys(this.props.selectedRows).length))
 
     this.closeCurrentDialog() // just for safety sake
     this.currentDialog = alertify.dialog('confirm')
@@ -158,7 +158,7 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
 
     const opts = {
       title: t('Delete selected submissions'),
-      message: msg,
+      message: renderCheckbox('dt1', msg),
       labels: { ok: t('Delete selected'), cancel: t('Cancel') },
       onshow: onshow,
       onok: () => {
@@ -194,17 +194,17 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
   }
 
   render() {
-    const selectedCount = this.getSelectedCount()
-    const selectedLabel = t('##count## selected').replace('##count##', formatCount(selectedCount))
+    const selectedCount = recordKeys(this.props.selectedRows).length
+    const selectedLabel = this.props.selectedAllPages
+      ? t('All matching selected')
+      : t('##count## selected').replace('##count##', String(selectedCount))
 
     const maxPageRes = Math.min(this.props.pageSize, this.props.data.length)
-    const isSelectAllAvailable =
-      recordKeys(this.props.selectedRows).length === maxPageRes && this.props.hasMultiplePages
+    const isSelectAllAvailable = selectedCount === maxPageRes && this.props.hasMultiplePages
 
     return (
       <bem.TableMeta__bulkOptions>
-        {/* A capped count is always more than one */}
-        {(!isExactCount(selectedCount) || selectedCount > 1) && (
+        {(this.props.selectedAllPages || selectedCount > 1) && (
           <Badge
             color='light-storm'
             size='s'
@@ -221,7 +221,7 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
           />
         )}
 
-        {recordKeys(this.props.selectedRows).length > 0 && (
+        {selectedCount > 0 && (
           <Menu>
             <Menu.Target>
               <ButtonNew variant='light' size='sm' rightIcon='angle-down'>
@@ -240,7 +240,7 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
           </Menu>
         )}
 
-        {recordKeys(this.props.selectedRows).length > 0 &&
+        {selectedCount > 0 &&
           this.props.asset.deployment__active &&
           (userCan(PERMISSIONS_CODENAMES.change_submissions, this.props.asset) ||
             userCanPartially(PERMISSIONS_CODENAMES.change_submissions, this.props.asset)) && (
@@ -255,7 +255,7 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
             />
           )}
 
-        {recordKeys(this.props.selectedRows).length > 0 &&
+        {selectedCount > 0 &&
           (userCan(PERMISSIONS_CODENAMES.delete_submissions, this.props.asset) ||
             userCanPartially(PERMISSIONS_CODENAMES.delete_submissions, this.props.asset)) && (
             <Button
@@ -268,7 +268,7 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
             />
           )}
 
-        {recordKeys(this.props.selectedRows).length > 0 &&
+        {selectedCount > 0 &&
           (userCan(PERMISSIONS_CODENAMES.change_submissions, this.props.asset) ||
             userCanPartially(PERMISSIONS_CODENAMES.change_submissions, this.props.asset)) &&
           this.getSelectedSubmissionsWithAttachments().length > 0 && (

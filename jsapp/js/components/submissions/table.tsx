@@ -1186,7 +1186,6 @@ export class DataTable extends React.Component<DataTableProps, DataTableState> {
           asset={this.props.asset}
           data={this.state.submissions}
           pageSize={this.state.pageSize}
-          totalRowsCount={this.state.resultsTotal}
           hasMultiplePages={this.hasMultiplePages()}
           selectedRows={this.state.selectedRows}
           selectedAllPages={this.state.selectAll}
