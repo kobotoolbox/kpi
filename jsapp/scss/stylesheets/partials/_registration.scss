@@ -4,6 +4,9 @@
 @use 'scss/colors';
 @use 'scss/libs/_mdl';
 
+// Error red for this dark panel: red/500 is too dark here and red/400 still fails contrast.
+$error-on-dark: #fca5a5;
+
 // ==========================================================================
 // Registration Forms
 // ==========================================================================
@@ -266,12 +269,15 @@
 }
 
 .registration {
+  // Read by the shared password strength warning.
+  --password-strength-warning-color: #{$error-on-dark};
+
   select {
     border-bottom: none;
   }
 
   span.required {
-    color: colors.$kobo-red;
+    color: $error-on-dark;
     margin-left: 3px;
   }
 
@@ -316,7 +322,7 @@
 
   ul.errorlist {
     padding: 0;
-    color: colors.$kobo-red;
+    color: $error-on-dark;
     margin: 8px 0;
   }
 }
