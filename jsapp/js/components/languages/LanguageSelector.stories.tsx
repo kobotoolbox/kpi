@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
+import { useArgs } from 'storybook/preview-api'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import environmentMock from '#/endpoints/environment.mocks'
 import languagesMock from '#/endpoints/languages.mocks'
@@ -164,23 +165,47 @@ export const AutomaticServiceHighlight: Story = {
     automaticServiceType: 'transcript',
     value: 'en',
   },
+  // Controlled like in the app, where the input icon follows `value`
+  render: function Render(args) {
+    const [, updateArgs] = useArgs()
+    return (
+      <LanguageSelector
+        {...args}
+        onLanguageChange={(value) => {
+          args.onLanguageChange(value)
+          updateArgs({ value })
+        }}
+      />
+    )
+  },
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement)
     const page = within(canvasElement.ownerDocument.body)
     const iconName = 'Automatic transcription available'
+    const input = canvas.getByLabelText(SELECT_LABEL)
+    const getPaddingLeft = () => getComputedStyle(input).paddingLeft
+    let paddingWithIcon = ''
 
     await step('Selected language shows the icon in the input', async () => {
       await expect(await canvas.findByRole('img', { name: iconName })).toBeInTheDocument()
+      paddingWithIcon = getPaddingLeft()
     })
 
     await step('Only languages with services show the icon in the dropdown', async () => {
-      await userEvent.click(canvas.getByLabelText(SELECT_LABEL))
+      await userEvent.click(input)
 
       const english = await page.findByRole('option', { name: /English \(en\)/ })
       await expect(within(english).getByRole('img', { name: iconName })).toBeInTheDocument()
 
       const dari = await page.findByRole('option', { name: /Dari \(prs\)/ })
       await expect(within(dari).queryByRole('img')).not.toBeInTheDocument()
+    })
+
+    await step('Language without services keeps the icon space, so the text does not shift', async () => {
+      await userEvent.click(await page.findByRole('option', { name: /Dari \(prs\)/ }))
+      await waitFor(() => expect(input).toHaveValue('Dari (prs)'))
+      await expect(canvas.queryByRole('img', { name: iconName })).not.toBeInTheDocument()
+      await expect(getPaddingLeft()).toBe(paddingWithIcon)
     })
   },
 }

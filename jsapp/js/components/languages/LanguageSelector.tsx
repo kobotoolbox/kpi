@@ -174,8 +174,9 @@ const LanguageSelector = (props: LanguageSelectorProps) => {
           {automaticCodes.has(item.option.value) && automaticIcon}
         </Group>
       )}
-      // The input can't place the icon after its text, so it goes on the left
-      leftSection={props.value && automaticCodes.has(props.value) ? automaticIcon : undefined}
+      // The input can't place the icon after its text, so it goes on the left. The empty span keeps that space reserved,
+      // so the text doesn't shift when the icon comes and goes (e.g. while typing).
+      leftSection={automaticServiceType && (props.value && automaticCodes.has(props.value) ? automaticIcon : <span />)}
       required={props.required}
       rightSection={isLoading ? <Loader size='xs' /> : undefined}
     />
