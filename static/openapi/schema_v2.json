@@ -3988,7 +3988,7 @@
         "/api/v2/assets/{uid_asset}/data/": {
             "get": {
                 "operationId": "api_v2_assets_data_list",
-                "description": "## List of submissions for a specific asset\n\nBy default, JSON format is used, but XML and GeoJSON are also available:\n\n```shell\ncurl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/\n```\n\n### Pagination\nTwo parameters can be used to control pagination.\n\n* `start`: Index (zero-based) from which the results start\n* `limit`: Number of results per page <span class='label label-warning'>Maximum results per page cannot exceed  **1000**, unless changed by server configuration</span>\n* `count` in the response is exact up to the server's limit (`limited_count_max_rows` in `/api/v2/environment/`), `\"many\"` past it, and `\"unknown\"` when counting takes too long. Use `next` to page through results.\n\n```shell\ncurl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?start=0&limit=10\n```\n\n### Query submitted data\nProvides a list of submitted data for a specific form. Use `query`\nparameter to apply form data specific, see\n<a href=\"http://docs.mongodb.org/manual/reference/operator/query/\">http://docs.mongodb.org/manual/reference/operator/query/</a>.\n\nFor more details see\n<a href=\"https://github.com/SEL-Columbia/formhub/wiki/Formhub-Access-Points-(API)#api-parameters\">API Parameters</a>.\n\n```shell\ncurl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={\"__version__\": \"vWvkKzNE8xCtfApJvabfjG\"}\ncurl https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={\"_submission_time\": {\"$gt\": \"2019-09-01T01:02:03\"}}\n```\n\n### About the GeoJSON format\nRequesting the `geojson` format returns a `FeatureCollection` where each\nsubmission is a `Feature`. If your form has multiple geographic questions,\nuse the `geo_question_name` query parameter to determine which question's\nresponses populate the `geometry` for each `Feature`; otherwise, the first\ngeographic question is used.  All question/response pairs are included in\nthe `properties` of each `Feature`, but _repeating groups are omitted_.\n\nQuestion types are mapped to GeoJSON geometry types as follows:\n\n* `geopoint` to `Point`;\n* `geotrace` to `LineString`;\n* `geoshape` to `Polygon`.\n\n\n\n### ⚠️ Note: DRF-Spectacular Limitation\n\nDue to limitations in **DRF-Spectacular**, the `ACCEPT` headers do not sync properly with the request. As a result, all responses will default to `application/json`, regardless of the specified format.\n\nThis means that while alternative formats (like XML) are technically supported and will work via command-line tools (e.g., `curl`), **they will not work** when trying out the endpoint directly from the documentation page.\n\nWe’ve still included the header to show supported formats, but keep in mind:\n**Only `application/json` will be used in the docs UI.**\n",
+                "description": "## List of submissions for a specific asset\n\nBy default, JSON format is used, but XML and GeoJSON are also available:\n\n```shell\ncurl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/\n```\n\n### Pagination\nTwo parameters can be used to control pagination.\n\n* `start`: Index (zero-based) from which the results start\n* `limit`: Number of results per page <span class='label label-warning'>Maximum results per page cannot exceed  **1000**, unless changed by server configuration</span>\n* `count` in the response is exact up to the server's limit (`limited_count_max_rows` in `/api/v2/environment/`), `\"many\"` past it, and `\"unknown\"` when counting takes too long. Use `next` to page through results.\n\n```shell\ncurl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?start=0&limit=10\n```\n\n### Query submitted data\nProvides a list of submitted data for a specific form. Use `query`\nparameter to apply form data specific, see\n<a href=\"http://docs.mongodb.org/manual/reference/operator/query/\">http://docs.mongodb.org/manual/reference/operator/query/</a>.\n\nFor more details see\n<a href=\"https://github.com/SEL-Columbia/formhub/wiki/Formhub-Access-Points-(API)#api-parameters\">API Parameters</a>.\n\n```shell\ncurl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={\"__version__\": \"vWvkKzNE8xCtfApJvabfjG\"}\ncurl https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={\"_submission_time\": {\"$gt\": \"2019-09-01T01:02:03\"}}\n```\n\n### Detect modified submissions\nEach submission has a `_date_modified` timestamp, in the same format as\n`_submission_time` (UTC, to the second, e.g. `2026-07-16T08:26:30+00:00`).\n`_submission_time` is set when the submission is created and never changes.\n`_date_modified` starts with the same value and is refreshed every time:\n\n* the submission is edited (one at a time or in bulk);\n* its validation status is changed or removed (one at a time or in bulk);\n* an attachment is added to it or deleted from it.\n\nUse it in `query` to retrieve only the submissions created or modified since a\nprevious request, instead of downloading all of them again:\n\n```shell\ncurl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={\"_date_modified\": {\"$gte\": \"2026-07-16T08:26:30%2B00:00\"}}\n```\n\n`_date_modified` tells that a submission has changed. It is not an exact\ncursor: several changes can happen within the same second, and a change can\nbecome visible shortly after its timestamp. To keep an external copy of the\ndata up to date:\n\n1. Download all the submissions once, without `_date_modified` in `query`, and\n   keep the highest `_date_modified` received.\n2. On each later run, request the submissions whose `_date_modified` is greater\n   than **or equal to** (`$gte`) that value minus a few minutes.\n3. Insert or replace the submissions received using their `_id`, since some of\n   them were already received in the previous run. Keep the highest\n   `_date_modified` for the next run.\n\nPlease note that:\n\n* Values are compared as text. Pass a value in `query` the way it is returned,\n  in UTC, not converted to another time zone. In a URL, its `+` must be encoded\n  as `%2B`, otherwise it is read as a space.\n* Submissions which have not been modified since `_date_modified` was\n  introduced return their `_submission_time` as `_date_modified`, and are not\n  matched by a `query` on `_date_modified` until their next modification. This\n  is why the first download must not filter on it.\n* Deleted submissions are not reported. To detect them, compare the `_id`s of\n  the external copy with the ones returned with `fields=[\"_id\"]`.\n* Changes to `_supplementalDetails` (e.g. transcripts and translations) do not\n  refresh `_date_modified`.\n\n### About the GeoJSON format\nRequesting the `geojson` format returns a `FeatureCollection` where each\nsubmission is a `Feature`. If your form has multiple geographic questions,\nuse the `geo_question_name` query parameter to determine which question's\nresponses populate the `geometry` for each `Feature`; otherwise, the first\ngeographic question is used.  All question/response pairs are included in\nthe `properties` of each `Feature`, but _repeating groups are omitted_.\n\nQuestion types are mapped to GeoJSON geometry types as follows:\n\n* `geopoint` to `Point`;\n* `geotrace` to `LineString`;\n* `geoshape` to `Polygon`.\n\n\n\n### ⚠️ Note: DRF-Spectacular Limitation\n\nDue to limitations in **DRF-Spectacular**, the `ACCEPT` headers do not sync properly with the request. As a result, all responses will default to `application/json`, regardless of the specified format.\n\nThis means that while alternative formats (like XML) are technically supported and will work via command-line tools (e.g., `curl`), **they will not work** when trying out the endpoint directly from the documentation page.\n\nWe’ve still included the header to show supported formats, but keep in mind:\n**Only `application/json` will be used in the docs UI.**\n",
                 "parameters": [
                     {
                         "in": "query",
@@ -5469,7 +5469,7 @@
             },
             "patch": {
                 "operationId": "api_v2_assets_data_supplement_partial_update",
-                "description": "## Update submission supplementary data\n\nThis endpoint allows you to add, update, or delete supplementary data for a submission.\n\nIt supports the same action types as the GET endpoint:\n\n* NLP actions (manual and automatic transcription / translation)\n* Qualitative analysis (manual and automatic)\n\nThe PATCH payload follows the same per-question structure as the GET response.\n\nTo delete a submission supplement, you need to PATCH the submission supplement\nwith the appropriate null or empty value.\n\n⚠️ In this documentation, request and response examples present each action in\nisolation for clarity. In practice, multiple actions may be combined within the same\npayload or response, including for the same question, and a single submission may\ncontain multiple questions.\n",
+                "description": "## Update submission supplementary data\n\nThis endpoint allows you to add, update, or delete supplementary data for a submission.\n\nIt supports the same action types as the GET endpoint:\n\n* NLP actions (manual and automatic transcription / translation)\n* Qualitative analysis (manual and automatic)\n\nThe PATCH payload follows the same per-question structure as the GET response.\n\nTo translate a text question, also send the language the response is written\nin with `source_language` (required), e.g.\n`{\"language\": \"en\", \"source_language\": \"es\"}`. It must differ from `language`.\nOther questions are translated from their accepted transcript, so this property\nis rejected for them.\n\nTo delete a submission supplement, you need to PATCH the submission supplement\nwith the appropriate null or empty value.\n\n⚠️ In this documentation, request and response examples present each action in\nisolation for clarity. In practice, multiple actions may be combined within the same\npayload or response, including for the same question, and a single submission may\ncontain multiple questions.\n",
                 "parameters": [
                     {
                         "in": "path",
@@ -11711,7 +11711,7 @@
         "/api/v2/languages/": {
             "get": {
                 "operationId": "api_v2_languages_list",
-                "description": "## List the languages accessible to requesting (authenticated) user.\n\nSearch can be made with `q` parameter. By default, search for the term in language names or language codes.\n\nExamples:\n```shell\n  curl -X GET https://kf.kobotoolbox.org/api/v2/languages/?q=fr\n```\n\nComplex searches can be done on other fields, such as `transcription_services` and `translation_services`.\n\nExamples:\n```shell\n  curl -X GET https://kf.kobotoolbox.org/api/v2/languages/?q=transcription_services__code:goog AND translation_services__code:goog\n```\n\nResults are order by `featured` first (descending order), then by their name.\n",
+                "description": "## List the languages accessible to requesting (authenticated) user.\n\nSearch can be made with `q` parameter. By default, search for the term in language names or language codes.\n\nExamples:\n```shell\n  curl -X GET https://kf.kobotoolbox.org/api/v2/languages/?q=fr\n```\n\nComplex searches can be done on other fields, such as `transcription_services` and `translation_services`.\n\nExamples:\n```shell\n  curl -X GET https://kf.kobotoolbox.org/api/v2/languages/?q=transcription_services__code:goog AND translation_services__code:goog\n```\n\nResults are order by `featured` first (descending order), then by their name.\n\nThe services of a language are ordered by `priority` (lower values first), then by name.\n",
                 "parameters": [
                     {
                         "name": "limit",
@@ -11795,7 +11795,7 @@
         "/api/v2/languages/{code}/": {
             "get": {
                 "operationId": "api_v2_languages_retrieve",
-                "description": "## Retrieve one language\n\n* `code` - is the unique identifier of a specific language\n",
+                "description": "## Retrieve one language\n\n* `code` - is the unique identifier of a specific language\n\nThe services of a language are ordered by `priority` (lower values first), then by name.\n",
                 "parameters": [
                     {
                         "in": "path",
@@ -18183,6 +18183,36 @@
                 }
             }
         },
+        "/logout/": {
+            "post": {
+                "operationId": "logout_create",
+                "description": "## Log out current user session\n\nLog out the current user session and return a redirect URL if any was configured for the IdP used to log in.\n",
+                "tags": [
+                    "User / team / organization / usage"
+                ],
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "TokenAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LogoutResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/me/": {
             "get": {
                 "operationId": "me_retrieve",
@@ -21401,6 +21431,7 @@
             "ActionEnum": {
                 "enum": [
                     "automatic_google_transcription",
+                    "automatic_gemini_transcription",
                     "automatic_google_translation",
                     "manual_transcription",
                     "manual_translation",
@@ -21408,15 +21439,16 @@
                     "automatic_bedrock_qual"
                 ],
                 "type": "string",
-                "description": "* `automatic_google_transcription` - automatic_google_transcription\n* `automatic_google_translation` - automatic_google_translation\n* `manual_transcription` - manual_transcription\n* `manual_translation` - manual_translation\n* `manual_qual` - manual_qual\n* `automatic_bedrock_qual` - automatic_bedrock_qual"
+                "description": "* `automatic_google_transcription` - automatic_google_transcription\n* `automatic_gemini_transcription` - automatic_gemini_transcription\n* `automatic_google_translation` - automatic_google_translation\n* `manual_transcription` - manual_transcription\n* `manual_translation` - manual_translation\n* `manual_qual` - manual_qual\n* `automatic_bedrock_qual` - automatic_bedrock_qual"
             },
             "ActionIdEnum": {
                 "enum": [
                     "automatic_google_transcription",
+                    "automatic_gemini_transcription",
                     "automatic_google_translation"
                 ],
                 "type": "string",
-                "description": "* `automatic_google_transcription` - automatic_google_transcription\n* `automatic_google_translation` - automatic_google_translation"
+                "description": "* `automatic_google_transcription` - automatic_google_transcription\n* `automatic_gemini_transcription` - automatic_gemini_transcription\n* `automatic_google_translation` - automatic_google_translation"
             },
             "AdvancedFeatureCreateResponse": {
                 "type": "object",
@@ -25100,6 +25132,11 @@
                         "format": "date-time",
                         "title": " submission time"
                     },
+                    "_date_modified": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": " date modified"
+                    },
                     "_validation_status": {
                         "oneOf": [
                             {
@@ -25165,6 +25202,21 @@
                             },
                             {
                                 "type": "object",
+                                "description": "Automatic transcription supplemental details",
+                                "additionalProperties": {
+                                    "type": "object",
+                                    "properties": {
+                                        "automatic_gemini_transcription": {
+                                            "$ref": "#/components/schemas/SupplementalDataAutomaticTranscription"
+                                        }
+                                    },
+                                    "required": [
+                                        "automatic_gemini_transcription"
+                                    ]
+                                }
+                            },
+                            {
+                                "type": "object",
                                 "description": "Automatic translation supplemental details",
                                 "additionalProperties": {
                                     "type": "object",
@@ -25219,6 +25271,7 @@
                 "required": [
                     "__version__",
                     "_attachments",
+                    "_date_modified",
                     "_geolocation",
                     "_id",
                     "_status",
@@ -27597,6 +27650,18 @@
                 "required": [
                     "code",
                     "name"
+                ]
+            },
+            "LogoutResponse": {
+                "type": "object",
+                "properties": {
+                    "redirect_url": {
+                        "type": "string",
+                        "description": "URL to redirect to after logout"
+                    }
+                },
+                "required": [
+                    "redirect_url"
                 ]
             },
             "LogsRetryResponse": {
@@ -30900,6 +30965,9 @@
                             "value": {
                                 "type": "string",
                                 "nullable": true
+                            },
+                            "source_language": {
+                                "type": "string"
                             }
                         },
                         "additionalProperties": false,
@@ -30909,6 +30977,30 @@
                         ]
                     },
                     "automatic_google_transcription": {
+                        "type": "object",
+                        "properties": {
+                            "language": {
+                                "type": "string"
+                            },
+                            "locale": {
+                                "type": "string"
+                            },
+                            "accepted": {
+                                "type": "boolean"
+                            },
+                            "value": {
+                                "enum": [
+                                    null
+                                ],
+                                "nullable": true
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "language"
+                        ]
+                    },
+                    "automatic_gemini_transcription": {
                         "type": "object",
                         "properties": {
                             "language": {
@@ -30949,6 +31041,9 @@
                                     null
                                 ],
                                 "nullable": true
+                            },
+                            "source_language": {
+                                "type": "string"
                             }
                         },
                         "additionalProperties": false,
@@ -31004,6 +31099,11 @@
                     {
                         "required": [
                             "automatic_google_transcription"
+                        ]
+                    },
+                    {
+                        "required": [
+                            "automatic_gemini_transcription"
                         ]
                     },
                     {
@@ -34144,6 +34244,9 @@
                     "locale": {
                         "type": "string"
                     },
+                    "source_language": {
+                        "type": "string"
+                    },
                     "status": {
                         "type": "string",
                         "const": "complete"
@@ -34166,6 +34269,9 @@
                         "type": "string"
                     },
                     "locale": {
+                        "type": "string"
+                    },
+                    "source_language": {
                         "type": "string"
                     },
                     "status": {
@@ -34192,6 +34298,9 @@
                     "locale": {
                         "type": "string"
                     },
+                    "source_language": {
+                        "type": "string"
+                    },
                     "status": {
                         "type": "string",
                         "const": "failed"
@@ -34216,6 +34325,9 @@
                     "locale": {
                         "type": "string"
                     },
+                    "source_language": {
+                        "type": "string"
+                    },
                     "status": {
                         "type": "string",
                         "const": "in_progress"
@@ -34234,6 +34346,9 @@
                         "type": "string"
                     },
                     "locale": {
+                        "type": "string"
+                    },
+                    "source_language": {
                         "type": "string"
                     },
                     "value": {
@@ -34408,6 +34523,9 @@
                     "automatic_google_transcription": {
                         "$ref": "#/components/schemas/SupplementalDataAutomaticTranscription"
                     },
+                    "automatic_gemini_transcription": {
+                        "$ref": "#/components/schemas/SupplementalDataAutomaticTranscription"
+                    },
                     "automatic_google_translation": {
                         "$ref": "#/components/schemas/SupplementalDataAutomaticTranslation"
                     },
@@ -34433,6 +34551,11 @@
                     {
                         "required": [
                             "automatic_google_transcription"
+                        ]
+                    },
+                    {
+                        "required": [
+                            "automatic_gemini_transcription"
                         ]
                     },
                     {
