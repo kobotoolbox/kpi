@@ -3,15 +3,17 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from django.conf import settings
+from django.core.files.storage import default_storage
 from django.db import models, transaction
 from django.utils import timezone
 
 from kobo.apps.audit_log.audit_actions import AuditAction
 from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, XForm
+from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 from kpi.exceptions import InvalidXFormException, MissingXFormException
 from kpi.utils.log import logging
 from kpi.utils.mongo_helper import MongoHelper
-from kpi.utils.storage import bulk_delete_files
+from kpi.utils.storage import bulk_delete_files, rmdir
 from .attachment import AttachmentPurger
 from .base import BasePurger, ChunkResult
 from .submission import SubmissionPurger
@@ -88,6 +90,8 @@ class ProjectPurger(BasePurger):
         if (result := self._delete_children(asset)) is not None:
             return result
 
+        # Step 7: the husk
+        self._delete_husk(asset)
         return ChunkResult.DONE
 
     def _create_submission_audit_logs(self, asset: Asset, submissions: list[dict]):
@@ -296,6 +300,52 @@ class ProjectPurger(BasePurger):
             getattr(storage, 'backend', storage),
             whole_folders=False,
         )
+
+    def _delete_husk(self, asset: Asset):
+        """
+        Delete what is left of the project: its folder on storage, its XForm,
+        its imports, then the project itself, with its trash record.
+
+        The steps before have emptied the large tables, so the cascades of the
+        XForm and of the project delete only a few rows. Both go through
+        Django, so that their signals run, e.g. the one that removes the
+        submissions of the XForm from the counter of its owner.
+        """
+
+        # Imported here because the audit log models import `kpi.models`,
+        # which import the trash models, which import the purgers
+        from kobo.apps.audit_log.models import AuditLog, AuditType
+        from kpi.models.import_export_task import ImportTask
+
+        # Before the rows: a purger that dies in between removes the folder
+        # again on its next claim, instead of leaving it behind
+        if asset.owner_id:
+            rmdir(f'{asset.owner.username}/asset_files/{asset.uid}', default_storage)
+
+        host = settings.KOBOFORM_URL
+        with transaction.atomic():
+            with kc_transaction_atomic():
+                if asset.has_deployment:
+                    asset.deployment.delete()
+
+            ImportTask.objects.filter(
+                models.Q(data__destination=f'{host}/api/v2/assets/{asset.uid}/')
+                | models.Q(data__destination=f'{host}/assets/{asset.uid}/')
+            ).delete()
+            asset_id = asset.pk
+            asset.delete()
+            AuditLog.objects.create(
+                app_label=asset._meta.app_label,
+                model_name=asset._meta.model_name,
+                object_id=asset_id,
+                user=self.request_author,
+                action=AuditAction.DELETE,
+                metadata={
+                    'asset_uid': asset.uid,
+                    'asset_name': asset.name,
+                },
+                log_type=AuditType.ASSET_MANAGEMENT,
+            )
 
     def _delete_mongo_submissions(self, asset: Asset, xform: XForm | None) -> bool:
         """
