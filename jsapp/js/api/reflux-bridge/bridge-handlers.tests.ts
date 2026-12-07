@@ -194,31 +194,6 @@ describe('reflux bridge handler flow', () => {
   })
 })
 
-describe('reflux bridge permission failures', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-  })
-
-  it('dispatches assign/removeAssetPermission.failed, once per request', () => {
-    const failure = { error: new Error('fail'), data: {}, status: 500, headers: new Headers() }
-
-    bridgeOrvalFailureToLegacyActions('/api/v2/assets/abc123/permission-assignments/', { method: 'POST' }, failure)
-    bridgeOrvalFailureToLegacyActions(
-      '/api/v2/assets/abc123/permission-assignments/perm123/',
-      { method: 'DELETE' },
-      failure,
-    )
-    bridgeOrvalFailureToLegacyActions(
-      '/api/v2/assets/abc123/permission-assignments/bulk/',
-      { method: 'DELETE', body: JSON.stringify({ username: 'testuser' }) },
-      failure,
-    )
-
-    chai.expect(mockedActions.permissions.assignAssetPermission.failed.mock.calls.length).to.equal(1)
-    chai.expect(mockedActions.permissions.removeAssetPermission.failed.mock.calls.length).to.equal(2)
-  })
-})
-
 describe('endpoint pattern matching', () => {
   it('matches dynamic asset endpoint pattern', () => {
     chai

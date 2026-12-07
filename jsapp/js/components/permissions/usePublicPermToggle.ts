@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { actions } from '#/actions'
 import {
   useAssetsPermissionAssignmentsCreate,
   useAssetsPermissionAssignmentsDestroy,
@@ -12,22 +13,19 @@ import permConfig from './permConfig'
 import type { PermissionCodename } from './permConstants'
 
 /**
- * Reads and toggles the anonymous user's permissions. `isPending` lasts until the parent passes refreshed
- * `publicPerms`, so a switch doesn't flick back to its old state while the refetch is in flight.
+ * Reads and toggles the anonymous user's permissions. A toggled permission shows its new state right away and stays
+ * pending until refreshed `publicPerms` confirm it, or until the save or the refresh fails.
  *
- * Legacy `SharingForm` gets that refresh through the reflux bridge, react-query parents through the invalidation here.
+ * `SharingForm` gets that refresh through the reflux bridge, react-query parents through the invalidation here.
  */
 export function usePublicPermToggle(assetUid: string, publicPerms: PermissionResponse[]) {
   const queryClient = useQueryClient()
-  const [isPending, setIsPending] = useState(false)
+  const queryKey = getAssetsRetrieveQueryKey(assetUid)
+  // The state each pending permission is switching to
+  const [pendingTargets, setPendingTargets] = useState<Partial<Record<PermissionCodename, boolean>>>({})
 
-  useEffect(() => setIsPending(false), [publicPerms])
-
-  const mutation = {
-    onSettled: () => queryClient.invalidateQueries({ queryKey: getAssetsRetrieveQueryKey(assetUid) }),
-    // A failure brings no new `publicPerms`
-    onError: () => setIsPending(false),
-  }
+  // No `onError` here, so the default handler shows the error with the backend's message
+  const mutation = { onSettled: () => queryClient.invalidateQueries({ queryKey }) }
   const createPermission = useAssetsPermissionAssignmentsCreate({ mutation })
   const destroyPermission = useAssetsPermissionAssignmentsDestroy({ mutation })
 
@@ -36,23 +34,77 @@ export function usePublicPermToggle(assetUid: string, publicPerms: PermissionRes
     return publicPerms.find((perm) => perm.permission === permissionUrl)
   }
 
-  const hasPublicPerm = (permCodename: PermissionCodename) => Boolean(findPublicPerm(permCodename))
+  const clearPending = (permCodename?: PermissionCodename) =>
+    setPendingTargets((targets) => {
+      if (!permCodename) {
+        return {}
+      }
+      const { [permCodename]: _cleared, ...rest } = targets
+      return rest
+    })
+
+  // A permission stops pending only once its own refreshed state matches, so a refresh for another one can't end it
+  useEffect(() => {
+    setPendingTargets((targets) => {
+      const stillPending = Object.entries(targets).filter(
+        ([permCodename, target]) => Boolean(findPublicPerm(permCodename as PermissionCodename)) !== target,
+      )
+      return stillPending.length === Object.keys(targets).length ? targets : Object.fromEntries(stillPending)
+    })
+  }, [publicPerms])
+
+  // `SharingForm`'s refresh failing brings no new `publicPerms`
+  useEffect(() => {
+    const unlisten = actions.resources.loadAsset.failed.listen(() => clearPending())
+    return () => unlisten()
+  }, [])
+
+  const trackRequest = (permCodename: PermissionCodename, request: Promise<unknown>) => {
+    // `mutateAsync` rather than per-call callbacks, which TanStack only fires for the latest call. It settles after the
+    // invalidation above has refetched.
+    request.then(
+      () => {
+        if (queryClient.getQueryState(queryKey)?.status === 'error') {
+          clearPending(permCodename)
+        }
+      },
+      () => clearPending(permCodename),
+    )
+  }
 
   const togglePublicPerm = (permCodename: PermissionCodename) => {
+    if (pendingTargets[permCodename] !== undefined) {
+      return
+    }
+
     const permission = findPublicPerm(permCodename)
     const permissionUrl = permConfig.getPermissionByCodename(permCodename)?.url
     const assignmentUid = permission?.url.split('/').filter(Boolean).at(-1)
 
     if (permission && assignmentUid) {
-      setIsPending(true)
-      destroyPermission.mutate({ uidAsset: assetUid, uidPermissionAssignment: assignmentUid })
+      setPendingTargets((targets) => ({ ...targets, [permCodename]: false }))
+      trackRequest(
+        permCodename,
+        destroyPermission.mutateAsync({ uidAsset: assetUid, uidPermissionAssignment: assignmentUid }),
+      )
     } else if (!permission && permissionUrl) {
-      setIsPending(true)
-      createPermission.mutate({ uidAsset: assetUid, data: { user: ANON_USERNAME_URL, permission: permissionUrl } })
+      setPendingTargets((targets) => ({ ...targets, [permCodename]: true }))
+      trackRequest(
+        permCodename,
+        createPermission.mutateAsync({
+          uidAsset: assetUid,
+          data: { user: ANON_USERNAME_URL, permission: permissionUrl },
+        }),
+      )
     } else {
       notify.error(t('Failed to update permissions'))
     }
   }
 
-  return { isPending, hasPublicPerm, togglePublicPerm }
+  return {
+    hasPublicPerm: (permCodename: PermissionCodename) =>
+      pendingTargets[permCodename] ?? Boolean(findPublicPerm(permCodename)),
+    isPublicPermPending: (permCodename: PermissionCodename) => pendingTargets[permCodename] !== undefined,
+    togglePublicPerm,
+  }
 }

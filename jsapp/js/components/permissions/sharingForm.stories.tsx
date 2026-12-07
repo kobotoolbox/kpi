@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse, delay } from 'msw'
 import { expect, fn, screen, userEvent, waitFor } from 'storybook/test'
 import type { PermissionAssignmentResponse } from '#/api/models/permissionAssignmentResponse'
+import { onErrorDefaultHandler } from '#/api/onErrorDefaultHandler'
 import {
   getAssetsPermissionAssignmentsCreateMockHandler,
   getAssetsPermissionAssignmentsDestroyMockHandler,
@@ -32,6 +34,8 @@ const ownerPermission: PermissionAssignmentResponse = {
 
 // Stateful, so a toggled permission comes back on the refetch that follows
 let assignments: PermissionAssignmentResponse[] = []
+// Per permission codename, so stories can make one save slower than another
+let saveDelays: Record<string, number> = {}
 
 const meta: Meta<typeof SharingForm> = {
   title: 'Features/SharingForm',
@@ -42,6 +46,7 @@ const meta: Meta<typeof SharingForm> = {
   beforeEach: () => {
     permConfig.setPermissions(endpoints.permissions.results)
     assignments = [ownerPermission]
+    saveDelays = {}
   },
   parameters: {
     a11y: { disable: true },
@@ -63,9 +68,9 @@ const meta: Meta<typeof SharingForm> = {
         getAssetsPermissionAssignmentsListMockHandler(() => assignments),
         // Delayed, so the switches' pending state can be seen
         getAssetsPermissionAssignmentsCreateMockHandler(async ({ request }) => {
-          await delay(300)
           const body = (await request.json()) as { user: string; permission: string }
-          const codename = body.permission.split('/').filter(Boolean).at(-1)
+          const codename = body.permission.split('/').filter(Boolean).at(-1) ?? ''
+          await delay(saveDelays[codename] ?? 300)
           const created = { ...body, url: `/api/v2/assets/${ASSET_UID}/permission-assignments/${codename}/`, label: '' }
           assignments = [...assignments, created]
           return created
@@ -93,8 +98,11 @@ export const ConfirmMakingDataPublic: Story = {
     await userEvent.click(toggle)
     await userEvent.click(await screen.findByRole('button', { name: 'Make public' }))
 
-    await waitFor(() => expect(toggle).toBeChecked())
+    await expect(toggle).toBeChecked()
     await waitFor(() => expect(screen.queryByText('Make submission data public?')).not.toBeInTheDocument())
+    // Also keeps the save from landing in the next story
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-busy', 'false'))
+    await expect(toggle).toBeChecked()
   },
 }
 
@@ -133,27 +141,91 @@ export const EscapeClosesOnlyConfirmation: Story = {
   },
 }
 
+const findAnonymousSubmissionsSwitch = () =>
+  screen.findByRole('switch', { name: 'Allow submissions to this form without a username and password' })
+
 export const ToggleAnonymousSubmissions: Story = {
   play: async () => {
-    const toggle = await screen.findByRole('switch', {
-      name: 'Allow submissions to this form without a username and password',
-    })
+    const toggle = await findAnonymousSubmissionsSwitch()
+
+    // Keyboard, as a disabled switch would lose focus here
+    toggle.focus()
+    await userEvent.keyboard(' ')
+    await expect(toggle).toBeChecked()
+    await expect(toggle).toHaveAttribute('aria-busy', 'true')
+    await expect(toggle).toHaveFocus()
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-busy', 'false'))
+    await expect(toggle).toBeChecked()
+
+    await userEvent.keyboard(' ')
+    await expect(toggle).not.toBeChecked()
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-busy', 'false'))
+    await expect(toggle).not.toBeChecked()
+    await expect(toggle).toHaveFocus()
+  },
+}
+
+export const PendingIsPerSwitch: Story = {
+  beforeEach: () => {
+    saveDelays = { view_submissions: 1500 }
+  },
+  play: async () => {
+    const viewFormToggle = await screen.findByRole('switch', { name: 'Anyone can view this form' })
+    const dataToggle = await findPublicDataSwitch()
+
+    await userEvent.click(dataToggle)
+    await userEvent.click(await screen.findByRole('button', { name: 'Make public' }))
+    await userEvent.click(viewFormToggle)
+
+    // The faster save's refresh must not end the slower one's wait
+    await waitFor(() => expect(viewFormToggle).toHaveAttribute('aria-busy', 'false'))
+    await expect(dataToggle).toHaveAttribute('aria-busy', 'true')
+    await expect(dataToggle).toBeChecked()
+
+    await waitFor(() => expect(dataToggle).toHaveAttribute('aria-busy', 'false'), { timeout: 3000 })
+    await expect(dataToggle).toBeChecked()
+  },
+}
+
+let assetLoads = 0
+
+export const RefreshFailsAfterSave: Story = {
+  beforeEach: () => {
+    assetLoads = 0
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        // The first load passes through to the default handler, the refresh after the save fails
+        http.get('*/api/v2/assets/:uidAsset/', () => {
+          assetLoads += 1
+          return assetLoads > 1 ? HttpResponse.json({ detail: 'Nope' }, { status: 500 }) : undefined
+        }),
+        ...(meta.parameters?.msw.handlers ?? []),
+      ],
+    },
+  },
+  play: async () => {
+    const toggle = await findAnonymousSubmissionsSwitch()
 
     await userEvent.click(toggle)
-    await expect(toggle).toBeDisabled()
-    await waitFor(() => expect(toggle).toBeChecked())
-    await expect(toggle).toBeEnabled()
+    await expect(toggle).toHaveAttribute('aria-busy', 'true')
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-busy', 'false'))
+    // Nothing confirmed the save, so it shows the last known state
+    await expect(toggle).not.toBeChecked()
   },
 }
 
 export const AnonymousSubmissionsSaveFails: Story = {
-  // Only `app.jsx` mounts the toaster, so the error notification needs its own here
+  // The app's error handling: `queryClientDecorator` has no default `onError`, and only `app.jsx` mounts the toaster
   decorators: [
     (Story) => (
-      <>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { mutations: { onError: onErrorDefaultHandler } } })}
+      >
         <Story />
         <ToasterConfig />
-      </>
+      </QueryClientProvider>
     ),
   ],
   parameters: {
@@ -168,15 +240,13 @@ export const AnonymousSubmissionsSaveFails: Story = {
     },
   },
   play: async () => {
-    const toggle = await screen.findByRole('switch', {
-      name: 'Allow submissions to this form without a username and password',
-    })
+    const toggle = await findAnonymousSubmissionsSwitch()
 
     await userEvent.click(toggle)
-    await expect(toggle).toBeDisabled()
-    await waitFor(() => expect(toggle).toBeEnabled())
+    await expect(toggle).toHaveAttribute('aria-busy', 'true')
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-busy', 'false'))
     await expect(toggle).not.toBeChecked()
-    // Sent by the reflux bridge's `assignAssetPermission.failed`
-    await screen.findByText('Failed to update permissions')
+    // The default react-query error handler, with the backend's message
+    await screen.findByText('Nope')
   },
 }

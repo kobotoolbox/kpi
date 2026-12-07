@@ -10,12 +10,16 @@ interface AnonymousSubmissionSettingsProps {
 
 /** Controls whether anonymous submissions are allowed for this project. */
 const AnonymousSubmissionSettings = (props: AnonymousSubmissionSettingsProps) => {
-  const { isPending, hasPublicPerm, togglePublicPerm } = usePublicPermToggle(props.assetUid, props.publicPerms)
+  const { hasPublicPerm, isPublicPermPending, togglePublicPerm } = usePublicPermToggle(
+    props.assetUid,
+    props.publicPerms,
+  )
 
   return (
     <AnonymousSubmission
       checked={hasPublicPerm('add_submissions')}
-      disabled={!props.userCanShare || isPending}
+      disabled={!props.userCanShare}
+      isPending={isPublicPermPending('add_submissions')}
       onChange={() => togglePublicPerm('add_submissions')}
     />
   )
