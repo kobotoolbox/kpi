@@ -362,13 +362,15 @@ class ProjectPurger(BasePurger):
         if xform is None:
             return False
 
-        submissions = list(
-            settings.MONGO_DB.instances.find(
-                {MongoHelper.USERFORM_ID: asset.deployment.mongo_userform_id},
-                {'_id': 1, '_uuid': 1},
-                max_time_ms=MongoHelper.get_max_time_ms(),
-            ).limit(settings.SUBMISSION_DELETION_BATCH_SIZE)
+        # `start=0`: PyMongo refuses `skip(None)`
+        cursor, _ = MongoHelper.get_instances(
+            asset.deployment.mongo_userform_id,
+            start=0,
+            limit=settings.SUBMISSION_DELETION_BATCH_SIZE,
+            fields={'_id': 1, '_uuid': 1},
+            skip_count=True,
         )
+        submissions = list(cursor)
         if not submissions:
             return False
 
