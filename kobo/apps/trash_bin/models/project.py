@@ -9,7 +9,8 @@ from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 from kpi.fields import KpiUidField
 from kpi.models.asset import Asset, AssetDeploymentStatus
 from kpi.utils.django_orm_helper import UpdateJSONFieldAttributes
-from ..type_aliases import UpdatedQuerySetAndCount
+from ..purgers.project import ProjectPurger
+from ..type_aliases import ClaimedTrashRecords, UpdatedQuerySetAndCount
 from . import BaseTrash
 
 
@@ -25,6 +26,7 @@ class ProjectTrash(BaseTrash):
         verbose_name_plural = 'projects'
 
     retention_setting = 'PROJECT_TRASH_RETENTION'
+    purger_class = ProjectPurger
 
     def __str__(self) -> str:
         return f'{self.asset} - {self.scheduled_time}'
@@ -100,3 +102,20 @@ class ProjectTrash(BaseTrash):
                 )
                 assert updated >= kc_updated
         return queryset, updated
+
+    @classmethod
+    def _get_purged_objects(cls, records: ClaimedTrashRecords) -> models.QuerySet:
+        return Asset.all_objects.filter(pk__in=[record.asset_id for record in records])
+
+    @classmethod
+    def _get_purger(cls, records: ClaimedTrashRecords) -> ProjectPurger:
+        """
+        Return the purger of the project of `records`, which writes its audit
+        logs in the name of the user who trashed the project.
+
+        `records` holds one record: `purger_batch_size` is 1.
+        """
+
+        return cls.purger_class(
+            cls._get_purged_objects(records), records[0].request_author
+        )

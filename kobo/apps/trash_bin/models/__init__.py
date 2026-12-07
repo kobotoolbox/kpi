@@ -87,8 +87,7 @@ class BaseTrash(AbstractTimeStampedModel):
     purger_batch_size = 1
 
     # Class that deletes the objects of the records of this type
-    # TODO make it required with DEV-3375: accounts and projects have no purger
-    # until DEV-3374 and DEV-3375
+    # TODO make it required with DEV-3375: accounts have no purger until then
     purger_class: type[BasePurger] | None = None
 
     # Time before records whose children are not purged yet can be claimed
@@ -179,7 +178,7 @@ class BaseTrash(AbstractTimeStampedModel):
         if cls.purger_class is None:
             return ChunkResult.MORE_TO_DO
 
-        result = cls.purger_class(cls._get_purged_objects(records)).process_chunk()
+        result = cls._get_purger(records).process_chunk()
         if result == ChunkResult.DONE:
             cls._on_purged(records)
         elif result == ChunkResult.WAITING_FOR_CHILDREN:
@@ -209,6 +208,14 @@ class BaseTrash(AbstractTimeStampedModel):
         """
 
         raise NotImplementedError
+
+    @classmethod
+    def _get_purger(cls, records: ClaimedTrashRecords) -> BasePurger:
+        """
+        Return the purger that deletes the objects of `records`.
+        """
+
+        return cls.purger_class(cls._get_purged_objects(records))
 
     @classmethod
     def _on_purged(cls, records: ClaimedTrashRecords):
