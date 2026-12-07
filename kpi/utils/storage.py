@@ -5,14 +5,17 @@ from typing import Iterable
 from azure.storage.blob import PartialBatchErrorException
 from django.conf import settings
 from django.core.files.storage import FileSystemStorage, Storage
+from rest_framework import status
 from storages.backends.azure_storage import AzureStorage
 from storages.backends.s3 import S3Storage
-from rest_framework import status
 
 from kobo.apps.storage_backends.s3boto3 import S3Boto3Storage
+from kpi.exceptions import S3DeleteError
 
 
-def bulk_delete_files(file_paths: Iterable[str], storage: Storage) -> None:
+def bulk_delete_files(
+    file_paths: Iterable[str], storage: Storage, whole_folders: bool = True
+) -> None:
     """
     Delete specific files from storage using backend-specific bulk APIs.
 
@@ -20,7 +23,9 @@ def bulk_delete_files(file_paths: Iterable[str], storage: Storage) -> None:
     and deletes them directly without any listing step, which is much faster
     when the paths are already known.
 
-    * FileSystemStorage – os.remove() per file.
+    * FileSystemStorage – deletes the folder of each file, with everything in
+      it. With `whole_folders=False`, deletes only the files, then each folder
+      that they leave empty.
     * S3Boto3Storage    – deletes files in batches of 1 000 with delete_objects().
     * AzureStorage      – deletes files in batches of 256 with delete_blobs().
 
@@ -30,9 +35,12 @@ def bulk_delete_files(file_paths: Iterable[str], storage: Storage) -> None:
         return
 
     if isinstance(storage, FileSystemStorage):
-        parent_dirs = {os.path.dirname(p) for p in file_paths if p}
-        for directory in parent_dirs:
-            rmdir(directory, storage)
+        if whole_folders:
+            parent_dirs = {os.path.dirname(p) for p in file_paths if p}
+            for directory in parent_dirs:
+                rmdir(directory, storage)
+        else:
+            _delete_files_and_empty_folders(file_paths, storage)
 
     elif isinstance(storage, S3Boto3Storage):
         _bulk_delete_files_s3(file_paths, storage)
@@ -93,13 +101,21 @@ def rmdir(directory: str, storage: Storage):
 def _bulk_delete_files_s3(file_paths: Iterable[str], storage: S3Boto3Storage) -> None:
     """
     Delete S3 objects by exact key, with no listing step.
+
+    Raise `S3DeleteError` when S3 fails to delete any of them. A missing key
+    is not an error: S3 reports it as deleted.
     """
+
     bucket = storage.bucket
     location = getattr(storage, 'location', '').strip('/')
     pending: list[dict] = []
 
     def _flush(keys: list[dict]) -> None:
-        bucket.delete_objects(Delete={'Objects': keys, 'Quiet': True})
+        # `delete_objects()` raises nothing when some keys fail: it lists them
+        # in `Errors`, which `Quiet` keeps as the only content of the response
+        response = bucket.delete_objects(Delete={'Objects': keys, 'Quiet': True})
+        if errors := response.get('Errors'):
+            raise S3DeleteError(errors)
 
     for path in file_paths:
         path = path.strip('/')
@@ -150,3 +166,26 @@ def _bulk_delete_files_azure(file_paths: Iterable[str], storage: AzureStorage):
 
     if pending:
         _flush(pending)
+
+
+def _delete_files_and_empty_folders(
+    file_paths: Iterable[str], storage: FileSystemStorage
+) -> None:
+    """
+    Delete each file of `file_paths`, then each of their folders that is left
+    empty. Missing files and folders are ignored.
+    """
+
+    parent_dirs = set()
+    for path in file_paths:
+        if path:
+            storage.delete(path)
+            parent_dirs.add(os.path.dirname(path))
+
+    for directory in parent_dirs:
+        try:
+            # Removes the folder only if it is empty, so that a file written
+            # meanwhile is never lost
+            os.rmdir(storage.path(directory))
+        except OSError:
+            pass

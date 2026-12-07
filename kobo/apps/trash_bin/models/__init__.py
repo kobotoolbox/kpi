@@ -7,6 +7,7 @@ from django.db import models
 from django.utils import timezone
 
 from kpi.models.abstract_models import AbstractTimeStampedModel
+from ..purgers.base import BasePurger, ChunkResult
 from ..type_aliases import (
     ClaimedTrashRecords,
     ObjectIdentifiers,
@@ -83,7 +84,12 @@ class BaseTrash(AbstractTimeStampedModel):
 
     # Number of records of this type that a purger claims, and deletes, in one
     # chunk
-    purger_chunk_size = 1
+    purger_batch_size = 1
+
+    # Class that deletes the objects of the records of this type
+    # TODO make it required with DEV-3375: accounts and projects have no purger
+    # until DEV-3374 and DEV-3375
+    purger_class: type[BasePurger] | None = None
 
     @property
     def scheduled_time(self) -> Optional[datetime]:
@@ -108,7 +114,7 @@ class BaseTrash(AbstractTimeStampedModel):
     @classmethod
     def claim_due_records(cls, priority: TrashPriority) -> ClaimedTrashRecords:
         """
-        Claim up to `purger_chunk_size` due records of `priority`, locked until
+        Claim up to `purger_batch_size` due records of `priority`, locked until
         the end of the current transaction. Records that another purger holds
         are skipped, not waited for.
 
@@ -116,7 +122,7 @@ class BaseTrash(AbstractTimeStampedModel):
         passed, oldest first, when `AUTO_EMPTY_TRASH_BIN` is on.
         """
 
-        size = cls.purger_chunk_size
+        size = cls.purger_batch_size
         now = timezone.now()
         claimable = (
             cls.objects.exclude(status=TrashStatus.FAILED)
@@ -143,6 +149,39 @@ class BaseTrash(AbstractTimeStampedModel):
         return records
 
     @classmethod
+    def purge_chunk(cls, records: ClaimedTrashRecords) -> ChunkResult:
+        """
+        Delete one chunk of the objects of the claimed `records`, and return
+        what is left to delete.
+
+        On their first claim, the records are only marked as started, and
+        nothing is deleted: from then on, they can no longer be put back. Each
+        later claim deletes one chunk. Once all the objects are deleted,
+        `_on_purged()` runs.
+        """
+
+        not_started_ids = [
+            record.pk for record in records if record.status != TrashStatus.STARTED
+        ]
+        if not_started_ids:
+            cls.objects.filter(pk__in=not_started_ids).update(
+                status=TrashStatus.STARTED, date_modified=timezone.now()
+            )
+            return ChunkResult.MORE_TO_DO
+
+        # TODO remove with DEV-3375: without a purger, the records stay started
+        # and nothing is deleted, instead of failing every purger that claims
+        # them
+        if cls.purger_class is None:
+            return ChunkResult.MORE_TO_DO
+
+        result = cls.purger_class(cls._get_purged_objects(records)).process_chunk()
+        if result == ChunkResult.DONE:
+            cls._on_purged(records)
+
+        return result
+
+    @classmethod
     def toggle_statuses(
         cls,
         object_identifiers: ObjectIdentifiers,
@@ -150,3 +189,22 @@ class BaseTrash(AbstractTimeStampedModel):
         **kwargs
     ) -> Optional[UpdatedQuerySetAndCount]:
         raise NotImplementedError
+
+    @classmethod
+    def _get_purged_objects(cls, records: ClaimedTrashRecords) -> models.QuerySet:
+        """
+        Return the objects of `records` that `purger_class` deletes.
+        """
+
+        raise NotImplementedError
+
+    @classmethod
+    def _on_purged(cls, records: ClaimedTrashRecords):
+        """
+        Run once all the objects of `records` are deleted.
+
+        `records` must not be saved from then on: their rows may be deleted,
+        and Django would insert them again.
+        """
+
+        pass
