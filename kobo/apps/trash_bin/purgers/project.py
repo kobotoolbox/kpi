@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from django.conf import settings
 from django.db import models, transaction
+from django.utils import timezone
 
 from kobo.apps.audit_log.audit_actions import AuditAction
 from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, XForm
@@ -82,6 +83,10 @@ class ProjectPurger(BasePurger):
             )
         ):
             return ChunkResult.MORE_TO_DO
+
+        # Step 6: the children, when the project is a collection
+        if (result := self._delete_children(asset)) is not None:
+            return result
 
         return ChunkResult.DONE
 
@@ -191,6 +196,64 @@ class ProjectPurger(BasePurger):
             keep_db_row=False,
         ).process_chunk()
         return True
+
+    def _delete_children(self, asset: Asset) -> ChunkResult | None:
+        """
+        Delete the next chunk of the children of a collection, and return the
+        result of the collection, or `None` when no child is left.
+
+        `Asset.parent` is CASCADE: without this step, the husk of a collection
+        would delete all its children at once, and leave their submissions and
+        files behind. Children that have their own trash record are purged by
+        their own purgers, which are made due right away. The other children
+        are purged here, one chunk at a time.
+        """
+
+        # Imported here because `kpi.models` imports the trash models, which
+        # import the purgers
+        from kpi.models import Asset
+        from ..models import TrashStatus
+        from ..models.project import ProjectTrash
+
+        with transaction.atomic():
+            # `of=('self',)` locks the trash records only, not the children.
+            # Records that a purger holds are already due, and skipped
+            trash_ids = list(
+                ProjectTrash.objects.filter(asset__parent_id=asset.pk, empty_now=False)
+                .order_by()
+                .select_for_update(skip_locked=True, of=('self',))
+                .values_list('pk', flat=True)
+            )
+            ProjectTrash.objects.filter(pk__in=trash_ids).update(
+                empty_now=True, date_modified=timezone.now()
+            )
+
+        children = Asset.all_objects.filter(parent_id=asset.pk).order_by()
+        child_ids = list(
+            children.filter(trash__isnull=True).values_list('pk', flat=True)[:1]
+        )
+        if child_ids:
+            result = ProjectPurger(
+                Asset.all_objects.filter(pk=child_ids[0]), self.request_author
+            ).process_chunk()
+            # The child is purged, not the collection
+            if result == ChunkResult.DONE:
+                return ChunkResult.MORE_TO_DO
+            # `WAITING_FOR_CHILDREN` and `CHILD_FAILED` of a sub-collection are
+            # passed on: as `MORE_TO_DO`, the collection would be claimed again
+            # at once, and the purger would loop on it until its budget is spent
+            return result
+
+        # Without SKIP LOCKED: a child that a purger holds is not purged yet
+        if not children.exists():
+            return None
+
+        if ProjectTrash.objects.filter(
+            asset__parent_id=asset.pk, status=TrashStatus.FAILED
+        ).exists():
+            return ChunkResult.CHILD_FAILED
+
+        return ChunkResult.WAITING_FOR_CHILDREN
 
     def _delete_exports(self, asset: Asset) -> bool:
         """

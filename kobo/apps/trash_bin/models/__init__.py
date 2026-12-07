@@ -91,6 +91,10 @@ class BaseTrash(AbstractTimeStampedModel):
     # until DEV-3374 and DEV-3375
     purger_class: type[BasePurger] | None = None
 
+    # Time before records whose children are not purged yet can be claimed
+    # again: their children are purged by their own purgers meanwhile
+    waiting_for_children_delay = timedelta(minutes=5)
+
     @property
     def scheduled_time(self) -> Optional[datetime]:
         """
@@ -178,6 +182,14 @@ class BaseTrash(AbstractTimeStampedModel):
         result = cls.purger_class(cls._get_purged_objects(records)).process_chunk()
         if result == ChunkResult.DONE:
             cls._on_purged(records)
+        elif result == ChunkResult.WAITING_FOR_CHILDREN:
+            # Claimed again at once, the records would make the purger loop on
+            # them until its budget is spent. No attempt is counted: nothing
+            # failed
+            cls.objects.filter(pk__in=[record.pk for record in records]).update(
+                next_attempt_at=timezone.now() + cls.waiting_for_children_delay,
+                date_modified=timezone.now(),
+            )
 
         return result
 
