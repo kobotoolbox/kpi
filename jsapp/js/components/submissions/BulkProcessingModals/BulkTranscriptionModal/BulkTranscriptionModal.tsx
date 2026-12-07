@@ -5,7 +5,6 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ACCOUNT_ROUTES } from '#/account/routes.constants'
 import type { ServerError } from '#/api/ServerError'
-import { ActionIdEnum } from '#/api/models/actionIdEnum'
 import type { BulkActionResponse } from '#/api/models/bulkActionResponse'
 import {
   getAssetsAdvancedFeaturesBulkActionsListQueryKey,
@@ -18,6 +17,7 @@ import {
 } from '#/api/react-query/user-team-organization-usage'
 import Alert from '#/components/common/alert'
 import RegionSelector from '#/components/languages/RegionSelector'
+import { useTranscriptionService } from '#/components/languages/useTranscriptionService'
 import { getSuggestedLanguages } from '#/components/processing/common/utils'
 import { getSupplementalPathParts } from '#/components/processing/processingUtils'
 import { hasTranscriptInAnyLanguage } from '#/components/submissions/bulkProcessingUtils'
@@ -95,7 +95,8 @@ export function BulkTranscriptionModal(props: BulkTranscriptionModalProps) {
       },
     },
   })
-  const serviceCode = 'goog'
+  // The service (and so the action) depends on the selected language
+  const { service, isError: isErrorService, refetch: refetchService } = useTranscriptionService(selectedLanguage ?? '')
 
   // Get organization ID to check ASR limits
   const profile = useProfile()
@@ -226,12 +227,16 @@ export function BulkTranscriptionModal(props: BulkTranscriptionModalProps) {
   }
 
   const handleStartTranscription = () => {
+    if (!service) {
+      return
+    }
+
     // Use eligibleSubmissionUuids from the alerts hook to filter out submissions
     // that have been flagged by warning evaluators (e.g., already transcribed, no source)
     createBulkTranscription({
       uidAsset: props.assetUid,
       data: {
-        action_id: ActionIdEnum.automatic_google_transcription,
+        action_id: service.actionId,
         question_xpath: sourceRowPath,
         submission_uuids: eligibleSubmissionUuids,
         auto_accept: autoAccept,
@@ -289,7 +294,7 @@ export function BulkTranscriptionModal(props: BulkTranscriptionModalProps) {
             <RegionSelector
               disabled={!selectedLanguage || hasExceededLimit || isLoadingUsage || hasBlockingError}
               rootLanguage={selectedLanguage || ''}
-              serviceCode={serviceCode}
+              serviceCode={service?.code ?? ''}
               serviceType='transcription'
               onRegionChange={handleRegionChange}
               titleOverride={t('Select a region')}
@@ -314,6 +319,17 @@ export function BulkTranscriptionModal(props: BulkTranscriptionModalProps) {
 
           <BulkProcessingAlerts activeAlerts={activeAlertsWithResolvedMinutes} />
 
+          {isErrorService && (
+            <Alert type='error' iconName='alert'>
+              <Group gap='xs'>
+                {t('Failed to load the transcription service for this language.')}
+                <ButtonNew size='sm' variant='light' onClick={() => refetchService()}>
+                  {t('Retry')}
+                </ButtonNew>
+              </Group>
+            </Alert>
+          )}
+
           <Text size='xs'>
             {t('Automatic transcription is provided by Google Cloud Platform.')}
             &nbsp;
@@ -330,7 +346,7 @@ export function BulkTranscriptionModal(props: BulkTranscriptionModalProps) {
               <ButtonNew
                 loading={isPending}
                 onClick={handleStartTranscription}
-                disabled={!selectedLanguage || isLoadingUsage || hasErrors}
+                disabled={!selectedLanguage || !service || isLoadingUsage || hasErrors}
               >
                 {t('Start transcription')}
               </ButtonNew>
