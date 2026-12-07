@@ -1,7 +1,8 @@
-import { Stack, Text, Title } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useState } from 'react'
 import { useAllauthBrowserV1AuthPasswordRequestPost } from '#/api/react-query/authentication-allauth-headless'
+import AuthTitle from '#/auth/AuthContainer/AuthTitle'
 import { withAuthFieldError } from '#/auth/AuthFieldError'
 import GoBackButton from '#/auth/GoBackButton'
 import { getGenericAllauthErrorMessage, splitAllauthErrors } from '#/auth/allauthErrors'
@@ -57,9 +58,7 @@ export default function ResetPasswordForm({ onRequested }: ResetPasswordFormProp
   return (
     <Stack gap='xl'>
       <Stack gap='md'>
-        <Title order={1} size='h3' ta='center'>
-          {t('Reset your password')}
-        </Title>
+        <AuthTitle>{t('Reset your password')}</AuthTitle>
         <Text>
           {t("Enter the email address associated with your account and we'll send you a link to reset your password")}
         </Text>

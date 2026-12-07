@@ -8,6 +8,7 @@ import {
 } from '#/api/react-query/authentication-allauth-headless'
 import AuthAside, { shouldRenderAuthAside } from '#/auth/AuthContainer/AuthAside'
 import AuthCard from '#/auth/AuthContainer/AuthCard'
+import AuthTitle from '#/auth/AuthContainer/AuthTitle'
 import { useAuthEnvironment } from '#/auth/AuthContainer/useAuthEnvironment'
 import { useAuthRouteWithNext } from '#/auth/useNextRoute'
 import ButtonNew from '#/components/common/ButtonNew'
@@ -76,9 +77,7 @@ function LinkCheckErrorPanel({ onRetry, isRetrying }: LinkCheckErrorPanelProps) 
 function CheckingLinkPanel() {
   return (
     <Stack gap='md'>
-      <Title order={1} size='h3' ta='center'>
-        {t('Create new password')}
-      </Title>
+      <AuthTitle>{t('Create new password')}</AuthTitle>
       <Text>{t('Checking your password reset link…')}</Text>
     </Stack>
   )

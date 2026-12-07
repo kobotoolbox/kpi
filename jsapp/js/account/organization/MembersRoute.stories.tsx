@@ -1,12 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
 import { http, HttpResponse } from 'msw'
+import { getWorker } from 'msw-storybook-addon'
 import { toast } from 'react-hot-toast'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { MemberRoleEnum } from '#/api/models/memberRoleEnum'
 import { OrganizationOwnershipTransferStatusEnum } from '#/api/models/organizationOwnershipTransferStatusEnum'
+import { getOrganizationsOwnershipTransfersCancelPartialUpdateMockHandler } from '#/api/react-query/user-team-organization-usage/msw'
 import { TOO_SHORT_SEARCH_WARNING } from '#/components/common/searchPhrase.constants'
 import organizationMock from '#/endpoints/organization.mocks'
 import organizationMembersMock, { buildMember } from '#/endpoints/organizationMembers.mocks'
+import { ownershipTransferMock } from '#/endpoints/organizationOwnershipTransfers.mocks'
+import { FeatureFlag } from '#/featureFlags'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import { RequireOrg } from '#/router/RequireOrg'
 import ToasterConfig from '#/toasterConfig'
@@ -205,56 +209,123 @@ export const SearchRejectedByBackend: Story = {
   },
 }
 
+/** The team's members, one of them an admin with an ownership transfer in `status`, the other another admin */
+const transferMembersMocks = (status: OrganizationOwnershipTransferStatusEnum | null) => [
+  organizationMock({ is_mmo: true, has_pending_ownership_transfer: status !== null }),
+  organizationMembersMock([
+    buildMember('matt90', 'Matthew Sungur', {
+      role: MemberRoleEnum.admin,
+      pending_transfer: status ? ownershipTransferMock({ recipient: 'matt90', status }) : null,
+    }),
+    buildMember('alvin', 'Alvin Ailey', { role: MemberRoleEnum.admin }),
+  ]),
+  helpBubbleMock,
+]
+
+/** Turns `transferTeamOwnershipEnabled` on for a story, as starting a transfer is behind it */
+const enableTransferFlag = () => {
+  sessionStorage.setItem('feature_flags', JSON.stringify({ [FeatureFlag.transferTeamOwnershipEnabled]: true }))
+  return () => sessionStorage.removeItem('feature_flags')
+}
+
+/** Opens the actions menu on `fullName`'s row, and returns the page, which the menu renders into */
+async function openRowMenu(canvasElement: HTMLElement, fullName: string) {
+  const canvas = within(canvasElement)
+  await canvas.findByText(fullName)
+  const row = canvas.getByText(fullName).closest('tr')!
+  await userEvent.click(within(row).getByRole('button'))
+  return { row, page: within(canvasElement.ownerDocument.body) }
+}
+
 /**
  * A member with a pending ownership transfer (always an admin, as the backend
  * requires) shows a different badge, a disabled role selector, and
- * "Resend invitation" / "Cancel invitation" in the actions menu.
+ * "Resend request" / "Cancel request" in the actions menu.
  */
 export const PendingOwnerTransfer: Story = {
+  parameters: { msw: { handlers: transferMembersMocks(OrganizationOwnershipTransferStatusEnum.pending) } },
+  play: async ({ canvasElement }) => {
+    const { row, page } = await openRowMenu(canvasElement, 'Matthew Sungur')
+
+    // Badge shows "Pending owner" instead of "Active"
+    expect(within(row).getByText('Pending owner')).toBeInTheDocument()
+
+    // Role selector is disabled
+    expect(within(row).getByDisplayValue('Admin')).toBeDisabled()
+
+    // Actions menu shows transfer-specific items
+    await page.findByRole('menuitem', { name: 'Resend request' })
+    expect(page.getByRole('menuitem', { name: 'Cancel request' })).toBeEnabled()
+  },
+}
+
+/** Once accepted, a transfer can't be resent or cancelled anymore, so the menu only says why. */
+export const AcceptedOwnerTransfer: Story = {
+  parameters: { msw: { handlers: transferMembersMocks(OrganizationOwnershipTransferStatusEnum.accepted) } },
+  play: async ({ canvasElement }) => {
+    const { page } = await openRowMenu(canvasElement, 'Matthew Sungur')
+
+    const cancelItem = await page.findByRole('menuitem', { name: 'Cancel request' })
+    expect(cancelItem).toHaveAttribute('aria-disabled', 'true')
+    expect(page.queryByRole('menuitem', { name: 'Resend request' })).not.toBeInTheDocument()
+  },
+}
+
+/** While one admin has a transfer going, no other admin can be made owner. */
+export const OtherAdminDuringTransfer: Story = {
+  parameters: { msw: { handlers: transferMembersMocks(OrganizationOwnershipTransferStatusEnum.pending) } },
+  beforeEach: enableTransferFlag,
+  play: async ({ canvasElement }) => {
+    const { page } = await openRowMenu(canvasElement, 'Alvin Ailey')
+
+    const makeOwnerItem = await page.findByRole('menuitem', { name: 'Make owner' })
+    expect(makeOwnerItem).toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
+/**
+ * Cancelling updates the table without a reload: the row loses its transfer, and the other admin can be made owner
+ * again. The organization is cached for the whole page load, so the latter only happens if cancelling refreshes it.
+ */
+export const CancelOwnerTransfer: Story = {
   parameters: {
     msw: {
       handlers: [
-        organizationMock(),
-        organizationMembersMock([
-          buildMember('matt90', 'Matthew Sungur', {
-            role: MemberRoleEnum.admin,
-            pending_transfer: {
-              uid: 'transfer-uid',
-              organization_id: 'org_id',
-              organization_name: 'Example organization',
-              sender: 'owner',
-              sender_name: 'Organization owner',
-              sender_email: 'owner@example.com',
-              recipient: 'matt90',
-              status: OrganizationOwnershipTransferStatusEnum.pending,
-              billing_review_requested: false,
-              created: '2025-01-15T10:00:00Z',
-              modified: '2025-01-15T10:00:00Z',
-            },
-          }),
-          buildMember('alice', 'Alice Alvarez'),
-        ]),
-        helpBubbleMock,
+        ...transferMembersMocks(OrganizationOwnershipTransferStatusEnum.pending),
+        getOrganizationsOwnershipTransfersCancelPartialUpdateMockHandler(() => {
+          // From now on the backend answers as it would after cancelling. The addon resets runtime handlers between
+          // stories, so this stays inside this one.
+          getWorker().use(...transferMembersMocks(null))
+          return ownershipTransferMock({
+            recipient: 'matt90',
+            status: OrganizationOwnershipTransferStatusEnum.cancelled,
+          })
+        }),
       ],
     },
   },
+  beforeEach: enableTransferFlag,
   play: async ({ canvasElement }) => {
+    const { page: menuPage } = await openRowMenu(canvasElement, 'Matthew Sungur')
+    await userEvent.click(await menuPage.findByRole('menuitem', { name: 'Cancel request' }))
+
+    // Looked up afresh each time, as the refetched row may be a new element
     const canvas = within(canvasElement)
-    await canvas.findByText('Matthew Sungur')
+    await waitFor(() => {
+      const row = canvas.getByText('Matthew Sungur').closest('tr')!
+      expect(within(row).getByText('Active')).toBeInTheDocument()
+    })
 
-    const mattRow = canvas.getByText('Matthew Sungur').closest('tr')!
-
-    // Badge shows "Pending owner" instead of "Active"
-    expect(within(mattRow).getByText('Pending owner')).toBeInTheDocument()
-
-    // Role selector is disabled
-    expect(within(mattRow).getByDisplayValue('Admin')).toBeDisabled()
-
-    // Actions menu shows transfer-specific items
-    await userEvent.click(within(mattRow).getByRole('button'))
+    // The organization refreshes in its own request, which can land after the members did. When it does, the table
+    // rebuilds its cells, closing any open menu - so reopen it until "Make owner" shows as available.
     const page = within(canvasElement.ownerDocument.body)
-    await page.findByText('Resend invitation')
-    expect(page.getByText('Cancel invitation')).toBeInTheDocument()
+    await waitFor(async () => {
+      if (!page.queryByRole('menu')) {
+        const row = canvas.getByText('Alvin Ailey').closest('tr')!
+        await userEvent.click(within(row).getByRole('button'))
+      }
+      expect(page.getByRole('menuitem', { name: 'Make owner' })).not.toHaveAttribute('aria-disabled')
+    })
   },
 }
 

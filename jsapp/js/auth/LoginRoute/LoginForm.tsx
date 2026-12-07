@@ -1,4 +1,4 @@
-import { Anchor, Stack, Text, Title } from '@mantine/core'
+import { Anchor, Stack, Text } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -6,6 +6,7 @@ import { FlowId } from '#/api/models/flowId'
 import type { LoginBody } from '#/api/models/loginBody'
 import type { SocialApp } from '#/api/models/socialApp'
 import { useAllauthBrowserV1AuthLoginPost } from '#/api/react-query/authentication-allauth-headless'
+import AuthTitle from '#/auth/AuthContainer/AuthTitle'
 import { withAuthFieldError } from '#/auth/AuthFieldError'
 import SsoProviderButtonList from '#/auth/ProviderRoute/SsoProviderButtonList'
 import { getGenericAllauthErrorMessage, getPendingFlowIds, splitAllauthErrors } from '#/auth/allauthErrors'
@@ -112,9 +113,7 @@ export default function LoginForm({ socialApps, isRegistrationClosed = false, on
 
   return (
     <Stack gap='xl'>
-      <Title order={1} size='h3' ta='center'>
-        {t('Log in or create an account')}
-      </Title>
+      <AuthTitle>{t('Log in or create an account')}</AuthTitle>
 
       {/* `lg` matches the gaps around the SSO list's divider */}
       <Stack gap='lg'>

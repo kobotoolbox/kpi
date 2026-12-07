@@ -1398,6 +1398,9 @@ STRIPE_ENABLED = env.bool('STRIPE_ENABLED', False)
 
 
 BULK_ACTION_RATE_LIMITS = {
+    'automatic_gemini_transcription': {
+        'max_jobs_per_minute': 60,
+    },
     'automatic_google_transcription': {
         'max_jobs_per_minute': 120,
     },
@@ -1410,12 +1413,24 @@ BULK_ACTION_RATE_LIMITS = {
 # Constance: changing the model must go through a release
 GEMINI_MODEL = 'gemini-3.5-transcribe'
 
+# Longest a transcription request to Gemini may take, in seconds. A request
+# blocks its Celery worker, and a bulk item is restarted as stuck after
+# `BULK_ACTION_STUCK_THRESHOLD`: keep it under that threshold
+GEMINI_REQUEST_TIMEOUT = env.int('GEMINI_REQUEST_TIMEOUT', 240)
+
 # These limits restrict the maximum number of requests per minute sent to each
 # NLP service across the entire platform. They are intentionally set lower than
 # the provider quotas to leave headroom for window skew, manual retries, and
 # services that share the same provider project outside this process.
 # Quota names are prefixed by provider API, so the dict stays flat.
 NLP_SERVICE_RATE_LIMITS = {
+    'gemini_transcribe': {
+        'max_requests': env.int(
+            'GEMINI_TRANSCRIBE_MAX_REQUESTS_PER_MINUTE',
+            60,
+        ),
+        'period_seconds': 60,
+    },
     'speech_v2_batch_recognize': {
         'max_requests': env.int(
             'GOOGLE_SPEECH_V2_BATCH_RECOGNIZE_MAX_REQUESTS_PER_MINUTE',
@@ -1692,6 +1707,14 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'kobo.apps.organizations.tasks.mark_organization_invite_as_expired',
         'schedule': crontab(minute='*/30'),
         'options': {'queue': 'kpi_low_priority_queue'},
+    },
+    # Schedule every 30 minutes
+    'organization-ownership-transfer-task-restarter': {
+        'task': 'kobo.apps.organizations.tasks.restart_stuck_org_ownership_transfers',
+        'schedule': crontab(minute='*/30'),
+        # On `kpi_queue`, not `kpi_low_priority_queue`: this task orchestrates
+        # long-running transfers on that queue and must not get stuck behind them
+        'options': {'queue': 'kpi_queue'},
     },
     # Schedule every 10 minutes
     'project-ownership-task-restarter': {

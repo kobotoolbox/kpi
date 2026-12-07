@@ -104,6 +104,16 @@ class SocialAppCustomData(models.Model):
     managed = models.BooleanField(
         default=False, help_text='Allow clients to manage users exclusively through SSO'
     )
+    open_signup = models.BooleanField(
+        default=False,
+        help_text=(
+            'Allow users authenticated by this provider to sign up even when '
+            'site-wide registration is closed. The global email allowlist is '
+            'waived, but the blacklist and managed-domain ownership rules '
+            'still apply. Do not enable for a provider anyone can use (such '
+            'as Google or Microsoft): it would open signup to everyone.'
+        ),
+    )
     logout_behavior = models.CharField(
         max_length=20,
         choices=LogoutBehavior.choices,

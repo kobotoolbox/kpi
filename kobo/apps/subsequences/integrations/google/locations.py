@@ -40,6 +40,15 @@ TRANSLATE_LOCATION_BY_REGION = {
 }
 
 
+def get_gemini_location() -> str:
+    """
+    Return the Agent Platform location Gemini is called in
+    """
+    if get_google_region() == GOOGLE_REGION_EU:
+        return 'eu'
+    return 'global'
+
+
 def get_google_region() -> str:
     """
     Return the configured ASR/MT Google processing region ('global' or 'eu')
