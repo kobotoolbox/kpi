@@ -65,9 +65,9 @@ class AuditLogTasksTestCase(BaseTestCase):
         id_lists = [kwargs['ids'] for _, _, kwargs in patched_spawned_task.mock_calls]
         # flatten the list
         all_deleted_ids = [log_id for id_list in id_lists for log_id in id_list]
-        self.assertIn(old_log.id, all_deleted_ids)
-        self.assertIn(older_log.id, all_deleted_ids)
-        self.assertNotIn(new_log.id, all_deleted_ids)
+        assert old_log.id in all_deleted_ids
+        assert older_log.id in all_deleted_ids
+        assert new_log.id not in all_deleted_ids
 
     @override_settings(LOG_DELETION_BATCH_SIZE=2)
     def test_spawn_task_batches_ids(self):
@@ -81,27 +81,27 @@ class AuditLogTasksTestCase(BaseTestCase):
             enqueue_logs_for_deletion()
 
         # Should be 2 batches
-        self.assertEqual(patched_spawned_task.call_count, 2)
+        assert patched_spawned_task.call_count == 2
         # make sure all batches were <= LOG_DELETION_BATCH_SIZE
         all_deleted_ids = []
         for task_call in patched_spawned_task.mock_calls:
             _, _, kwargs = task_call
             id_list = kwargs['ids']
-            self.assertLessEqual(len(id_list), 2)
+            assert len(id_list) <= 2
             all_deleted_ids.extend(id_list)
 
         # make sure we queued everything for deletion
-        self.assertIn(old_log_1.id, all_deleted_ids)
-        self.assertIn(old_log_2.id, all_deleted_ids)
-        self.assertIn(old_log_3.id, all_deleted_ids)
+        assert old_log_1.id in all_deleted_ids
+        assert old_log_2.id in all_deleted_ids
+        assert old_log_3.id in all_deleted_ids
 
     def test_batch_delete_audit_logs_by_id(self):
         log_1 = _make_audit_log(self.user)
         log_2 = _make_audit_log(self.user)
         log_3 = _make_audit_log(self.user)
-        self.assertEqual(AuditLog.objects.count(), 3)
+        assert AuditLog.objects.count() == 3
 
         batch_delete_audit_logs_by_id(ids=[log_1.id, log_2.id])
         # only log_3 should remain
-        self.assertEqual(AuditLog.objects.count(), 1)
-        self.assertEqual(AuditLog.objects.first().id, log_3.id)
+        assert AuditLog.objects.count() == 1
+        assert AuditLog.objects.first().id == log_3.id
