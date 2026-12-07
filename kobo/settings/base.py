@@ -528,11 +528,6 @@ CONSTANCE_CONFIG = {
         'Number of days before organization invites expire.',
         'positive_int',
     ),
-    'ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY': (
-        14,
-        ('Number of days before organization ownership transfer requests ' 'expire.'),
-        'positive_int',
-    ),
     'ASSET_SNAPSHOT_DAYS_RETENTION': (
         30,
         'Number of days to keep asset snapshots',
@@ -706,9 +701,9 @@ CONSTANCE_CONFIG = {
         ),
         'positive_int',
     ),
-    'PROJECT_OWNERSHIP_INVITE_EXPIRY': (
+    'OWNERSHIP_TRANSFER_INVITE_EXPIRY': (
         14,
-        'Number of days before invites expire.',
+        'Number of days before ownership transfer invites expire.',
         'positive_int',
     ),
     'PROJECT_OWNERSHIP_INVITE_HISTORY_RETENTION': (
@@ -850,7 +845,7 @@ CONSTANCE_CONFIG_FIELDSETS = OrderedDict(
             'PROJECT_OWNERSHIP_RESUME_THRESHOLD',
             'PROJECT_OWNERSHIP_STUCK_THRESHOLD',
             'PROJECT_OWNERSHIP_INVITE_HISTORY_RETENTION',
-            'PROJECT_OWNERSHIP_INVITE_EXPIRY',
+            'OWNERSHIP_TRANSFER_INVITE_EXPIRY',
             'PROJECT_OWNERSHIP_IN_APP_MESSAGES_EXPIRY',
             'PROJECT_OWNERSHIP_ADMIN_EMAIL',
             'PROJECT_OWNERSHIP_ADMIN_EMAIL_SUBJECT',
@@ -903,7 +898,6 @@ CONSTANCE_CONFIG_FIELDSETS = OrderedDict(
         'Organizations': (
             'USE_TEAM_LABEL',
             'ORGANIZATION_INVITE_EXPIRY',
-            'ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY',
         ),
         'Legal and support links': (
             'SHOW_KOBOTOOLBOX_LOGO',

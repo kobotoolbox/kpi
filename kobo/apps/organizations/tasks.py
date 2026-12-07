@@ -465,7 +465,7 @@ def mark_organization_invite_as_expired():
     )
 
     transfer_expiry_threshold = timezone.now() - timedelta(
-        days=config.ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY
+        days=config.OWNERSHIP_TRANSFER_INVITE_EXPIRY
     )
     OrgOwnershipTransferInvite.objects.filter(
         date_created__lte=transfer_expiry_threshold,

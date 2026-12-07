@@ -378,7 +378,7 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
 
         expected_expiry_notice = (
             'This transfer request will expire in '
-            f'{config.ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY} days.'
+            f'{config.OWNERSHIP_TRANSFER_INVITE_EXPIRY} days.'
         )
 
         # Check plaintext body
@@ -1903,13 +1903,14 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
 
     def test_accept_expired_transfer_fails_and_marks_expired(self):
         """
-        Accepting a transfer older than ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY
+        Accepting a transfer older than OWNERSHIP_TRANSFER_INVITE_EXPIRY
         marks it EXPIRED and returns 400.
         """
+
         self._create_transfer(self.owner_user, self.admin_user.username)
         transfer = OrgOwnershipTransferInvite.objects.first()
         expired_date = timezone.now() - timedelta(
-            days=config.ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY + 1
+            days=config.OWNERSHIP_TRANSFER_INVITE_EXPIRY + 1
         )
         OrgOwnershipTransferInvite.objects.filter(pk=transfer.pk).update(
             date_created=expired_date
@@ -1925,20 +1926,21 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         self.client.force_login(self.admin_user)
         res = self.client.patch(accept_url)
 
-        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(res.data['detail'], str(TRANSFER_EXPIRED_ERROR))
+        assert res.status_code == status.HTTP_400_BAD_REQUEST
+        assert res.data['detail'] == str(TRANSFER_EXPIRED_ERROR)
         transfer.refresh_from_db()
-        self.assertEqual(transfer.status, InviteStatusChoices.EXPIRED)
+        assert transfer.status == InviteStatusChoices.EXPIRED
 
     def test_mark_organization_invite_as_expired_expires_ownership_transfers(self):
         """
         The periodic expiry task expires pending ownership transfers past the
         expiry threshold.
         """
+
         self._create_transfer(self.owner_user, self.admin_user.username)
         transfer = OrgOwnershipTransferInvite.objects.first()
         expired_date = timezone.now() - timedelta(
-            days=config.ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY + 1
+            days=config.OWNERSHIP_TRANSFER_INVITE_EXPIRY + 1
         )
         OrgOwnershipTransferInvite.objects.filter(pk=transfer.pk).update(
             date_created=expired_date
@@ -1947,22 +1949,23 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         mark_organization_invite_as_expired()
 
         transfer.refresh_from_db()
-        self.assertEqual(transfer.status, InviteStatusChoices.EXPIRED)
+        assert transfer.status == InviteStatusChoices.EXPIRED
 
-    @override_config(ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY=7)
+    @override_config(OWNERSHIP_TRANSFER_INVITE_EXPIRY=7)
     def test_mark_organization_invite_as_expired_leaves_recent_transfers_pending(
         self,
     ):
         """
         Transfers created within the expiration window remain PENDING.
         """
+
         self._create_transfer(self.owner_user, self.admin_user.username)
         recent_transfer = OrgOwnershipTransferInvite.objects.first()
 
         mark_organization_invite_as_expired()
 
         recent_transfer.refresh_from_db()
-        self.assertEqual(recent_transfer.status, InviteStatusChoices.PENDING)
+        assert recent_transfer.status == InviteStatusChoices.PENDING
 
     @data(
         InviteStatusChoices.ACCEPTED,
@@ -1972,7 +1975,7 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         InviteStatusChoices.DECLINED,
         InviteStatusChoices.FAILED,
     )
-    @override_config(ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY=7)
+    @override_config(OWNERSHIP_TRANSFER_INVITE_EXPIRY=7)
     def test_mark_organization_invite_as_expired_ignores_non_pending(
         self, non_pending_status
     ):
@@ -1981,6 +1984,7 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         terminal: COMPLETE, CANCELLED, DECLINED, FAILED) are never changed to
         EXPIRED even if older than the threshold.
         """
+
         self._create_transfer(self.owner_user, self.admin_user.username)
         transfer = OrgOwnershipTransferInvite.objects.first()
         transfer.status = non_pending_status
@@ -1994,7 +1998,7 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         mark_organization_invite_as_expired()
 
         transfer.refresh_from_db()
-        self.assertEqual(transfer.status, non_pending_status)
+        assert transfer.status == non_pending_status
 
         # For active in-flight transfers (ACCEPTED, IN_PROGRESS), the team remains
         # locked and another transfer cannot be initiated.
@@ -2003,28 +2007,27 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
             InviteStatusChoices.IN_PROGRESS,
         ):
             res = self._create_transfer(self.owner_user, self.admin_user.username)
-            self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-            self.assertEqual(
-                str(res.data['detail'][0]),
-                str(OWNERSHIP_TRANSFER_ALREADY_PENDING_ERROR),
+            assert res.status_code == status.HTTP_400_BAD_REQUEST
+            assert str(res.data['detail'][0]) == str(
+                OWNERSHIP_TRANSFER_ALREADY_PENDING_ERROR
             )
 
-    @override_config(ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY=7)
+    @override_config(OWNERSHIP_TRANSFER_INVITE_EXPIRY=7)
     def test_expired_transfer_releases_single_transfer_lock(self):
         """
         Once a pending ownership transfer expires, the single-transfer lock on
         the organization is released and a new transfer can be initiated.
         """
+
         # First transfer initiated
         res1 = self._create_transfer(self.owner_user, self.admin_user.username)
-        self.assertEqual(res1.status_code, status.HTTP_201_CREATED)
+        assert res1.status_code == status.HTTP_201_CREATED
 
         # Second transfer blocked while first is pending
         res2 = self._create_transfer(self.owner_user, self.admin_user.username)
-        self.assertEqual(res2.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(
-            str(res2.data['detail'][0]),
-            str(OWNERSHIP_TRANSFER_ALREADY_PENDING_ERROR),
+        assert res2.status_code == status.HTTP_400_BAD_REQUEST
+        assert str(res2.data['detail'][0]) == str(
+            OWNERSHIP_TRANSFER_ALREADY_PENDING_ERROR
         )
 
         # Age the transfer past expiry and run task
@@ -2036,19 +2039,20 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         mark_organization_invite_as_expired()
 
         transfer.refresh_from_db()
-        self.assertEqual(transfer.status, InviteStatusChoices.EXPIRED)
+        assert transfer.status == InviteStatusChoices.EXPIRED
 
         # New transfer can now be initiated successfully
         res3 = self._create_transfer(self.owner_user, self.admin_user.username)
-        self.assertEqual(res3.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(OrgOwnershipTransferInvite.objects.count(), 2)
+        assert res3.status_code == status.HTTP_201_CREATED
+        assert OrgOwnershipTransferInvite.objects.count() == 2
 
-    @override_config(ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY=7)
+    @override_config(OWNERSHIP_TRANSFER_INVITE_EXPIRY=7)
     def test_resend_expired_transfer_fails_and_marks_expired(self):
         """
-        Resending a transfer older than ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY
+        Resending a transfer older than OWNERSHIP_TRANSFER_INVITE_EXPIRY
         marks it EXPIRED, returns 400, and does not send an email.
         """
+
         self._create_transfer(self.owner_user, self.admin_user.username)
         transfer = OrgOwnershipTransferInvite.objects.first()
         expired_date = timezone.now() - timedelta(days=8)
@@ -2061,18 +2065,19 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         self.client.force_login(self.owner_user)
         res = self.client.post(resend_url)
 
-        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(res.data['detail'], str(TRANSFER_EXPIRED_ERROR))
+        assert res.status_code == status.HTTP_400_BAD_REQUEST
+        assert res.data['detail'] == str(TRANSFER_EXPIRED_ERROR)
         transfer.refresh_from_db()
-        self.assertEqual(transfer.status, InviteStatusChoices.EXPIRED)
-        self.assertEqual(len(mail.outbox), 0)
+        assert transfer.status == InviteStatusChoices.EXPIRED
+        assert len(mail.outbox) == 0
 
-    @override_config(ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY=7)
+    @override_config(OWNERSHIP_TRANSFER_INVITE_EXPIRY=7)
     def test_resend_transfer_email_shows_remaining_days(self):
         """
         Resent invitation emails display the remaining days until expiration
         based on the original date_created rather than the full configured window.
         """
+
         self._create_transfer(self.owner_user, self.admin_user.username)
         transfer = OrgOwnershipTransferInvite.objects.first()
         resend_url = self._get_action_url('resend', transfer.uid)
@@ -2087,16 +2092,14 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         mail.outbox.clear()
 
         res = self.client.post(resend_url)
-        self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mail.outbox), 1)
+        assert res.status_code == status.HTTP_200_OK
+        assert len(mail.outbox) == 1
         sent_email = mail.outbox[0]
-        self.assertIn(
-            'This transfer request will expire in 4 days.', sent_email.body
-        )
+        assert 'This transfer request will expire in 4 days.' in sent_email.body
         if sent_email.alternatives:
-            self.assertIn(
-                'This transfer request will expire in 4 days.',
-                sent_email.alternatives[0][0],
+            assert (
+                'This transfer request will expire in 4 days.'
+                in sent_email.alternatives[0][0]
             )
 
         # Aged 6 days (plus 1 minute so remaining is < 1 day -> ceil = 1, singular)
@@ -2108,16 +2111,12 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         mail.outbox.clear()
 
         res = self.client.post(resend_url)
-        self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mail.outbox), 1)
+        assert res.status_code == status.HTTP_200_OK
+        assert len(mail.outbox) == 1
         sent_email = mail.outbox[0]
-        self.assertIn(
-            'This transfer request will expire in 1 day.', sent_email.body
-        )
-        self.assertNotIn('7 days', sent_email.body)
+        assert 'This transfer request will expire in 1 day.' in sent_email.body
+        assert '7 days' not in sent_email.body
         if sent_email.alternatives:
             html_body = sent_email.alternatives[0][0]
-            self.assertIn(
-                'This transfer request will expire in 1 day.', html_body
-            )
-            self.assertNotIn('7 days', html_body)
+            assert 'This transfer request will expire in 1 day.' in html_body
+            assert '7 days' not in html_body

@@ -157,7 +157,7 @@ class Invite(AbstractTimeStampedModel):
                 for transfer in self.transfers.all()
             ],
             'base_url': settings.KOBOFORM_URL,
-            'invite_expiry': config.PROJECT_OWNERSHIP_INVITE_EXPIRY,
+            'invite_expiry': config.OWNERSHIP_TRANSFER_INVITE_EXPIRY,
             'invite_uid': self.uid,
         }
 
@@ -331,7 +331,7 @@ class OrgOwnershipTransferInvite(Invite):
             f'&organization_id={org.id}'
         )
 
-        expiry_days = config.ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY
+        expiry_days = config.OWNERSHIP_TRANSFER_INVITE_EXPIRY
         if self.date_created is not None and expiry_days > 0:
             expires_at = self.date_created + timedelta(days=expiry_days)
             remaining = expires_at - timezone.now()

@@ -144,7 +144,7 @@ def mark_as_expired():
     TransferStatus = apps.get_model('project_ownership', 'TransferStatus')  # noqa
 
     expiry_threshold = timezone.now() - timedelta(
-        days=config.PROJECT_OWNERSHIP_INVITE_EXPIRY
+        days=config.OWNERSHIP_TRANSFER_INVITE_EXPIRY
     )
 
     invites_to_update = []
