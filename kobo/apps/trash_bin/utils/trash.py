@@ -30,9 +30,9 @@ from kobo.apps.trash_bin.models.project import ProjectTrash
 from kpi.models import Asset
 from ..type_aliases import (
     DeletionCallback,
-    TrashBinModel,
-    TrashBinModelInstance,
+    TrashModel,
     TrashObject,
+    TrashRecord,
 )
 from ..utils import temporarily_disconnect_signals
 
@@ -138,12 +138,12 @@ def move_to_trash(
 
 
 def process_deletion(
-    model: TrashBinModel,
+    model: TrashModel,
     object_id: int,
     deletion_callback: DeletionCallback,
     force: bool = False,
     pre_deletion_callback: Optional[DeletionCallback] = None,
-) -> tuple[TrashBinModelInstance, bool]:
+) -> tuple[TrashRecord, bool]:
     """
     Executes the generic deletion workflow for a trashed object.
 
@@ -284,7 +284,7 @@ def is_time_limit_failure(error: str) -> bool:
     return any(pattern.lower() in error for pattern in TIME_LIMIT_FAILURE_PATTERNS)
 
 
-def trash_bin_task_failure(model: TrashBinModel, **kwargs):
+def trash_bin_task_failure(model: TrashModel, **kwargs):
     exception = kwargs['exception']
     obj_trash_id = kwargs['args'][0]
     with transaction.atomic():
@@ -308,7 +308,7 @@ def trash_bin_task_failure(model: TrashBinModel, **kwargs):
         obj_trash.save(update_fields=['status', 'metadata', 'date_modified'])
 
 
-def trash_bin_task_retry(model: TrashBinModel, **kwargs):
+def trash_bin_task_retry(model: TrashModel, **kwargs):
     obj_trash_id = kwargs['request'].get('args')[0]
     with transaction.atomic():
         obj_trash = model.objects.select_for_update().get(pk=obj_trash_id)
