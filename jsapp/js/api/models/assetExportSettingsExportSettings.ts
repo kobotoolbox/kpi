@@ -9,5 +9,21 @@
  * **General note**: All projects (whether deployed or draft), as well as all library content (questions, blocks, templates, and collections) in the user-facing application are represented in the API as "assets".
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
+import type { AssetExportSettingsExportSettingsMultipleSelect } from './assetExportSettingsExportSettingsMultipleSelect'
+import type { AssetExportSettingsExportSettingsQuery } from './assetExportSettingsExportSettingsQuery'
+import type { AssetExportSettingsExportSettingsType } from './assetExportSettingsExportSettingsType'
 
-export type AssetExportSettingsExportSettings = { [key: string]: unknown }
+export type AssetExportSettingsExportSettings = {
+  lang?: string
+  type?: AssetExportSettingsExportSettingsType
+  fields?: string[]
+  group_sep?: string
+  multiple_select?: AssetExportSettingsExportSettingsMultipleSelect
+  include_media_url?: boolean
+  xls_types_as_text?: boolean
+  hierarchy_in_labels?: boolean
+  fields_from_all_versions?: boolean
+  query?: AssetExportSettingsExportSettingsQuery
+  flatten?: boolean
+  submission_ids?: number[]
+}

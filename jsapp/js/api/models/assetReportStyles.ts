@@ -14,7 +14,7 @@ import type { AssetReportStylesKuidNames } from './assetReportStylesKuidNames'
 import type { AssetReportStylesSpecified } from './assetReportStylesSpecified'
 
 export type AssetReportStyles = {
-  default?: AssetReportStylesDefault
-  specified?: AssetReportStylesSpecified
-  kuid_names?: AssetReportStylesKuidNames
+  default: AssetReportStylesDefault
+  specified: AssetReportStylesSpecified
+  kuid_names: AssetReportStylesKuidNames
 }
