@@ -210,7 +210,7 @@ export default function AccountFieldsEditor(props: AccountFieldsEditorProps) {
           size={size}
           {...labelProps('name')}
           {...textProps('name')}
-          placeholder={t('Use this to display your real name to other users')}
+          placeholder={t('How other users will see you')}
           autoFocus
         />
       ),

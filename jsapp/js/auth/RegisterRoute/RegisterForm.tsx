@@ -48,6 +48,8 @@ export interface RegisterFormProps {
   privacyPolicyUrl: string | null | undefined
   /** Blocks submitting until `/environment` loads */
   isConfigurationPending: boolean
+  /** Centres the heading like the other auth screens. Left-aligned reads better beside a side column. */
+  isHeadingCentered?: boolean
   /** Called with the submitted address once the account exists and the activation email is on its way. */
   onVerificationPending: (email: string) => void
   /** Called instead when the account came back signed in, so there is no address to confirm. */
@@ -67,6 +69,7 @@ export default function RegisterForm({
   termsOfServiceUrl,
   privacyPolicyUrl,
   isConfigurationPending,
+  isHeadingCentered = false,
   onVerificationPending,
   onSignedIn,
 }: RegisterFormProps) {
@@ -146,7 +149,7 @@ export default function RegisterForm({
 
   return (
     <Stack gap='xl'>
-      <Title order={1} size='h3'>
+      <Title order={1} size='h3' ta={isHeadingCentered ? 'center' : undefined}>
         {t('Create your account')}
       </Title>
 
