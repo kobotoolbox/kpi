@@ -1378,6 +1378,7 @@ class OrganizationOwnershipTransferViewSet(
     @action(detail=True, methods=['post'])
     def resend(self, request, *args, **kwargs):
         transfer = self.get_object()
+        expired = False
 
         with transaction.atomic():
             locked_transfer = (
@@ -1390,23 +1391,34 @@ class OrganizationOwnershipTransferViewSet(
                     {'detail': INVITE_CANNOT_BE_RESENT_ERROR}
                 )
 
-            retry_after = locked_transfer.date_modified + timedelta(
-                seconds=settings.ORG_INVITATION_RESENT_RESET_AFTER
-            )
             now = timezone.now()
-            if retry_after > now:
-                remaining_delta = retry_after - now
-                remaining_seconds = int(remaining_delta.total_seconds())
-                raise RetryAfterAPIException(
-                    replace_placeholders(
-                        INVITE_RESENT_TOO_QUICKLY_ERROR,
-                        minutes=str(math.ceil(remaining_seconds / 60)),
-                    ),
-                    retry_after=remaining_seconds,
+            expiry_threshold = now - timedelta(
+                days=config.PROJECT_OWNERSHIP_INVITE_EXPIRY
+            )
+            if locked_transfer.date_created <= expiry_threshold:
+                locked_transfer.status = InviteStatusChoices.EXPIRED
+                locked_transfer.save(update_fields=['status', 'date_modified'])
+                expired = True
+            else:
+                retry_after = locked_transfer.date_modified + timedelta(
+                    seconds=settings.ORG_INVITATION_RESENT_RESET_AFTER
                 )
+                if retry_after > now:
+                    remaining_delta = retry_after - now
+                    remaining_seconds = int(remaining_delta.total_seconds())
+                    raise RetryAfterAPIException(
+                        replace_placeholders(
+                            INVITE_RESENT_TOO_QUICKLY_ERROR,
+                            minutes=str(math.ceil(remaining_seconds / 60)),
+                        ),
+                        retry_after=remaining_seconds,
+                    )
 
-            locked_transfer.date_modified = now
-            locked_transfer.save(update_fields=['date_modified'])
+                locked_transfer.date_modified = now
+                locked_transfer.save(update_fields=['date_modified'])
+
+        if expired:
+            raise serializers.ValidationError({'detail': TRANSFER_EXPIRED_ERROR})
 
         locked_transfer.send_invite_email()
         return Response(

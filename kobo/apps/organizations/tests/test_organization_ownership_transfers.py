@@ -1958,3 +1958,76 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         res3 = self._create_transfer(self.owner_user, self.admin_user.username)
         self.assertEqual(res3.status_code, status.HTTP_201_CREATED)
         self.assertEqual(OrgOwnershipTransferInvite.objects.count(), 2)
+
+    @override_config(PROJECT_OWNERSHIP_INVITE_EXPIRY=7)
+    def test_resend_expired_transfer_fails_and_marks_expired(self):
+        """
+        Resending a transfer older than PROJECT_OWNERSHIP_INVITE_EXPIRY marks it
+        EXPIRED, returns 400, and does not send an email.
+        """
+        self._create_transfer(self.owner_user, self.admin_user.username)
+        transfer = OrgOwnershipTransferInvite.objects.first()
+        expired_date = timezone.now() - timedelta(days=8)
+        OrgOwnershipTransferInvite.objects.filter(pk=transfer.pk).update(
+            date_created=expired_date
+        )
+        mail.outbox.clear()
+
+        resend_url = self._get_action_url('resend', transfer.uid)
+        self.client.force_login(self.owner_user)
+        res = self.client.post(resend_url)
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(res.data['detail'], str(TRANSFER_EXPIRED_ERROR))
+        transfer.refresh_from_db()
+        self.assertEqual(transfer.status, InviteStatusChoices.EXPIRED)
+        self.assertEqual(len(mail.outbox), 0)
+
+    @override_config(PROJECT_OWNERSHIP_INVITE_EXPIRY=7)
+    def test_resend_transfer_email_shows_remaining_days(self):
+        """
+        Resent invitation emails display the remaining days until expiration
+        based on the original date_created rather than the full configured window.
+        """
+        self._create_transfer(self.owner_user, self.admin_user.username)
+        transfer = OrgOwnershipTransferInvite.objects.first()
+        resend_url = self._get_action_url('resend', transfer.uid)
+        self.client.force_login(self.owner_user)
+
+        # Aged 3 days (plus 1 minute so remaining is strictly < 4 days -> ceil = 4)
+        three_days_ago = timezone.now() - timedelta(days=3, minutes=1)
+        OrgOwnershipTransferInvite.objects.filter(pk=transfer.pk).update(
+            date_created=three_days_ago,
+            date_modified=three_days_ago,
+        )
+        mail.outbox.clear()
+
+        res = self.client.post(resend_url)
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(mail.outbox), 1)
+        sent_email = mail.outbox[0]
+        self.assertIn('This transfer request will expire in 4 days.', sent_email.body)
+        if sent_email.alternatives:
+            self.assertIn(
+                'This transfer request will expire in 4 days.',
+                sent_email.alternatives[0][0],
+            )
+
+        # Aged 6 days (plus 1 minute so remaining is < 1 day -> ceil = 1, singular)
+        six_days_ago = timezone.now() - timedelta(days=6, minutes=1)
+        OrgOwnershipTransferInvite.objects.filter(pk=transfer.pk).update(
+            date_created=six_days_ago,
+            date_modified=six_days_ago,
+        )
+        mail.outbox.clear()
+
+        res = self.client.post(resend_url)
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(mail.outbox), 1)
+        sent_email = mail.outbox[0]
+        self.assertIn('This transfer request will expire in 1 day.', sent_email.body)
+        self.assertNotIn('7 days', sent_email.body)
+        if sent_email.alternatives:
+            html_body = sent_email.alternatives[0][0]
+            self.assertIn('This transfer request will expire in 1 day.', html_body)
+            self.assertNotIn('7 days', html_body)
