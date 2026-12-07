@@ -271,7 +271,7 @@
   }
 
   span.required {
-    color: colors.$kobo-mid-red;
+    color: colors.$kobo-red;
     margin-left: 3px;
   }
 
@@ -316,7 +316,7 @@
 
   ul.errorlist {
     padding: 0;
-    color: colors.$kobo-mid-red;
+    color: colors.$kobo-red;
     margin: 8px 0;
   }
 }
@@ -386,7 +386,7 @@ form.registration--login > p > span.helptext {
 
 .error-message {
   font-size: variables.$base-font-size;
-  color: colors.$kobo-mid-red;
+  color: colors.$kobo-red;
   background-color: rgba(colors.$kobo-mid-red, 0.075);
 }
 
