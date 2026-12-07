@@ -3,7 +3,8 @@ import { fn } from 'storybook/test'
 import OwnershipTransferInProgressAlert from './OwnershipTransferInProgressAlert'
 
 /**
- * Who sees it and until when is tested in `ownershipTransferInProgress.tests.ts`. This is a preview of both variants.
+ * Who sees it and until when is tested in `ownershipTransferInProgress.tests.ts`. Toggle `isRecipient` for the
+ * previous owner's text.
  */
 const meta: Meta<typeof OwnershipTransferInProgressAlert> = {
   title: 'Features/OwnershipTransferInProgressAlert',

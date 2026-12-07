@@ -203,7 +203,7 @@ function MembersRoute() {
         if (obj.pending_transfer?.status === OrganizationOwnershipTransferStatusEnum.pending) {
           return <Badge color='light-blue' size='s' label={t('Pending owner')} />
         }
-        // Accepted: they're the owner already, while the team's projects move to them
+        // Accepted or in progress: they're the owner already, while the team's projects move to them
         if (obj.pending_transfer) {
           return <Badge color='light-blue' size='s' label={t('Transfer in progress')} />
         }

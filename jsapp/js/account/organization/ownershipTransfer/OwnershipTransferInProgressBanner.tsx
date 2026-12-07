@@ -14,7 +14,6 @@ const BANNER_DISMISSAL_VALUE = 'dismissed'
  * move finishes. Dismissal is stored in `localStorage` per transfer.
  */
 export default function OwnershipTransferInProgressBanner({ username }: OwnershipTransferInProgressBannerProps) {
-  // Runs even after dismissal, as it also refreshes the organization once the move finishes.
   const transferInProgress = useOwnershipTransferInProgress(username)
   const [isBannerDismissed, setIsBannerDismissed] = useState<boolean | undefined>()
   const localStorageKey = useSafeUsernameStorageKey(

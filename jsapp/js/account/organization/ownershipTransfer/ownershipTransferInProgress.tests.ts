@@ -16,7 +16,7 @@ const transfer = (overrides: Partial<OrganizationOwnershipTransfer> = {}): Organ
 
 describe('getOwnershipTransferInProgress', () => {
   it('is nothing when no transfer is in progress', () => {
-    // Includes a failed one: it drops out of the lookup like a complete one, so the banner just clears.
+    // The server leaves out a failed transfer like a complete one, so the banner just clears.
     chai.expect(getOwnershipTransferInProgress([], 'grace')).to.equal(null)
   })
 
