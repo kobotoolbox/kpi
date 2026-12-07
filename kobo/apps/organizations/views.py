@@ -1298,7 +1298,7 @@ class OrganizationOwnershipTransferViewSet(
                 )
 
             expiry_threshold = timezone.now() - timedelta(
-                days=config.PROJECT_OWNERSHIP_INVITE_EXPIRY
+                days=config.ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY
             )
             if locked_transfer.date_created <= expiry_threshold:
                 locked_transfer.status = InviteStatusChoices.EXPIRED
@@ -1393,7 +1393,7 @@ class OrganizationOwnershipTransferViewSet(
 
             now = timezone.now()
             expiry_threshold = now - timedelta(
-                days=config.PROJECT_OWNERSHIP_INVITE_EXPIRY
+                days=config.ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY
             )
             if locked_transfer.date_created <= expiry_threshold:
                 locked_transfer.status = InviteStatusChoices.EXPIRED

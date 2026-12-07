@@ -325,7 +325,7 @@ class OrgOwnershipTransferInvite(Invite):
             f'&organization_id={org.id}'
         )
 
-        expiry_days = config.PROJECT_OWNERSHIP_INVITE_EXPIRY
+        expiry_days = config.ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY
         if self.date_created is not None and expiry_days > 0:
             expires_at = self.date_created + timedelta(days=expiry_days)
             remaining = expires_at - timezone.now()

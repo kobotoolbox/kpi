@@ -528,6 +528,11 @@ CONSTANCE_CONFIG = {
         'Number of days before organization invites expire.',
         'positive_int',
     ),
+    'ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY': (
+        14,
+        ('Number of days before organization ownership transfer requests ' 'expire.'),
+        'positive_int',
+    ),
     'ASSET_SNAPSHOT_DAYS_RETENTION': (
         30,
         'Number of days to keep asset snapshots',
@@ -898,6 +903,7 @@ CONSTANCE_CONFIG_FIELDSETS = OrderedDict(
         'Organizations': (
             'USE_TEAM_LABEL',
             'ORGANIZATION_INVITE_EXPIRY',
+            'ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY',
         ),
         'Legal and support links': (
             'SHOW_KOBOTOOLBOX_LOGO',

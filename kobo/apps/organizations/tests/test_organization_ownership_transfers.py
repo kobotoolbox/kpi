@@ -376,7 +376,7 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
 
         expected_expiry_notice = (
             'This transfer request will expire in '
-            f'{config.PROJECT_OWNERSHIP_INVITE_EXPIRY} days.'
+            f'{config.ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY} days.'
         )
 
         # Check plaintext body
@@ -1611,13 +1611,13 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
 
     def test_accept_expired_transfer_fails_and_marks_expired(self):
         """
-        Accepting a transfer older than PROJECT_OWNERSHIP_INVITE_EXPIRY marks it
-        EXPIRED and returns 400.
+        Accepting a transfer older than ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY
+        marks it EXPIRED and returns 400.
         """
         self._create_transfer(self.owner_user, self.admin_user.username)
         transfer = OrgOwnershipTransferInvite.objects.first()
         expired_date = timezone.now() - timedelta(
-            days=config.PROJECT_OWNERSHIP_INVITE_EXPIRY + 1
+            days=config.ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY + 1
         )
         OrgOwnershipTransferInvite.objects.filter(pk=transfer.pk).update(
             date_created=expired_date
@@ -1646,7 +1646,7 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         self._create_transfer(self.owner_user, self.admin_user.username)
         transfer = OrgOwnershipTransferInvite.objects.first()
         expired_date = timezone.now() - timedelta(
-            days=config.PROJECT_OWNERSHIP_INVITE_EXPIRY + 1
+            days=config.ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY + 1
         )
         OrgOwnershipTransferInvite.objects.filter(pk=transfer.pk).update(
             date_created=expired_date
@@ -1865,7 +1865,7 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         self.assertEqual(transfer.status, InviteStatusChoices.COMPLETE)
         self.assertIsNotNone(pending_proj_transfer.pk)
 
-    @override_config(PROJECT_OWNERSHIP_INVITE_EXPIRY=7)
+    @override_config(ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY=7)
     def test_mark_organization_invite_as_expired_leaves_recent_transfers_pending(
         self,
     ):
@@ -1888,7 +1888,7 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         InviteStatusChoices.DECLINED,
         InviteStatusChoices.FAILED,
     )
-    @override_config(PROJECT_OWNERSHIP_INVITE_EXPIRY=7)
+    @override_config(ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY=7)
     def test_mark_organization_invite_as_expired_ignores_non_pending(
         self, non_pending_status
     ):
@@ -1925,7 +1925,7 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
                 str(OWNERSHIP_TRANSFER_ALREADY_PENDING_ERROR),
             )
 
-    @override_config(PROJECT_OWNERSHIP_INVITE_EXPIRY=7)
+    @override_config(ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY=7)
     def test_expired_transfer_releases_single_transfer_lock(self):
         """
         Once a pending ownership transfer expires, the single-transfer lock on
@@ -1959,11 +1959,11 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         self.assertEqual(res3.status_code, status.HTTP_201_CREATED)
         self.assertEqual(OrgOwnershipTransferInvite.objects.count(), 2)
 
-    @override_config(PROJECT_OWNERSHIP_INVITE_EXPIRY=7)
+    @override_config(ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY=7)
     def test_resend_expired_transfer_fails_and_marks_expired(self):
         """
-        Resending a transfer older than PROJECT_OWNERSHIP_INVITE_EXPIRY marks it
-        EXPIRED, returns 400, and does not send an email.
+        Resending a transfer older than ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY
+        marks it EXPIRED, returns 400, and does not send an email.
         """
         self._create_transfer(self.owner_user, self.admin_user.username)
         transfer = OrgOwnershipTransferInvite.objects.first()
@@ -1983,7 +1983,7 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         self.assertEqual(transfer.status, InviteStatusChoices.EXPIRED)
         self.assertEqual(len(mail.outbox), 0)
 
-    @override_config(PROJECT_OWNERSHIP_INVITE_EXPIRY=7)
+    @override_config(ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY=7)
     def test_resend_transfer_email_shows_remaining_days(self):
         """
         Resent invitation emails display the remaining days until expiration
