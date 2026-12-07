@@ -159,7 +159,7 @@ INSTALLED_APPS = (
     'drf_spectacular',
     'csp',
 )
-print('wtf')
+
 MIDDLEWARE = [
     'kobo.apps.service_health.middleware.HealthCheckMiddleware',
     'kobo.apps.openrosa.koboform.redirect_middleware.ConditionalRedirects',
