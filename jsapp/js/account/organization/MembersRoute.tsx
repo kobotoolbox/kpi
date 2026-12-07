@@ -12,6 +12,7 @@ import type { ErrorDetail } from '#/api/models/errorDetail'
 import { InviteStatusChoicesEnum } from '#/api/models/inviteStatusChoicesEnum'
 import type { MemberListResponse } from '#/api/models/memberListResponse'
 import { MemberRoleEnum } from '#/api/models/memberRoleEnum'
+import { OrganizationOwnershipTransferStatusEnum } from '#/api/models/organizationOwnershipTransferStatusEnum'
 import type { OrganizationsMembersListParams } from '#/api/models/organizationsMembersListParams'
 import {
   getOrganizationsMembersListQueryKey,
@@ -199,8 +200,12 @@ function MembersRoute() {
         if (invite) {
           return <Badge color='light-blue' size='s' label={t('Invited')} />
         }
-        if (obj.pending_transfer) {
+        if (obj.pending_transfer?.status === OrganizationOwnershipTransferStatusEnum.pending) {
           return <Badge color='light-blue' size='s' label={t('Pending owner')} />
+        }
+        // Accepted: they're the owner already, while the team's projects move to them
+        if (obj.pending_transfer) {
+          return <Badge color='light-blue' size='s' label={t('Transfer in progress')} />
         }
         return <Badge color='light-green' size='s' label={t('Active')} />
       },
