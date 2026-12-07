@@ -7,27 +7,18 @@ from .base import BasePurger, ChunkResult
 
 class SubmissionPurger(BasePurger):
     """
-    Delete submissions from Mongo and Postgres, with their attachments and the
-    rows that point to them.
-
-    Mongo deletes its documents by `_id` from `submission_ids`, and Postgres
-    deletes the rows of `objects`: an id may exist in only one of the two.
+    Delete the submissions of `objects`, a queryset of `Instance`, from Postgres
+    and Mongo, with their attachments and the rows that point to them.
 
     The counters are never updated, and no audit log is written: the caller
     writes them.
     """
 
-    def __init__(self, submission_ids: list[int]):
-        super().__init__(Instance.objects.filter(pk__in=submission_ids))
-        # Kept for Mongo, which may have ids that Postgres does not have
-        self.submission_ids = submission_ids
-
     def process_chunk(self) -> ChunkResult:
         """
-        Delete all the submissions `submission_ids` at once, and return `DONE`.
+        Delete all the submissions of `objects` at once, and return `DONE`.
 
-        Their attachments go first, with their files. Submissions that no
-        longer exist are skipped.
+        Their attachments go first, with their files.
         """
 
         # Imported here because `logger.utils` imports the trash models, which
@@ -36,24 +27,23 @@ class SubmissionPurger(BasePurger):
             submission_delete_signals_disconnected,
         )
 
-        if not self.submission_ids:
+        submission_ids = list(self.objects.order_by().values_list('pk', flat=True))
+        if not submission_ids:
             return ChunkResult.DONE
 
         AttachmentPurger(
-            Attachment.all_objects.filter(instance_id__in=self.submission_ids),
+            Attachment.all_objects.filter(instance_id__in=submission_ids),
             keep_db_row=False,
         ).process_chunk()
 
         with submission_delete_signals_disconnected(), kc_transaction_atomic():
-            ParsedInstance.bulk_delete({'_id': {'$in': self.submission_ids}})
-            Note.objects.filter(instance_id__in=self.submission_ids).delete()
-            InstanceModification.objects.filter(
-                instance_id__in=self.submission_ids
-            ).delete()
-            ParsedInstance.objects.filter(instance_id__in=self.submission_ids).delete()
+            ParsedInstance.bulk_delete({'_id': {'$in': submission_ids}})
+            Note.objects.filter(instance_id__in=submission_ids).delete()
+            InstanceModification.objects.filter(instance_id__in=submission_ids).delete()
+            ParsedInstance.objects.filter(instance_id__in=submission_ids).delete()
             # Through Django, not a raw `DELETE`: Django nulls `InstanceHistory`
             # and deletes the tags. `only('pk')` keeps the heavy XML and JSON
             # fields out of the query
-            self.objects.only('pk').delete()
+            Instance.objects.filter(pk__in=submission_ids).only('pk').delete()
 
         return ChunkResult.DONE

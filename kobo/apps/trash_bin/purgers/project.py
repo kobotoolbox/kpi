@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from kobo.apps.audit_log.audit_actions import AuditAction
 from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, XForm
+from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
 from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 from kpi.exceptions import InvalidXFormException, MissingXFormException
 from kpi.utils.log import logging
@@ -97,7 +98,7 @@ class ProjectPurger(BasePurger):
     def _create_submission_audit_logs(self, asset: Asset, submissions: list[dict]):
         """
         Write one audit log per deleted submission of `submissions`, which
-        holds dicts of `_id` and `_uuid`.
+        holds dicts of `pk` and `uuid`.
         """
 
         # Imported here because the audit log models import `kpi.models`,
@@ -109,12 +110,12 @@ class ProjectPurger(BasePurger):
                 AuditLog(
                     app_label='logger',
                     model_name='instance',
-                    object_id=submission['_id'],
+                    object_id=submission['pk'],
                     user=self.request_author,
                     user_uid=self.request_author.extra_details.uid,
                     metadata={
                         'asset_uid': asset.uid,
-                        'uuid': submission['_uuid'],
+                        'uuid': submission['uuid'],
                     },
                     action=AuditAction.DELETE,
                     log_type=AuditType.SUBMISSION_MANAGEMENT,
@@ -352,7 +353,10 @@ class ProjectPurger(BasePurger):
         Delete the next batch of submissions that are left in Mongo only, and
         return whether any was found.
 
-        They are left when a deletion failed between the two stores.
+        They are left when a deletion failed between the two stores. They are
+        found by `_userform_id`, which is read from the XForm: without it, they
+        are left behind. Postgres has no row for them, so they are deleted
+        from Mongo directly, not with `SubmissionPurger`.
         """
 
         if xform is None:
@@ -368,13 +372,13 @@ class ProjectPurger(BasePurger):
         if not submissions:
             return False
 
-        SubmissionPurger(
-            [submission['_id'] for submission in submissions]
-        ).process_chunk()
+        ParsedInstance.bulk_delete(
+            {'_id': {'$in': [submission['_id'] for submission in submissions]}}
+        )
         self._create_submission_audit_logs(
             asset,
             [
-                {'_id': submission['_id'], '_uuid': submission.get('_uuid')}
+                {'pk': submission['_id'], 'uuid': submission.get('_uuid')}
                 for submission in submissions
             ],
         )
@@ -422,15 +426,11 @@ class ProjectPurger(BasePurger):
             return False
 
         SubmissionPurger(
-            [submission['pk'] for submission in submissions]
+            Instance.objects.filter(
+                pk__in=[submission['pk'] for submission in submissions]
+            )
         ).process_chunk()
-        self._create_submission_audit_logs(
-            asset,
-            [
-                {'_id': submission['pk'], '_uuid': submission['uuid']}
-                for submission in submissions
-            ],
-        )
+        self._create_submission_audit_logs(asset, submissions)
         return True
 
     def _get_xform(self, asset: Asset) -> XForm | None:
