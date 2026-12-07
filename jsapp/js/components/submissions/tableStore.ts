@@ -1,14 +1,10 @@
-import { cloneDeep } from 'lodash-es'
 import { useSyncExternalStore } from 'react'
 import type { BulkActionResponse } from '#/api/models/bulkActionResponse'
-import {
-  DATA_TABLE_SETTINGS,
-  SUBMISSION_ACTIONS_ID,
-  VALIDATION_STATUS_ID_PROP,
-} from '#/components/submissions/tableConstants'
+import { DATA_TABLE_SETTINGS, VALIDATION_STATUS_ID_PROP } from '#/components/submissions/tableConstants'
 import type { SortValues } from '#/components/submissions/tableConstants'
+import { getFrozenColumns, getHiddenColumns, getSortBy } from '#/components/submissions/tableSettingsUtils'
 import { getAllDataColumns } from '#/components/submissions/tableUtils'
-import type { AssetResponse, AssetTableSettings, SubmissionResponse, TableSortBySetting } from '#/dataInterface'
+import type { AssetResponse, AssetTableSettings, SubmissionResponse } from '#/dataInterface'
 import { getRouteAssetUid } from '#/router/routerUtils'
 import { recordEntries } from '#/utils'
 
@@ -75,22 +71,15 @@ class TableStore {
     this.emit()
   }
 
-  /** Like `getTableSettings`, but not a clone: same object until settings change. Don't mutate it. */
+  /** Same object until settings change. Don't mutate it. */
   getTableSettingsSnapshot = (): Readonly<AssetTableSettings> => {
     const assetUid = getRouteAssetUid()
     return (assetUid && this.settingsByAsset[assetUid]) || EMPTY_SETTINGS
   }
 
-  /** Returns settings or empty object if no settings exist */
-  getTableSettings(): AssetTableSettings {
-    // Clone, as consumers mutate these arrays/objects in place (e.g. `table.tsx`
-    // prepends the frozen columns to the selected columns).
-    return cloneDeep(this.getTableSettingsSnapshot())
-  }
-
   /**
    * @param newTableSettings - will be merged into current settings. Passing
-   * `null` for a setting brings back its default.
+   * `null` or an empty list for a setting brings back its default.
    */
   saveTableSettings(newTableSettings: AssetTableSettings) {
     const assetUid = getRouteAssetUid()
@@ -109,9 +98,9 @@ class TableStore {
     }
 
     const mergedSettings = { ...this.settingsByAsset[assetUid], ...newTableSettings }
-    // `null` means "use default", so there's no point storing it.
+    // `null` and `[]` mean "use default", so there's no point storing them.
     this.settingsByAsset[assetUid] = Object.fromEntries(
-      recordEntries(mergedSettings).filter(([, value]) => value !== null),
+      recordEntries(mergedSettings).filter(([, value]) => value !== null && !(Array.isArray(value) && !value.length)),
     ) as AssetTableSettings
 
     if (this.storageKey) {
@@ -137,227 +126,46 @@ class TableStore {
     return columns
   }
 
-  /**
-   * `null` means no selection, i.e. all columns
-   */
-  getSelectedColumns(): string[] | null {
-    const tableSettings = this.getTableSettings()
-    if (Array.isArray(tableSettings[DATA_TABLE_SETTINGS.SELECTED_COLUMNS])) {
-      return tableSettings[DATA_TABLE_SETTINGS.SELECTED_COLUMNS] || null
-    }
-    return null
-  }
-
-  /** Returns ids of frozen columns, in the order they were frozen. */
-  getFrozenColumns(): string[] {
-    const frozenColumns = this.getTableSettings()[DATA_TABLE_SETTINGS.FROZEN_COLUMN]
-    // Old settings keep a single column id as a string.
-    if (typeof frozenColumns === 'string') {
-      return [frozenColumns]
-    }
-    return Array.isArray(frozenColumns) ? frozenColumns : []
-  }
-
-  isFieldVisible(fieldId: string) {
-    // frozen column is never hidden
-    if (this.isFieldFrozen(fieldId)) {
-      return true
-    }
-
-    // submission actions is never hidden
-    if (fieldId === SUBMISSION_ACTIONS_ID) {
-      return true
-    }
-
-    const selectedColumns = this.getSelectedColumns()
-    // nothing is selected, so all columns are visible
-    if (selectedColumns === null) {
-      return true
-    }
-
-    if (Array.isArray(selectedColumns)) {
-      return selectedColumns.includes(fieldId)
-    }
-
-    return true
-  }
-
-  isFieldFrozen(fieldId: string) {
-    return this.getFrozenColumns().includes(fieldId)
+  /** A copy, so callers can edit it. */
+  getHiddenColumns(): string[] {
+    return [...getHiddenColumns(this.getTableSettingsSnapshot())]
   }
 
   /** Freezes or unfreezes given column, leaving other frozen columns as they are. */
   setFrozenColumn(fieldId: string, isFrozen: boolean) {
-    const otherColumns = this.getFrozenColumns().filter((id) => id !== fieldId)
+    const otherColumns = getFrozenColumns(this.getTableSettingsSnapshot()).filter((id) => id !== fieldId)
     const newFrozenColumns = isFrozen ? [...otherColumns, fieldId] : otherColumns
-    this.saveTableSettings({ [DATA_TABLE_SETTINGS.FROZEN_COLUMN]: newFrozenColumns.length ? newFrozenColumns : null })
-  }
-
-  /**
-   * Returns `null` for no option, or one of SortValues
-   */
-  getFieldSortValue(fieldId: string): SortValues | null {
-    const sortBy = this.getSortBy()
-    if (sortBy === null) {
-      return null
-    }
-
-    if (sortBy?.fieldId === fieldId) {
-      return sortBy.value
-    }
-
-    return null
+    this.saveTableSettings({ [DATA_TABLE_SETTINGS.FROZEN_COLUMN]: newFrozenColumns })
   }
 
   setSortBy(fieldId: string, sortValue: SortValues | null) {
-    let newSortBy = null
-    if (sortValue !== null) {
-      newSortBy = {
-        fieldId: fieldId,
-        value: sortValue,
-      }
-    }
-
-    const settingsObj: AssetTableSettings = {}
-    settingsObj[DATA_TABLE_SETTINGS.SORT_BY] = newSortBy
-    this.saveTableSettings(settingsObj)
-  }
-
-  getSortBy(): TableSortBySetting | null {
-    let sortBy = null
-    const tableSettings = this.getTableSettings()
-    if (typeof tableSettings[DATA_TABLE_SETTINGS.SORT_BY] !== 'undefined') {
-      sortBy = tableSettings[DATA_TABLE_SETTINGS.SORT_BY]
-    }
-    return sortBy || null
+    const newSortBy = sortValue === null ? null : { fieldId, value: sortValue }
+    this.saveTableSettings({ [DATA_TABLE_SETTINGS.SORT_BY]: newSortBy })
   }
 
   showAllFields() {
-    const settingsObj: AssetTableSettings = {}
-    settingsObj[DATA_TABLE_SETTINGS.SELECTED_COLUMNS] = null
-    this.saveTableSettings(settingsObj)
+    this.setHiddenColumns([])
   }
 
-  /** Show single column - shortcut method for setFieldsVisibility */
-  showField(
-    asset: AssetResponse,
-    submissions: SubmissionResponse[],
-    bulkActions: BulkActionResponse[],
-    fieldId: string,
-  ) {
-    const selectedColumns = this.getSelectedColumns()
-
-    // We start with `null` just to be safe, but the case when selectedColumns
-    // is `null` already (i.e. all columns visible) and we show column should
-    // never happen.
-    let newSelectedColumns = null
-
-    // Some fields are selected and we show one column
-    if (Array.isArray(selectedColumns)) {
-      newSelectedColumns = [...selectedColumns]
-      newSelectedColumns.push(fieldId)
-    }
-
-    this.setFieldsVisibility(asset, submissions, bulkActions, newSelectedColumns)
+  hideField(fieldId: string) {
+    this.setHiddenColumns([...this.getHiddenColumns(), fieldId])
   }
 
-  /** Hide single column - a shortcut method for setFieldsVisibility */
-  hideField(
-    asset: AssetResponse,
-    submissions: SubmissionResponse[],
-    bulkActions: BulkActionResponse[],
-    fieldId: string,
-  ) {
-    const selectedColumns = this.getSelectedColumns()
-    const hideableColumns = this.getHideableColumns(asset, submissions, bulkActions)
-
-    let newSelectedColumns: string[] = []
-
-    // Case 1: nothing selected and we hide one column, i.e. we need to select all but one
-    if (selectedColumns === null) {
-      newSelectedColumns = [...hideableColumns]
-      newSelectedColumns.splice(newSelectedColumns.indexOf(fieldId), 1)
+  setHiddenColumns(hiddenColumns: string[]) {
+    const tableSettings = this.getTableSettingsSnapshot()
+    const settingsObj: AssetTableSettings = {
+      [DATA_TABLE_SETTINGS.HIDDEN_COLUMNS]: hiddenColumns,
+      // Hidden columns can't stay frozen, so we unfreeze them.
+      [DATA_TABLE_SETTINGS.FROZEN_COLUMN]: getFrozenColumns(tableSettings).filter((id) => !hiddenColumns.includes(id)),
     }
 
-    // Case 2: some fields selected and we hide one column
-    if (Array.isArray(selectedColumns)) {
-      newSelectedColumns = [...selectedColumns]
-      newSelectedColumns.splice(newSelectedColumns.indexOf(fieldId), 1)
-    }
-
-    this.setFieldsVisibility(asset, submissions, bulkActions, newSelectedColumns)
-  }
-
-  setFieldsVisibility(
-    asset: AssetResponse,
-    submissions: SubmissionResponse[],
-    bulkActions: BulkActionResponse[],
-    columnsToBeVisible: string[] | null,
-  ) {
-    const hideableColumns = this.getHideableColumns(asset, submissions, bulkActions)
-    let newSelectedColumns = columnsToBeVisible
-
-    // If we make all possible columns visible, we save `null` value
-    if (Array.isArray(newSelectedColumns) && newSelectedColumns.length === hideableColumns.length) {
-      newSelectedColumns = null
-    }
-
-    const settingsObj: AssetTableSettings = {}
-    settingsObj[DATA_TABLE_SETTINGS.SELECTED_COLUMNS] = newSelectedColumns
-
-    // Hidden columns can't stay frozen, so we unfreeze them.
-    if (Array.isArray(newSelectedColumns)) {
-      const frozenColumns = this.getFrozenColumns()
-      const visibleFrozenColumns = frozenColumns.filter((id) => newSelectedColumns.includes(id))
-      if (visibleFrozenColumns.length !== frozenColumns.length) {
-        settingsObj[DATA_TABLE_SETTINGS.FROZEN_COLUMN] = visibleFrozenColumns.length ? visibleFrozenColumns : null
-      }
-    }
-
-    // If we are hiding the column that data is sorted by, we need to unsort it.
-    const sortBy = this.getSortBy()
-    if (
-      sortBy !== null &&
-      typeof sortBy === 'object' &&
-      Array.isArray(newSelectedColumns) &&
-      !newSelectedColumns.includes(sortBy.fieldId)
-    ) {
-      // Currently we allow only one sort column, so we just set it to `null`.
+    // Data can't stay sorted by a hidden column.
+    const sortBy = getSortBy(tableSettings)
+    if (sortBy && hiddenColumns.includes(sortBy.fieldId)) {
       settingsObj[DATA_TABLE_SETTINGS.SORT_BY] = null
     }
 
     this.saveTableSettings(settingsObj)
-  }
-
-  getShowGroupName() {
-    let showGroupName
-    const tableSettings = this.getTableSettings()
-    if (typeof tableSettings[DATA_TABLE_SETTINGS.SHOW_GROUP] !== 'undefined') {
-      showGroupName = tableSettings[DATA_TABLE_SETTINGS.SHOW_GROUP]
-    } else {
-      showGroupName = true
-    }
-    return showGroupName
-  }
-
-  getTranslationIndex() {
-    let translationIndex = 0
-    const tableSettings = this.getTableSettings()
-    if (typeof tableSettings[DATA_TABLE_SETTINGS.TRANSLATION] !== 'undefined') {
-      translationIndex = tableSettings[DATA_TABLE_SETTINGS.TRANSLATION] || 0
-    }
-    return translationIndex
-  }
-
-  getShowHXLTags() {
-    let showHXLTags
-    const tableSettings = this.getTableSettings()
-    if (typeof tableSettings[DATA_TABLE_SETTINGS.SHOW_HXL] !== 'undefined') {
-      showHXLTags = tableSettings[DATA_TABLE_SETTINGS.SHOW_HXL]
-    } else {
-      showHXLTags = false
-    }
-    return showHXLTags
   }
 }
 

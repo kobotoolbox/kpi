@@ -1,13 +1,8 @@
 import React from 'react'
 
 import autoBind from 'react-autobind'
-import reactMixin from 'react-mixin'
-import Reflux from 'reflux'
 import Modal from '#/components/common/modal'
-import { MODAL_TYPES } from '#/constants'
 import pageState from '#/pageState.store'
-// This should either be more generic or else be it's own component in the account directory.
-import MFAModals from './mfaModals'
 
 /**
  * Custom modal component for displaying complex modals.
@@ -19,7 +14,7 @@ import MFAModals from './mfaModals'
  *
  * ```
  * pageState.showModal({
- *   type: MODAL_TYPES.MFA_MODALS
+ *   type: MODAL_TYPES.SOME_TYPE
  * });
  * ```
  *
@@ -41,15 +36,6 @@ class BigModal extends React.Component {
   componentDidMount() {
     var type = this.props.params.type
     switch (type) {
-      // TODO: Make a better generic modal component
-      // See: https://github.com/kobotoolbox/kpi/issues/3643
-      case MODAL_TYPES.MFA_MODALS:
-        // Size and title will depend on its props
-        this.setState({
-          modalClass: 'modal--custom-header modal--mfa-setup',
-        })
-        break
-
       default:
         console.error(`Unknown modal type: "${type}"!`)
     }
@@ -78,16 +64,10 @@ class BigModal extends React.Component {
         disableBackdropClose={this.props.params.disableBackdropClose}
         disableEscClose={this.props.params.disableEscClose}
       >
-        <Modal.Body>
-          {this.props.params.type === MODAL_TYPES.MFA_MODALS && (
-            <MFAModals onModalClose={this.onModalClose} {...this.props.params} />
-          )}
-        </Modal.Body>
+        <Modal.Body />
       </Modal>
     )
   }
 }
-
-reactMixin(BigModal.prototype, Reflux.ListenerMixin)
 
 export default BigModal

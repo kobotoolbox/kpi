@@ -73,7 +73,6 @@ export const MODAL_TYPES = {
   UPLOADING_XLS: 'uploading-xls',
   LIBRARY_UPLOAD: 'library-upload',
   DATA_ATTACHMENT_COLUMNS: 'data-attachment-columns',
-  MFA_MODALS: 'mfa-modals',
 }
 
 export const PROJECT_SETTINGS_CONTEXTS = Object.freeze({
@@ -384,6 +383,7 @@ export const META_QUESTION_TYPES = createEnum([
  */
 export const MAP_DISPLAYABLE_GEOPOINT_TYPES: AnyRowTypeName[] = [
   QuestionTypeName.geopoint,
+  QuestionTypeName['background-geopoint'],
   MetaQuestionTypeName['start-geopoint'],
 ]
 
