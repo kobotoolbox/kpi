@@ -6,9 +6,19 @@
   cursor: pointer;
 }
 
+/* Same gap as the label, so hints line up under it */
+.label,
+.description {
+  padding-inline-start: 8px;
+}
+
 .label {
   color: var(--mantine-color-gray-1);
-  padding-inline-start: 8px;
+}
+
+/* Mantine's dimmed colour is too faint for hints */
+.description {
+  color: var(--mantine-color-gray-2);
 }
 
 .input:focus-visible {
@@ -34,7 +44,25 @@
   color: var(--kobo-choice-control-disabled-icon);
 }
 
-.label[data-disabled] {
+.label[data-disabled],
+.labelWrapper[data-disabled] .description {
   color: var(--kobo-choice-control-disabled-label);
   opacity: 1;
+}
+
+/* Boxes one step below Mantine's (16, 20, 24, 30, 36). Label line heights follow, as Mantine uses them to centre the
+   label on the box. */
+.root {
+  --checkbox-size-xs: 14px;
+  --checkbox-size-sm: 16px;
+  --checkbox-size-md: 20px;
+  --checkbox-size-lg: 24px;
+  --checkbox-size-xl: 30px;
+  --label-lh-xs: 14px;
+  --label-lh-sm: 16px;
+  --label-lh-md: 20px;
+  --label-lh-lg: 24px;
+  --label-lh-xl: 30px;
+  /* A fixed radius makes small boxes look like radios. A `radius` prop still wins. */
+  --checkbox-radius: calc(var(--checkbox-size) / 4);
 }

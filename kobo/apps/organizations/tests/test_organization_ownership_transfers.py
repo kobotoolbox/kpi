@@ -38,6 +38,7 @@ from kobo.apps.organizations.serializers import (
 )
 from kobo.apps.organizations.tasks import (
     MAX_OWNERSHIP_TRANSFER_RESTARTS,
+    finalize_org_ownership_transfer,
     mark_organization_invite_as_expired,
     restart_stuck_org_ownership_transfers,
     transfer_organization_ownership,
@@ -53,6 +54,7 @@ from kobo.apps.project_ownership.models import (
     Transfer,
     TransferStatusChoices,
 )
+from kobo.apps.project_ownership.models.invite import OrgMembershipAutoInvite
 from kpi.exceptions import MailerError
 from kpi.models.asset import Asset
 from kpi.tests.utils.transaction import immediate_on_commit
@@ -827,6 +829,14 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
             self.assertEqual(transfer.status, InviteStatusChoices.ACCEPTED)
             mock_task.assert_called_once_with(transfer.pk)
 
+            # Owner swap happens synchronously on accept
+            self.organization.refresh_from_db()
+            self.assertEqual(self.organization.owner_user_object, self.admin_user)
+            outgoing_org_user = OrganizationUser.objects.get(
+                organization=self.organization, user=self.owner_user
+            )
+            self.assertTrue(outgoing_org_user.is_admin)
+
         # 5. Calling accept on already accepted transfer fails with 400
         res_reaccept = self.client.patch(accept_url)
         self.assertEqual(res_reaccept.status_code, status.HTTP_400_BAD_REQUEST)
@@ -1139,17 +1149,30 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
             res = self.client.post(resend_url)
             self.assertEqual(res.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
 
+    def _accept_transfer_without_worker(self, transfer):
+        accept_url = self._get_action_url('accept', transfer.uid)
+        self.client.force_login(transfer.recipient)
+        with patch(
+            'kobo.apps.organizations.views.transfer_organization_ownership.delay'
+        ):
+            res = self.client.patch(accept_url)
+            self.assertEqual(res.status_code, status.HTTP_200_OK)
+        transfer.refresh_from_db()
+        return transfer
+
     def test_transfer_organization_ownership_task_success(self):
         """
-        When transfer_organization_ownership executes:
-        - OrganizationOwner is atomically reassigned to the recipient.
+        When a transfer is accepted and transfer_organization_ownership executes:
+        - OrganizationOwner is atomically reassigned to the recipient on accept.
         - Outgoing owner's member record is updated to Admin (is_admin = True).
         - create_invite is called with OrgMembershipAutoInvite for owner assets.
         - Transfer status is updated to COMPLETE.
         - Completion email is sent to both the outgoing and incoming owners.
         """
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
         asset = Asset.objects.create(name='Org Project', owner=self.owner_user)
 
         with (
@@ -1202,7 +1225,9 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         - Transfer is marked COMPLETE and completion emails are sent.
         """
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
         self.owner_user.assets.all().delete()
 
         with (
@@ -1220,11 +1245,13 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
     def test_transfer_organization_ownership_task_failure_marks_status_failed(self):
         """
         When an exception occurs during transfer execution:
-        - The atomic block rolls back (OrganizationOwner not switched).
+        - OrganizationOwner stays reassigned (swapped synchronously on accept).
         - Transfer status is updated to FAILED.
         """
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
         Asset.objects.create(name='Failing Project', owner=self.owner_user)
 
         with (
@@ -1468,7 +1495,9 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         resume and complete the transfer.
         """
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
         Asset.objects.create(name='Org Project', owner=self.owner_user)
 
         with (
@@ -1516,7 +1545,9 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         Transfer.objects.filter(pk=old_transfer.pk).update(date_created=past)
 
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
 
         with (
             immediate_on_commit(),
@@ -1563,7 +1594,9 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
             organization=self.organization, user=third_admin, is_admin=True
         )
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
 
         org_owner = OrganizationOwner.objects.get(organization=self.organization)
         org_owner.organization_user = third_org_user
@@ -1584,7 +1617,9 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         is marked FAILED and completion emails are not sent.
         """
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
         asset = Asset.objects.create(name='Broken Project', owner=self.owner_user)
         mail.outbox.clear()
 
@@ -1608,54 +1643,6 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         transfer.refresh_from_db()
         self.assertEqual(transfer.status, InviteStatusChoices.FAILED)
         self.assertEqual(len(mail.outbox), 0)
-
-    def test_accept_expired_transfer_fails_and_marks_expired(self):
-        """
-        Accepting a transfer older than ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY
-        marks it EXPIRED and returns 400.
-        """
-        self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
-        expired_date = timezone.now() - timedelta(
-            days=config.ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY + 1
-        )
-        OrgOwnershipTransferInvite.objects.filter(pk=transfer.pk).update(
-            date_created=expired_date
-        )
-
-        accept_url = reverse(
-            self._get_endpoint('organization-ownership-transfers-accept'),
-            kwargs={
-                'uid_organization': self.organization.id,
-                'uid': transfer.uid,
-            },
-        )
-        self.client.force_login(self.admin_user)
-        res = self.client.patch(accept_url)
-
-        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(res.data['detail'], str(TRANSFER_EXPIRED_ERROR))
-        transfer.refresh_from_db()
-        self.assertEqual(transfer.status, InviteStatusChoices.EXPIRED)
-
-    def test_mark_organization_invite_as_expired_expires_ownership_transfers(self):
-        """
-        The periodic expiry task expires pending ownership transfers past the
-        expiry threshold.
-        """
-        self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
-        expired_date = timezone.now() - timedelta(
-            days=config.ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY + 1
-        )
-        OrgOwnershipTransferInvite.objects.filter(pk=transfer.pk).update(
-            date_created=expired_date
-        )
-
-        mark_organization_invite_as_expired()
-
-        transfer.refresh_from_db()
-        self.assertEqual(transfer.status, InviteStatusChoices.EXPIRED)
 
     def test_cannot_remove_member_during_in_progress_ownership_transfer(self):
         """
@@ -1838,7 +1825,9 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         Transfer rows instead of skipping them.
         """
         self._create_transfer(self.owner_user, self.admin_user.username)
-        transfer = OrgOwnershipTransferInvite.objects.first()
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
         self.owner_user.assets.all().delete()
         asset = Asset.objects.create(
             name='Pending Batch Project', owner=self.owner_user
@@ -1864,6 +1853,101 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         transfer.refresh_from_db()
         self.assertEqual(transfer.status, InviteStatusChoices.COMPLETE)
         self.assertIsNotNone(pending_proj_transfer.pk)
+
+    def test_transfer_stays_in_progress_until_project_data_jobs_complete(self):
+        """
+        While batch OrgMembershipAutoInvite jobs are still IN_PROGRESS, the org
+        transfer stays IN_PROGRESS and no completion emails are sent. Once all
+        batches complete, finalize_org_ownership_transfer marks it COMPLETE and
+        sends completion emails.
+        """
+        self._create_transfer(self.owner_user, self.admin_user.username)
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
+        Asset.objects.create(name='Deployed Project', owner=self.owner_user)
+        mail.outbox.clear()
+
+        def create_in_progress_batch(**kwargs):
+            return OrgMembershipAutoInvite.objects.create(
+                sender=kwargs['sender'],
+                recipient=kwargs['recipient'],
+                status=InviteStatusChoices.IN_PROGRESS,
+            )
+
+        with (
+            immediate_on_commit(),
+            patch(
+                'kobo.apps.organizations.tasks.create_invite',
+                side_effect=create_in_progress_batch,
+            ),
+        ):
+            transfer_organization_ownership(transfer.pk)
+
+        transfer.refresh_from_db()
+        self.assertEqual(transfer.status, InviteStatusChoices.IN_PROGRESS)
+        self.assertTrue(transfer.metadata.get('batches_dispatched'))
+        self.assertEqual(len(mail.outbox), 0)
+
+        # Complete the batch and run finalization
+        OrgMembershipAutoInvite.objects.filter(
+            sender=self.owner_user, recipient=self.admin_user
+        ).update(status=InviteStatusChoices.COMPLETE)
+
+        with immediate_on_commit():
+            finalize_org_ownership_transfer(self.owner_user.pk, self.admin_user.pk)
+
+        transfer.refresh_from_db()
+        self.assertEqual(transfer.status, InviteStatusChoices.COMPLETE)
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_accept_expired_transfer_fails_and_marks_expired(self):
+        """
+        Accepting a transfer older than ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY
+        marks it EXPIRED and returns 400.
+        """
+        self._create_transfer(self.owner_user, self.admin_user.username)
+        transfer = OrgOwnershipTransferInvite.objects.first()
+        expired_date = timezone.now() - timedelta(
+            days=config.ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY + 1
+        )
+        OrgOwnershipTransferInvite.objects.filter(pk=transfer.pk).update(
+            date_created=expired_date
+        )
+
+        accept_url = reverse(
+            self._get_endpoint('organization-ownership-transfers-accept'),
+            kwargs={
+                'uid_organization': self.organization.id,
+                'uid': transfer.uid,
+            },
+        )
+        self.client.force_login(self.admin_user)
+        res = self.client.patch(accept_url)
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(res.data['detail'], str(TRANSFER_EXPIRED_ERROR))
+        transfer.refresh_from_db()
+        self.assertEqual(transfer.status, InviteStatusChoices.EXPIRED)
+
+    def test_mark_organization_invite_as_expired_expires_ownership_transfers(self):
+        """
+        The periodic expiry task expires pending ownership transfers past the
+        expiry threshold.
+        """
+        self._create_transfer(self.owner_user, self.admin_user.username)
+        transfer = OrgOwnershipTransferInvite.objects.first()
+        expired_date = timezone.now() - timedelta(
+            days=config.ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY + 1
+        )
+        OrgOwnershipTransferInvite.objects.filter(pk=transfer.pk).update(
+            date_created=expired_date
+        )
+
+        mark_organization_invite_as_expired()
+
+        transfer.refresh_from_db()
+        self.assertEqual(transfer.status, InviteStatusChoices.EXPIRED)
 
     @override_config(ORGANIZATION_OWNERSHIP_TRANSFER_EXPIRY=7)
     def test_mark_organization_invite_as_expired_leaves_recent_transfers_pending(
@@ -2006,7 +2090,9 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(len(mail.outbox), 1)
         sent_email = mail.outbox[0]
-        self.assertIn('This transfer request will expire in 4 days.', sent_email.body)
+        self.assertIn(
+            'This transfer request will expire in 4 days.', sent_email.body
+        )
         if sent_email.alternatives:
             self.assertIn(
                 'This transfer request will expire in 4 days.',
@@ -2025,9 +2111,13 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(len(mail.outbox), 1)
         sent_email = mail.outbox[0]
-        self.assertIn('This transfer request will expire in 1 day.', sent_email.body)
+        self.assertIn(
+            'This transfer request will expire in 1 day.', sent_email.body
+        )
         self.assertNotIn('7 days', sent_email.body)
         if sent_email.alternatives:
             html_body = sent_email.alternatives[0][0]
-            self.assertIn('This transfer request will expire in 1 day.', html_body)
+            self.assertIn(
+                'This transfer request will expire in 1 day.', html_body
+            )
             self.assertNotIn('7 days', html_body)

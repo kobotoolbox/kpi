@@ -10,6 +10,8 @@ export const KOBO_Z_INDEX = {
   nestedModal: 4600,
   /** Combobox/select dropdowns — must render above modal and tooltips. */
   dropdown: 5000,
+  /** Tooltip on something inside a dropdown, e.g. the reason a menu item is disabled. */
+  dropdownTooltip: 5100,
 } as const
 
 /** CSS `var()` references — use in CSS-in-JS style props. */

@@ -9,7 +9,7 @@ interface TransferTeamOwnershipModalProps {
   targetFullName?: string | null
   orgName: string
   isModalOpen: boolean
-  isLoading?: boolean
+  isSendingTransferRequest?: boolean
   onCancel: () => void
   onConfirm: (showBillingDetails: boolean) => void
 }
@@ -19,7 +19,7 @@ export default function TransferTeamOwnershipModal({
   targetFullName,
   orgName,
   isModalOpen,
-  isLoading,
+  isSendingTransferRequest,
   onCancel,
   onConfirm,
 }: TransferTeamOwnershipModalProps) {
@@ -37,6 +37,10 @@ export default function TransferTeamOwnershipModal({
       title={t('Transfer ownership')}
       opened={isModalOpen}
       onClose={onCancel}
+      // Prevent closing while the transfer request is being processed
+      withCloseButton={!isSendingTransferRequest}
+      closeOnEscape={!isSendingTransferRequest}
+      closeOnClickOutside={!isSendingTransferRequest}
       // Reset once fully closed, so the next opening starts fresh without the checkbox visibly flipping mid-fade
       onExitTransitionEnd={() => setShowBillingDetails(false)}
     >
@@ -73,10 +77,10 @@ export default function TransferTeamOwnershipModal({
         </Stack>
 
         <Group justify='flex-end'>
-          <ButtonNew variant='light' onClick={onCancel} disabled={isLoading}>
+          <ButtonNew variant='light' onClick={onCancel} disabled={isSendingTransferRequest}>
             {t('Cancel')}
           </ButtonNew>
-          <ButtonNew loading={isLoading} onClick={() => onConfirm(showBillingDetails)}>
+          <ButtonNew loading={isSendingTransferRequest} onClick={() => onConfirm(showBillingDetails)}>
             {t('Continue')}
           </ButtonNew>
         </Group>

@@ -103,6 +103,7 @@ from .permissions import (
     IsOrgAdminPermission,
     OrganizationNestedHasOrgRolePermission,
     OrganizationOwnershipTransferPermission,
+    OrgAssetAccessPermission,
     OrgMembershipCreateOrDeleteInvitePermission,
     OrgMembershipInvitePermission,
 )
@@ -340,7 +341,7 @@ class OrganizationViewSet(viewsets.ModelViewSet):
     @action(
         detail=True,
         methods=['GET'],
-        permission_classes=[IsOrgAdminPermission],
+        permission_classes=[OrgAssetAccessPermission],
         pagination_class=AssetPagination,
     )
     def assets(self, request: Request, *args, **kwargs):
@@ -359,7 +360,7 @@ class OrganizationViewSet(viewsets.ModelViewSet):
     @action(
         detail=True,
         methods=['GET'],
-        permission_classes=[IsOrgAdminPermission],
+        permission_classes=[OrgAssetAccessPermission],
         url_path='assets/counts',
     )
     def asset_counts(self, request: Request, *args, **kwargs):
@@ -373,7 +374,7 @@ class OrganizationViewSet(viewsets.ModelViewSet):
     @action(
         detail=True,
         methods=['GET'],
-        permission_classes=[IsOrgAdminPermission],
+        permission_classes=[OrgAssetAccessPermission],
         url_path='assets/minimal-list',
     )
     def asset_minimal_list(self, request: Request, *args, **kwargs):
@@ -617,7 +618,7 @@ class OrganizationMemberViewSet(viewsets.ModelViewSet):
         ).order_by('invitee_id', 'created')
         self._pending_transfers_queryset = OrgOwnershipTransferInvite.objects.filter(
             metadata__organization_id=str(organization_id),
-            status=InviteStatusChoices.PENDING,
+            status__in=OrgOwnershipTransferInvite.ACTIVE_STATUSES,
             recipient_id__in=members_user_ids,
         ).select_related('sender__extra_details', 'recipient')
         return page
@@ -848,11 +849,7 @@ class OrganizationMemberViewSet(viewsets.ModelViewSet):
                 .filter(
                     Q(sender_id=instance.user_id) | Q(recipient_id=instance.user_id),
                     metadata__organization_id=str(instance.organization_id),
-                    status__in=(
-                        InviteStatusChoices.PENDING,
-                        InviteStatusChoices.ACCEPTED,
-                        InviteStatusChoices.IN_PROGRESS,
-                    ),
+                    status__in=OrgOwnershipTransferInvite.ACTIVE_STATUSES,
                 )
                 .order_by('id')
             )
@@ -1281,8 +1278,20 @@ class OrganizationOwnershipTransferViewSet(
     def accept(self, request, *args, **kwargs):
         transfer = self.get_object()
         expired = False
+        org_id = transfer.metadata.get('organization_id')
 
         with transaction.atomic():
+            # Lock in strict order: OrganizationOwner -> OrgOwnershipTransferInvite
+            # -> OrganizationUser, matching transfer creation and member removal.
+            org_owner = (
+                OrganizationOwner.objects.select_for_update()
+                .select_related('organization_user')
+                .filter(organization_id=org_id)
+                .first()
+                if org_id
+                else None
+            )
+
             locked_transfer = (
                 OrgOwnershipTransferInvite.objects.select_for_update(of=('self',))
                 .select_related('sender__extra_details', 'recipient')
@@ -1305,15 +1314,40 @@ class OrganizationOwnershipTransferViewSet(
                 locked_transfer.save(update_fields=['status', 'date_modified'])
                 expired = True
             else:
-                org = locked_transfer.organization
                 if (
-                    not org
-                    or locked_transfer.sender != org.owner_user_object
-                    or not org.is_admin_only(locked_transfer.recipient)
+                    not org_owner
+                    or org_owner.organization_user.user_id != locked_transfer.sender_id
                 ):
                     raise serializers.ValidationError(
                         {'detail': TRANSFER_NO_LONGER_VALID_ERROR}
                     )
+
+                new_org_user = (
+                    OrganizationUser.objects.select_for_update(of=('self',))
+                    .select_related('user')
+                    .filter(
+                        organization_id=org_id,
+                        user=locked_transfer.recipient,
+                    )
+                    .first()
+                )
+                if (
+                    not new_org_user
+                    or not new_org_user.is_admin
+                    or not new_org_user.user.is_active
+                    or new_org_user.id == org_owner.organization_user_id
+                ):
+                    raise serializers.ValidationError(
+                        {'detail': TRANSFER_NO_LONGER_VALID_ERROR}
+                    )
+
+                outgoing_org_user = org_owner.organization_user
+                org_owner.organization_user = new_org_user
+                org_owner.save(update_fields=['organization_user'])
+
+                if not outgoing_org_user.is_admin:
+                    outgoing_org_user.is_admin = True
+                    outgoing_org_user.save(update_fields=['is_admin'])
 
                 locked_transfer.status = InviteStatusChoices.ACCEPTED
                 locked_transfer.save(update_fields=['status', 'date_modified'])

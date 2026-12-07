@@ -267,9 +267,15 @@ class OrgOwnershipTransferInviteManager(models.Manager):
 
 
 class OrgOwnershipTransferInvite(Invite):
+    ACTIVE_STATUSES = (
+        InviteStatusChoices.PENDING,
+        InviteStatusChoices.ACCEPTED,
+        InviteStatusChoices.IN_PROGRESS,
+    )
     METADATA_SCHEMA = {
         'type': 'object',
         'properties': {
+            'batches_dispatched': {'type': 'boolean'},
             'billing_review_requested': {'type': 'boolean'},
             'organization_id': {'type': 'string'},
             'restart_count': {'type': 'integer', 'minimum': 0},
