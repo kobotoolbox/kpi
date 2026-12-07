@@ -3,7 +3,7 @@ import { Group, Switch } from '@mantine/core'
 interface AnonymousSubmissionProps {
   checked: boolean
   disabled: boolean
-  /** Saving a change. The switch stays enabled, so keyboard focus isn't lost. */
+  /** A change is saving. The switch stays enabled, so it keeps keyboard focus. */
   isPending?: boolean
   onChange: (isChecked: boolean) => void
 }

@@ -148,7 +148,7 @@ export const ToggleAnonymousSubmissions: Story = {
   play: async () => {
     const toggle = await findAnonymousSubmissionsSwitch()
 
-    // Keyboard, as a disabled switch would lose focus here
+    // Keyboard, to check the switch keeps focus while saving
     toggle.focus()
     await userEvent.keyboard(' ')
     await expect(toggle).toBeChecked()
@@ -217,7 +217,7 @@ export const RefreshFailsAfterSave: Story = {
 }
 
 export const AnonymousSubmissionsSaveFails: Story = {
-  // The app's error handling: `queryClientDecorator` has no default `onError`, and only `app.jsx` mounts the toaster
+  // Mirrors the app: `queryClientDecorator` has no default `onError`, and only `app.jsx` mounts the toaster
   decorators: [
     (Story) => (
       <QueryClientProvider
@@ -246,7 +246,7 @@ export const AnonymousSubmissionsSaveFails: Story = {
     await expect(toggle).toHaveAttribute('aria-busy', 'true')
     await waitFor(() => expect(toggle).toHaveAttribute('aria-busy', 'false'))
     await expect(toggle).not.toBeChecked()
-    // The default react-query error handler, with the backend's message
+    // Shown by the default react-query error handler
     await screen.findByText('Nope')
   },
 }

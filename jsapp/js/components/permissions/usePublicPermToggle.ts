@@ -16,7 +16,7 @@ import type { PermissionCodename } from './permConstants'
  * Reads and toggles the anonymous user's permissions. A toggled permission shows its new state right away and stays
  * pending until refreshed `publicPerms` confirm it, or until the save or the refresh fails.
  *
- * `SharingForm` gets that refresh through the reflux bridge, react-query parents through the invalidation here.
+ * `SharingForm` gets the refresh through the reflux bridge, react-query parents through the invalidation below.
  */
 export function usePublicPermToggle(assetUid: string, publicPerms: PermissionResponse[]) {
   const queryClient = useQueryClient()
@@ -43,12 +43,13 @@ export function usePublicPermToggle(assetUid: string, publicPerms: PermissionRes
       return rest
     })
 
-  // A permission stops pending only once its own refreshed state matches, so a refresh for another one can't end it
+  // Only a permission's own refreshed state ends its wait, not a refresh for another one
   useEffect(() => {
     setPendingTargets((targets) => {
       const stillPending = Object.entries(targets).filter(
         ([permCodename, target]) => Boolean(findPublicPerm(permCodename as PermissionCodename)) !== target,
       )
+      // Same object when nothing changed, to skip a re-render
       return stillPending.length === Object.keys(targets).length ? targets : Object.fromEntries(stillPending)
     })
   }, [publicPerms])
@@ -60,10 +61,10 @@ export function usePublicPermToggle(assetUid: string, publicPerms: PermissionRes
   }, [])
 
   const trackRequest = (permCodename: PermissionCodename, request: Promise<unknown>) => {
-    // `mutateAsync` rather than per-call callbacks, which TanStack only fires for the latest call. It settles after the
-    // invalidation above has refetched.
+    // Not per-call callbacks, which TanStack fires only for the latest call. Settles after the invalidation refetched.
     request.then(
       () => {
+        // A failed react-query refetch brings no new `publicPerms` either
         if (queryClient.getQueryState(queryKey)?.status === 'error') {
           clearPending(permCodename)
         }

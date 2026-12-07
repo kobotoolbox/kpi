@@ -57,8 +57,8 @@ export default function PublicShareSettings({ publicPerms, assetUid, userCanShar
         disabled={!userCanShare}
         aria-busy={isPublicPermPending('view_submissions')}
         onChange={onPublicDataChange}
-        // Mantine renders the description inside the switch's `<label>`, which would make it part of the name. The
-        // spans carry the ids, as Switch doesn't pass `attributes` on to its label and description.
+        // Mantine puts the description inside the `<label>`, so it would join the name. Switch doesn't pass `attributes`
+        // on, hence the ids on spans.
         aria-labelledby={publicDataLabelId}
         aria-describedby={publicDataDescriptionId}
         label={<span id={publicDataLabelId}>{t('Anyone can view submissions made to this form')}</span>}
