@@ -1,6 +1,6 @@
 import { when } from 'mobx'
-import React, { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { actions } from '#/actions'
 import { archiveAsset, unarchiveAsset } from '#/assetQuickActions'
 import assetUtils from '#/assetUtils'
@@ -14,7 +14,6 @@ import type { AssetResponse } from '#/dataInterface'
 import { dataInterface } from '#/dataInterface'
 import { type ImportErrorResponse, applyFileToAsset, applyUrlToAsset } from '#/dropzone.utils'
 import pageState from '#/pageState.store'
-import { router } from '#/router/legacy'
 import { ROUTES } from '#/router/routerConstants'
 import profileStore from '#/stores/profile'
 import { escapeHtml, isAValidUrl, join, notify } from '#/utils'
@@ -111,6 +110,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
   const { context, initialTemplateUid, onSetModalTitle } = props
   const navigate = useNavigate()
   const params = useParams()
+  const location = useLocation()
   // NEW and REPLACE run as a wizard in a modal, EXISTING is the /settings page
   const isModal = context !== PROJECT_SETTINGS_CONTEXTS.EXISTING
 
@@ -180,7 +180,9 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
   // Listeners subscribe once, so they go through a ref to reach the latest handlers
   const handlers = { onLoadAssetCompleted, onUpdateAssetCompleted, onUpdateAssetFailed, onSetDeploymentActiveCompleted }
   const listeners = useRef(handlers)
-  listeners.current = handlers
+  useLayoutEffect(() => {
+    listeners.current = handlers
+  })
 
   useEffect(() => {
     const unlisteners = [
@@ -195,16 +197,23 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
         awaitingDeploymentChange.current = null
       }),
       actions.resources.setDeploymentActive.completed.listen(() => listeners.current.onSetDeploymentActiveCompleted()),
-      // User navigated by themselves, so don't redirect them after archiving
-      router!.subscribe(() => {
-        awaitingDeploymentChange.current = null
-      }),
     ]
     return () => unlisteners.forEach((unlisten) => unlisten())
   }, [])
 
+  // User navigated by themselves, so don't redirect them after archiving
+  useEffect(() => {
+    awaitingDeploymentChange.current = null
+  }, [location])
+
   /** Final step of uploading or importing an XLSForm */
   function onImportCompleted(asset: AssetResponse) {
+    // WORKAROUND: dataInterface.getAsset() bypasses the action/store pattern,
+    // so components listening to assetStore won't be notified of the new asset.
+    // We manually trigger the action listener here to maintain consistency.
+    // TODO: Refactor component to use react-query
+    actions.resources.loadAsset.completed(asset)
+
     if (context === PROJECT_SETTINGS_CONTEXTS.REPLACE) {
       // when replacing, we omit PROJECT_DETAILS step
       goToFormLanding()
@@ -573,14 +582,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
             (data) => {
               dataInterface
                 .getAsset({ id: data.uid })
-                .done((finalAsset: AssetResponse) => {
-                  // WORKAROUND: dataInterface.getAsset() bypasses the action/store pattern,
-                  // so components listening to assetStore won't be notified of the new asset.
-                  // We manually trigger the action listener here to maintain consistency.
-                  // TODO: Refactor component to use react-query
-                  actions.resources.loadAsset.completed(finalAsset)
-                  onImportCompleted(finalAsset)
-                })
+                .done(onImportCompleted)
                 .fail(() => {
                   setIsUploadFilePending(false)
                   notify.error(t('Failed to reload project after upload!'))

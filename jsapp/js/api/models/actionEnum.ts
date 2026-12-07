@@ -12,6 +12,7 @@
 
 /**
  * * `automatic_google_transcription` - automatic_google_transcription
+ * * `automatic_gemini_transcription` - automatic_gemini_transcription
  * * `automatic_google_translation` - automatic_google_translation
  * * `manual_transcription` - manual_transcription
  * * `manual_translation` - manual_translation
@@ -22,6 +23,7 @@ export type ActionEnum = (typeof ActionEnum)[keyof typeof ActionEnum]
 
 export const ActionEnum = {
   automatic_google_transcription: 'automatic_google_transcription',
+  automatic_gemini_transcription: 'automatic_gemini_transcription',
   automatic_google_translation: 'automatic_google_translation',
   manual_transcription: 'manual_transcription',
   manual_translation: 'manual_translation',

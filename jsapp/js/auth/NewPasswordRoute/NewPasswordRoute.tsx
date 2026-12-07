@@ -8,14 +8,17 @@ import {
 } from '#/api/react-query/authentication-allauth-headless'
 import AuthAside, { shouldRenderAuthAside } from '#/auth/AuthContainer/AuthAside'
 import AuthCard from '#/auth/AuthContainer/AuthCard'
+import AuthTitle from '#/auth/AuthContainer/AuthTitle'
 import { useAuthEnvironment } from '#/auth/AuthContainer/useAuthEnvironment'
+import { useAuthRouteWithNext } from '#/auth/useNextRoute'
 import ButtonNew from '#/components/common/ButtonNew'
-import { AUTH_ROUTES } from '#/router/routerConstants'
 import emailEnvelopeIllustration from '../../../img/email-envelope-illustration.svg'
 import NewPasswordForm, { type NewPasswordOutcome } from './NewPasswordForm'
 
 /** The new password is in place */
 function PasswordChangedPanel() {
+  const loginRoute = useAuthRouteWithNext()
+
   return (
     <Stack gap='md' ta='center'>
       <Image src={emailEnvelopeIllustration} alt='' maw={190} mx='auto' />
@@ -24,7 +27,7 @@ function PasswordChangedPanel() {
         {t('Password has been successfully changed')}
       </Title>
 
-      <ButtonNew component={Link} to={AUTH_ROUTES.LOGIN} size='lg' fullWidth>
+      <ButtonNew component={Link} to={loginRoute} size='lg' fullWidth>
         {t('Go back to Login')}
       </ButtonNew>
     </Stack>
@@ -33,6 +36,8 @@ function PasswordChangedPanel() {
 
 /** Missing, expired or already used key */
 function ResetFailedPanel() {
+  const loginRoute = useAuthRouteWithNext()
+
   return (
     <Stack gap='md' ta='center'>
       <Title order={1} size='h3'>
@@ -41,7 +46,7 @@ function ResetFailedPanel() {
 
       <Text>{t('This password reset link is no longer valid. You can request a new one from the login screen.')}</Text>
 
-      <ButtonNew component={Link} to={AUTH_ROUTES.LOGIN} size='lg' fullWidth>
+      <ButtonNew component={Link} to={loginRoute} size='lg' fullWidth>
         {t('Go back to Login')}
       </ButtonNew>
     </Stack>
@@ -72,9 +77,7 @@ function LinkCheckErrorPanel({ onRetry, isRetrying }: LinkCheckErrorPanelProps) 
 function CheckingLinkPanel() {
   return (
     <Stack gap='md'>
-      <Title order={1} size='h3' ta='center'>
-        {t('Create new password')}
-      </Title>
+      <AuthTitle>{t('Create new password')}</AuthTitle>
       <Text>{t('Checking your password reset link…')}</Text>
     </Stack>
   )

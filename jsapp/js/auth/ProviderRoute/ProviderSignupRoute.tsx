@@ -17,10 +17,9 @@ import MfaForm, { type MfaOutcome } from '#/auth/MfaForm/MfaForm'
 import CheckInboxPanel from '#/auth/RegisterRoute/CheckInboxPanel'
 import { getPendingFlowIds } from '#/auth/allauthErrors'
 import { getUrlForNextRoute, goToPage } from '#/auth/nextUrl'
-import { useNextRoute } from '#/auth/useNextRoute'
+import { useAuthRouteWithNext, useNextRoute } from '#/auth/useNextRoute'
 import ButtonNew from '#/components/common/ButtonNew'
 import Alert from '#/components/common/alert'
-import { AUTH_ROUTES } from '#/router/routerConstants'
 import ProviderSignupForm, { type ProviderSignupOutcome } from './ProviderSignupForm'
 import { getProviderRedirectErrorMessage, readProviderRedirectError } from './providerRedirect'
 
@@ -60,6 +59,8 @@ interface NothingPendingPanelProps {
  * finished in another tab, or an expired session. All three end back at the login screen anyway.
  */
 function NothingPendingPanel({ errorCode }: NothingPendingPanelProps) {
+  const loginRoute = useAuthRouteWithNext()
+
   return (
     <Stack gap='md' ta='center'>
       <Title order={1} size='h3'>
@@ -70,7 +71,7 @@ function NothingPendingPanel({ errorCode }: NothingPendingPanelProps) {
           ? getProviderRedirectErrorMessage(errorCode)
           : t('This login attempt is no longer valid. Please log in again.')}
       </Text>
-      <ButtonNew component={Link} to={AUTH_ROUTES.LOGIN} size='lg' fullWidth>
+      <ButtonNew component={Link} to={loginRoute} size='lg' fullWidth>
         {t('Back to login')}
       </ButtonNew>
     </Stack>

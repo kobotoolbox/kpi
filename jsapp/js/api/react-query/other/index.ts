@@ -148,6 +148,8 @@ export const getLanguagesListUrl = (params?: LanguagesListParams) => {
  * ```
  *
  * Results are order by `featured` first (descending order), then by their name.
+ *
+ * The services of a language are ordered by `priority` (lower values first), then by name.
  */
 export const languagesList = async (
   params?: LanguagesListParams,
@@ -233,6 +235,8 @@ export const getLanguagesRetrieveUrl = (code: string) => {
  * ## Retrieve one language
  *
  * * `code` - is the unique identifier of a specific language
+ *
+ * The services of a language are ordered by `priority` (lower values first), then by name.
  */
 export const languagesRetrieve = async (
   code: string,
@@ -1548,7 +1552,9 @@ export const getTranscriptionServicesListUrl = (params?: TranscriptionServicesLi
  *
  * Search can be made with `q` parameter to search for the term in names and codes.
  *
- * Results are order by name.
+ * Results are ordered by priority (lower values first), then by name.
+ *
+ * Each service exposes `action_id`: the ID of the action to call to use it, or `null` when no action handles it.
  */
 export const transcriptionServicesList = async (
   params?: TranscriptionServicesListParams,
@@ -1756,7 +1762,9 @@ export const getTranslationServicesListUrl = (params?: TranslationServicesListPa
  *
  * Search can be made with `q` parameter to search for the term in names and codes.
  *
- * Results are ordered by name.
+ * Results are ordered by priority (lower values first), then by name.
+ *
+ * Each service exposes `action_id`: the ID of the action to call to use it, or `null` when no action handles it.
  */
 export const translationServicesList = async (
   params?: TranslationServicesListParams,
