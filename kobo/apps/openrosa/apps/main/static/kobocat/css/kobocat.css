@@ -1,0 +1,28 @@
+/* Native <dialog> modals, opened and closed by kobocat.js */
+dialog.modal {
+  inset: 10% 0 auto;
+  width: 560px;
+  max-width: calc(100% - 20px);
+  margin: 0 auto;
+  padding: 0;
+  color: inherit;
+  background-color: #fff;
+  background-clip: padding-box;
+  border: 1px solid rgba(0, 0, 0, 0.3);
+  border-radius: 6px;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.3);
+}
+
+dialog.modal::backdrop {
+  background-color: rgba(0, 0, 0, 0.8);
+}
+
+/* A <button> that looks like a bare inline link or icon */
+.link-button {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}

@@ -518,8 +518,9 @@ class TestExports(TestBase):
             },
         )
         response = self.client.get(export_list_url)
-        self.assertContains(response, '#delete-1234"')
-        self.assertNotContains(response, '#delete-1,234"')
+        self.assertContains(response, 'id="delete-1234"')
+        self.assertContains(response, 'data-dialog-open="delete-1234"')
+        self.assertNotContains(response, 'delete-1,234')
 
     def test_export_progress_updates(self):
         """

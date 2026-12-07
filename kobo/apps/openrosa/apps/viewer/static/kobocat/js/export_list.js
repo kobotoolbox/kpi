@@ -1,120 +1,91 @@
-var fhExportList = (() => {
-  var _progress_url
-  var _bNothingToRefresh = false
-  var _refreshAfter = 5000 // time to refresh after in ms
+// Polls the server for pending exports and swaps in a download link as each finishes
+;(() => {
+  const progressUrl = document.getElementById('forms-table').dataset.progressUrl
+  const firstRefreshAfter = 5000 // ms
+  const refreshEvery = 8000 // ms
+  // Set before each poll and cleared when any export is still pending, which stops
+  // auto-refresh once everything has finished (or a poll has failed)
+  let nothingToRefresh = false
 
-  return {
-    init: (progress_url, refreshAfter) => {
-      _progress_url = progress_url
-      _refreshAfter = typeof refreshAfter !== 'undefined' ? refreshAfter : _refreshAfter
-    },
+  const statusOf = (anchor) => anchor.parentElement.querySelector(':scope > span.status')
 
-    getAllComplete: () => _bNothingToRefresh,
+  const markPending = (anchor, statusText) => {
+    statusOf(anchor).textContent = statusText
+    anchor.classList.replace('updating', 'refresh-export-progress')
+    anchor.style.display = ''
+  }
 
-    refreshExports: (export_id) => {
-      var export_id = typeof export_id !== 'undefined' ? export_id : null
-      var selector = 'a[class=refresh-export-progress]'
-      var progress_elements, params
-      var export_ids = []
+  const showResult = (cell, status) => {
+    cell.replaceChildren()
+    if (status.url) {
+      const link = document.createElement('a')
+      link.href = status.url
+      link.target = '_blank'
+      link.textContent = status.filename
+      cell.append(link)
+    } else {
+      // An empty URL means the export completed but failed
+      cell.append('Failed ...')
+    }
+  }
 
-      // set to true to 1. wait for a pending export to set to false and 2. prevent the refresh from running again till we're done
-      _bNothingToRefresh = true
+  const refreshExports = async (exportId) => {
+    const selector = exportId ? `a[data-export="${exportId}"]` : 'a.refresh-export-progress'
+    const anchors = [...document.querySelectorAll(selector)]
+    nothingToRefresh = true
+    if (anchors.length === 0) {
+      return
+    }
 
-      /// if export_id is set refresh only the matching element else refresh all
-      if (export_id) selector = 'a[data-export=' + export_id + ']'
+    const params = new URLSearchParams()
+    for (const anchor of anchors) {
+      // Swap the class so an export being refreshed manually is not also auto-refreshed
+      anchor.classList.replace('refresh-export-progress', 'updating')
+      anchor.style.display = 'none'
+      statusOf(anchor).textContent = 'Refreshing ...'
+      params.append('export_ids', anchor.dataset.export)
+    }
 
-      progress_elements = $(selector)
-
-      /// lets see if we have any elements to process
-      if (progress_elements.length > 0) {
-        /// build array of export ids to pass to url
-        _.each(progress_elements, (item) => {
-          var anchor = $(item)
-          var parent = anchor.parent()
-          var statusElm = $(parent.children('span.status')[0])
-
-          // change classes so if a user manually refreshes, that export will not be auto-refreshed
-          anchor.removeClass('refresh-export-progress')
-          anchor.addClass('updating')
-          anchor.hide()
-          // set the status for each as refreshing
-          statusElm.html('Refreshing ...')
-
-          export_ids.push($(item).data('export'))
-        })
-        params = { export_ids: export_ids }
-
-        $.ajax({
-          url: _progress_url,
-          dataType: 'json',
-          data: params,
-          traditional: true, // used to get jquery to send each id as a separate query as used by django
-        })
-          .success((data) => {
-            // foreach export_id update the status
-            _.each(data, (status) => {
-              var anchor = $('a[class=updating]a[data-export=' + status.export_id + ']')
-              var parent = anchor.parent()
-              var statusElm = $(parent.children('span.status')[0])
-
-              if (status.complete) {
-                anchor.remove()
-                if (status.url) {
-                  parent.empty()
-                  parent.append($('<a></a>').attr('href', status.url).attr('target', '_blank').html(status.filename))
-                } else {
-                  // empty url means complete but export failed
-                  parent.empty()
-                  // translate
-                  parent.append('Failed ...')
-                  if (status.error) {
-                    parent.append(status.message)
-                  }
-                }
-              } else {
-                console.log('NOThing')
-                // an export is not complete, reset to false
-                _bNothingToRefresh = false
-
-                statusElm.html('Pending ...')
-                anchor.addClass('refresh-export-progress')
-                anchor.removeClass('updating')
-                anchor.show()
-              }
-            })
-          })
-          .error(() => {
-            _.each(progress_elements, (item) => {
-              var anchor = $(item)
-              var parent = anchor.parent()
-              var statusElm = $(parent.children('span.status')[0])
-
-              statusElm.html('Unexpected error ...')
-              anchor.addClass('refresh-export-progress')
-              anchor.removeClass('updating')
-              anchor.show()
-            })
-          })
+    let statuses
+    try {
+      const response = await fetch(`${progressUrl}?${params}`, { headers: { Accept: 'application/json' } })
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`)
       }
-    },
-
-    autoRefresh: () => {
-      if (!_bNothingToRefresh) {
-        fhExportList.refreshExports()
-        setTimeout(fhExportList.autoRefresh, _refreshAfter)
+      statuses = await response.json()
+    } catch {
+      for (const anchor of anchors) {
+        markPending(anchor, 'Unexpected error ...')
       }
-    },
+      return
+    }
+
+    for (const status of statuses) {
+      const anchor = document.querySelector(`a.updating[data-export="${status.export_id}"]`)
+      if (!anchor) {
+        continue
+      }
+      if (status.complete) {
+        showResult(anchor.parentElement, status)
+      } else {
+        nothingToRefresh = false
+        markPending(anchor, 'Pending ...')
+      }
+    }
+  }
+
+  const autoRefresh = () => {
+    if (!nothingToRefresh) {
+      refreshExports()
+      setTimeout(autoRefresh, refreshEvery)
+    }
+  }
+  setTimeout(autoRefresh, firstRefreshAfter)
+
+  for (const anchor of document.querySelectorAll('a[data-role=refresh-export-progress]')) {
+    anchor.addEventListener('click', (event) => {
+      event.preventDefault()
+      refreshExports(anchor.dataset.export)
+    })
   }
 })()
-
-$(document).ready(() => {
-  fhExportList.init(progress_url, 8000)
-  setTimeout(fhExportList.autoRefresh, 5000)
-
-  $('a[data-role=refresh-export-progress]').click(function (evt) {
-    var anchor = $(this)
-
-    evt.preventDefault()
-    fhExportList.refreshExports(anchor.data('export'))
-  })
-})

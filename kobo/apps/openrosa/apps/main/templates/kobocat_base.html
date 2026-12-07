@@ -19,11 +19,6 @@
     {% if csrf_token %}
         <meta name="csrf-token" content="{{ csrf_token }}">{% endif %}
 
-    <!-- Le HTML5 shim, for IE6-8 support of HTML elements -->
-    <!--[if lt IE 9]>
-    <script src="//html5shim.googlecode.com/svn/trunk/html5.js"></script>
-    <![endif]-->
-
     <!-- Le styles -->
     {% block styles %}
 
@@ -60,10 +55,7 @@
         <link href="{% static "kobocat/css/kobo-branding.css" %}" rel="stylesheet">
         <link href="{% static "kobocat/css/published_forms.css" %}" rel="stylesheet">
         <!--<link href="{% static "kobocat/css/data_pages.css" %}" rel="stylesheet">-->
-        <link href="{% static "kobocat/css/vex.css" %}" rel="stylesheet">
-        <link href="{% static "kobocat/css/vex-theme-kobo.css" %}" rel="stylesheet">
-
-        <link href="{% static "kobocat/css/footable.css" %}" rel="stylesheet">
+        <link href="{% static "kobocat/css/kobocat.css" %}" rel="stylesheet">
     {% endblock %}
     <!-- spot to insert stuff for google maps -->
     {% block additional-headers %}{% endblock %}
@@ -102,17 +94,7 @@
 
     <!-- Le javascript -->
     <script type="text/javascript" src="{% url "javascript-catalog" %}"></script>
-    <script src="{% static "kobocat/js/jquery.min.js" %}"></script>
-    <script src="{% static "kobocat/js/jquery-migrate.min.js" %}"></script>
-    <script src="{% static "kobocat/js/jquery.tablesorter.min.js" %}"></script>
-    <script src="{% static "kobocat/bootstrap/js/bootstrap.js" %}"></script>
-    <script src="{% static "kobocat/bootstrap/js/bootstrapx-clickover.js" %}"></script>
-    <script src="{% static "kobocat/bootstrap/js/bootstrapx-clickover-btns.js" %}"></script>
-    <script src="{% static "kobocat/js/application.js" %}?v=202003111451"></script>
-    <script src="{% static "kobocat/js/vex.combined.min.js" %}"></script>
-    <script>vex.defaultOptions.className = 'vex-theme-kobo';</script>
-    <script src="{% static "kobocat/js/footable.min.js" %}"></script>
-    <script src="{% static "kobocat/js/kobo-branding.js" %}"></script>
+    <script src="{% static "kobocat/js/kobocat.js" %}"></script>
 
 {% endblock %}
 
