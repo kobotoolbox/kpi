@@ -3,7 +3,7 @@
   border-color: var(--mantine-color-gray-2);
 }
 
-/* Mantine hovers with `gray-0`, our near-black. Same specificity as its rules, but loaded after them. */
+/* Blue hover, like Select options. Same specificity as Mantine's rules, but loaded after them. */
 .day:not([data-selected], [data-in-range], [data-disabled]):is(:hover, :active),
 .control:not([data-selected], [data-in-range], [data-disabled]):is(:hover, :active),
 .headerControl:not([data-disabled], [data-static], :disabled):is(:hover, :active) {

@@ -20,7 +20,7 @@ export const AlertThemeKobo = Alert.extend({
         }),
         ...(props.type === 'error' && {
           '--alert-bg': theme.colors.red[0],
-          '--alert-color': 'var(--mantine-color-error)',
+          '--alert-color': theme.colors.red[7],
         }),
         ...(props.type === 'info' && {
           '--alert-bg': theme.colors.blue[0],
