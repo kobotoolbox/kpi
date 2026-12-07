@@ -504,9 +504,7 @@ class ReportStyleFieldExtension(OpenApiSerializerFieldExtension):
 
     def map_serializer_field(self, auto_schema, direction):
         required = (
-            ['default', 'specified', 'kuid_names']
-            if direction != 'request'
-            else None
+            ['default', 'specified', 'kuid_names'] if direction != 'request' else None
         )
         return build_object_type(
             required=required,

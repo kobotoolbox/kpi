@@ -205,9 +205,7 @@ ASSET_EXPORT_SETTINGS_SCHEMA = build_object_type(
         'fields_from_all_versions': build_basic_type(OpenApiTypes.BOOL),
         'query': build_basic_type(OpenApiTypes.OBJECT),
         'flatten': build_basic_type(OpenApiTypes.BOOL),
-        'submission_ids': build_array_type(
-            schema=build_basic_type(OpenApiTypes.INT)
-        ),
+        'submission_ids': build_array_type(schema=build_basic_type(OpenApiTypes.INT)),
     }
 )
 
