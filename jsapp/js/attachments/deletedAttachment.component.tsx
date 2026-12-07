@@ -12,7 +12,7 @@ export default function DeletedAttachment(props: DeletedAttachment) {
   return (
     // We include the `deletedAttachment` class name so it's easier to style
     // this for parent component.
-    <Center className='deletedAttachment' c='gray.5' fz='md' fs='italic' {...props}>
+    <Center className='deletedAttachment' c='gray.6' fz='md' fs='italic' {...props}>
       {t('Deleted')}
     </Center>
   )

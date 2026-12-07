@@ -34,13 +34,13 @@
 
 .root[data-variant='red-light'] {
   background-color: var(--mantine-color-red-0);
-  color: var(--mantine-color-error);
+  color: var(--mantine-color-red-7);
 
   .remove {
-    color: var(--mantine-color-error);
+    color: var(--mantine-color-red-7);
 
     &:hover {
-      color: var(--mantine-color-red-6);
+      color: var(--mantine-color-red-8);
     }
   }
 }
