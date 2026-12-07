@@ -32,7 +32,16 @@ export default function OwnershipTransferInProgressAlert({
 
   return (
     <div>
-      <Alert type='info' mt='md' ml='md' mr='md' iconName='information' withCloseButton onClose={onClose}>
+      <Alert
+        type='info'
+        mt='md'
+        ml='md'
+        mr='md'
+        iconName='information'
+        withCloseButton
+        closeButtonLabel={t('Dismiss banner')}
+        onClose={onClose}
+      >
         {message.replace('##TEAM_NAME##', teamName).replace('##USERNAME##', otherUsername)}
       </Alert>
     </div>
