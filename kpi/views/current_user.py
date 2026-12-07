@@ -11,10 +11,7 @@ from rest_framework.response import Response
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.organizations.constants import PENDING_TRANSFER_ACCOUNT_DELETION_ERROR
 from kobo.apps.organizations.models import OrganizationUser
-from kobo.apps.project_ownership.models import (
-    InviteStatusChoices,
-    OrgOwnershipTransferInvite,
-)
+from kobo.apps.project_ownership.models import OrgOwnershipTransferInvite
 from kobo.apps.trash_bin.utils import move_to_trash
 from kpi.constants import ASSET_TYPE_EMPTY
 from kpi.schema_extensions.v2.me.serializers import (
@@ -109,7 +106,7 @@ class CurrentUserViewSet(viewsets.ModelViewSet):
             )
             if OrgOwnershipTransferInvite.objects.filter(
                 Q(sender=user) | Q(recipient=user),
-                status=InviteStatusChoices.PENDING,
+                status__in=OrgOwnershipTransferInvite.ACTIVE_STATUSES,
             ).exists():
                 raise PermissionDenied(PENDING_TRANSFER_ACCOUNT_DELETION_ERROR)
 

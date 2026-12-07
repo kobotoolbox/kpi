@@ -1,8 +1,10 @@
 import uuid
+from collections import defaultdict
 from datetime import datetime
 from unittest.mock import MagicMock, patch
 from zoneinfo import ZoneInfo
 
+import openpyxl
 import pytest
 from constance.test import override_config
 from ddt import data, ddt, unpack
@@ -16,6 +18,10 @@ from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.models import Instance
 from kobo.apps.openrosa.apps.logger.xform_instance_parser import add_uuid_prefix
 from kobo.apps.organizations.constants import UsageType
+from kobo.apps.subsequences.actions import (
+    ACTION_IDS_TO_CLASSES,
+    AUTOMATIC_TRANSCRIPTION_ACTION_IDS,
+)
 from kobo.apps.subsequences.integrations.google.google_transcribe import (
     GoogleTranscriptionService,
 )
@@ -32,6 +38,7 @@ from kobo.apps.subsequences.tests.constants import (
     QUESTION_SUPPLEMENT,
 )
 from kpi.constants import PERM_VIEW_SUBMISSIONS
+from kpi.models import SubmissionExportTask
 from kpi.utils.xml import (
     edit_submission_xml,
     fromstring_preserve_root_xmlns,
@@ -1570,3 +1577,68 @@ class QATagTrackerAPITestCase(SubsequenceBaseTestCase):
         response = self.client.get(self._tags_list_url())
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+@ddt
+class AutomaticTranscriptionExportTestCase(SubsequenceBaseTestCase):
+    """
+    A transcript must reach the export the same way whichever service wrote it
+    """
+
+    COLUMN = 'q1 - transcript (en)'
+
+    @data(*AUTOMATIC_TRANSCRIPTION_ACTION_IDS)
+    def test_xls_export_includes_the_accepted_transcript(self, action_id):
+        QuestionAdvancedFeature.objects.create(
+            asset=self.asset,
+            question_xpath='q1',
+            action=action_id,
+            params=[{'language': 'en'}],
+        )
+
+        self._patch_transcription(action_id, {'language': 'en'})
+        # Not reviewed yet: the column is there, without the transcript
+        assert self._export_row()[self.COLUMN] is None
+
+        self._patch_transcription(action_id, {'language': 'en', 'accepted': True})
+        assert self._export_row()[self.COLUMN] == 'hello world'
+
+    def _export_row(self) -> dict[str, str | None]:
+        """
+        Run an XLSX export and return its only submission, by column header
+        """
+        export_task = SubmissionExportTask()
+        export_task.user = self.asset.owner
+        export_task.data = {
+            'source': reverse('api_v2:asset-detail', args=[self.asset.uid]),
+            'type': 'xls',
+        }
+        messages = defaultdict(list)
+        export_task._run_task(messages)
+        assert not messages
+
+        sheet = openpyxl.load_workbook(export_task.result).worksheets[0]
+        header, row = [[cell.value for cell in cells] for cells in sheet.iter_rows()]
+        return dict(zip(header, row))
+
+    def _patch_transcription(self, action_id: str, action_data: dict) -> None:
+        """
+        Send `action_data` to the supplement endpoint, with the outside service
+        replaced by one that answers with a transcript
+        """
+        service = MagicMock()
+        service.process_data.return_value = {
+            'status': 'complete',
+            'value': 'hello world',
+        }
+        with patch.object(
+            ACTION_IDS_TO_CLASSES[action_id],
+            'get_nlp_service_class',
+            return_value=MagicMock(return_value=service),
+        ):
+            response = self.client.patch(
+                self.supplement_details_url,
+                data={'_version': '20250820', 'q1': {action_id: action_data}},
+                format='json',
+            )
+        assert response.status_code == status.HTTP_200_OK

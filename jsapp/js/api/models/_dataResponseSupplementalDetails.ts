@@ -12,6 +12,7 @@
 import type { _DataResponseSupplementalDetailsOneOf } from './_dataResponseSupplementalDetailsOneOf'
 import type { _DataResponseSupplementalDetailsOneOfFive } from './_dataResponseSupplementalDetailsOneOfFive'
 import type { _DataResponseSupplementalDetailsOneOfFour } from './_dataResponseSupplementalDetailsOneOfFour'
+import type { _DataResponseSupplementalDetailsOneOfSeven } from './_dataResponseSupplementalDetailsOneOfSeven'
 import type { _DataResponseSupplementalDetailsOneOfSix } from './_dataResponseSupplementalDetailsOneOfSix'
 import type { _DataResponseSupplementalDetailsOneOfThree } from './_dataResponseSupplementalDetailsOneOfThree'
 import type { _DataResponseSupplementalDetailsOneOfTwo } from './_dataResponseSupplementalDetailsOneOfTwo'
@@ -26,4 +27,5 @@ export type _DataResponseSupplementalDetails =
   | _DataResponseSupplementalDetailsOneOfFour
   | _DataResponseSupplementalDetailsOneOfFive
   | _DataResponseSupplementalDetailsOneOfSix
+  | _DataResponseSupplementalDetailsOneOfSeven
   | null
