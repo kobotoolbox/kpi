@@ -1,7 +1,8 @@
-import { Stack, Text, Title } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useState } from 'react'
 import { useAllauthBrowserV1AuthProviderSignupPost } from '#/api/react-query/authentication-allauth-headless'
+import AuthTitle from '#/auth/AuthContainer/AuthTitle'
 import { withAuthFieldError } from '#/auth/AuthFieldError'
 import GoBackButton from '#/auth/GoBackButton'
 import { validateRequiredCheckbox, validateUsername } from '#/auth/RegisterRoute/registerValidation'
@@ -142,9 +143,7 @@ export default function ProviderSignupForm({
   return (
     <Stack gap='xl'>
       <Stack gap='xs'>
-        <Title order={1} size='h3'>
-          {t('Create your account')}
-        </Title>
+        <AuthTitle>{t('Create your account')}</AuthTitle>
         {/* Says which account is about to be connected, so an unexpected provider is visible before typing. */}
         <Text>
           {t('Finish setting up your KoboToolbox account, connected to your ##provider## account.').replace(

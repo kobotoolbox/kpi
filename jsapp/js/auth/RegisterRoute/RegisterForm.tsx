@@ -1,4 +1,4 @@
-import { Anchor, Stack, Text, Title } from '@mantine/core'
+import { Anchor, Stack, Text } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -6,6 +6,7 @@ import type { MetadataField } from '#/api/models/metadataField'
 import type { SignupBody } from '#/api/models/signupBody'
 import type { SocialApp } from '#/api/models/socialApp'
 import { useAllauthBrowserV1AuthSignupPost } from '#/api/react-query/authentication-allauth-headless'
+import AuthTitle from '#/auth/AuthContainer/AuthTitle'
 import { withAuthFieldError } from '#/auth/AuthFieldError'
 import SsoProviderButtonList from '#/auth/ProviderRoute/SsoProviderButtonList'
 import { getGenericAllauthErrorMessage, isPendingEmailVerification, splitAllauthErrors } from '#/auth/allauthErrors'
@@ -48,8 +49,6 @@ export interface RegisterFormProps {
   privacyPolicyUrl: string | null | undefined
   /** Blocks submitting until `/environment` loads */
   isConfigurationPending: boolean
-  /** Centres the heading like the other auth screens. Left-aligned reads better beside a side column. */
-  isHeadingCentered?: boolean
   /** Called with the submitted address once the account exists and the activation email is on its way. */
   onVerificationPending: (email: string) => void
   /** Called instead when the account came back signed in, so there is no address to confirm. */
@@ -69,7 +68,6 @@ export default function RegisterForm({
   termsOfServiceUrl,
   privacyPolicyUrl,
   isConfigurationPending,
-  isHeadingCentered = false,
   onVerificationPending,
   onSignedIn,
 }: RegisterFormProps) {
@@ -149,9 +147,7 @@ export default function RegisterForm({
 
   return (
     <Stack gap='xl'>
-      <Title order={1} size='h3' ta={isHeadingCentered ? 'center' : undefined}>
-        {t('Create your account')}
-      </Title>
+      <AuthTitle>{t('Create your account')}</AuthTitle>
 
       {/* `lg` matches the gaps around the SSO list's divider */}
       <Stack gap='lg'>

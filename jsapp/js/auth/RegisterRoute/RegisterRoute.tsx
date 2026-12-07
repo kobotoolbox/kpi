@@ -104,11 +104,10 @@ export default function RegisterRoute() {
         </AuthCard>
       )
     }
-    const hasAside = shouldRenderAuthAside(data?.authConfiguration)
     return (
       <AuthCard
         aside={
-          hasAside && (
+          shouldRenderAuthAside(data?.authConfiguration) && (
             <AuthAside
               imageUrl={data?.authConfiguration.supporting_image_url}
               text={data?.authConfiguration.supporting_text}
@@ -124,7 +123,6 @@ export default function RegisterRoute() {
           termsOfServiceUrl={data?.termsOfServiceUrl}
           privacyPolicyUrl={data?.privacyPolicyUrl}
           isConfigurationPending={isPending}
-          isHeadingCentered={!hasAside}
           onVerificationPending={(email) => setOutcome({ kind: 'verificationPending', email })}
           onSignedIn={() => setOutcome({ kind: 'signedIn' })}
         />
