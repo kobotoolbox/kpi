@@ -326,6 +326,10 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
     evt.preventDefault()
 
     const currentState = stateRef.current
+    if (currentState.selectedExportType.isLegacy) {
+      return
+    }
+
     const payload: ExportSettingRequest = {
       name: '',
       export_settings: {
