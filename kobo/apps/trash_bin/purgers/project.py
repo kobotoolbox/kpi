@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from kobo.apps.audit_log.audit_actions import AuditAction
 from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, XForm
+from kobo.apps.openrosa.apps.logger.xform_instance_parser import remove_uuid_prefix
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
 from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 from kpi.exceptions import InvalidXFormException, MissingXFormException
@@ -104,7 +105,7 @@ class ProjectPurger(BasePurger):
     def _create_submission_audit_logs(self, asset: Asset, submissions: list[dict]):
         """
         Write one audit log per deleted submission of `submissions`, which
-        holds dicts of `pk` and `uuid`.
+        holds dicts of `pk` and `root_uuid`.
         """
 
         # Imported here because the audit log models import `kpi.models`,
@@ -121,7 +122,7 @@ class ProjectPurger(BasePurger):
                     user_uid=self.request_author.extra_details.uid,
                     metadata={
                         'asset_uid': asset.uid,
-                        'uuid': submission['uuid'],
+                        'root_uuid': submission['root_uuid'],
                     },
                     action=AuditAction.DELETE,
                     log_type=AuditType.SUBMISSION_MANAGEMENT,
@@ -373,7 +374,11 @@ class ProjectPurger(BasePurger):
             asset.deployment.mongo_userform_id,
             start=0,
             limit=settings.SUBMISSION_DELETION_BATCH_SIZE,
-            fields={'_id': 1, '_uuid': 1},
+            fields={
+                '_id': 1,
+                MongoHelper.SUBMISSION_ROOT_UUID: 1,
+                MongoHelper.SUBMISSION_UUID: 1,
+            },
             skip_count=True,
         )
         submissions = list(cursor)
@@ -383,13 +388,20 @@ class ProjectPurger(BasePurger):
         ParsedInstance.bulk_delete(
             {'_id': {'$in': [submission['_id'] for submission in submissions]}}
         )
-        self._create_submission_audit_logs(
-            asset,
-            [
-                {'pk': submission['_id'], 'uuid': submission.get('_uuid')}
-                for submission in submissions
-            ],
-        )
+        audit_log_submissions = []
+        for submission in submissions:
+            # Older documents have no `meta/rootUuid`: their `_uuid` is their
+            # root UUID
+            root_uuid = submission.get(
+                MongoHelper.SUBMISSION_ROOT_UUID
+            ) or submission.get(MongoHelper.SUBMISSION_UUID)
+            audit_log_submissions.append(
+                {
+                    'pk': submission['_id'],
+                    'root_uuid': remove_uuid_prefix(root_uuid) if root_uuid else None,
+                }
+            )
+        self._create_submission_audit_logs(asset, audit_log_submissions)
         return True
 
     def _delete_page(self, queryset: models.QuerySet) -> bool:
@@ -428,7 +440,9 @@ class ProjectPurger(BasePurger):
         submissions = list(
             Instance.objects.filter(xform_id=xform.pk)
             .order_by()
-            .values('pk', 'uuid')[: settings.SUBMISSION_DELETION_BATCH_SIZE]
+            .values('pk', 'root_uuid', 'uuid')[
+                : settings.SUBMISSION_DELETION_BATCH_SIZE
+            ]
         )
         if not submissions:
             return False
@@ -438,7 +452,18 @@ class ProjectPurger(BasePurger):
                 pk__in=[submission['pk'] for submission in submissions]
             )
         ).process_chunk()
-        self._create_submission_audit_logs(asset, submissions)
+        self._create_submission_audit_logs(
+            asset,
+            [
+                # `root_uuid` is not backfilled on older submissions: their
+                # `uuid` is their root UUID, as in `ParsedInstance`
+                {
+                    'pk': submission['pk'],
+                    'root_uuid': submission['root_uuid'] or submission['uuid'],
+                }
+                for submission in submissions
+            ],
+        )
         return True
 
     def _get_xform(self, asset: Asset) -> XForm | None:
