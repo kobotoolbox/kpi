@@ -1,6 +1,6 @@
 import { MantineProvider } from '@mantine/core'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { useEffect } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { ActionEnum } from '#/api/models/actionEnum'
 import type { AdvancedFeatureResponse } from '#/api/models/advancedFeatureResponse'
 import type { DataResponse } from '#/api/models/dataResponse'
@@ -51,6 +51,18 @@ jest.mock('#/components/languages/RegionSelector', () => {
 // These pull the whole icon set, which jest can't load
 jest.mock('#/components/common/ActionIcon', () => ({ __esModule: true, default: () => null }))
 jest.mock('#/components/common/KoboIcon', () => ({ __esModule: true, default: () => null }))
+jest.mock('#/components/common/alert', () => ({
+  __esModule: true,
+  default: (props: { children: ReactNode }) => <div role='alert'>{props.children}</div>,
+}))
+jest.mock('#/components/common/ButtonNew', () => ({
+  __esModule: true,
+  default: (props: { children: ReactNode; onClick: () => void }) => (
+    <button type='button' onClick={props.onClick}>
+      {props.children}
+    </button>
+  ),
+}))
 jest.mock('#/components/processing/common/ConflictingOngoingJobAlert', () => ({
   __esModule: true,
   default: () => null,
@@ -84,13 +96,23 @@ const GOOGLE: TranscriptionServiceChoice = { code: 'goog', actionId: ActionEnum.
 const createFeature = jest.fn()
 const patchFeature = jest.fn()
 const createTranscript = jest.fn()
+const refetchService = jest.fn()
 
 function mockMutation(hook: unknown, mutateAsync: jest.Mock) {
   ;(hook as jest.Mock).mockReturnValue({ mutateAsync, isPending: false, isSuccess: false })
 }
 
-function renderStep(service: TranscriptionServiceChoice | undefined, advancedFeatures: AdvancedFeatureResponse[] = []) {
-  ;(useTranscriptionService as jest.Mock).mockReturnValue({ service, isLoading: false, isError: false })
+function renderStep(
+  service: TranscriptionServiceChoice | undefined,
+  advancedFeatures: AdvancedFeatureResponse[] = [],
+  isError = false,
+) {
+  ;(useTranscriptionService as jest.Mock).mockReturnValue({
+    service,
+    isLoading: false,
+    isError,
+    refetch: refetchService,
+  })
   render(
     <MantineProvider>
       <StepCreateAutomated
@@ -176,5 +198,20 @@ describe('StepCreateAutomated', () => {
     fireEvent.click(button)
     chai.expect(createFeature.mock.calls.length).to.equal(0)
     chai.expect(createTranscript.mock.calls.length).to.equal(0)
+  })
+
+  it('tells when the service could not be loaded, and lets retry', () => {
+    const button = renderStep(undefined, [], true)
+
+    chai.expect(button.disabled).to.equal(true)
+    chai.expect(screen.getByRole('alert').textContent).to.contain('Failed to load the transcription service')
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    chai.expect(refetchService.mock.calls).to.have.length(1)
+  })
+
+  it('shows no error when the service is known', () => {
+    renderStep(GOOGLE)
+
+    chai.expect(screen.queryByRole('alert')).to.equal(null)
   })
 })

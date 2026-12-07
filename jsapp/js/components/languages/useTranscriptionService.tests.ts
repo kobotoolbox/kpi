@@ -111,15 +111,16 @@ describe('useTranscriptionService', () => {
 
   it('returns no service while loading or when the request failed', () => {
     mockLanguagesList({ data: undefined, isLoading: true })
-    chai.expect(renderHook(() => useTranscriptionService('fr')).result.current).to.deep.equal({
-      service: undefined,
-      isLoading: true,
-      isError: false,
-    })
+    const loading = renderHook(() => useTranscriptionService('fr')).result.current
+    chai.expect(loading.service).to.equal(undefined)
+    chai.expect(loading.isLoading).to.equal(true)
+    chai.expect(loading.isError).to.equal(false)
 
     mockLanguagesList({ data: { status: 401, data: { detail: 'nope' } }, isError: true } as Partial<
       ReturnType<typeof useLanguagesList>
     >)
-    chai.expect(renderHook(() => useTranscriptionService('fr')).result.current.service).to.equal(undefined)
+    const failed = renderHook(() => useTranscriptionService('fr')).result.current
+    chai.expect(failed.service).to.equal(undefined)
+    chai.expect(failed.isError).to.equal(true)
   })
 })

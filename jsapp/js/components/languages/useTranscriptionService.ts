@@ -35,7 +35,7 @@ export const pickTranscriptionService = (
 export const useTranscriptionService = (languageCode: LanguageCode) => {
   // Exact match on the code. The language detail endpoint doesn't tell the action of a service, the list does.
   const params: LanguagesListParams = { q: `code:${languageCode}` }
-  const { data, isLoading, isError } = useLanguagesList(params, {
+  const { data, isLoading, isError, refetch } = useLanguagesList(params, {
     query: {
       queryKey: getLanguagesListQueryKey(params),
       enabled: languageCode !== '',
@@ -48,5 +48,5 @@ export const useTranscriptionService = (languageCode: LanguageCode) => {
     [languages, languageCode],
   )
 
-  return { service, isLoading, isError }
+  return { service, isLoading, isError, refetch }
 }

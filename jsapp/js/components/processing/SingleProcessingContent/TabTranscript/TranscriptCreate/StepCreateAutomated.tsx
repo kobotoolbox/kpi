@@ -11,7 +11,9 @@ import {
   useAssetsDataSupplementPartialUpdate,
 } from '#/api/react-query/survey-data'
 import ActionIcon from '#/components/common/ActionIcon'
+import ButtonNew from '#/components/common/ButtonNew'
 import KoboIcon from '#/components/common/KoboIcon'
+import Alert from '#/components/common/alert'
 import Button from '#/components/common/button'
 import RegionSelector from '#/components/languages/RegionSelector'
 import type { LanguageCode, LocaleCode } from '#/components/languages/languagesStore'
@@ -48,7 +50,12 @@ export default function StepCreateAutomated({
   const sourceSeconds = useTranscriptionSourceSeconds(asset, questionXpath, submission)
 
   // The service (and so the action) depends on the language
-  const { service, isLoading: isLoadingService } = useTranscriptionService(languageCode)
+  const {
+    service,
+    isLoading: isLoadingService,
+    isError: isErrorService,
+    refetch: refetchService,
+  } = useTranscriptionService(languageCode)
 
   const advancedFeature = advancedFeatures.find(
     (af) => af.action === service?.actionId && af.question_xpath === questionXpath,
@@ -211,6 +218,17 @@ export default function StepCreateAutomated({
       )}
 
       {hasConflictingOngoingJob && <ConflictingOngoingJobAlert mt='md' />}
+
+      {isErrorService && (
+        <Alert type='error' iconName='alert' mt='md'>
+          <Group gap='xs'>
+            {t('Failed to load the transcription service for this language.')}
+            <ButtonNew size='sm' variant='light' onClick={() => refetchService()}>
+              {t('Retry')}
+            </ButtonNew>
+          </Group>
+        </Alert>
+      )}
 
       <footer className={bodyStyles.footer}>
         <div className={bodyStyles.footerCenterButtons}>
