@@ -99,7 +99,7 @@ class ProjectPurger(BasePurger):
             return result
 
         # Step 7: the husk
-        self._delete_husk(asset)
+        self._delete_husk(asset, xform)
         return ChunkResult.DONE
 
     def _create_submission_audit_logs(self, asset: Asset, submissions: list[dict]):
@@ -309,10 +309,11 @@ class ProjectPurger(BasePurger):
             whole_folders=False,
         )
 
-    def _delete_husk(self, asset: Asset):
+    def _delete_husk(self, asset: Asset, xform: XForm | None):
         """
-        Delete what is left of the project: its folder on storage, its XForm,
-        its imports, then the project itself, with its trash record.
+        Delete what is left of the project: its folder on storage, the form
+        file of its XForm, its XForm, its imports, then the project itself,
+        with its trash record.
 
         The steps before have emptied the large tables, so the cascades of the
         XForm and of the project delete only a few rows. Both go through
@@ -325,10 +326,13 @@ class ProjectPurger(BasePurger):
         from kobo.apps.audit_log.models import AuditLog, AuditType
         from kpi.models.import_export_task import ImportTask
 
-        # Before the rows: a purger that dies in between removes the folder
-        # again on its next claim, instead of leaving it behind
+        # Before the rows: a purger that dies in between removes the files
+        # again on its next claim, instead of leaving them behind
         if asset.owner_id:
             rmdir(f'{asset.owner.username}/asset_files/{asset.uid}', default_storage)
+        # Deleting the XForm does not delete its form file
+        if xform is not None and xform.xls:
+            self._delete_files([xform.xls.name], xform.xls.storage)
 
         host = settings.KOBOFORM_URL
         with transaction.atomic():
