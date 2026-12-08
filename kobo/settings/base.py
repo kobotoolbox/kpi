@@ -2634,7 +2634,7 @@ if env.int('PROJECT_HISTORY_LOG_LIFESPAN', default=False) or env.int(
 ):
     logging.warning(
         'PROJECT_HISTORY_LOG_LIFESPAN and ACCESS_LOG_LIFESPAN have been deprecated. '
-        'Use the single configuration ACCESS_LOG_LIFESPAN instead.'
+        'Use the single configuration AUDIT_LOG_LIFESPAN instead.'
     )
 # 24 months x 31 days/month = 744 default
 # Prefer AUDIT_LOG_LIFESPAN; fall back to the max of the two legacy vars.
