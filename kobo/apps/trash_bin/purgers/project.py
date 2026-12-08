@@ -66,7 +66,17 @@ class ProjectPurger(BasePurger):
         from kpi.models.asset_snapshot import AssetSnapshot
         from kpi.models.asset_version import AssetVersion
 
-        asset = self.objects.get()
+        # One project per chunk: `ProjectTrash` claims one record at a time,
+        # and a child is purged alone. Only the fields that the purge reads,
+        # never `content` and the other large JSON fields. The `post_delete`
+        # signal of the project reads `parent` once its row is gone
+        asset = (
+            self.objects.only(
+                'uid', 'name', 'parent', '_deployment_data', 'owner__username'
+            )
+            .select_related('owner')
+            .get()
+        )
         if self.request_author is None:
             self.request_author = asset.trash.request_author
         xform = self._get_xform(asset)
