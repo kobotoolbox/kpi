@@ -58,15 +58,13 @@ class AttachmentPurger(BasePurger):
                 for attachment in attachments
                 if attachment.delete_status != AttachmentDeleteStatus.DELETED
             ]
-            # `bulk_delete_files()` picks the API of the storage class, which
-            # the proxy hides
             bulk_delete_files(
                 [
                     path
                     for attachment in purged_attachments
                     for path in attachment.storage_paths
                 ],
-                default_kobocat_storage.backend,
+                default_kobocat_storage,
                 whole_folders=False,
             )
 

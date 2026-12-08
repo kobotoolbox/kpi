@@ -82,10 +82,8 @@ class AccountPurger(BasePurger):
         if not user.username:
             return False
 
-        # `delete_folder_page()` picks the API of the storage class, which the
-        # proxy hides
         return any(
-            delete_folder_page(user.username, storage.backend)
+            delete_folder_page(user.username, storage)
             for storage in (default_kpi_storage, default_kobocat_storage)
         )
 

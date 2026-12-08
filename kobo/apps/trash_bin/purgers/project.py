@@ -11,8 +11,7 @@ from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, XForm
 from kobo.apps.openrosa.apps.logger.xform_instance_parser import remove_uuid_prefix
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
 from kobo.apps.openrosa.libs.utils.viewer_tools import get_mongo_userform_id
-from kobo.apps.storage_backends.base import DefaultKpiStorageProxy, default_kpi_storage
-from kpi.deployment_backends.kc_access.storage import DefaultKobocatStorageProxy
+from kobo.apps.storage_backends.base import default_kpi_storage
 from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 from kpi.exceptions import InvalidXFormException, MissingXFormException
 from kpi.utils.log import logging
@@ -304,20 +303,14 @@ class ProjectPurger(BasePurger):
         SubmissionExportTask.objects.filter(pk__in=[pk for pk, _ in exports]).delete()
         return True
 
-    def _delete_files(
-        self,
-        paths: list[str | None],
-        storage: DefaultKpiStorageProxy | DefaultKobocatStorageProxy,
-    ):
+    def _delete_files(self, paths: list[str | None], storage):
         """
         Delete the files `paths` from `storage` at once, skipping empty paths.
         """
 
         bulk_delete_files(
             [path for path in paths if path],
-            # `bulk_delete_files()` picks the API of the storage class, which
-            # the proxy hides
-            storage.backend,
+            storage,
             whole_folders=False,
         )
 
@@ -343,7 +336,7 @@ class ProjectPurger(BasePurger):
         if asset.owner_id:
             rmdir(
                 f'{asset.owner.username}/asset_files/{asset.uid}',
-                default_kpi_storage.backend,
+                default_kpi_storage,
             )
         # Deleting the XForm deletes neither its form file nor the copies of
         # the form media that KoboCAT keeps
@@ -364,7 +357,7 @@ class ProjectPurger(BasePurger):
             xform_folder = xform.uuid or xform.id_string or f'__pk-{xform.pk}'
             rmdir(
                 f'{xform.user.username}/form-media/{xform_folder}',
-                metadata_storage.backend,
+                metadata_storage,
             )
 
         host = settings.KOBOFORM_URL
