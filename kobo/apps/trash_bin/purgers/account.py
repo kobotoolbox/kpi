@@ -60,35 +60,87 @@ class AccountPurger(BasePurger):
             self._detach_audit_logs(user)
             or self._detach_submissions(user)
             or self._reassign_trash_records(user, account_trash)
-            # Step 3: the files. Last, because each chunk checks the steps
-            # before again: those checks are indexed queries, while a check of
-            # the files lists both storages
-            or self._delete_files(user)
         ):
             return ChunkResult.MORE_TO_DO
+
+        # Step 3: the files. Last, because each chunk checks the steps before
+        # again: those checks are indexed queries, while a check of the files
+        # lists both storages
+        if (result := self._delete_files(user)) is not None:
+            return result
 
         # Step 4: the husk
         self._delete_husk(user, account_trash)
         return ChunkResult.DONE
 
-    def _delete_files(self, user: User) -> bool:
+    def _delete_files(self, user: User) -> ChunkResult | None:
         """
         Delete the next page of the files that are left in the folder of the
         account, on the storage of KPI, then on the storage of KoboCAT, and
-        return whether any was found.
+        return the result of the account, or `None` when no file is left to
+        delete.
 
         The purges of the projects have deleted their files. What is left,
         e.g. the files of the exports of the account, either has no row that
         points to it, or a row that the husk deletes.
+
+        A transfer gives a project to its new owner at once, then moves its
+        attachments and form media to the folder of the new owner in
+        background tasks. Until these are done, the folder of the account
+        holds files of other accounts: the account waits for the moves in
+        progress, and keeps its files when a move failed.
         """
 
-        if not user.username:
-            return False
+        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
+        # -> project_ownership.models -> kpi.models
+        from kobo.apps.project_ownership.models import (
+            TransferStatus,
+            TransferStatusChoices,
+            TransferStatusTypeChoices,
+        )
 
-        return any(
+        if not user.username:
+            return None
+
+        # The transfers of the projects of the account are deleted with them:
+        # these are the transfers of projects that other accounts own now
+        move_statuses = set(
+            TransferStatus.objects.filter(
+                transfer__invite__sender_id=user.pk,
+                status_type__in=[
+                    TransferStatusTypeChoices.ATTACHMENTS,
+                    TransferStatusTypeChoices.MEDIA_FILES,
+                ],
+            )
+            .exclude(
+                status__in=[
+                    TransferStatusChoices.SUCCESS,
+                    TransferStatusChoices.CANCELLED,
+                ]
+            )
+            .order_by()
+            .values_list('status', flat=True)
+            .distinct()
+        )
+        if move_statuses - {TransferStatusChoices.FAILED}:
+            # Moves in progress that get stuck are marked as failed after
+            # `PROJECT_OWNERSHIP_STUCK_THRESHOLD`
+            return ChunkResult.WAITING_FOR_CHILDREN
+
+        if move_statuses:
+            logging.warning(
+                f'TrashBin: the files of {user.username} are kept: files of'
+                f' projects that it transferred could not be moved out of them'
+            )
+            return None
+
+        if any(
             delete_folder_page(user.username, storage)
             for storage in (default_kpi_storage, default_kobocat_storage)
-        )
+        ):
+            return ChunkResult.MORE_TO_DO
+
+        return None
 
     def _delete_husk(self, user: User, account_trash: AccountTrash):
         """

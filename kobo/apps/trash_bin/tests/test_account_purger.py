@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.conf import settings
 from django.db import connection
 from django.test import TestCase
@@ -7,10 +9,19 @@ from kobo.apps.audit_log.models import AuditLog
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.models import Instance
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
+from kobo.apps.project_ownership.models import (
+    Invite,
+    Transfer,
+    TransferStatusChoices,
+    TransferStatusTypeChoices,
+)
+from kpi.models import Asset
 from kpi.tests.mixins.create_asset_and_submission_mixin import AssetSubmissionTestMixin
 from ..models.account import AccountTrash
 from ..purgers import ChunkResult
 from ..utils import move_to_trash
+
+DELETE_FOLDER_PAGE = 'kobo.apps.trash_bin.purgers.account.delete_folder_page'
 
 
 class AccountPurgerTestCase(TestCase, AssetSubmissionTestMixin):
@@ -23,6 +34,32 @@ class AccountPurgerTestCase(TestCase, AssetSubmissionTestMixin):
     def tearDown(self):
         # Postgres is rolled back between tests, MongoDB is not
         settings.MONGO_DB.instances.delete_many({})
+
+    def test_account_deletes_its_files_once_its_transfers_moved_theirs(self):
+        account = User.objects.get(username='someuser')
+        self._transfer_project(
+            account, TransferStatusChoices.SUCCESS, TransferStatusChoices.CANCELLED
+        )
+        self._move_to_trash(account, account)
+
+        with patch(DELETE_FOLDER_PAGE, return_value=False) as delete_folder_page:
+            self._purge(account)
+
+        assert delete_folder_page.call_count == 2
+        assert not User.objects.get(pk=account.pk).is_active
+
+    def test_account_keeps_its_files_when_a_transfer_failed_to_move_them(self):
+        account = User.objects.get(username='someuser')
+        self._transfer_project(
+            account, TransferStatusChoices.FAILED, TransferStatusChoices.SUCCESS
+        )
+        self._move_to_trash(account, account)
+
+        with patch(DELETE_FOLDER_PAGE, return_value=False) as delete_folder_page:
+            self._purge(account)
+
+        delete_folder_page.assert_not_called()
+        assert not User.objects.get(pk=account.pk).is_active
 
     def test_account_trashed_by_a_purged_account_is_deleted(self):
         author = User.objects.get(username='adminuser')
@@ -49,6 +86,23 @@ class AccountPurgerTestCase(TestCase, AssetSubmissionTestMixin):
         assert audit_log.user_uid == account_uid
         # Foreign keys are checked on commit, which a test never reaches
         connection.check_constraints()
+
+    def test_account_waits_for_the_files_of_its_transfers(self):
+        account = User.objects.get(username='someuser')
+        # One move failed, the other is still in progress
+        self._transfer_project(
+            account, TransferStatusChoices.FAILED, TransferStatusChoices.IN_PROGRESS
+        )
+        self._move_to_trash(account, account)
+
+        with patch(DELETE_FOLDER_PAGE, return_value=False) as delete_folder_page:
+            result = self._purge_chunks(account)
+
+        assert result == ChunkResult.WAITING_FOR_CHILDREN
+        delete_folder_page.assert_not_called()
+        # The steps before the files are done
+        assert not Asset.all_objects.filter(owner=account).exists()
+        assert AccountTrash.objects.filter(user=account).exists()
 
     def test_submissions_sent_to_others_keep_their_submitter(self):
         account = User.objects.get(username='someuser')
@@ -87,10 +141,36 @@ class AccountPurgerTestCase(TestCase, AssetSubmissionTestMixin):
         Purge `account`, one chunk at a time, until it is done.
         """
 
+        assert self._purge_chunks(account) == ChunkResult.DONE
+
+    def _purge_chunks(self, account: User) -> ChunkResult:
+        """
+        Purge `account`, one chunk at a time, and return the first result
+        that is not `MORE_TO_DO`.
+        """
+
         trash_id = AccountTrash.objects.get(user=account).pk
         for _ in range(50):
             trash = AccountTrash.objects.get(pk=trash_id)
-            if AccountTrash.purge_chunk([trash]) == ChunkResult.DONE:
-                return
+            if (result := AccountTrash.purge_chunk([trash])) != ChunkResult.MORE_TO_DO:
+                return result
 
-        raise AssertionError(f'{account.username} is not purged after 50 chunks')
+        raise AssertionError(f'{account.username} is still purged after 50 chunks')
+
+    def _transfer_project(
+        self, sender: User, attachments_status: str, media_files_status: str
+    ):
+        """
+        Transfer a new project from `sender` to `anotheruser`, with these
+        statuses for the moves of its attachments and of its form media.
+        """
+
+        recipient = User.objects.get(username='anotheruser')
+        project = Asset.objects.create(owner=recipient, name='Transferred project')
+        invite = Invite.objects.create(sender=sender, recipient=recipient)
+        transfer = Transfer.objects.create(invite=invite, asset=project)
+        for status_type, status in (
+            (TransferStatusTypeChoices.ATTACHMENTS, attachments_status),
+            (TransferStatusTypeChoices.MEDIA_FILES, media_files_status),
+        ):
+            transfer.statuses.filter(status_type=status_type).update(status=status)
