@@ -4,7 +4,15 @@ import { expect } from 'storybook/test'
 import RouteErrorFallback from './RouteErrorFallback'
 
 function Crash(): never {
-  throw new Error('Something broke while rendering')
+  const error = new Error('Something broke while rendering')
+  // A real stack carries the build's host and hashed chunk URLs, so Chromatic would see a change on every build
+  error.stack = [
+    'Error: Something broke while rendering',
+    '    at Crash (js-router-RouteErrorFallback-stories.iframe.bundle.js:26:9)',
+    '    at renderWithHooks (vendors.iframe.bundle.js:122942:18)',
+    '    at beginWork (vendors.iframe.bundle.js:129078:16)',
+  ].join('\n')
+  throw error
 }
 
 /** A real data router, so the story goes through the same `errorElement` path as the app */
