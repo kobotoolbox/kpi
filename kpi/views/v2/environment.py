@@ -129,10 +129,14 @@ class EnvironmentView(APIView):
 
     @classmethod
     def process_deprecated_configs(cls):
-        return {
-            key.lower(): getattr(constance.config, key, None)
-            for key in cls.DEPRECATED_CONFIGS
-        }
+        data = {}
+        for key in cls.DEPRECATED_CONFIGS:
+            result = getattr(constance.config, key, None)
+            if result is None:
+                # unlike other configs, dont error if not present
+                result = getattr(settings, key, None)
+            data[key.lower()] = result
+        return data
 
     @staticmethod
     def process_extra_project_metadata_configs(request):

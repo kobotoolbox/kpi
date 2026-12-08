@@ -104,6 +104,7 @@ class EnvironmentTests(BaseTestCase, RequiresStripeAPIKeyMixin):
             'open_rosa_server': settings.KOBOCAT_URL,
             'limited_count_max_rows': settings.API_LIMITED_COUNT_MAX,
             'terms_of_service__sitewidemessage__exists': False,
+            'project_history_log_lifespan': None,
             'audit_log_lifespan': settings.AUDIT_LOG_LIFESPAN,
             'use_team_label': config.USE_TEAM_LABEL,
             'usage_limit_enforcement': config.USAGE_LIMIT_ENFORCEMENT,
