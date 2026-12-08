@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.core.files.storage import default_storage
 from django.db import models, transaction
 from django.db.models.fields.json import KeyTextTransform
@@ -12,6 +11,7 @@ from django.utils import timezone
 
 from hub.models import ExtraUserDetail
 from kobo.apps.audit_log.audit_actions import AuditAction
+from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.models import Instance
 from kobo.apps.trackers.models import NLPUsageCounter
 from kpi.deployment_backends.kc_access.storage import default_kobocat_storage
@@ -60,7 +60,7 @@ class AccountPurger(BasePurger):
             # Step 3: what other tables keep of the account
             or self._detach_audit_logs(user)
             or self._detach_submissions(user)
-            or self._reassign_trash_records(user)
+            or self._reassign_trash_records(user, account_trash)
         ):
             return ChunkResult.MORE_TO_DO
 
@@ -68,7 +68,7 @@ class AccountPurger(BasePurger):
         self._delete_husk(user, account_trash)
         return ChunkResult.DONE
 
-    def _delete_files(self, user: settings.AUTH_USER_MODEL) -> bool:
+    def _delete_files(self, user: User) -> bool:
         """
         Delete the next page of the files that are left in the folder of the
         account, on the storage of KPI, then on the storage of KoboCAT, and
@@ -89,7 +89,7 @@ class AccountPurger(BasePurger):
             for storage in (default_storage, default_kobocat_storage)
         )
 
-    def _delete_husk(self, user: settings.AUTH_USER_MODEL, account_trash: AccountTrash):
+    def _delete_husk(self, user: User, account_trash: AccountTrash):
         """
         Delete what is left of the account: its user on KoboCAT, and its user,
         or an inactive placeholder in its place, with its trash record. Then
@@ -103,25 +103,18 @@ class AccountPurger(BasePurger):
         # -> trash_bin.purgers
         from kobo.apps.audit_log.models import AuditLog, AuditType
 
-        user_model = get_user_model()
         username = user.username
         request_author = account_trash.request_author
         audit_log = AuditLog(
-            app_label=user_model._meta.app_label,
-            model_name=user_model._meta.model_name,
+            app_label=User._meta.app_label,
+            model_name=User._meta.model_name,
             object_id=user.pk,
             user=request_author,
             user_uid=request_author.extra_details.uid,
             metadata={'username': username},
             log_type=AuditType.USER_MANAGEMENT,
         )
-        # A user that was created outside the usual sign-up flow may have no
-        # extra details, which the placeholder relies on. The removal was
-        # requested when the account was moved to trash
-        extra_details, _ = ExtraUserDetail.objects.get_or_create(
-            user=user,
-            defaults={'date_removal_requested': account_trash.date_created},
-        )
+        extra_details = self._get_extra_details(user, account_trash)
 
         try:
             # This signal runs on the cascade of the user, before its row is
@@ -151,7 +144,7 @@ class AccountPurger(BasePurger):
             )
 
     def _delete_projects(
-        self, user: settings.AUTH_USER_MODEL, account_trash: AccountTrash
+        self, user: User, account_trash: AccountTrash
     ) -> ChunkResult | None:
         """
         Delete the next chunk of the projects of the account, and return the
@@ -203,7 +196,7 @@ class AccountPurger(BasePurger):
 
         return ChunkResult.WAITING_FOR_CHILDREN
 
-    def _detach_audit_logs(self, user: settings.AUTH_USER_MODEL) -> bool:
+    def _detach_audit_logs(self, user: User) -> bool:
         """
         Set the user of the next batch of audit logs of the account to null,
         and return whether any was found.
@@ -219,7 +212,7 @@ class AccountPurger(BasePurger):
 
         return self._set_user_to_null(AuditLog.objects.filter(user_id=user.pk))
 
-    def _detach_submissions(self, user: settings.AUTH_USER_MODEL) -> bool:
+    def _detach_submissions(self, user: User) -> bool:
         """
         Set the user of the next batch of submissions that the account sent
         to the projects of other accounts to null, and return whether any was
@@ -232,7 +225,25 @@ class AccountPurger(BasePurger):
 
         return self._set_user_to_null(Instance.objects.filter(user_id=user.pk))
 
-    def _make_project_trash_records_due(self, user: settings.AUTH_USER_MODEL):
+    def _get_extra_details(
+        self, user: User, account_trash: AccountTrash
+    ) -> ExtraUserDetail:
+        """
+        Return the extra details of `user`, created when missing, so that the
+        account always has a uid.
+
+        A user that was created outside the usual sign-up flow may have no
+        extra details. The removal was requested when the account was moved
+        to trash.
+        """
+
+        extra_details, _ = ExtraUserDetail.objects.get_or_create(
+            user=user,
+            defaults={'date_removal_requested': account_trash.date_created},
+        )
+        return extra_details
+
+    def _make_project_trash_records_due(self, user: User):
         """
         Make the trash records of the projects of the account due right away,
         so that their own purgers purge them, in parallel with the account.
@@ -254,7 +265,7 @@ class AccountPurger(BasePurger):
                 empty_now=True, date_modified=timezone.now()
             )
 
-    def _reassign_trash_records(self, user: settings.AUTH_USER_MODEL) -> bool:
+    def _reassign_trash_records(self, user: User, account_trash: AccountTrash) -> bool:
         """
         Give the next batch of trash records that the account wrote, for the
         objects of other accounts, to the owners of these objects, and return
@@ -285,12 +296,6 @@ class AccountPurger(BasePurger):
             ),
             AccountTrash: models.F('user_id'),
         }
-        extra_details = getattr(user, 'extra_details', None)
-        request_author = {
-            'username': user.username,
-            'uid': extra_details.uid if extra_details else None,
-        }
-
         for trash_model, owner_id in owner_id_by_trash_model.items():
             # Records whose object has no owner left, e.g. the trash record
             # of an attachment whose project is gone, are deleted with the
@@ -307,11 +312,18 @@ class AccountPurger(BasePurger):
             if not trash_ids:
                 continue
 
+            extra_details = self._get_extra_details(user, account_trash)
             # Records that a purger holds are waited for: their chunk is short
             trash_model.objects.filter(pk__in=trash_ids).update(
                 request_author_id=owner_id,
                 metadata=UpdateJSONFieldAttributes(
-                    'metadata', updates={'original_request_author': request_author}
+                    'metadata',
+                    updates={
+                        'original_request_author': {
+                            'username': user.username,
+                            'uid': extra_details.uid,
+                        }
+                    },
                 ),
                 date_modified=timezone.now(),
             )
@@ -323,16 +335,14 @@ class AccountPurger(BasePurger):
 
         return False
 
-    def _replace_with_placeholder(
-        self, user: settings.AUTH_USER_MODEL, extra_details: ExtraUserDetail
-    ):
+    def _replace_with_placeholder(self, user: User, extra_details: ExtraUserDetail):
         """
         Replace `user` with an inactive placeholder that has the same primary
         key, which keeps others from signing up with the same username. The
         placeholder keeps the uid of the account and the dates of its removal.
         """
 
-        placeholder = get_user_model()(
+        placeholder = User(
             pk=user.pk,
             username=user.username,
             last_login=user.last_login,
