@@ -53,6 +53,64 @@ def bulk_delete_files(
             storage.delete(path)
 
 
+def delete_folder_page(directory: str, storage: Storage) -> bool:
+    """
+    Delete the next page of the files under `directory`, and return whether
+    any was found.
+
+    * FileSystemStorage – deletes the whole folder at once.
+    * S3Boto3Storage    – lists, then deletes, up to `S3_DELETE_BATCH_SIZE` files.
+    * AzureStorage      – lists, then deletes, up to `AZURE_DELETE_BATCH_SIZE`
+      files.
+
+    Other storages delete the whole folder at once, with `rmdir()`.
+
+    ``directory`` must be relative to the storage root.
+    """
+
+    directory = directory.strip('/')
+    if not directory:
+        raise ValueError('`directory` must not be the storage root')
+
+    if isinstance(storage, FileSystemStorage):
+        if not storage.exists(directory):
+            return False
+        shutil.rmtree(storage.path(directory))
+        return True
+
+    location = getattr(storage, 'location', '').strip('/')
+    # The trailing slash keeps out the folders whose name starts with the
+    # name of `directory`
+    prefix = f'{location}/{directory}/' if location else f'{directory}/'
+
+    if isinstance(storage, S3Boto3Storage):
+        keys = [
+            summary.key
+            for summary in storage.bucket.objects.filter(Prefix=prefix).limit(
+                settings.S3_DELETE_BATCH_SIZE
+            )
+        ]
+    elif isinstance(storage, AzureStorage):
+        pages = storage.client.list_blobs(
+            name_starts_with=prefix,
+            results_per_page=settings.AZURE_DELETE_BATCH_SIZE,
+        ).by_page()
+        keys = [blob.name for blob in next(pages, [])]
+    else:
+        directories, files = storage.listdir(directory)
+        rmdir(directory, storage)
+        return bool(directories or files)
+
+    if not keys:
+        return False
+
+    # `bulk_delete_files()` adds the location back
+    bulk_delete_files(
+        [key[len(location) + 1 :] if location else key for key in keys], storage
+    )
+    return True
+
+
 def is_filesystem_storage(storage) -> bool:
     # Case 1: storage *is* a FileSystemStorage
     if isinstance(storage, FileSystemStorage):
