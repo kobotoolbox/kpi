@@ -2,9 +2,7 @@ import React from 'react'
 
 import autoBind from 'react-autobind'
 import Modal from '#/components/common/modal'
-import { MODAL_TYPES, PROJECT_SETTINGS_CONTEXTS } from '#/constants'
 import pageState from '#/pageState.store'
-import { ProjectSettings } from '#/project/ProjectSettings'
 
 /**
  * Custom modal component for displaying complex modals.
@@ -16,7 +14,7 @@ import { ProjectSettings } from '#/project/ProjectSettings'
  *
  * ```
  * pageState.showModal({
- *   type: MODAL_TYPES.NEW_FORM
+ *   type: MODAL_TYPES.SOME_TYPE
  * });
  * ```
  *
@@ -38,20 +36,9 @@ class BigModal extends React.Component {
   componentDidMount() {
     var type = this.props.params.type
     switch (type) {
-      case MODAL_TYPES.NEW_FORM:
-        // title is set by formEditors
-        break
-
       default:
         console.error(`Unknown modal type: "${type}"!`)
     }
-  }
-
-  /**
-   * @param {string} title
-   */
-  setModalTitle(title) {
-    this.setState({ title: title })
   }
 
   static getDerivedStateFromProps(props, state) {
@@ -71,22 +58,13 @@ class BigModal extends React.Component {
       <Modal
         open
         onClose={this.onModalClose}
-        title={this.state.title}
         className={this.state.modalClass}
         isDuplicated={this.props.params.isDuplicated}
         customModalHeader={this.props.params.customModalHeader}
         disableBackdropClose={this.props.params.disableBackdropClose}
         disableEscClose={this.props.params.disableEscClose}
       >
-        <Modal.Body>
-          {this.props.params.type === MODAL_TYPES.NEW_FORM && (
-            <ProjectSettings
-              context={PROJECT_SETTINGS_CONTEXTS.NEW}
-              onSetModalTitle={this.setModalTitle}
-              initialTemplateUid={this.props.params.initialTemplateUid}
-            />
-          )}
-        </Modal.Body>
+        <Modal.Body />
       </Modal>
     )
   }
