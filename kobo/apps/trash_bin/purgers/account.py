@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 class AccountPurger(BasePurger):
     """
     Delete an account, one step per call of `process_chunk()`: its projects,
-    then its files, then what other tables keep of it, then the account
+    then what other tables keep of it, then its files, then the account
     itself.
 
     Like `ProjectPurger`, each call finds the first step that has something
@@ -55,12 +55,14 @@ class AccountPurger(BasePurger):
             return result
 
         if (
-            # Step 2: the files
-            self._delete_files(user)
-            # Step 3: what other tables keep of the account
-            or self._detach_audit_logs(user)
+            # Step 2: what other tables keep of the account
+            self._detach_audit_logs(user)
             or self._detach_submissions(user)
             or self._reassign_trash_records(user, account_trash)
+            # Step 3: the files. Last, because each chunk checks the steps
+            # before again: those checks are indexed queries, while a check of
+            # the files lists both storages
+            or self._delete_files(user)
         ):
             return ChunkResult.MORE_TO_DO
 
