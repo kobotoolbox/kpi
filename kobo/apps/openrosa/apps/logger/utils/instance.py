@@ -182,7 +182,11 @@ def delete_instances(xform: XForm, request_data: dict) -> int:
         # cannot be retried, so it is logged instead, like
         # `pre_delete_attachment()` does. The files are left orphaned on storage.
         try:
-            bulk_delete_files(files_to_delete, default_kobocat_storage)
+            # Not whole folders: old attachments sit right under
+            # `{username}/attachments/`, a folder that their submissions share
+            bulk_delete_files(
+                files_to_delete, default_kobocat_storage, whole_folders=False
+            )
         except Exception as e:
             logging.error(
                 f'Failed to delete {len(files_to_delete)} attachment file(s) of'
