@@ -35,6 +35,7 @@ export interface EnvironmentResponse {
   use_team_label: boolean
   usage_limit_enforcement: boolean
   allow_self_account_deletion: boolean
+  project_history_log_lifespan: number
   audit_log_lifespan: number
   /**
    * A list of (value, label) tuples for sectors

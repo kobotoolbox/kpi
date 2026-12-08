@@ -25962,6 +25962,9 @@
                     "allow_self_account_deletion": {
                         "type": "boolean"
                     },
+                    "project_history_log_lifespan": {
+                        "type": "integer"
+                    },
                     "audit_log_lifespan": {
                         "type": "integer"
                     },
@@ -26113,6 +26116,7 @@
                     "open_rosa_server",
                     "operational_purpose_choices",
                     "privacy_policy_url",
+                    "project_history_log_lifespan",
                     "project_metadata_fields",
                     "registration_open",
                     "sector_choices",

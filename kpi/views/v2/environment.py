@@ -68,6 +68,8 @@ class EnvironmentView(APIView):
         'AUDIT_LOG_LIFESPAN',
     ]
 
+    DEPRECATED_CONFIGS = ['PROJECT_HISTORY_LOG_LIFESPAN']
+
     versioning_class = APIV2Versioning
 
     @classmethod
@@ -99,6 +101,7 @@ class EnvironmentView(APIView):
         data.update(self.process_auth_configs(request))
         data.update(self.process_other_configs(request))
         data.update(self.static_configs(request))
+        data.update(self.process_deprecated_configs())
         return Response(data)
 
     @classmethod
@@ -123,6 +126,13 @@ class EnvironmentView(APIView):
         data['country_choices'] = COUNTRIES
         data['interface_languages'] = settings.LANGUAGES
         return data
+
+    @classmethod
+    def process_deprecated_configs(cls):
+        return {
+            key.lower(): getattr(constance.config, key, None)
+            for key in cls.DEPRECATED_CONFIGS
+        }
 
     @staticmethod
     def process_extra_project_metadata_configs(request):

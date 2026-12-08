@@ -38,6 +38,7 @@ export const getEnvironmentRetrieveResponseMock = (
   use_team_label: faker.datatype.boolean(),
   usage_limit_enforcement: faker.datatype.boolean(),
   allow_self_account_deletion: faker.datatype.boolean(),
+  project_history_log_lifespan: faker.number.int(),
   audit_log_lifespan: faker.number.int(),
   sector_choices: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>

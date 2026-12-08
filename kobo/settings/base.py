@@ -2629,6 +2629,13 @@ AUTOQA_GEMMA_MODEL_AIP_ARN = env.str(
     'AUTOQA_GEMMA_MODEL_AIP_ARN', default='google.gemma-3-27b-it'
 )
 
+if env.int('PROJECT_HISTORY_LOG_LIFESPAN', default=False) or env.int(
+    'ACCESS_LOG_LIFESPAN', default=False
+):
+    logging.warning(
+        'PROJECT_HISTORY_LOG_LIFESPAN and ACCESS_LOG_LIFESPAN have been deprecated. '
+        'Use the single configuration ACCESS_LOG_LIFESPAN instead.'
+    )
 # 24 months x 31 days/month = 744 default
 # Prefer AUDIT_LOG_LIFESPAN; fall back to the max of the two legacy vars.
 AUDIT_LOG_LIFESPAN = env.int(
