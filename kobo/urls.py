@@ -155,7 +155,6 @@ urlpatterns = [
     ),
     path('markdownx-uploader/', include('kobo.apps.markdownx_uploader.urls')),
     path('help/', include('kobo.apps.help.urls')),
-    path('me/view-settings/', include('kobo.apps.view_settings.urls')),
 ]
 
 if settings.ENABLE_METRICS:

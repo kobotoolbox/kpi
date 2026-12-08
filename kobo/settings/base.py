@@ -155,7 +155,7 @@ INSTALLED_APPS = (
     'kobo.apps.long_running_migrations.app.LongRunningMigrationAppConfig',
     'kobo.apps.user_reports.apps.UserReportsConfig',
     'kobo.apps.support_tools.apps.SupportToolsConfig',
-    'kobo.apps.view_settings.ViewSettingsAppConfig',
+    'kobo.apps.display_settings.DisplaySettingsAppConfig',
     'drf_spectacular',
     'csp',
 )

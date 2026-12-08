@@ -4,14 +4,14 @@ from django.db import models
 from kpi.models.abstract_models import AbstractTimeStampedModel
 
 
-class UserViewSettings(AbstractTimeStampedModel):
+class UserDisplaySettings(AbstractTimeStampedModel):
     id = models.BigAutoField(primary_key=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    view_type = models.CharField(
+    display_type = models.CharField(
         max_length=60,
         db_index=True,
     )
-    view_settings = models.JSONField(default=dict)
+    display_settings = models.JSONField(default=dict)
 
     class Meta:
-        unique_together = ('user', 'view_type')
+        unique_together = ('user', 'display_type')
