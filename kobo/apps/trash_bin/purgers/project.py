@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from django.conf import settings
-from django.core.files.storage import default_storage
 from django.db import models, transaction
 from django.utils import timezone
 
@@ -12,6 +11,8 @@ from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, XForm
 from kobo.apps.openrosa.apps.logger.xform_instance_parser import remove_uuid_prefix
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
 from kobo.apps.openrosa.libs.utils.viewer_tools import get_mongo_userform_id
+from kobo.apps.storage_backends.base import DefaultKpiStorageProxy, default_kpi_storage
+from kpi.deployment_backends.kc_access.storage import DefaultKobocatStorageProxy
 from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 from kpi.exceptions import InvalidXFormException, MissingXFormException
 from kpi.utils.log import logging
@@ -303,16 +304,20 @@ class ProjectPurger(BasePurger):
         SubmissionExportTask.objects.filter(pk__in=[pk for pk, _ in exports]).delete()
         return True
 
-    def _delete_files(self, paths: list[str | None], storage):
+    def _delete_files(
+        self,
+        paths: list[str | None],
+        storage: DefaultKpiStorageProxy | DefaultKobocatStorageProxy,
+    ):
         """
         Delete the files `paths` from `storage` at once, skipping empty paths.
         """
 
-        # `bulk_delete_files()` picks the API of the storage class, which the
-        # proxy hides
         bulk_delete_files(
             [path for path in paths if path],
-            getattr(storage, 'backend', storage),
+            # `bulk_delete_files()` picks the API of the storage class, which
+            # the proxy hides
+            storage.backend,
             whole_folders=False,
         )
 
@@ -336,7 +341,10 @@ class ProjectPurger(BasePurger):
         # Before the rows: a purger that dies in between removes the files
         # again on its next claim, instead of leaving them behind
         if asset.owner_id:
-            rmdir(f'{asset.owner.username}/asset_files/{asset.uid}', default_storage)
+            rmdir(
+                f'{asset.owner.username}/asset_files/{asset.uid}',
+                default_kpi_storage.backend,
+            )
         # Deleting the XForm deletes neither its form file nor the copies of
         # the form media that KoboCAT keeps
         if xform is not None:
@@ -356,7 +364,7 @@ class ProjectPurger(BasePurger):
             xform_folder = xform.uuid or xform.id_string or f'__pk-{xform.pk}'
             rmdir(
                 f'{xform.user.username}/form-media/{xform_folder}',
-                getattr(metadata_storage, 'backend', metadata_storage),
+                metadata_storage.backend,
             )
 
         host = settings.KOBOFORM_URL

@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from django.conf import settings
-from django.core.files.storage import default_storage
 from django.db import models, transaction
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.signals import post_delete
@@ -13,6 +12,7 @@ from hub.models import ExtraUserDetail
 from kobo.apps.audit_log.audit_actions import AuditAction
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.models import Instance
+from kobo.apps.storage_backends.base import default_kpi_storage
 from kobo.apps.trackers.models import NLPUsageCounter
 from kpi.deployment_backends.kc_access.storage import default_kobocat_storage
 from kpi.deployment_backends.kc_access.utils import (
@@ -85,8 +85,8 @@ class AccountPurger(BasePurger):
         # `delete_folder_page()` picks the API of the storage class, which the
         # proxy hides
         return any(
-            delete_folder_page(user.username, getattr(storage, 'backend', storage))
-            for storage in (default_storage, default_kobocat_storage)
+            delete_folder_page(user.username, storage.backend)
+            for storage in (default_kpi_storage, default_kobocat_storage)
         )
 
     def _delete_husk(self, user: User, account_trash: AccountTrash):
