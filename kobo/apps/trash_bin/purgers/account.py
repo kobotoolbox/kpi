@@ -12,6 +12,7 @@ from hub.models import ExtraUserDetail
 from kobo.apps.audit_log.audit_actions import AuditAction
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.models import Instance
+from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
 from kobo.apps.storage_backends.base import default_kpi_storage
 from kobo.apps.trackers.models import NLPUsageCounter
 from kpi.deployment_backends.kc_access.storage import default_kobocat_storage
@@ -216,20 +217,40 @@ class AccountPurger(BasePurger):
         # -> trash_bin.purgers
         from kobo.apps.audit_log.models import AuditLog
 
-        return self._set_user_to_null(AuditLog.objects.filter(user_id=user.pk))
+        audit_log_ids = self._get_page_ids(AuditLog.objects.filter(user_id=user.pk))
+        if not audit_log_ids:
+            return False
+
+        AuditLog.objects.filter(pk__in=audit_log_ids).update(user=None)
+        return True
 
     def _detach_submissions(self, user: User) -> bool:
         """
         Set the user of the next batch of submissions that the account sent
         to the projects of other accounts to null, and return whether any was
-        found.
+        found. Its own projects and their submissions are deleted by then, so
+        these are all the submissions that are left with the account as their
+        user.
 
         `Instance.user` is `SET_NULL`: the husk would update all of them in
         one `UPDATE`, which can take millions of rows for an account that
         collects data for others.
+
+        The username of the account is kept first in `submitted_by`, where it
+        is missing, as the `pre_delete` signal of the KoboCAT user does: the
+        signal finds none of these submissions once their user is null.
         """
 
-        return self._set_user_to_null(Instance.objects.filter(user_id=user.pk))
+        submission_ids = self._get_page_ids(Instance.objects.filter(user_id=user.pk))
+        if not submission_ids:
+            return False
+
+        with kc_transaction_atomic():
+            ParsedInstance.objects.filter(
+                instance_id__in=submission_ids, submitted_by__isnull=True
+            ).update(submitted_by=user.username)
+            Instance.objects.filter(pk__in=submission_ids).update(user=None)
+        return True
 
     def _get_extra_details(
         self, user: User, account_trash: AccountTrash
@@ -248,6 +269,18 @@ class AccountPurger(BasePurger):
             defaults={'date_removal_requested': account_trash.date_created},
         )
         return extra_details
+
+    def _get_page_ids(self, queryset: models.QuerySet) -> list[int]:
+        """
+        Return the primary keys of the next `DEFAULT_BATCH_SIZE` rows of
+        `queryset`, in any order.
+        """
+
+        return list(
+            queryset.order_by().values_list('pk', flat=True)[
+                : settings.DEFAULT_BATCH_SIZE
+            ]
+        )
 
     def _make_project_trash_records_due(self, user: User):
         """
@@ -370,20 +403,3 @@ class AccountPurger(BasePurger):
         placeholder_extra_details.save(
             update_fields=['uid', 'date_removal_requested', 'date_removed']
         )
-
-    def _set_user_to_null(self, queryset: models.QuerySet) -> bool:
-        """
-        Set the user of the next `DEFAULT_BATCH_SIZE` rows of `queryset` to
-        null, and return whether any was found.
-        """
-
-        ids = list(
-            queryset.order_by().values_list('pk', flat=True)[
-                : settings.DEFAULT_BATCH_SIZE
-            ]
-        )
-        if not ids:
-            return False
-
-        queryset.filter(pk__in=ids).update(user=None)
-        return True

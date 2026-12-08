@@ -1,20 +1,28 @@
+from django.conf import settings
 from django.db import connection
 from django.test import TestCase
 
 from kobo.apps.audit_log.audit_actions import AuditAction
 from kobo.apps.audit_log.models import AuditLog
 from kobo.apps.kobo_auth.shortcuts import User
+from kobo.apps.openrosa.apps.logger.models import Instance
+from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
+from kpi.tests.mixins.create_asset_and_submission_mixin import AssetSubmissionTestMixin
 from ..models.account import AccountTrash
 from ..purgers import ChunkResult
 from ..utils import move_to_trash
 
 
-class AccountPurgerTestCase(TestCase):
+class AccountPurgerTestCase(TestCase, AssetSubmissionTestMixin):
     """
     Test how the trash purgers delete accounts
     """
 
     fixtures = ['test_data']
+
+    def tearDown(self):
+        # Postgres is rolled back between tests, MongoDB is not
+        settings.MONGO_DB.instances.delete_many({})
 
     def test_account_trashed_by_a_purged_account_is_deleted(self):
         author = User.objects.get(username='adminuser')
@@ -41,6 +49,22 @@ class AccountPurgerTestCase(TestCase):
         assert audit_log.user_uid == account_uid
         # Foreign keys are checked on commit, which a test never reaches
         connection.check_constraints()
+
+    def test_submissions_sent_to_others_keep_their_submitter(self):
+        account = User.objects.get(username='someuser')
+        owner = User.objects.get(username='anotheruser')
+        _, _, instance, _, _ = self._create_test_asset_and_submission(user=owner)
+        # A submission that `account` sent to the project of `owner` before
+        # `submitted_by` existed
+        Instance.objects.filter(pk=instance.pk).update(user=account)
+        ParsedInstance.objects.filter(instance_id=instance.pk).update(submitted_by=None)
+        self._move_to_trash(account, account)
+
+        self._purge(account)
+
+        assert Instance.objects.get(pk=instance.pk).user_id is None
+        parsed_instance = ParsedInstance.objects.get(instance_id=instance.pk)
+        assert parsed_instance.submitted_by == account.username
 
     def _move_to_trash(
         self, account: User, request_author: User, retain_placeholder: bool = True
