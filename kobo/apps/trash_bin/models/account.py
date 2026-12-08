@@ -7,7 +7,8 @@ from django.utils.timezone import now
 
 from hub.models import ExtraUserDetail
 from kpi.fields import KpiUidField
-from ..type_aliases import UpdatedQuerySetAndCount
+from ..purgers.account import AccountPurger
+from ..type_aliases import ClaimedTrashRecords, UpdatedQuerySetAndCount
 from . import BaseTrash
 
 
@@ -23,6 +24,7 @@ class AccountTrash(BaseTrash):
         verbose_name_plural = 'users'
 
     retention_setting = 'ACCOUNT_TRASH_RETENTION'
+    purger_class = AccountPurger
 
     def __str__(self) -> str:
         return f'{self.user.username} - {self.scheduled_time}'
@@ -43,3 +45,9 @@ class AccountTrash(BaseTrash):
                 date_removal_requested=date_removal_requested
             )
         return queryset, updated
+
+    @classmethod
+    def _get_purged_objects(cls, records: ClaimedTrashRecords) -> models.QuerySet:
+        return get_user_model().objects.filter(
+            pk__in=[record.user_id for record in records]
+        )
