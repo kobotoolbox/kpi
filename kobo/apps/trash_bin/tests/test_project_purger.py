@@ -246,6 +246,21 @@ class ProjectPurgerTestCase(TestCase, AssetSubmissionTestMixin):
         assert logging_mock.warning.called
         assert not Asset.all_objects.filter(pk=self.asset.pk).exists()
 
+    def test_xform_of_a_failed_transfer_is_purged(self):
+        attachment_paths = self.attachment.storage_paths
+        # The transfer committed the new owner of the XForm in KoboCAT, then
+        # failed before it committed the new owner of the project in KPI
+        XForm.all_objects.filter(pk=self.xform.pk).update(user=self.author)
+        trash = self._move_to_trash(self.asset)
+
+        assert self._purge(trash)[-1] == ChunkResult.DONE
+
+        assert not Asset.all_objects.filter(pk=self.asset.pk).exists()
+        assert not XForm.all_objects.filter(pk=self.xform.pk).exists()
+        assert not Instance.objects.filter(pk=self.instance.pk).exists()
+        assert not any(default_kobocat_storage.exists(p) for p in attachment_paths)
+        assert self._count_mongo_documents() == 0
+
     def test_xform_of_another_project_is_never_touched(self):
         other_asset, other_xform, other_instance, *_ = (
             self._create_test_asset_and_submission(user=self.owner)

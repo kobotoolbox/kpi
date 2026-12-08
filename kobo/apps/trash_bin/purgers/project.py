@@ -11,6 +11,7 @@ from kobo.apps.audit_log.audit_actions import AuditAction
 from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, XForm
 from kobo.apps.openrosa.apps.logger.xform_instance_parser import remove_uuid_prefix
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
+from kobo.apps.openrosa.libs.utils.viewer_tools import get_mongo_userform_id
 from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 from kpi.exceptions import InvalidXFormException, MissingXFormException
 from kpi.utils.log import logging
@@ -355,9 +356,11 @@ class ProjectPurger(BasePurger):
 
         host = settings.KOBOFORM_URL
         with transaction.atomic():
-            with kc_transaction_atomic():
-                if asset.has_deployment:
-                    asset.deployment.delete()
+            # The XForm that `_get_xform()` returned, not the one of the
+            # deployment: the deployment refuses the XForm of a failed transfer
+            if xform is not None:
+                with kc_transaction_atomic():
+                    xform.delete()
 
             ImportTask.objects.filter(
                 models.Q(data__destination=f'{host}/api/v2/assets/{asset.uid}/')
@@ -394,7 +397,9 @@ class ProjectPurger(BasePurger):
 
         # `start=0`: PyMongo refuses `skip(None)`
         cursor, _ = MongoHelper.get_instances(
-            asset.deployment.mongo_userform_id,
+            # With the owner of the project, as the deployment does: a failed
+            # transfer leaves its Mongo documents with that owner
+            get_mongo_userform_id(xform, asset.owner.username),
             start=0,
             limit=settings.SUBMISSION_DELETION_BATCH_SIZE,
             fields={
@@ -492,22 +497,57 @@ class ProjectPurger(BasePurger):
     def _get_xform(self, asset: Asset) -> XForm | None:
         """
         Return the XForm of `asset`, or `None` when the project was never
-        deployed or its XForm is missing.
+        deployed, or its XForm is missing or belongs to another project.
+
+        The deployment refuses an XForm whose owner is not the owner of the
+        project. A transfer that failed between the KoboCAT commit and the KPI
+        commit leaves such an XForm: `kpi_asset_uid` tells it apart from the
+        XForm of another project, which is never touched.
 
         A missing XForm is logged, not raised, and the purge goes on with the
         rest of the project. The Mongo documents of that XForm are left behind:
-        no index serves a query on `_xform_id_string`. An XForm that belongs to
-        another project (`InvalidXFormException`) is never touched.
+        no index serves a query on `_xform_id_string`.
         """
 
         if not asset.has_deployment:
             return None
 
+        deployment = asset.deployment
         try:
-            return asset.deployment.xform
-        except (MissingXFormException, InvalidXFormException):
+            return deployment.xform
+        except MissingXFormException:
             logging.warning(
                 f'TrashBin: the XForm of project {asset.uid} is missing, its'
                 ' submissions and attachments are not purged'
             )
             return None
+        except InvalidXFormException:
+            pass
+
+        # The fields of the XForm of the deployment, without the large ones,
+        # e.g. `xml` and `json`. The delete signals of the XForm read
+        # `num_of_submissions` once its row is gone: it must be loaded
+        xform = (
+            XForm.all_objects.filter(
+                pk=deployment.backend_response['formid'], kpi_asset_uid=asset.uid
+            )
+            .only(
+                'user__username',
+                'id_string',
+                'num_of_submissions',
+                'attachment_storage_bytes',
+                'require_auth',
+                'uuid',
+                'mongo_uuid',
+                'encrypted',
+                'last_submission_time',
+            )
+            .select_related('user')
+            .first()
+        )
+        if xform is None:
+            logging.warning(
+                f'TrashBin: the XForm of project {asset.uid} belongs to another'
+                ' project, its submissions and attachments are not purged'
+            )
+        return xform
