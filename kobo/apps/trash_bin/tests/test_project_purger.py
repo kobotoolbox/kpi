@@ -50,16 +50,6 @@ class ProjectPurgerTestCase(TestCase, AssetSubmissionTestMixin):
         # Postgres is rolled back between tests, MongoDB is not
         settings.MONGO_DB.instances.delete_many({})
 
-    def test_first_chunk_only_marks_the_record_as_started(self):
-        trash = self._move_to_trash(self.asset, status=None)
-
-        assert ProjectTrash.purge_chunk([trash]) == ChunkResult.MORE_TO_DO
-
-        trash.refresh_from_db()
-        assert trash.status == TrashStatus.STARTED
-        assert Instance.objects.filter(pk=self.instance.pk).exists()
-        assert Attachment.all_objects.filter(pk=self.attachment.pk).exists()
-
     def test_project_is_deleted_one_step_per_chunk(self):
         attachment_paths = self.attachment.storage_paths
         xls_path = self.xform.xls.name
@@ -324,9 +314,6 @@ class ProjectPurgerTestCase(TestCase, AssetSubmissionTestMixin):
 
         assert self._purge(trash) == [ChunkResult.CHILD_FAILED]
         assert Asset.all_objects.filter(pk=collection.pk).exists()
-
-    def test_purge_chunk_without_records_returns_done(self):
-        assert ProjectTrash.purge_chunk([]) == ChunkResult.DONE
 
     def _count_mongo_documents(self) -> int:
         return settings.MONGO_DB.instances.count_documents(

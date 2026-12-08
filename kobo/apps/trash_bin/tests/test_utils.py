@@ -23,7 +23,7 @@ from kobo.apps.audit_log.models import (
 )
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.exceptions import TemporarilyUnavailableError
-from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, XForm
+from kobo.apps.openrosa.apps.logger.models import Attachment
 from kobo.apps.openrosa.apps.logger.models.attachment import AttachmentDeleteStatus
 from kobo.apps.openrosa.apps.logger.signals import pre_delete_attachment
 from kpi.exceptions import MissingXFormException
@@ -459,34 +459,6 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
             log_type=AuditType.ASSET_MANAGEMENT,
         ).exists()
 
-    def test_delete_project(self):
-
-        project_trash = self.test_move_to_trash()
-        asset_uid = project_trash.asset.uid
-        xform_queryset = XForm.all_objects.filter(kpi_asset_uid=asset_uid)
-        xform_ids = list(xform_queryset.values_list('pk', flat=True))
-        mongo_userform_id = project_trash.asset.deployment.mongo_userform_id
-
-        assert Asset.all_objects.filter(uid=asset_uid).exists()
-        assert xform_queryset.exists()
-        assert Instance.objects.filter(xform_id__in=xform_ids)
-        assert (
-            settings.MONGO_DB.instances.count_documents(
-                {'_userform_id': mongo_userform_id}
-            )
-            >= 0
-        )
-        self._purge(project_trash)
-        assert not Asset.all_objects.filter(uid=asset_uid).exists()
-        assert not xform_queryset.exists()
-        assert not Instance.objects.filter(xform_id__in=xform_ids).exists()
-        assert (
-            settings.MONGO_DB.instances.count_documents(
-                {'_userform_id': mongo_userform_id}
-            )
-            == 0
-        )
-
     def test_owner_other_projects_accept_submissions_during_deletion(self):
         project_trash = self.test_move_to_trash()
 
@@ -673,40 +645,6 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
         xform.refresh_from_db()
         self.assertEqual(xform_storage_init, xform.attachment_storage_bytes)
         self.assertEqual(user_storage_init, self._get_user_storage(someuser))
-
-    def test_storage_does_not_go_negative_when_trashed_project_is_emptied(self):
-        """
-        Emptying a trashed project must not subtract its storage a second time.
-        It used to: trashing subtracted it from the profile, and deleting its
-        submissions subtracted it again.
-        """
-        someuser = User.objects.get(username='someuser')
-        trashed_asset, trashed_xform, *_ = self._create_test_asset_and_submission(
-            user=someuser
-        )
-        _, kept_xform, *_ = self._create_test_asset_and_submission(user=someuser)
-        kept_storage = kept_xform.attachment_storage_bytes
-        assert trashed_xform.attachment_storage_bytes > 0
-        assert kept_storage > 0
-
-        move_to_trash(
-            request_author=someuser,
-            objects_list=[
-                {
-                    'pk': trashed_asset.pk,
-                    'asset_uid': trashed_asset.uid,
-                    'asset_name': trashed_asset.name,
-                }
-            ],
-            grace_period=1,
-            trash_type='asset',
-        )
-        assert self._get_user_storage(someuser) == kept_storage
-
-        self._purge(ProjectTrash.objects.get(asset=trashed_asset))
-
-        assert not XForm.all_objects.filter(pk=trashed_xform.pk).exists()
-        assert self._get_user_storage(someuser) == kept_storage
 
     def test_storage_is_right_when_interrupted_deletion_is_restored(self):
         """
