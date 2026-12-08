@@ -30,10 +30,8 @@ interface GetSubmissionsDefinition extends Function {
 }
 
 interface GetSubmissionsCompletedDefinition extends Function {
-  (response: PaginatedResponse<SubmissionResponse>, options: GetSubmissionsOptions): void
-  listen: (
-    callback: (response: PaginatedResponse<SubmissionResponse>, options: GetSubmissionsOptions) => void,
-  ) => Function
+  (response: PaginatedSubmissionsResponse, options: GetSubmissionsOptions): void
+  listen: (callback: (response: PaginatedSubmissionsResponse, options: GetSubmissionsOptions) => void) => Function
 }
 
 interface GetSubmissionsFailedDefinition extends Function {
