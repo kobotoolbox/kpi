@@ -21,13 +21,11 @@ import { useProfileDetailsBlockerState } from '#/auth/ProfileDetailsBlocker/useP
 import { useAuthStatus } from '#/auth/useAuthStatus'
 import bem from '#/bem'
 import Drawer from '#/components/Drawer'
-import BigModal from '#/components/bigModal/bigModal'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import MainHeader from '#/components/header/mainHeader.component'
 import { isAnyProcessingRoute } from '#/components/processing/routes.utils'
 import envStore from '#/envStore'
 import { FeatureFlag, useFeatureFlag } from '#/featureFlags'
-import pageState from '#/pageState.store'
 import ProjectLayout from '#/project/ProjectLayout'
 import { RootContextProvider } from '#/rootContextProvider.component'
 import { RouteGuardPendingContext } from '#/router/RouteGuardSpinner'
@@ -53,7 +51,7 @@ const FORM_BUILDER_ROUTES = [
   ROUTES.FORM_EDIT,
 ]
 
-/** Renders the page necessities (wrapper modifiers, BigModal, header, drawer, content area) for the current route. */
+/** Renders the page necessities (wrapper modifiers, header, drawer, content area) for the current route. */
 function AppPageWrapper() {
   const { pathname } = useLocation()
   const inFormBuilder = FORM_BUILDER_ROUTES.some((path) => matchPath({ path, end: false }, pathname) !== null)
@@ -64,7 +62,6 @@ function AppPageWrapper() {
   const isFormSingle = formMatch !== null
   const isLibrarySingle = libraryItemMatch !== null
   const assetUid = formMatch?.params.uid ?? libraryItemMatch?.params.uid ?? null
-  const [modal, setModal] = useState(() => pageState.state.modal ?? false)
   const [isDrawerOpen, { toggle: toggleDrawer, close: closeDrawer }] = useDisclosure(false)
   const [isGuardPending, setIsGuardPending] = useState(false)
   const { data: authStatus } = useAuthStatus()
@@ -76,11 +73,6 @@ function AppPageWrapper() {
 
   // Anonymous users get no header until the route guard lets them in (see `RouteGuardSpinner`)
   const isMainShown = shouldDisplayMain && !(isGuardPending && !isSignedIn)
-
-  // Subscribe to modal state changes.
-  useEffect(() => {
-    return pageState.listen((state) => setModal(state.modal ?? false))
-  }, [])
 
   // Close the drawer on every route change (better mobile experience).
   useEffect(() => {
@@ -97,11 +89,6 @@ function AppPageWrapper() {
   const pageWrapperModifiers = {
     'fixed-drawer': isDrawerOpen,
     'in-formbuilder': inFormBuilder,
-    'is-modal-visible': Boolean(modal),
-  }
-
-  if (typeof modal === 'object') {
-    pageWrapperModifiers[`is-modal-${modal.type}`] = true
   }
 
   const routeOutlet = (
@@ -115,8 +102,6 @@ function AppPageWrapper() {
       {isMainShown && <div className='header-stretch-bg' />}
 
       <bem.PageWrapper m={pageWrapperModifiers} className='mdl-layout mdl-layout--fixed-header'>
-        {modal && <BigModal params={modal} />}
-
         {isMainShown && (
           <>
             <MainHeader assetUid={assetUid} onToggleMobileMenu={toggleDrawer} />
