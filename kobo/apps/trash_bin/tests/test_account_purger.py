@@ -49,6 +49,23 @@ class AccountPurgerTestCase(TestCase, AssetSubmissionTestMixin):
         assert delete_folder_page.call_count == 2
         assert not User.objects.get(pk=account.pk).is_active
 
+    def test_account_keeps_its_files_when_a_transfer_failed_before_its_moves(self):
+        account = User.objects.get(username='someuser')
+        transfer = self._transfer_project(
+            account, TransferStatusChoices.PENDING, TransferStatusChoices.SUCCESS
+        )
+        # The move of the attachments never starts once the submissions failed
+        transfer.statuses.filter(
+            status_type=TransferStatusTypeChoices.SUBMISSIONS
+        ).update(status=TransferStatusChoices.FAILED)
+        self._move_to_trash(account, account)
+
+        with patch(DELETE_FOLDER_PAGE, return_value=False) as delete_folder_page:
+            self._purge(account)
+
+        delete_folder_page.assert_not_called()
+        assert not User.objects.get(pk=account.pk).is_active
+
     def test_account_keeps_its_files_when_a_transfer_failed_to_move_them(self):
         account = User.objects.get(username='someuser')
         self._transfer_project(
@@ -90,9 +107,9 @@ class AccountPurgerTestCase(TestCase, AssetSubmissionTestMixin):
 
     def test_account_waits_for_the_files_of_its_transfers(self):
         account = User.objects.get(username='someuser')
-        # One move failed, the other is still in progress
+        # One move is done, the other is still in progress
         self._transfer_project(
-            account, TransferStatusChoices.FAILED, TransferStatusChoices.IN_PROGRESS
+            account, TransferStatusChoices.SUCCESS, TransferStatusChoices.IN_PROGRESS
         )
         self._move_to_trash(account, account)
 
@@ -186,10 +203,11 @@ class AccountPurgerTestCase(TestCase, AssetSubmissionTestMixin):
 
     def _transfer_project(
         self, sender: User, attachments_status: str, media_files_status: str
-    ):
+    ) -> Transfer:
         """
         Transfer a new project from `sender` to `anotheruser`, with these
-        statuses for the moves of its attachments and of its form media.
+        statuses for the moves of its attachments and of its form media, and
+        return the transfer.
         """
 
         recipient = User.objects.get(username='anotheruser')
@@ -201,3 +219,5 @@ class AccountPurgerTestCase(TestCase, AssetSubmissionTestMixin):
             (TransferStatusTypeChoices.MEDIA_FILES, media_files_status),
         ):
             transfer.statuses.filter(status_type=status_type).update(status=status)
+
+        return transfer

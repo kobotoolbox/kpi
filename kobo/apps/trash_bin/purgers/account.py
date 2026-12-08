@@ -88,7 +88,7 @@ class AccountPurger(BasePurger):
         attachments and form media to the folder of the new owner in
         background tasks. Until these are done, the folder of the account
         holds files of other accounts: the account waits for the moves in
-        progress, and keeps its files when a move failed.
+        progress, and keeps its files when a step of their transfer failed.
         """
 
         # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
@@ -104,35 +104,32 @@ class AccountPurger(BasePurger):
 
         # The transfers of the projects of the account are deleted with them:
         # these are the transfers of projects that other accounts own now
-        move_statuses = set(
-            TransferStatus.objects.filter(
-                transfer__invite__sender_id=user.pk,
-                status_type__in=[
-                    TransferStatusTypeChoices.ATTACHMENTS,
-                    TransferStatusTypeChoices.MEDIA_FILES,
-                ],
-            )
-            .exclude(
-                status__in=[
-                    TransferStatusChoices.SUCCESS,
-                    TransferStatusChoices.CANCELLED,
-                ]
-            )
-            .order_by()
-            .values_list('status', flat=True)
-            .distinct()
+        unfinished_moves = TransferStatus.objects.filter(
+            transfer__invite__sender_id=user.pk,
+            status_type__in=[
+                TransferStatusTypeChoices.ATTACHMENTS,
+                TransferStatusTypeChoices.MEDIA_FILES,
+            ],
+        ).exclude(
+            status__in=[TransferStatusChoices.SUCCESS, TransferStatusChoices.CANCELLED]
         )
-        if move_statuses - {TransferStatusChoices.FAILED}:
+        if unfinished_moves.exists():
+            # Any failed step, not only a failed move: the move of the
+            # attachments starts once the submissions are moved, and stays
+            # pending forever when that fails
+            if TransferStatus.objects.filter(
+                transfer_id__in=unfinished_moves.values('transfer_id'),
+                status=TransferStatusChoices.FAILED,
+            ).exists():
+                logging.warning(
+                    f'TrashBin: the files of {user.username} are kept: files of'
+                    f' projects that it transferred could not be moved out of them'
+                )
+                return None
+
             # Moves in progress that get stuck are marked as failed after
             # `PROJECT_OWNERSHIP_STUCK_THRESHOLD`
             return ChunkResult.WAITING_FOR_CHILDREN
-
-        if move_statuses:
-            logging.warning(
-                f'TrashBin: the files of {user.username} are kept: files of'
-                f' projects that it transferred could not be moved out of them'
-            )
-            return None
 
         if any(
             delete_folder_page(user.username, storage)
