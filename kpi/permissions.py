@@ -267,6 +267,14 @@ class AssetEditorPermission(AssetNestedObjectPermission):
     perms_map['DELETE'] = perms_map['POST']
 
 
+class AssetViewerPermission(AssetNestedObjectPermission):
+    perms_map = deepcopy(AssetNestedObjectPermission.perms_map)
+    perms_map['POST'] = ['%(app_label)s.view_asset', '%(app_label)s.view_submissions']
+    perms_map['PATCH'] = perms_map['POST']
+    perms_map['DELETE'] = perms_map['POST']
+    perms_map['PUT'] = perms_map['POST']
+
+
 class AssetEditorSubmissionViewerPermission(AssetNestedObjectPermission):
     """
     Permissions for objects that are nested under Asset whose only users can

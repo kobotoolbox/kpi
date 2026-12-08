@@ -32,7 +32,7 @@ urlpatterns = [
         'patch': 'partial_update',
         'delete': 'destroy',
     }), name='currentuser-detail'),
-    path('me/display-settings/', include('kobo.apps.display_settings.urls')),
+    path('me/asset-settings/', include('kobo.apps.asset_settings.urls')),
     path('api/v2/', include((router_api_v2_urls, URL_NAMESPACE))),
     path('', include('kobo.apps.accounts.urls')),
     path('', include('kobo.apps.service_health.urls')),

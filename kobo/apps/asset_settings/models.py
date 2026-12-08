@@ -1,12 +1,14 @@
 from django.conf import settings
 from django.db import models
 
+from kpi.models import Asset
 from kpi.models.abstract_models import AbstractTimeStampedModel
 
 
-class UserDisplaySettings(AbstractTimeStampedModel):
+class UserAssetSettings(AbstractTimeStampedModel):
     id = models.BigAutoField(primary_key=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    asset = models.ForeignKey(Asset, on_delete=models.CASCADE)
     display_type = models.CharField(
         max_length=60,
         db_index=True,
@@ -14,4 +16,4 @@ class UserDisplaySettings(AbstractTimeStampedModel):
     display_settings = models.JSONField(default=dict)
 
     class Meta:
-        unique_together = ('user', 'display_type')
+        unique_together = ('user', 'asset', 'display_type')
