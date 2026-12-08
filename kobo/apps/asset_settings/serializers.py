@@ -19,9 +19,6 @@ class UserAssetSettingsSerializer(serializers.ModelSerializer):
         exclude = ['user', 'asset']
         read_only_fields = ['date_created', 'date_modified']
 
-    def get_asset_uid(self, instance):
-        return instance.asset.uid
-
 
 class UserAssetSettingsUpdateSerializer(UserAssetSettingsSerializer):
 
