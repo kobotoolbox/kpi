@@ -2250,8 +2250,9 @@ ENDPOINT_CACHE_DURATION = env.int('ENDPOINT_CACHE_DURATION', 60 * 15)  # 15 minu
 ENV = None
 
 # The maximum size in bytes that a request body may be before a
-# SuspiciousOperation (RequestDataTooBig) is raised
-DATA_UPLOAD_MAX_MEMORY_SIZE = 10485760
+# SuspiciousOperation (RequestDataTooBig) is raised. DRF applies it to JSON too,
+# where the UI sends media files as base64
+DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600
 
 # The maximum size (in bytes) that an upload will be before it gets streamed
 # to the file system
