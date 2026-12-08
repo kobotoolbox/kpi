@@ -13474,24 +13474,30 @@ paths:
                     - Error message
                   summary: Bad request
           description: ''
-  /me/display-settings/:
+  /me/asset-settings/{uid_asset}/:
     post:
-      operationId: me_display_settings_create
+      operationId: me_asset_settings_create
       description: |
         ## Create new display settings for current user
+      parameters:
+      - in: path
+        name: uid_asset
+        schema:
+          type: string
+        required: true
       tags:
       - User / team / organization / usage
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserDisplaySettings'
+              $ref: '#/components/schemas/UserAssetSettings'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/UserDisplaySettings'
+              $ref: '#/components/schemas/UserAssetSettings'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/UserDisplaySettings'
+              $ref: '#/components/schemas/UserAssetSettings'
         required: true
       security:
       - BasicAuth: []
@@ -13501,7 +13507,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserDisplaySettings'
+                $ref: '#/components/schemas/UserAssetSettings'
           description: ''
         '401':
           content:
@@ -13537,14 +13543,19 @@ paths:
                     - Error message
                   summary: Bad request
           description: ''
-  /me/display-settings/{display_type}/:
+  /me/asset-settings/{uid_asset}/{display_type}/:
     get:
-      operationId: me_display_settings_retrieve
+      operationId: me_asset_settings_retrieve
       description: |
         ## Retrieve display settings for current user
       parameters:
       - in: path
         name: display_type
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: uid_asset
         schema:
           type: string
         required: true
@@ -13558,7 +13569,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserDisplaySettings'
+                $ref: '#/components/schemas/UserAssetSettings'
           description: ''
         '401':
           content:
@@ -13583,12 +13594,17 @@ paths:
                   summary: Not Found
           description: ''
     patch:
-      operationId: me_display_settings_partial_update
+      operationId: me_asset_settings_partial_update
       description: |
         ## Update display settings for current user
       parameters:
       - in: path
         name: display_type
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: uid_asset
         schema:
           type: string
         required: true
@@ -13598,13 +13614,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedUserDisplaySettingsUpdate'
+              $ref: '#/components/schemas/PatchedUserAssetSettingsUpdate'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedUserDisplaySettingsUpdate'
+              $ref: '#/components/schemas/PatchedUserAssetSettingsUpdate'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedUserDisplaySettingsUpdate'
+              $ref: '#/components/schemas/PatchedUserAssetSettingsUpdate'
       security:
       - BasicAuth: []
       - TokenAuth: []
@@ -13613,7 +13629,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserDisplaySettings'
+                $ref: '#/components/schemas/UserAssetSettings'
           description: ''
         '401':
           content:
@@ -13650,12 +13666,17 @@ paths:
                   summary: Bad request
           description: ''
     delete:
-      operationId: me_display_settings_destroy
+      operationId: me_asset_settings_destroy
       description: |
         ## Delete display settings for current user
       parameters:
       - in: path
         name: display_type
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: uid_asset
         schema:
           type: string
         required: true
@@ -22975,7 +22996,7 @@ components:
           type: object
           additionalProperties: {}
           readOnly: true
-    PatchedUserDisplaySettingsUpdate:
+    PatchedUserAssetSettingsUpdate:
       type: object
       properties:
         id:
@@ -22984,6 +23005,9 @@ components:
         display_settings:
           type: object
           additionalProperties: {}
+        asset_uid:
+          type: string
+          readOnly: true
         date_created:
           type: string
           format: date-time
@@ -25461,7 +25485,7 @@ components:
       - action_id
       - code
       - name
-    UserDisplaySettings:
+    UserAssetSettings:
       type: object
       properties:
         id:
@@ -25470,6 +25494,9 @@ components:
         display_settings:
           type: object
           additionalProperties: {}
+        asset_uid:
+          type: string
+          readOnly: true
         date_created:
           type: string
           format: date-time
@@ -25482,6 +25509,7 @@ components:
           type: string
           maxLength: 60
       required:
+      - asset_uid
       - date_created
       - date_modified
       - display_settings

@@ -24,6 +24,7 @@ class AssetSettingsTestCase(BaseTestCase):
         as_json = response.json()
         assert as_json['display_type'] == obj.display_type
         assert as_json['display_settings'] == obj.display_settings
+        assert as_json['asset_uid'] == obj.asset.uid
 
     def create_via_post(
         self, user=None, asset=None, display_type='data-table', display_settings=None

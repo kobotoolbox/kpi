@@ -12,16 +12,20 @@ class AssetSettingsField(serializers.JSONField):
 
 class UserAssetSettingsSerializer(serializers.ModelSerializer):
     display_settings = AssetSettingsField()
+    asset_uid = serializers.CharField(source='asset.uid', read_only=True)
 
     class Meta:
         model = UserAssetSettings
-        exclude = ['user']
-        read_only_fields = ['date_created', 'date_modified', 'asset']
+        exclude = ['user', 'asset']
+        read_only_fields = ['date_created', 'date_modified']
+
+    def get_asset_uid(self, instance):
+        return instance.asset.uid
 
 
 class UserAssetSettingsUpdateSerializer(UserAssetSettingsSerializer):
 
     class Meta:
         model = UserAssetSettings
-        read_only_fields = ['display_type', 'date_created', 'date_modified', 'asset']
-        exclude = ['user']
+        read_only_fields = ['display_type', 'date_created', 'date_modified']
+        exclude = ['user', 'asset']

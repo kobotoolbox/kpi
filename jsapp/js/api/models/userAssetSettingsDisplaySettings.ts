@@ -9,13 +9,5 @@
  * **General note**: All projects (whether deployed or draft), as well as all library content (questions, blocks, templates, and collections) in the user-facing application are represented in the API as "assets".
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
-import type { UserDisplaySettingsDisplaySettings } from './userDisplaySettingsDisplaySettings'
 
-export interface UserDisplaySettings {
-  readonly id: number
-  display_settings: UserDisplaySettingsDisplaySettings
-  readonly date_created: string
-  readonly date_modified: string
-  /** @maxLength 60 */
-  display_type: string
-}
+export type UserAssetSettingsDisplaySettings = { [key: string]: unknown }
