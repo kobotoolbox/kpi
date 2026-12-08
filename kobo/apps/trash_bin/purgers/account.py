@@ -103,11 +103,17 @@ class AccountPurger(BasePurger):
 
         username = user.username
         request_author = account_trash.request_author
+        # An account can be its own author, e.g. once the purge of the account
+        # that trashed it gives it its trash record. Without a placeholder, no
+        # user is left for the audit log to point to: `user_uid` keeps it
+        author_is_deleted = (
+            not account_trash.retain_placeholder and request_author.pk == user.pk
+        )
         audit_log = AuditLog(
             app_label=User._meta.app_label,
             model_name=User._meta.model_name,
             object_id=user.pk,
-            user=request_author,
+            user=None if author_is_deleted else request_author,
             user_uid=request_author.extra_details.uid,
             metadata={'username': username},
             log_type=AuditType.USER_MANAGEMENT,
