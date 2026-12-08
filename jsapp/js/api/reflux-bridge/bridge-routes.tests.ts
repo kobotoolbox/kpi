@@ -26,7 +26,7 @@ jest.mock('#/actions', () => {
       createResource: { completed: jest.fn(), failed: jest.fn() },
       cloneAsset: { completed: jest.fn(), failed: jest.fn() },
       deleteAsset: { completed: jest.fn(), failed: jest.fn() },
-      deployAsset: { completed: jest.fn(), failed: jest.fn() },
+      deployAsset: { completed: jest.fn() },
       setDeploymentActive: { completed: jest.fn(), failed: jest.fn() },
     },
     map: {

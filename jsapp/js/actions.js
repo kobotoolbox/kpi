@@ -1,6 +1,5 @@
 import alertify from 'alertifyjs'
 import Reflux from 'reflux'
-import { replaceSupportEmail } from '#/textUtils'
 import { getErrorMessage, notify } from '#/utils'
 import libraryActions from './actions/library'
 import { permissionsActions } from './actions/permissions'
@@ -20,7 +19,7 @@ export const actions = {
 actions.resources = Reflux.createActions({
   createImport: { children: ['completed', 'failed'] },
   loadAsset: { children: ['completed', 'failed'] },
-  deployAsset: { children: ['completed', 'failed'] },
+  deployAsset: { children: ['completed'] },
   setDeploymentActive: { children: ['completed', 'failed'] },
   cloneAsset: { children: ['completed', 'failed'] },
   deleteAsset: { children: ['completed', 'failed'] },
@@ -121,39 +120,10 @@ actions.resources.deployAsset.listen((asset, redeployment, params = {}) => {
       }
     })
     .fail((data) => {
-      actions.resources.deployAsset.failed(data, redeployment)
       if (typeof params.onFail === 'function') {
         params.onFail(data, redeployment)
       }
     })
-})
-
-actions.resources.deployAsset.failed.listen((data, redeployment) => {
-  // report the problem to the user
-  let failure_message = null
-
-  if (!data.responseJSON || (!data.responseJSON.xform_id_string && !data.responseJSON.detail)) {
-    // failed to retrieve a valid response from the server
-    failure_message = `
-      <p>${replaceSupportEmail(t('if this problem persists, contact help@kobotoolbox.org'))}</p>
-      <p>${getErrorMessage(data)}</p>
-    `
-  } else if (!!data.responseJSON.xform_id_string) {
-    // TODO: now that the id_string is automatically generated, this failure
-    // mode probably doesn't need special handling
-    // see: https://github.com/kobotoolbox/kpi/issues/3902
-    failure_message = `
-      <p>${t('your form id was not valid:')}</p>
-      <p><pre>${data.responseJSON.xform_id_string}</pre></p>
-      <p>${replaceSupportEmail(t('if this problem persists, contact help@kobotoolbox.org'))}</p>
-    `
-  } else if (!!data.responseJSON.detail) {
-    failure_message = `
-      <p>${t('your form cannot be deployed because it contains errors:')}</p>
-      <p><pre>${data.responseJSON.detail}</pre></p>
-    `
-  }
-  alertify.alert(t('unable to deploy'), failure_message)
 })
 
 actions.resources.setDeploymentActive.listen((details, onComplete) => {
