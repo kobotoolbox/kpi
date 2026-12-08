@@ -34,9 +34,9 @@ from ..models import TrashStatus
 from ..models.account import AccountTrash
 from ..models.attachment import AttachmentTrash
 from ..models.project import ProjectTrash
+from ..purgers import SubmissionPurger
 from ..tasks import (
     empty_account,
-    empty_project,
     task_restarter,
 )
 from ..utils import (
@@ -459,7 +459,6 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
             log_type=AuditType.ASSET_MANAGEMENT,
         ).exists()
 
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3374')
     def test_delete_project(self):
 
         project_trash = self.test_move_to_trash()
@@ -477,7 +476,7 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
             )
             >= 0
         )
-        empty_project(project_trash.pk)
+        self._purge(project_trash)
         assert not Asset.all_objects.filter(uid=asset_uid).exists()
         assert not xform_queryset.exists()
         assert not Instance.objects.filter(xform_id__in=xform_ids).exists()
@@ -488,7 +487,6 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
             == 0
         )
 
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3374')
     def test_owner_other_projects_accept_submissions_during_deletion(self):
         project_trash = self.test_move_to_trash()
 
@@ -505,20 +503,24 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
         )
         other_asset.deploy(backend='mock', active=True)
         captured = {}
+        process_chunk = SubmissionPurger.process_chunk
 
-        def submit_to_other_project(*args, **kwargs):
+        def submit_to_other_project(purger):
             try:
                 other_asset.deployment.mock_submissions([{'q1': 'foo', 'q2': 'bar'}])
             except TemporarilyUnavailableError:
                 captured['accepted'] = False
             else:
                 captured['accepted'] = True
+            return process_chunk(purger)
 
-        with patch(
-            'kobo.apps.trash_bin.utils.project._delete_submissions',
+        with patch.object(
+            SubmissionPurger,
+            'process_chunk',
+            autospec=True,
             side_effect=submit_to_other_project,
         ) as mock_delete:
-            empty_project(project_trash.pk)
+            self._purge(project_trash)
 
         # The trashed project already refuses submissions, the owner's other
         # projects must keep accepting them
@@ -672,7 +674,6 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
         self.assertEqual(xform_storage_init, xform.attachment_storage_bytes)
         self.assertEqual(user_storage_init, self._get_user_storage(someuser))
 
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3374')
     def test_storage_does_not_go_negative_when_trashed_project_is_emptied(self):
         """
         Emptying a trashed project must not subtract its storage a second time.
@@ -702,7 +703,7 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
         )
         assert self._get_user_storage(someuser) == kept_storage
 
-        empty_project(ProjectTrash.objects.get(asset=trashed_asset).pk)
+        self._purge(ProjectTrash.objects.get(asset=trashed_asset))
 
         assert not XForm.all_objects.filter(pk=trashed_xform.pk).exists()
         assert self._get_user_storage(someuser) == kept_storage
@@ -774,6 +775,16 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
         assert project_trash.status == TrashStatus.FAILED
         # A non-transient failure does not extend the automatic restart budget
         assert project_trash.metadata['retryable_failure_count'] == 1
+
+    @override_config(TRASH_BIN_PURGER_SLOTS=1)
+    def _purge(self, project_trash: ProjectTrash):
+        """
+        Make `project_trash` due now, and run a purger until nothing is left to
+        claim.
+        """
+
+        ProjectTrash.objects.filter(pk=project_trash.pk).update(empty_now=True)
+        run_purger(slot_index=0)
 
 
 @ddt
