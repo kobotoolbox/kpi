@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import ClampedTitle from '#/components/common/ClampedTitle'
 import Modal from '#/components/common/ModalNew'
 import ProjectSettings from './ProjectSettings'
@@ -14,6 +14,12 @@ interface ProjectSettingsModalProps extends Omit<ProjectSettingsProps, 'onSetMod
 export default function ProjectSettingsModal({ opened, onClose, ...props }: ProjectSettingsModalProps) {
   const [title, setTitle] = useState('')
   const [isErrorModalOpen, setIsErrorModalOpen] = useState(false)
+
+  useEffect(() => {
+    if (!opened) {
+      setIsErrorModalOpen(false)
+    }
+  }, [opened])
 
   return (
     <Modal
