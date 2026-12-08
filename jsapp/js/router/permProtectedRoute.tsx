@@ -38,11 +38,6 @@ interface PermProtectedRouteState {
   errorStatus?: number
   errorMessage?: string
   asset: AssetResponse | null
-  /**
-   * Tells the `dmix` mixin (from `mixins.tsx`) that this route component
-   * already handled asset load, so `dmix` doesn't have to.
-   */
-  initialAssetLoadNotNeeded: boolean
 }
 
 interface AssetAccessDeniedProps {
@@ -118,7 +113,6 @@ class PermProtectedRoute extends React.Component<PermProtectedRouteProps, PermPr
       errorStatus: undefined,
       errorMessage: undefined,
       asset: null,
-      initialAssetLoadNotNeeded: false,
     }
   }
 
@@ -147,7 +141,6 @@ class PermProtectedRoute extends React.Component<PermProtectedRouteProps, PermPr
       // but telling the function to return cached result
       actions.resources.loadAsset({ id: this.props.params.uid }, false)
     } else {
-      this.setState({ initialAssetLoadNotNeeded: true })
       actions.resources.loadAsset({ id: this.props.params.uid }, true)
     }
   }
@@ -280,11 +273,7 @@ class PermProtectedRoute extends React.Component<PermProtectedRouteProps, PermPr
       const filteredProps = this.filterProps(this.props)
       return (
         <Suspense fallback={<LoadingSpinner />}>
-          <this.props.protectedComponent
-            {...filteredProps}
-            asset={this.state.asset}
-            initialAssetLoadNotNeeded={this.state.initialAssetLoadNotNeeded}
-          />
+          <this.props.protectedComponent {...filteredProps} asset={this.state.asset} />
         </Suspense>
       )
     } else {
