@@ -21,8 +21,7 @@ class SubmissionPurger(BasePurger):
         Their attachments go first, with their files.
         """
 
-        # Imported here because `logger.utils` imports the trash models, which
-        # import the purgers
+        # Avoid circular imports: logger.utils -> trash_bin.models -> trash_bin.purgers
         from kobo.apps.openrosa.apps.logger.utils.instance import (
             submission_delete_signals_disconnected,
         )

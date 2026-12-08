@@ -55,8 +55,7 @@ class ProjectPurger(BasePurger):
         delete.
         """
 
-        # Imported here because `kpi.models` imports the trash models, which
-        # import the purgers
+        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
         from kobo.apps.hook.models.hook_log import HookLog
         from kobo.apps.subsequences.models import (
             SubmissionSupplement,
@@ -119,8 +118,8 @@ class ProjectPurger(BasePurger):
         holds dicts of `pk` and `root_uuid`.
         """
 
-        # Imported here because the audit log models import `kpi.models`,
-        # which import the trash models, which import the purgers
+        # Avoid circular imports: audit_log.models -> kpi.models -> trash_bin.models
+        # -> trash_bin.purgers
         from kobo.apps.audit_log.models import AuditLog, AuditType
 
         AuditLog.objects.bulk_create(
@@ -151,8 +150,7 @@ class ProjectPurger(BasePurger):
         that no row points to.
         """
 
-        # Imported here because `kpi.models` imports the trash models, which
-        # import the purgers
+        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
         from kpi.models.asset_file import AssetFile
 
         asset_files = list(
@@ -181,7 +179,7 @@ class ProjectPurger(BasePurger):
         another transaction holds are skipped: their purger deletes them.
         """
 
-        # Imported here because the trash models import the purgers
+        # Avoid circular imports: trash_bin.models -> trash_bin.purgers
         from ..models.attachment import AttachmentTrash
 
         with transaction.atomic():
@@ -232,8 +230,7 @@ class ProjectPurger(BasePurger):
         are purged here, one chunk at a time.
         """
 
-        # Imported here because `kpi.models` imports the trash models, which
-        # import the purgers
+        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
         from kpi.models import Asset
         from ..models import TrashStatus
         from ..models.project import ProjectTrash
@@ -284,8 +281,7 @@ class ProjectPurger(BasePurger):
         storage, and return whether any was found.
         """
 
-        # Imported here because `kpi.models` imports the trash models, which
-        # import the purgers
+        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
         from kpi.models.import_export_task import SubmissionExportTask
 
         host = settings.KOBOFORM_URL
@@ -332,8 +328,7 @@ class ProjectPurger(BasePurger):
         submissions of the XForm from the counter of its owner.
         """
 
-        # Imported here because the audit log models import `kpi.models`,
-        # which import the trash models, which import the purgers
+        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
         from kobo.apps.audit_log.models import AuditLog, AuditType
         from kobo.apps.openrosa.apps.main.models import MetaData
         from kpi.models.import_export_task import ImportTask
