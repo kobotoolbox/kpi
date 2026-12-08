@@ -5,9 +5,9 @@ import RouteErrorFallback from './RouteErrorFallback'
 
 function Crash(): never {
   const error = new Error('Something broke while rendering')
-  // A real stack carries the build's host and hashed chunk URLs, so Chromatic would see a change on every build
+  // A real stack has per-build chunk URLs, so Chromatic would flag it on every build
   error.stack = [
-    'Error: Something broke while rendering',
+    String(error),
     '    at Crash (js-router-RouteErrorFallback-stories.iframe.bundle.js:26:9)',
     '    at renderWithHooks (vendors.iframe.bundle.js:122942:18)',
     '    at beginWork (vendors.iframe.bundle.js:129078:16)',
