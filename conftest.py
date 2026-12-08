@@ -58,6 +58,27 @@ def mock_s3_when_needed():
 
 
 @fixture(scope='session', autouse=True)
+def mongomock_bulk_update_sort():
+    """
+    Make mongomock accept the `sort` argument that PyMongo 4.11+ passes with every
+    bulk `UpdateOne`. See https://github.com/mongomock/mongomock/issues/912
+    """
+    from unittest.mock import patch
+
+    from mongomock.collection import BulkOperationBuilder
+
+    add_update = BulkOperationBuilder.add_update
+
+    def add_update_without_sort(*args, sort=None, **kwargs):
+        if sort is not None:
+            raise NotImplementedError('mongomock does not support `sort`')
+        return add_update(*args, **kwargs)
+
+    with patch.object(BulkOperationBuilder, 'add_update', add_update_without_sort):
+        yield
+
+
+@fixture(scope='session', autouse=True)
 def anonymous_user(django_db_setup, django_db_blocker):
     # Create the AnonymousUser record once for the entire test session.
     # Previously this ran before every test (function scope), causing a DB
