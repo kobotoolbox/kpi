@@ -125,8 +125,8 @@ class EnvironmentView(APIView):
         data['interface_languages'] = settings.LANGUAGES
         return data
 
-    @classmethod
-    def process_deprecated_configs(cls):
+    @staticmethod
+    def process_deprecated_configs():
         return {'project_history_log_lifespan': settings.AUDIT_LOG_LIFESPAN}
 
     @staticmethod
