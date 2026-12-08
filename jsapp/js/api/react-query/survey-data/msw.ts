@@ -752,28 +752,6 @@ export const getAssetsDataListResponseMock = (
       },
       {
         [faker.string.alphanumeric(5)]: {
-          automatic_gemini_transcription: {
-            _dateCreated: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            _dateModified: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            _versions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-              _dateCreated: faker.date.past().toISOString().slice(0, 19) + 'Z',
-              _uuid: faker.string.uuid(),
-              _dateAccepted: faker.helpers.arrayElement([
-                faker.date.past().toISOString().slice(0, 19) + 'Z',
-                undefined,
-              ]),
-              _data: faker.helpers.arrayElement([
-                { ...getApiV2AssetsDataListResponseSupplementalDataContentAutomaticInProgressMock() },
-                { ...getApiV2AssetsDataListResponseSupplementalDataContentAutomaticFailedMock() },
-                { ...getApiV2AssetsDataListResponseSupplementalDataContentAutomaticCompleteMock() },
-                { ...getApiV2AssetsDataListResponseSupplementalDataContentAutomaticDeletedMock() },
-              ]),
-            })),
-          },
-        },
-      },
-      {
-        [faker.string.alphanumeric(5)]: {
           automatic_google_translation: {
             [faker.string.alphanumeric(5)]: {
               _dateCreated: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -1109,25 +1087,6 @@ export const getAssetsDataRetrieveResponseMock = (
     {
       [faker.string.alphanumeric(5)]: {
         automatic_google_transcription: {
-          _dateCreated: faker.date.past().toISOString().slice(0, 19) + 'Z',
-          _dateModified: faker.date.past().toISOString().slice(0, 19) + 'Z',
-          _versions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-            _dateCreated: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            _uuid: faker.string.uuid(),
-            _dateAccepted: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
-            _data: faker.helpers.arrayElement([
-              { ...getApiV2AssetsDataRetrieveResponseSupplementalDataContentAutomaticInProgressMock() },
-              { ...getApiV2AssetsDataRetrieveResponseSupplementalDataContentAutomaticFailedMock() },
-              { ...getApiV2AssetsDataRetrieveResponseSupplementalDataContentAutomaticCompleteMock() },
-              { ...getApiV2AssetsDataRetrieveResponseSupplementalDataContentAutomaticDeletedMock() },
-            ]),
-          })),
-        },
-      },
-    },
-    {
-      [faker.string.alphanumeric(5)]: {
-        automatic_gemini_transcription: {
           _dateCreated: faker.date.past().toISOString().slice(0, 19) + 'Z',
           _dateModified: faker.date.past().toISOString().slice(0, 19) + 'Z',
           _versions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
@@ -1482,25 +1441,6 @@ export const getAssetsDataDuplicateCreateResponseMock = (
     {
       [faker.string.alphanumeric(5)]: {
         automatic_google_transcription: {
-          _dateCreated: faker.date.past().toISOString().slice(0, 19) + 'Z',
-          _dateModified: faker.date.past().toISOString().slice(0, 19) + 'Z',
-          _versions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-            _dateCreated: faker.date.past().toISOString().slice(0, 19) + 'Z',
-            _uuid: faker.string.uuid(),
-            _dateAccepted: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
-            _data: faker.helpers.arrayElement([
-              { ...getApiV2AssetsDataDuplicateCreateResponseSupplementalDataContentAutomaticInProgressMock() },
-              { ...getApiV2AssetsDataDuplicateCreateResponseSupplementalDataContentAutomaticFailedMock() },
-              { ...getApiV2AssetsDataDuplicateCreateResponseSupplementalDataContentAutomaticCompleteMock() },
-              { ...getApiV2AssetsDataDuplicateCreateResponseSupplementalDataContentAutomaticDeletedMock() },
-            ]),
-          })),
-        },
-      },
-    },
-    {
-      [faker.string.alphanumeric(5)]: {
-        automatic_gemini_transcription: {
           _dateCreated: faker.date.past().toISOString().slice(0, 19) + 'Z',
           _dateModified: faker.date.past().toISOString().slice(0, 19) + 'Z',
           _versions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
