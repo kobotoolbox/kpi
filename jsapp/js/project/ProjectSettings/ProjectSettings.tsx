@@ -80,6 +80,7 @@ function showImportErrorModal(
   response: ImportErrorResponse,
   sourceName: string | null,
   setErrorModal: (modal: ErrorModal) => void,
+  onErrorModalChange?: (isOpen: boolean) => void,
 ) {
   const messages = response?.messages || response?.responseJSON?.messages
   const errorType = messages?.error_type
@@ -109,6 +110,7 @@ function showImportErrorModal(
       content: null,
     })
   }
+  onErrorModalChange?.(true)
 }
 
 /**
@@ -129,7 +131,7 @@ function showImportErrorModal(
  * - LibraryAssetForm
  */
 export default function ProjectSettings(props: ProjectSettingsProps) {
-  const { context, initialTemplateUid, onSetModalTitle } = props
+  const { context, initialTemplateUid, onSetModalTitle, onErrorModalChange } = props
   const navigate = useNavigate()
   const params = useParams()
   const location = useLocation()
@@ -584,7 +586,12 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
             },
             (response) => {
               resetImportUrlButton()
-              showImportErrorModal(response, importUrl ? getFilenameFromURI(importUrl) : null, setErrorModal)
+              showImportErrorModal(
+                response,
+                importUrl ? getFilenameFromURI(importUrl) : null,
+                setErrorModal,
+                onErrorModalChange,
+              )
             },
           )
         },
@@ -613,7 +620,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
             },
             (response) => {
               setIsUploadFilePending(false)
-              showImportErrorModal(response, files[0]?.name, setErrorModal)
+              showImportErrorModal(response, files[0]?.name, setErrorModal, onErrorModalChange)
             },
           )
         },
@@ -652,6 +659,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
 
   function closeErrorModal() {
     setErrorModal(EMPTY_ERROR_MODAL)
+    onErrorModalChange?.(false)
   }
 
   /*

@@ -13,6 +13,7 @@ interface ProjectSettingsModalProps extends Omit<ProjectSettingsProps, 'onSetMod
 /** The NEW and REPLACE wizards in a modal. The wizard sets the title on every step. */
 export default function ProjectSettingsModal({ opened, onClose, ...props }: ProjectSettingsModalProps) {
   const [title, setTitle] = useState('')
+  const [isErrorModalOpen, setIsErrorModalOpen] = useState(false)
 
   return (
     <Modal
@@ -22,8 +23,14 @@ export default function ProjectSettingsModal({ opened, onClose, ...props }: Proj
       size='xl'
       closeOnClickOutside={false}
       classNames={{ content: styles.modalContent, body: styles.modalBody }}
+      closeOnEscape={!isErrorModalOpen}
     >
-      <ProjectSettings {...props} onSetModalTitle={setTitle} onRequestClose={onClose} />
+      <ProjectSettings
+        {...props}
+        onSetModalTitle={setTitle}
+        onErrorModalChange={setIsErrorModalOpen}
+        onRequestClose={onClose}
+      />
     </Modal>
   )
 }
