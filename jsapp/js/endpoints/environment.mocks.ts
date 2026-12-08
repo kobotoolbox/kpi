@@ -438,6 +438,7 @@ export const environmentResponse = {
   asr_mt_features_enabled: true,
   submission_placeholder: '%SUBMISSION%',
   audit_log_lifespan: 60,
+  project_history_log_lifespan: 365,
   stripe_public_key: 'pk_test_qliDXQRyVGPWmsYR69tB1NPx00ndTrJfVM',
   terms_of_service__sitewidemessage__exists: false,
   open_rosa_server: 'http://kc.kobo.local',
