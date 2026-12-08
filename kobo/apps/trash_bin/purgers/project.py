@@ -311,9 +311,9 @@ class ProjectPurger(BasePurger):
 
     def _delete_husk(self, asset: Asset, xform: XForm | None):
         """
-        Delete what is left of the project: its folder on storage, the form
-        file of its XForm, its XForm, its imports, then the project itself,
-        with its trash record.
+        Delete what is left of the project: its folder on storage, the files
+        of its XForm, its XForm, its imports, then the project itself, with
+        its trash record.
 
         The steps before have emptied the large tables, so the cascades of the
         XForm and of the project delete only a few rows. Both go through
@@ -324,15 +324,34 @@ class ProjectPurger(BasePurger):
         # Imported here because the audit log models import `kpi.models`,
         # which import the trash models, which import the purgers
         from kobo.apps.audit_log.models import AuditLog, AuditType
+        from kobo.apps.openrosa.apps.main.models import MetaData
         from kpi.models.import_export_task import ImportTask
 
         # Before the rows: a purger that dies in between removes the files
         # again on its next claim, instead of leaving them behind
         if asset.owner_id:
             rmdir(f'{asset.owner.username}/asset_files/{asset.uid}', default_storage)
-        # Deleting the XForm does not delete its form file
-        if xform is not None and xform.xls:
+        # Deleting the XForm deletes neither its form file nor the copies of
+        # the form media that KoboCAT keeps
+        if xform is not None:
             self._delete_files([xform.xls.name], xform.xls.storage)
+            metadata_storage = MetaData._meta.get_field('data_file').storage
+            self._delete_files(
+                list(
+                    MetaData.objects.filter(xform_id=xform.pk).values_list(
+                        'data_file', flat=True
+                    )
+                ),
+                metadata_storage,
+            )
+            # The copies of the form media that were replaced are left in the
+            # folder of the XForm, with no row that points to them. Same
+            # folder as `upload_to()` of `MetaData`, never empty
+            xform_folder = xform.uuid or xform.id_string or f'__pk-{xform.pk}'
+            rmdir(
+                f'{xform.user.username}/form-media/{xform_folder}',
+                getattr(metadata_storage, 'backend', metadata_storage),
+            )
 
         host = settings.KOBOFORM_URL
         with transaction.atomic():

@@ -17,7 +17,7 @@ from kobo.apps.openrosa.apps.logger.models import (
     MonthlyXFormSubmissionCounter,
     XForm,
 )
-from kobo.apps.openrosa.apps.main.models import UserProfile
+from kobo.apps.openrosa.apps.main.models import MetaData, UserProfile
 from kpi.deployment_backends.kc_access.storage import default_kobocat_storage
 from kpi.models import Asset, AssetFile, AssetSnapshot, AssetVersion
 from kpi.models.import_export_task import ImportTask, SubmissionExportTask
@@ -104,8 +104,22 @@ class ProjectPurgerTestCase(TestCase, AssetSubmissionTestMixin):
             asset=self.asset, name='hook', endpoint='http://example.org', active=False
         )
         HookLog.objects.create(hook=hook, submission_id=self.instance.pk)
+        # The copy of the form media that KoboCAT serves
+        metadata = MetaData.objects.create(
+            xform=self.xform,
+            data_type='media',
+            data_value='choices.csv',
+            data_file=ContentFile(b'name\nfoo\n', name='choices.csv'),
+        )
         asset_file_path = asset_file.content.name
         export_path = export.result.name
+        metadata_path = metadata.data_file.name
+        assert metadata.data_file.storage.exists(metadata_path)
+        # The copy of a form media that was replaced: no row points to it
+        replaced_path = default_kobocat_storage.save(
+            f'{self.owner.username}/form-media/{self.xform.uuid}/old.csv',
+            ContentFile(b'name\nbar\n'),
+        )
         trash = self._move_to_trash(self.asset)
 
         self._purge(trash)
@@ -117,6 +131,9 @@ class ProjectPurgerTestCase(TestCase, AssetSubmissionTestMixin):
         assert not export.result.storage.exists(export_path)
         assert not ImportTask.objects.filter(data__destination=source).exists()
         assert not HookLog.objects.filter(hook_id=hook.pk).exists()
+        assert not MetaData.objects.filter(pk=metadata.pk).exists()
+        assert not metadata.data_file.storage.exists(metadata_path)
+        assert not default_kobocat_storage.exists(replaced_path)
 
     def test_leftover_attachment_trash_records_are_deleted(self):
         # A record left when a purger died between the KoboCAT commit and the
