@@ -68,8 +68,6 @@ class EnvironmentView(APIView):
         'AUDIT_LOG_LIFESPAN',
     ]
 
-    DEPRECATED_CONFIGS = ['PROJECT_HISTORY_LOG_LIFESPAN']
-
     versioning_class = APIV2Versioning
 
     @classmethod
@@ -129,14 +127,7 @@ class EnvironmentView(APIView):
 
     @classmethod
     def process_deprecated_configs(cls):
-        data = {}
-        for key in cls.DEPRECATED_CONFIGS:
-            result = getattr(constance.config, key, None)
-            if result is None:
-                # unlike other configs, dont error if not present
-                result = getattr(settings, key, None)
-            data[key.lower()] = result
-        return data
+        return {'project_history_log_lifespan': settings.AUDIT_LOG_LIFESPAN}
 
     @staticmethod
     def process_extra_project_metadata_configs(request):
