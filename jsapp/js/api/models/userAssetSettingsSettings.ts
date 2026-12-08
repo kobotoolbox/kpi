@@ -10,4 +10,4 @@
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
 
-export type UserAssetSettingsDisplaySettings = { [key: string]: unknown }
+export type UserAssetSettingsSettings = { [key: string]: unknown }

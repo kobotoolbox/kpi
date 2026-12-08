@@ -1789,7 +1789,7 @@ export const getMeAssetSettingsCreateResponseMock = (
   overrideResponse: Partial<Extract<UserAssetSettings, object>> = {},
 ): UserAssetSettings => ({
   id: faker.number.int(),
-  display_settings: {
+  settings: {
     [faker.string.alphanumeric(5)]: {},
   },
   asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1803,7 +1803,7 @@ export const getMeAssetSettingsRetrieveResponseMock = (
   overrideResponse: Partial<Extract<UserAssetSettings, object>> = {},
 ): UserAssetSettings => ({
   id: faker.number.int(),
-  display_settings: {
+  settings: {
     [faker.string.alphanumeric(5)]: {},
   },
   asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1817,7 +1817,7 @@ export const getMeAssetSettingsPartialUpdateResponseMock = (
   overrideResponse: Partial<Extract<UserAssetSettings, object>> = {},
 ): UserAssetSettings => ({
   id: faker.number.int(),
-  display_settings: {
+  settings: {
     [faker.string.alphanumeric(5)]: {},
   },
   asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),

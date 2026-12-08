@@ -11,7 +11,7 @@ class AssetSettingsField(serializers.JSONField):
 
 
 class UserAssetSettingsSerializer(serializers.ModelSerializer):
-    display_settings = AssetSettingsField()
+    settings = AssetSettingsField()
     asset_uid = serializers.CharField(source='asset.uid', read_only=True)
 
     class Meta:

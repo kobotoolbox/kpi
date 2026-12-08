@@ -15,7 +15,7 @@ class AssetSettingsTestCase(BaseTestCase):
             user=self.user,
             asset=self.asset,
             display_type='data-table',
-            display_settings={'some': 'data'},
+            settings={'some': 'data'},
         )
         self.client.force_login(self.user)
 
@@ -23,20 +23,20 @@ class AssetSettingsTestCase(BaseTestCase):
         assert response.status_code == expected_status
         as_json = response.json()
         assert as_json['display_type'] == obj.display_type
-        assert as_json['display_settings'] == obj.display_settings
+        assert as_json['settings'] == obj.settings
         assert as_json['asset_uid'] == obj.asset.uid
 
     def create_via_post(
-        self, user=None, asset=None, display_type='data-table', display_settings=None
+        self, user=None, asset=None, display_type='data-table', settings=None
     ):
         user = user or self.user
         current_user_pk = self.client.session.get('_auth_user_id')
         self.client.force_login(user)
         asset = asset or self.asset
-        display_settings = display_settings or {}
+        settings = settings or {}
         post_data = {
             'display_type': display_type,
-            'display_settings': display_settings,
+            'settings': settings,
         }
         response = self.client.post(
             reverse('assetsettings-list', kwargs={'uid_asset': asset.uid}),
@@ -70,16 +70,16 @@ class AssetSettingsTestCase(BaseTestCase):
                 'assetsettings-detail',
                 kwargs={'display_type': 'data-table', 'uid_asset': self.asset.uid},
             ),
-            data={'display_settings': new_data},
+            data={'settings': new_data},
             format='json',
         )
         self.asset_settings.refresh_from_db()
-        assert self.asset_settings.display_settings == {'something': 'different'}
+        assert self.asset_settings.settings == {'something': 'different'}
         self.check_response(response, self.asset_settings)
 
     def test_create_asset_setting(self):
         response, new_obj = self.create_via_post(
-            display_type='new-type', display_settings={'something': 'new'}
+            display_type='new-type', settings={'something': 'new'}
         )
         self.check_response(response, new_obj, expected_status=status.HTTP_201_CREATED)
 
@@ -88,7 +88,7 @@ class AssetSettingsTestCase(BaseTestCase):
             user=self.user,
             asset=self.asset,
             display_type='new',
-            display_settings={'some': 'thing'},
+            settings={'some': 'thing'},
         )
         assert (
             UserAssetSettings.objects.filter(user=self.user, display_type='new').count()
@@ -113,7 +113,7 @@ class AssetSettingsTestCase(BaseTestCase):
                 'assetsettings-detail',
                 kwargs={'display_type': 'data-table', 'uid_asset': self.asset.uid},
             ),
-            data={'display_settings': {}, 'display_type': 'new'},
+            data={'settings': {}, 'display_type': 'new'},
             format='json',
         )
         self.asset_settings.refresh_from_db()
@@ -134,6 +134,6 @@ class AssetSettingsTestCase(BaseTestCase):
             user=self.user,
             asset=a2,
             display_type='new-type',
-            display_settings={'something': 'new'},
+            settings={'something': 'new'},
         )
         self.check_response(response, new_obj, expected_status=status.HTTP_201_CREATED)

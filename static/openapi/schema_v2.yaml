@@ -23002,7 +23002,7 @@ components:
         id:
           type: integer
           readOnly: true
-        display_settings:
+        settings:
           type: object
           additionalProperties: {}
         asset_uid:
@@ -25491,7 +25491,7 @@ components:
         id:
           type: integer
           readOnly: true
-        display_settings:
+        settings:
           type: object
           additionalProperties: {}
         asset_uid:
@@ -25512,9 +25512,9 @@ components:
       - asset_uid
       - date_created
       - date_modified
-      - display_settings
       - display_type
       - id
+      - settings
     UserListResponse:
       type: object
       properties:

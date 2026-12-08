@@ -34,7 +34,7 @@ class Migration(migrations.Migration):
                 ),
                 ('id', models.BigAutoField(primary_key=True, serialize=False)),
                 ('display_type', models.CharField(db_index=True, max_length=60)),
-                ('display_settings', models.JSONField(default=dict)),
+                ('settings', models.JSONField(default=dict)),
                 (
                     'asset',
                     models.ForeignKey(

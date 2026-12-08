@@ -13,7 +13,7 @@ class UserAssetSettings(AbstractTimeStampedModel):
         max_length=60,
         db_index=True,
     )
-    display_settings = models.JSONField(default=dict)
+    settings = models.JSONField(default=dict)
 
     class Meta:
         unique_together = ('user', 'asset', 'display_type')
