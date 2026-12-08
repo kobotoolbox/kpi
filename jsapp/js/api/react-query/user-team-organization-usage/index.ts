@@ -4733,7 +4733,7 @@ export const getMeAssetSettingsCreateUrl = (uidAsset: string) => {
 }
 
 /**
- * ## Create new display settings for current user
+ * ## Create new frontend settings for current user
  */
 export const meAssetSettingsCreate = async (
   uidAsset: string,
@@ -4855,7 +4855,7 @@ export const getMeAssetSettingsRetrieveUrl = (uidAsset: string, displayType: str
 }
 
 /**
- * ## Retrieve display settings for current user
+ * ## Retrieve frontend settings for current user
  */
 export const meAssetSettingsRetrieve = async (
   uidAsset: string,
@@ -4959,7 +4959,7 @@ export const getMeAssetSettingsPartialUpdateUrl = (uidAsset: string, displayType
 }
 
 /**
- * ## Update display settings for current user
+ * ## Update frontend settings for current user
  */
 export const meAssetSettingsPartialUpdate = async (
   uidAsset: string,
@@ -5089,7 +5089,7 @@ export const getMeAssetSettingsDestroyUrl = (uidAsset: string, displayType: stri
 }
 
 /**
- * ## Delete display settings for current user
+ * ## Delete frontend settings for current user
  */
 export const meAssetSettingsDestroy = async (
   uidAsset: string,

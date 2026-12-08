@@ -1,1 +1,1 @@
-## Update display settings for current user
+## Update frontend settings for current user

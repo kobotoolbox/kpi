@@ -1,1 +1,1 @@
-## Delete display settings for current user
+## Delete frontend settings for current user

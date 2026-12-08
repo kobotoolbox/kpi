@@ -1,1 +1,1 @@
-## Create new display settings for current user
+## Create new frontend settings for current user

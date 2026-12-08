@@ -18423,7 +18423,7 @@
         "/me/asset-settings/{uid_asset}/": {
             "post": {
                 "operationId": "me_asset_settings_create",
-                "description": "## Create new display settings for current user\n",
+                "description": "## Create new frontend settings for current user\n",
                 "parameters": [
                     {
                         "in": "path",
@@ -18538,7 +18538,7 @@
         "/me/asset-settings/{uid_asset}/{display_type}/": {
             "get": {
                 "operationId": "me_asset_settings_retrieve",
-                "description": "## Retrieve display settings for current user\n",
+                "description": "## Retrieve frontend settings for current user\n",
                 "parameters": [
                     {
                         "in": "path",
@@ -18619,7 +18619,7 @@
             },
             "patch": {
                 "operationId": "me_asset_settings_partial_update",
-                "description": "## Update display settings for current user\n",
+                "description": "## Update frontend settings for current user\n",
                 "parameters": [
                     {
                         "in": "path",
@@ -18739,7 +18739,7 @@
             },
             "delete": {
                 "operationId": "me_asset_settings_destroy",
-                "description": "## Delete display settings for current user\n",
+                "description": "## Delete frontend settings for current user\n",
                 "parameters": [
                     {
                         "in": "path",

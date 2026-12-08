@@ -13478,7 +13478,7 @@ paths:
     post:
       operationId: me_asset_settings_create
       description: |
-        ## Create new display settings for current user
+        ## Create new frontend settings for current user
       parameters:
       - in: path
         name: uid_asset
@@ -13547,7 +13547,7 @@ paths:
     get:
       operationId: me_asset_settings_retrieve
       description: |
-        ## Retrieve display settings for current user
+        ## Retrieve frontend settings for current user
       parameters:
       - in: path
         name: display_type
@@ -13596,7 +13596,7 @@ paths:
     patch:
       operationId: me_asset_settings_partial_update
       description: |
-        ## Update display settings for current user
+        ## Update frontend settings for current user
       parameters:
       - in: path
         name: display_type
@@ -13668,7 +13668,7 @@ paths:
     delete:
       operationId: me_asset_settings_destroy
       description: |
-        ## Delete display settings for current user
+        ## Delete frontend settings for current user
       parameters:
       - in: path
         name: display_type
