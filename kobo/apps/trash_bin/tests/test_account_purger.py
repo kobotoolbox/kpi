@@ -4,6 +4,7 @@ from django.conf import settings
 from django.db import connection
 from django.test import TestCase
 
+from hub.models import ExtraUserDetail
 from kobo.apps.audit_log.audit_actions import AuditAction
 from kobo.apps.audit_log.models import AuditLog
 from kobo.apps.kobo_auth.shortcuts import User
@@ -103,6 +104,32 @@ class AccountPurgerTestCase(TestCase, AssetSubmissionTestMixin):
         # The steps before the files are done
         assert not Asset.all_objects.filter(owner=account).exists()
         assert AccountTrash.objects.filter(user=account).exists()
+
+    def test_deletion_log_keeps_the_original_author(self):
+        author = User.objects.get(username='adminuser')
+        account = User.objects.get(username='someuser')
+        author_uid = author.extra_details.uid
+        self._move_to_trash(account, author)
+        self._move_to_trash(author, author)
+        self._purge(author)
+        # An account that was created outside the usual sign-up flow
+        ExtraUserDetail.objects.filter(user=account).delete()
+
+        self._purge(account)
+
+        audit_log = AuditLog.objects.get(
+            app_label=User._meta.app_label,
+            model_name=User._meta.model_name,
+            object_id=account.pk,
+            action=AuditAction.REMOVE,
+        )
+        assert audit_log.user_id == account.pk
+        placeholder = User.objects.get(pk=account.pk)
+        assert audit_log.user_uid == placeholder.extra_details.uid
+        assert audit_log.metadata['original_request_author'] == {
+            'username': author.username,
+            'uid': author_uid,
+        }
 
     def test_submissions_sent_to_others_keep_their_submitter(self):
         account = User.objects.get(username='someuser')

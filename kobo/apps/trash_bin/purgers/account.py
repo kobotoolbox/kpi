@@ -158,22 +158,35 @@ class AccountPurger(BasePurger):
 
         username = user.username
         request_author = account_trash.request_author
+        extra_details = self._get_extra_details(user, account_trash)
         # An account can be its own author, e.g. once the purge of the account
-        # that trashed it gives it its trash record. Without a placeholder, no
-        # user is left for the audit log to point to: `user_uid` keeps it
-        author_is_deleted = (
-            not account_trash.retain_placeholder and request_author.pk == user.pk
-        )
+        # that trashed it gives it its trash record
+        is_own_author = request_author.pk == user.pk
+        metadata = {'username': username}
+        if original_request_author := account_trash.metadata.get(
+            'original_request_author'
+        ):
+            metadata['original_request_author'] = original_request_author
+
         audit_log = AuditLog(
             app_label=User._meta.app_label,
             model_name=User._meta.model_name,
             object_id=user.pk,
-            user=None if author_is_deleted else request_author,
-            user_uid=request_author.extra_details.uid,
-            metadata={'username': username},
+            # Without a placeholder, no user is left for the audit log to
+            # point to: `user_uid` keeps it
+            user=(
+                None
+                if is_own_author and not account_trash.retain_placeholder
+                else request_author
+            ),
+            # `request_author` is another instance of `user` when the account
+            # is its own author: its extra details may be missing
+            user_uid=(
+                extra_details.uid if is_own_author else request_author.extra_details.uid
+            ),
+            metadata=metadata,
             log_type=AuditType.USER_MANAGEMENT,
         )
-        extra_details = self._get_extra_details(user, account_trash)
 
         try:
             # This signal runs on the cascade of the user, before its row is
@@ -417,10 +430,6 @@ class AccountPurger(BasePurger):
                     },
                 ),
                 date_modified=timezone.now(),
-            )
-            logging.info(
-                f'TrashBin: {len(trash_ids)} {trash_model.__name__} records of'
-                f' {user.username} given to the owners of their objects'
             )
             return True
 
