@@ -1,5 +1,4 @@
 import { MemberRoleEnum } from '#/api/models/memberRoleEnum'
-import { OrganizationOwnershipTransferStatusEnum } from '#/api/models/organizationOwnershipTransferStatusEnum'
 import {
   getOrganizationsOwnershipTransfersListQueryKey,
   useOrganizationsOwnershipTransfersList,
@@ -7,15 +6,15 @@ import {
 import { useOrganizationAssumed } from '#/api/useOrganizationAssumed'
 import { type OwnershipTransferInProgress, getOwnershipTransferInProgress } from './ownershipTransferInProgress'
 
-const ACCEPTED_PARAMS = { status: OrganizationOwnershipTransferStatusEnum.accepted }
-const IN_PROGRESS_PARAMS = { status: OrganizationOwnershipTransferStatusEnum.in_progress }
+// Params also end the query key with an object, which is what `invalidatePaginatedList` needs to refetch it on accept.
+const LIST_PARAMS = { limit: 100 }
 
 /**
  * The accepted ownership transfer of the user's team whose projects are still moving, if the user is its sender or
  * recipient.
  *
- * There's no polling: the move takes hours to days, and the lookup re-runs on mount and window focus. The cached
- * organization keeps `has_pending_ownership_transfer` until the next page load.
+ * There's no polling: the move takes hours to days, and the lookup re-runs on mount and window focus. After the move
+ * finishes, the cached organization keeps `has_pending_ownership_transfer` until the next page load.
  */
 export function useOwnershipTransferInProgress(username: string): OwnershipTransferInProgress | null {
   const [organization] = useOrganizationAssumed()
@@ -26,21 +25,13 @@ export function useOwnershipTransferInProgress(username: string): OwnershipTrans
     organization.has_pending_ownership_transfer &&
     (organization.request_user_role === MemberRoleEnum.owner || organization.request_user_role === MemberRoleEnum.admin)
 
-  // The list filters by one status at a time. A team has at most one active transfer, so each has at most one result.
-  const acceptedQuery = useOrganizationsOwnershipTransfersList(organization.id, ACCEPTED_PARAMS, {
+  // Unfiltered, as the list takes one status at a time. Only transfers the user sent or received, so they fit in one page.
+  const transfersQuery = useOrganizationsOwnershipTransfersList(organization.id, LIST_PARAMS, {
     query: {
-      queryKey: getOrganizationsOwnershipTransfersListQueryKey(organization.id, ACCEPTED_PARAMS),
+      queryKey: getOrganizationsOwnershipTransfersListQueryKey(organization.id, LIST_PARAMS),
       select: (response) => (response.status === 200 ? response.data.results : undefined),
       enabled: isEnabled,
       // Only a banner, so a failure isn't worth a toast
-      throwOnError: () => false,
-    },
-  })
-  const inProgressQuery = useOrganizationsOwnershipTransfersList(organization.id, IN_PROGRESS_PARAMS, {
-    query: {
-      queryKey: getOrganizationsOwnershipTransfersListQueryKey(organization.id, IN_PROGRESS_PARAMS),
-      select: (response) => (response.status === 200 ? response.data.results : undefined),
-      enabled: isEnabled,
       throwOnError: () => false,
     },
   })
@@ -48,5 +39,5 @@ export function useOwnershipTransferInProgress(username: string): OwnershipTrans
   if (!isEnabled) {
     return null
   }
-  return getOwnershipTransferInProgress([...(acceptedQuery.data ?? []), ...(inProgressQuery.data ?? [])], username)
+  return getOwnershipTransferInProgress(transfersQuery.data ?? [], username)
 }

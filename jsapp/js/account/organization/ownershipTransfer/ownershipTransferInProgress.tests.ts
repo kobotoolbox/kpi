@@ -15,9 +15,37 @@ const transfer = (overrides: Partial<OrganizationOwnershipTransfer> = {}): Organ
   })
 
 describe('getOwnershipTransferInProgress', () => {
-  it('is nothing when no transfer is in progress', () => {
-    // The server leaves out a failed transfer like a complete one, so the banner just clears.
+  it('finds nothing in an empty list', () => {
     chai.expect(getOwnershipTransferInProgress([], 'grace')).to.equal(null)
+  })
+
+  it('skips a pending transfer, as the sender is still the owner', () => {
+    const pending = transfer({ status: OrganizationOwnershipTransferStatusEnum.pending })
+    chai.expect(getOwnershipTransferInProgress([pending], 'grace')).to.equal(null)
+    chai.expect(getOwnershipTransferInProgress([pending], 'ada')).to.equal(null)
+  })
+
+  it('skips a transfer that has ended, so the banner clears', () => {
+    // Includes a failed one: there's nothing the users can do about it, so it clears like a complete one.
+    const ended = [
+      OrganizationOwnershipTransferStatusEnum.complete,
+      OrganizationOwnershipTransferStatusEnum.failed,
+      OrganizationOwnershipTransferStatusEnum.declined,
+      OrganizationOwnershipTransferStatusEnum.cancelled,
+      OrganizationOwnershipTransferStatusEnum.expired,
+    ].map((status) => transfer({ status }))
+    chai.expect(getOwnershipTransferInProgress(ended, 'grace')).to.equal(null)
+  })
+
+  it('finds the transfer in progress among earlier ones', () => {
+    const inProgress = transfer({ uid: 'poiInProgress', status: OrganizationOwnershipTransferStatusEnum.in_progress })
+    const earlier = [
+      transfer({ uid: 'poiCancelled', status: OrganizationOwnershipTransferStatusEnum.cancelled }),
+      transfer({ uid: 'poiComplete', status: OrganizationOwnershipTransferStatusEnum.complete }),
+    ]
+    chai
+      .expect(getOwnershipTransferInProgress([...earlier, inProgress], 'grace'))
+      .to.deep.equal({ transfer: inProgress, isRecipient: true })
   })
 
   it('finds the transfer the user accepted, as its recipient', () => {
