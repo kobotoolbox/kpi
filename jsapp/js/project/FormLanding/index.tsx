@@ -1,10 +1,13 @@
-import { Box } from '@mantine/core'
+import { Box, Group, Stack } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
 import React, { useEffect, useState } from 'react'
 import DocumentTitle from 'react-document-title'
 import toast from 'react-hot-toast'
 import { useNavigate, useParams } from 'react-router-dom'
 import { actions } from '#/actions'
+import { ServerError } from '#/api/ServerError'
+import type { ErrorDetail } from '#/api/models/errorDetail'
+import type { ErrorValidation } from '#/api/models/errorValidation'
 import { useAssetsPermissionAssignmentsBulkDestroy } from '#/api/react-query/manage-permissions'
 import {
   getAssetsListQueryKey,
@@ -15,6 +18,8 @@ import {
   useAssetsRetrieve,
 } from '#/api/react-query/manage-projects-and-library-content'
 import { parsed } from '#/assetParserUtils'
+import ButtonNew from '#/components/common/ButtonNew'
+import ModalNew from '#/components/common/ModalNew'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import { openKoboConfirmModal } from '#/components/common/openKoboConfirmModal'
 import { userCan, userCanRemoveSharedProject } from '#/components/permissions/utils'
@@ -26,6 +31,7 @@ import { ROUTES } from '#/router/routerConstants'
 import profileStore from '#/stores/profile'
 import { notify } from '#/utils'
 import FormLandingRedeploymentAlert from '../FormLandingRedeploymentAlert'
+import DeployFailureMessage from './DeployFailureMessage'
 import FormLandingActions from './FormLandingActions'
 import FormLandingClonePrompt from './FormLandingClonePrompt'
 import FormLandingCollectData from './FormLandingCollectData'
@@ -41,11 +47,19 @@ export type FormLandingPromptState =
   | { type: 'unarchive' }
   | { type: 'clone'; assetType: FormLandingCloneAssetType; versionUid?: string }
 
+interface ErrorModalState {
+  opened: boolean
+  content: React.ReactNode | null
+}
+
+const EMPTY_ERROR_MODAL_STATE: ErrorModalState = { opened: false, content: null }
+
 export default function FormLanding() {
   // Fallback for getting uid from URL, needed without WithRouter wrapper
   const { uid = '' } = useParams<{ uid: string }>()
   const [prompt, setPrompt] = useState<FormLandingPromptState | null>(null)
   const [cloneName, setCloneName] = useState('')
+  const [errorModal, setErrorModal] = useState<ErrorModalState>(EMPTY_ERROR_MODAL_STATE)
 
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -99,10 +113,13 @@ export default function FormLanding() {
     },
   })
   const deployMutation = useAssetsDeploymentCreate({
-    mutation: { onSettled: invalidateAssetQueries },
+    mutation: {
+      onSettled: invalidateAssetQueries,
+      onError: () => null,
+    },
   })
   const deploymentUpdateMutation = useAssetsDeploymentPartialUpdate({
-    mutation: { onSettled: invalidateAssetQueries },
+    mutation: { onSettled: invalidateAssetQueries, onError: () => null },
   })
 
   const callUnarchiveAsset = () => setPrompt({ type: 'unarchive' })
@@ -118,6 +135,14 @@ export default function FormLanding() {
   }
   const isFormRedeploymentNeeded = (loadedAsset: AssetResponse) =>
     !isCurrentVersionDeployed(loadedAsset) && userCan('change_asset', loadedAsset)
+
+  const handleError = (err: ErrorDetail | ErrorValidation) => {
+    setErrorModal({
+      opened: true,
+      content: <DeployFailureMessage body={err instanceof ServerError ? err.parsedResponse : undefined} />,
+    })
+  }
+
   // We need to manually call loadAsset.completed until assetStore has migrated to React Query.
   const deployAsset = (loadedAsset: AssetResponse) => {
     if (loadedAsset.has_deployment) {
@@ -140,6 +165,9 @@ export default function FormLanding() {
                 actions.resources.loadAsset({ id: loadedAsset.uid }, true)
                 notify(t('redeployed form'))
               },
+              onError: (err) => {
+                handleError(err)
+              },
             },
           )
         },
@@ -158,7 +186,10 @@ export default function FormLanding() {
           notify(t('deployed form'))
           navigate(`/forms/${loadedAsset.uid}`)
         },
-        onError: () => toast.dismiss(deployingToast),
+        onError: (err) => {
+          toast.dismiss(deployingToast)
+          handleError(err)
+        },
       },
     )
   }
@@ -221,6 +252,8 @@ export default function FormLanding() {
       },
     )
   }
+
+  const closeErrorModal = () => setErrorModal(EMPTY_ERROR_MODAL_STATE)
 
   if (!asset) {
     return <LoadingSpinner />
@@ -294,6 +327,15 @@ export default function FormLanding() {
           isPending={createAssetMutation.isPending}
         />
       )}
+
+      <ModalNew centered={false} opened={errorModal.opened} title={t('Unable to deploy')} onClose={closeErrorModal}>
+        <Stack>
+          {errorModal.content}
+          <Group justify='flex-end'>
+            <ButtonNew onClick={closeErrorModal}>{t('Ok')}</ButtonNew>
+          </Group>
+        </Stack>
+      </ModalNew>
     </>
   )
 }
