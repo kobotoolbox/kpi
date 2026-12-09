@@ -3,6 +3,9 @@ from rest_framework import mixins, permissions, viewsets
 from rest_framework_extensions.mixins import NestedViewSetMixin
 
 from kobo.apps.asset_settings.models import UserAssetSettings
+from kobo.apps.asset_settings.schema_extensions.v2.serializers import (
+    UserAssetSettingsCreateRequest,
+)
 from kobo.apps.asset_settings.serializers import (
     UserAssetSettingsSerializer,
     UserAssetSettingsUpdateSerializer,
@@ -23,7 +26,7 @@ from kpi.versioning import APIV2Versioning
 @extend_schema_view(
     create=extend_schema(
         description=read_md('asset_settings', 'create.md'),
-        request=UserAssetSettingsSerializer,
+        request=UserAssetSettingsCreateRequest,
         responses=open_api_201_created_response(
             UserAssetSettingsSerializer, raise_access_forbidden=False
         ),

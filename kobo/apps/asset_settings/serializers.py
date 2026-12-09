@@ -1,13 +1,7 @@
-from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from kobo.apps.asset_settings.models import UserAssetSettings
-
-
-@extend_schema_field(OpenApiTypes.OBJECT)
-class AssetSettingsField(serializers.JSONField):
-    pass
+from kobo.apps.asset_settings.schema_extensions.v2.fields import AssetSettingsField
 
 
 class UserAssetSettingsSerializer(serializers.ModelSerializer):

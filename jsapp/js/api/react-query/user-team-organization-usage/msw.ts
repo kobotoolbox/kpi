@@ -110,6 +110,8 @@ import type { SocialAccount } from '../../models/socialAccount'
 
 import type { UserAssetSettings } from '../../models/userAssetSettings'
 
+import type { UserAssetSettingsCreateRequest } from '../../models/userAssetSettingsCreateRequest'
+
 import type { UserRetrieveResponse } from '../../models/userRetrieveResponse'
 
 export const getAssetUsageListResponseMock = (
@@ -2854,13 +2856,13 @@ export const getMeAssetSettingsCreateMockHandler = (
   overrideResponse?:
     | UserAssetSettings
     | ((
-        info: Parameters<HttpResponseResolver<{ uidAsset: string }, UserAssetSettings>>[0],
+        info: Parameters<HttpResponseResolver<{ uidAsset: string }, UserAssetSettingsCreateRequest>>[0],
       ) => Promise<UserAssetSettings> | UserAssetSettings),
   options?: RequestHandlerOptions,
 ) => {
-  return http.post<{ uidAsset: string }, UserAssetSettings>(
+  return http.post<{ uidAsset: string }, UserAssetSettingsCreateRequest>(
     '*/me/asset-settings/:uidAsset{/}?',
-    async (info: Parameters<HttpResponseResolver<{ uidAsset: string }, UserAssetSettings>>[0]) => {
+    async (info: Parameters<HttpResponseResolver<{ uidAsset: string }, UserAssetSettingsCreateRequest>>[0]) => {
       return HttpResponse.json(
         overrideResponse !== undefined
           ? typeof overrideResponse === 'function'

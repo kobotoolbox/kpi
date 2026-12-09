@@ -130,6 +130,8 @@ import type { SocialAccount } from '../../models/socialAccount'
 
 import type { UserAssetSettings } from '../../models/userAssetSettings'
 
+import type { UserAssetSettingsCreateRequest } from '../../models/userAssetSettingsCreateRequest'
+
 import type { UserRetrieveResponse } from '../../models/userRetrieveResponse'
 
 import type { UsersListParams } from '../../models/usersListParams'
@@ -4737,7 +4739,7 @@ export const getMeAssetSettingsCreateUrl = (uidAsset: string) => {
  */
 export const meAssetSettingsCreate = async (
   uidAsset: string,
-  userAssetSettings: NonReadonly<UserAssetSettings>,
+  userAssetSettingsCreateRequest: UserAssetSettingsCreateRequest,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<meAssetSettingsCreateResponse> => {
   const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
@@ -4758,7 +4760,7 @@ export const meAssetSettingsCreate = async (
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(userAssetSettings),
+    body: JSON.stringify(userAssetSettingsCreateRequest),
   })
 }
 
@@ -4801,9 +4803,9 @@ export const getMeAssetSettingsCreateMutationOptions = <
 }
 
 export type MeAssetSettingsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof meAssetSettingsCreate>>>
-export type MeAssetSettingsCreateMutationBody = NonReadonly<UserAssetSettings>
+export type MeAssetSettingsCreateMutationBody = UserAssetSettingsCreateRequest
 export type MeAssetSettingsCreateMutationError = ErrorValidation | ErrorDetail
-export type MeAssetSettingsCreateMutationVariables = { uidAsset: string; data: NonReadonly<UserAssetSettings> }
+export type MeAssetSettingsCreateMutationVariables = { uidAsset: string; data: UserAssetSettingsCreateRequest }
 
 export const useMeAssetSettingsCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<

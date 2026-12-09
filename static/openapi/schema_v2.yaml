@@ -13491,13 +13491,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserAssetSettings'
+              $ref: '#/components/schemas/UserAssetSettingsCreateRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/UserAssetSettings'
+              $ref: '#/components/schemas/UserAssetSettingsCreateRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/UserAssetSettings'
+              $ref: '#/components/schemas/UserAssetSettingsCreateRequest'
         required: true
       security:
       - BasicAuth: []
@@ -25514,6 +25514,17 @@ components:
       - date_modified
       - display_type
       - id
+      - settings
+    UserAssetSettingsCreateRequest:
+      type: object
+      properties:
+        display_type:
+          type: string
+        settings:
+          type: object
+          additionalProperties: {}
+      required:
+      - display_type
       - settings
     UserListResponse:
       type: object
