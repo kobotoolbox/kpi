@@ -701,9 +701,9 @@ CONSTANCE_CONFIG = {
         ),
         'positive_int',
     ),
-    'PROJECT_OWNERSHIP_INVITE_EXPIRY': (
+    'OWNERSHIP_TRANSFER_INVITE_EXPIRY': (
         14,
-        'Number of days before invites expire.',
+        'Number of days before ownership transfer invites expire.',
         'positive_int',
     ),
     'PROJECT_OWNERSHIP_INVITE_HISTORY_RETENTION': (
@@ -845,7 +845,7 @@ CONSTANCE_CONFIG_FIELDSETS = OrderedDict(
             'PROJECT_OWNERSHIP_RESUME_THRESHOLD',
             'PROJECT_OWNERSHIP_STUCK_THRESHOLD',
             'PROJECT_OWNERSHIP_INVITE_HISTORY_RETENTION',
-            'PROJECT_OWNERSHIP_INVITE_EXPIRY',
+            'OWNERSHIP_TRANSFER_INVITE_EXPIRY',
             'PROJECT_OWNERSHIP_IN_APP_MESSAGES_EXPIRY',
             'PROJECT_OWNERSHIP_ADMIN_EMAIL',
             'PROJECT_OWNERSHIP_ADMIN_EMAIL_SUBJECT',
