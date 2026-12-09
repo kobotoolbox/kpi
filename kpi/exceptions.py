@@ -51,6 +51,20 @@ class ChoicesSizeLimitError(ValueError):
     pass
 
 
+class BulkDeleteError(Exception):
+    """
+    Raised when a storage fails to delete some of the files of a bulk deletion.
+    """
+
+    def __init__(self, message: str, paths: list[str]):
+        """
+        Keep the storage paths of the files that the storage failed to delete.
+        """
+
+        self.paths = paths
+        super().__init__(message)
+
+
 class BulkUpdateSubmissionsClientException(exceptions.ValidationError):
     # This is message should be overridden with something more specific
     default_detail = t('Invalid payload for bulk updating of submissions')
@@ -230,7 +244,7 @@ class RetryAfterAPIException(APIException):
         super().__init__(detail)
 
 
-class S3DeleteError(Exception):
+class S3DeleteError(BulkDeleteError):
     """
     Raised when S3 fails to delete some of the objects of a bulk deletion.
     """
@@ -242,11 +256,10 @@ class S3DeleteError(Exception):
         """
 
         self.errors = errors
-        self.paths = paths
         shown = ', '.join(
             f"{error.get('Key')} ({error.get('Code')})" for error in errors[:5]
         )
-        super().__init__(f'S3 failed to delete {len(errors)} objects: {shown}')
+        super().__init__(f'S3 failed to delete {len(errors)} objects: {shown}', paths)
 
 
 class SMTPOAuthTokenError(SMTPException):

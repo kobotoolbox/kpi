@@ -1,14 +1,57 @@
+from unittest.mock import MagicMock
+
 import boto3
 import pytest
+from azure.storage.blob import PartialBatchErrorException
 from botocore.stub import Stubber
 from django.test import SimpleTestCase
 from moto import mock_aws
+from storages.backends.azure_storage import AzureStorage
 
 from kobo.apps.storage_backends.s3boto3 import S3Boto3Storage
-from kpi.exceptions import S3DeleteError
+from kpi.exceptions import BulkDeleteError, S3DeleteError
 from kpi.utils.storage import bulk_delete_files, delete_files_page
 
 BUCKET_NAME = 'kpi-test-bucket'
+
+
+class BulkDeleteFilesAzureTestCase(SimpleTestCase):
+
+    def setUp(self):
+        self.storage = MagicMock(spec=AzureStorage)
+        self.storage.location = 'media'
+        self.delete_blobs = self.storage.client.delete_blobs
+
+    def test_ignores_deleted_and_missing_blobs(self):
+        self.delete_blobs.side_effect = self._partial_batch_error(202, 404)
+
+        bulk_delete_files(['a/file.jpg', 'a/missing.jpg'], self.storage)
+
+        self.delete_blobs.assert_called_once_with(
+            'media/a/file.jpg', 'media/a/missing.jpg'
+        )
+
+    def test_raises_with_the_paths_of_the_blobs_in_error(self):
+        self.delete_blobs.side_effect = self._partial_batch_error(202, 403, 404)
+
+        with pytest.raises(BulkDeleteError) as exc_info:
+            bulk_delete_files(
+                ['a/file.jpg', 'a/denied.jpg', 'a/missing.jpg'], self.storage
+            )
+
+        assert exc_info.value.paths == ['a/denied.jpg']
+        assert 'media/a/denied.jpg (403)' in str(exc_info.value)
+
+    def _partial_batch_error(self, *status_codes) -> PartialBatchErrorException:
+        """
+        Return the error that Azure raises for a batch, with one part per blob.
+        """
+
+        return PartialBatchErrorException(
+            'Some blobs failed',
+            response=None,
+            parts=[MagicMock(status_code=status_code) for status_code in status_codes],
+        )
 
 
 @mock_aws

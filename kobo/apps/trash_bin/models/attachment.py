@@ -14,7 +14,7 @@ from kobo.apps.openrosa.apps.logger.models.attachment import (
 from kobo.apps.openrosa.apps.logger.utils.attachment import update_delete_status
 from kobo.apps.openrosa.apps.logger.utils.counters import update_storage_counters
 from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
-from kpi.exceptions import S3DeleteError
+from kpi.exceptions import BulkDeleteError
 from kpi.fields import KpiUidField
 from ..type_aliases import ClaimedTrashRecords, UpdatedQuerySetAndCount
 from .base import BaseTrash
@@ -83,13 +83,13 @@ class AttachmentTrash(BaseTrash):
         cls, records: ClaimedTrashRecords, error: Exception
     ) -> ClaimedTrashRecords:
         """
-        Return the records whose files S3 failed to delete, when `error` is an
-        `S3DeleteError`, so that one file in error does not count a failure on
-        the other attachments of the chunk. Return all `records` otherwise, or
-        when none of their files is in error.
+        Return the records whose files the storage failed to delete, when
+        `error` is a `BulkDeleteError`, so that one file in error does not
+        count a failure on the other attachments of the chunk. Return all
+        `records` otherwise, or when none of their files is in error.
         """
 
-        if not isinstance(error, S3DeleteError):
+        if not isinstance(error, BulkDeleteError):
             return records
 
         failed_paths = set(error.paths)
