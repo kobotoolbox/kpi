@@ -1,4 +1,4 @@
-from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.utils import IntegrityError
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError as DRFValidationError
 
@@ -16,14 +16,12 @@ class UserAssetSettingsSerializer(serializers.ModelSerializer):
         read_only_fields = ['date_created', 'date_modified']
 
     def create(self, validated_data):
-        # some fields are added in after we call is_valid(). Make sure
-        # the model is still ok
-        soft_instance = UserAssetSettings(**validated_data)
+        # some fields are added in after we call is_valid(). Translate any
+        # integrity errors into serializer errors so we return 400 instead of 500
         try:
-            soft_instance.full_clean()
-        except DjangoValidationError as e:
-            raise DRFValidationError(serializers.as_serializer_error(e))
-        return super().create(validated_data)
+            return super().create(validated_data)
+        except IntegrityError as e:
+            raise DRFValidationError({'__all__': [str(e)]})
 
 
 class UserAssetSettingsUpdateSerializer(UserAssetSettingsSerializer):

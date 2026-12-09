@@ -1,3 +1,4 @@
+from django.test import TransactionTestCase
 from django.urls import reverse
 from rest_framework import status
 
@@ -6,10 +7,12 @@ from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.project_views.models.project_view import ProjectView
 from kpi.constants import PERM_VIEW_ASSET
 from kpi.models import Asset
-from kpi.tests.base_test_case import BaseTestCase
 
 
-class AssetSettingsTestCase(BaseTestCase):
+# Plain TestCase runs each test inside an atomic() block, so a test that produces
+# an IntegrityError inside a request then tries to hit the db after the
+# request is finished produces TransactionManagementErrors
+class AssetSettingsTestCase(TransactionTestCase):
     def setUp(self) -> None:
         self.user = User.objects.create_user(username='test', password='test')
         self.asset = Asset.objects.create(owner=self.user, name='An Asset', content={})
@@ -44,7 +47,7 @@ class AssetSettingsTestCase(BaseTestCase):
         response = self.client.post(
             reverse('assetsettings-list', kwargs={'uid_asset': asset.uid}),
             data=post_data,
-            format='json',
+            content_type='application/json',
         )
         self.client.logout()
         try:
@@ -74,7 +77,7 @@ class AssetSettingsTestCase(BaseTestCase):
                 kwargs={'display_type': 'data-table', 'uid_asset': self.asset.uid},
             ),
             data={'settings': new_data},
-            format='json',
+            content_type='application/json',
         )
         self.asset_settings.refresh_from_db()
         assert self.asset_settings.settings == {'something': 'different'}
@@ -119,7 +122,7 @@ class AssetSettingsTestCase(BaseTestCase):
                 kwargs={'display_type': 'data-table', 'uid_asset': self.asset.uid},
             ),
             data={'settings': {}, 'display_type': 'new'},
-            format='json',
+            content_type='application/json',
         )
         self.asset_settings.refresh_from_db()
         assert self.asset_settings.display_type == old_type
@@ -170,5 +173,6 @@ class AssetSettingsTestCase(BaseTestCase):
         assert 'already exists' in as_json['__all__'][0]
 
     def test_display_type_must_be_alphanumeric(self):
-        response, _ = self.create_via_post(display_type='bad/')
+        response, new_obj = self.create_via_post(display_type='bad/')
         assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert new_obj is None
