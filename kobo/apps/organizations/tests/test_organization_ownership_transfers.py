@@ -2120,3 +2120,49 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
             html_body = sent_email.alternatives[0][0]
             assert 'This transfer request will expire in 1 day.' in html_body
             assert '7 days' not in html_body
+
+    def test_list_transfers_ordered_by_newest_first(self):
+        """
+        GET /ownership-transfers/ returns transfers ordered by newest
+        date_created first so any active transfer appears on the first page.
+        """
+
+        now = timezone.now()
+        oldest = OrgOwnershipTransferInvite.objects.create(
+            sender=self.owner_user,
+            recipient=self.admin_user,
+            organization=self.organization,
+            status=InviteStatusChoices.CANCELLED,
+        )
+        middle = OrgOwnershipTransferInvite.objects.create(
+            sender=self.owner_user,
+            recipient=self.admin_user,
+            organization=self.organization,
+            status=InviteStatusChoices.EXPIRED,
+        )
+        newest = OrgOwnershipTransferInvite.objects.create(
+            sender=self.owner_user,
+            recipient=self.admin_user,
+            organization=self.organization,
+            status=InviteStatusChoices.IN_PROGRESS,
+        )
+        OrgOwnershipTransferInvite.objects.filter(pk=oldest.pk).update(
+            date_created=now - timedelta(days=10)
+        )
+        OrgOwnershipTransferInvite.objects.filter(pk=middle.pk).update(
+            date_created=now - timedelta(days=5)
+        )
+        OrgOwnershipTransferInvite.objects.filter(pk=newest.pk).update(
+            date_created=now - timedelta(days=1)
+        )
+
+        self.client.force_login(self.owner_user)
+        res = self.client.get(self.list_url)
+
+        assert res.status_code == status.HTTP_200_OK
+        returned_uids = [item['uid'] for item in res.data['results']]
+        assert returned_uids == [
+            str(newest.uid),
+            str(middle.uid),
+            str(oldest.uid),
+        ]
