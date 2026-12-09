@@ -13,7 +13,11 @@ from drf_spectacular.utils import OpenApiTypes, extend_schema_field
 from rest_framework import serializers
 
 from kobo.apps.stripe.models import PlanAddOn
-from kpi.schema_extensions.v2.stripe.schema import INTERVAL_ENUM, USAGE_TYPE_ENUM
+from kpi.schema_extensions.v2.stripe.schema import (
+    INTERVAL_ENUM,
+    SUBSCRIPTION_SCHEDULE_PHASES_SCHEMA,
+    USAGE_TYPE_ENUM,
+)
 
 
 class OneTimeAddOnSerializer(serializers.ModelSerializer):
@@ -210,13 +214,14 @@ class SubscriptionScheduleSerializer(serializers.ModelSerializer):
         fields = ('phases', 'status')
         read_only_fields = ('phases', 'status')
 
-    def get_phases(self, obj) -> Dict[str, Any]:
+    @extend_schema_field(SUBSCRIPTION_SCHEDULE_PHASES_SCHEMA)
+    def get_phases(self, obj) -> list[dict[str, Any]] | None:
         return obj.phases
 
 
 class SubscriptionSerializer(serializers.ModelSerializer):
     items = SubscriptionItemSerializer(many=True)
-    schedule = SubscriptionScheduleSerializer()
+    schedule = SubscriptionScheduleSerializer(allow_null=True)
     application_fee_percent = serializers.DecimalField(
         max_digits=5,
         decimal_places=2,

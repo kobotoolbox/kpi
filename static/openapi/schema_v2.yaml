@@ -24306,7 +24306,9 @@ components:
           items:
             $ref: '#/components/schemas/SubscriptionItem'
         schedule:
-          $ref: '#/components/schemas/SubscriptionSchedule'
+          oneOf:
+          - $ref: '#/components/schemas/SubscriptionSchedule'
+          - type: 'null'
         application_fee_percent:
           type:
           - string
@@ -24599,8 +24601,29 @@ components:
       type: object
       properties:
         phases:
-          type: object
-          additionalProperties: {}
+          type:
+          - array
+          - 'null'
+          items:
+            type: object
+            properties:
+              start_date:
+                type: integer
+              end_date:
+                type: integer
+              items:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    price:
+                      type: string
+                  required:
+                  - price
+            required:
+            - end_date
+            - items
+            - start_date
           readOnly: true
         status:
           allOf:
