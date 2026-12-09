@@ -1,5 +1,5 @@
 import { MantineProvider } from '@mantine/core'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { ActionEnum } from '#/api/models/actionEnum'
 import { useAssetsAdvancedFeaturesBulkActionsCreate } from '#/api/react-query/survey-data'
@@ -108,11 +108,11 @@ const createBulkTranscription = jest.fn()
 const refetchService = jest.fn()
 
 /** Renders the modal, where given service transcribes French and no language is picked yet. */
-function renderModal(frenchService: TranscriptionServiceChoice | undefined, isError = false) {
+function renderModal(frenchService: TranscriptionServiceChoice | undefined, isError = false, isLoading = false) {
   ;(useTranscriptionService as jest.Mock).mockImplementation((languageCode: string) => {
     return {
       service: languageCode === 'fr' ? frenchService : undefined,
-      isLoading: false,
+      isLoading: languageCode === 'fr' && isLoading,
       isError: languageCode === 'fr' && isError,
       refetch: refetchService,
     }
@@ -190,6 +190,28 @@ describe('BulkTranscriptionModal', () => {
     chai.expect(startButton.disabled).to.equal(true)
     fireEvent.click(startButton)
     chai.expect(createBulkTranscription.mock.calls).to.have.length(0)
+  })
+
+  it('tells when no service transcribes the selected language', () => {
+    const startButton = renderModal(undefined)
+    chai.expect(screen.queryByRole('alert')).to.equal(null)
+
+    fireEvent.click(screen.getByRole('button', { name: 'pick French' }))
+
+    chai.expect(startButton.disabled).to.equal(true)
+    chai.expect(screen.getByRole('alert').textContent).to.contain('not available for this language')
+    chai.expect(screen.queryByRole('button', { name: 'Retry' })).to.equal(null)
+  })
+
+  it('says nothing about the language while its service is loading or when a service is known', () => {
+    renderModal(undefined, false, true)
+    fireEvent.click(screen.getByRole('button', { name: 'pick French' }))
+    chai.expect(screen.queryByRole('alert')).to.equal(null)
+
+    cleanup()
+    renderModal(GEMINI)
+    fireEvent.click(screen.getByRole('button', { name: 'pick French' }))
+    chai.expect(screen.queryByRole('alert')).to.equal(null)
   })
 
   it('tells when the service could not be loaded, and lets retry', () => {

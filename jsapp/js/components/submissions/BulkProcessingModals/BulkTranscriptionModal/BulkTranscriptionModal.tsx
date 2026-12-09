@@ -96,7 +96,14 @@ export function BulkTranscriptionModal(props: BulkTranscriptionModalProps) {
     },
   })
   // The service (and so the action) depends on the selected language
-  const { service, isError: isErrorService, refetch: refetchService } = useTranscriptionService(selectedLanguage ?? '')
+  const {
+    service,
+    isLoading: isLoadingService,
+    isError: isErrorService,
+    refetch: refetchService,
+  } = useTranscriptionService(selectedLanguage ?? '')
+  // The languages were loaded, and none of the services can transcribe the selected one
+  const isLanguageUnsupported = !!selectedLanguage && !service && !isLoadingService && !isErrorService
 
   // Get organization ID to check ASR limits
   const profile = useProfile()
@@ -327,6 +334,12 @@ export function BulkTranscriptionModal(props: BulkTranscriptionModalProps) {
                   {t('Retry')}
                 </ButtonNew>
               </Group>
+            </Alert>
+          )}
+
+          {isLanguageUnsupported && (
+            <Alert type='warning' iconName='information'>
+              {t('Automatic transcription is not available for this language. Please select another one.')}
             </Alert>
           )}
 
