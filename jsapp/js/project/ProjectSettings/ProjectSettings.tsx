@@ -545,6 +545,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
     evt.preventDefault()
 
     if (isAValidUrl(importUrl)) {
+      setImportError(null)
       setIsImportFromURLPending(true)
       setImportUrlButtonEnabled(false)
       setImportUrlButton(t('Retrieving form, please wait...'))
@@ -578,6 +579,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
 
   function onFileDrop(files: File[]) {
     if (files.length >= 1) {
+      setImportError(null)
       setIsUploadFilePending(true)
 
       getOrCreateFormAsset().then(
