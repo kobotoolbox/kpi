@@ -56,6 +56,8 @@ export default function StepCreateAutomated({
     isError: isErrorService,
     refetch: refetchService,
   } = useTranscriptionService(languageCode)
+  // The languages were loaded, and none of the services can transcribe this one
+  const isLanguageUnsupported = !service && !isLoadingService && !isErrorService
 
   const advancedFeature = advancedFeatures.find(
     (af) => af.action === service?.actionId && af.question_xpath === questionXpath,
@@ -227,6 +229,12 @@ export default function StepCreateAutomated({
               {t('Retry')}
             </ButtonNew>
           </Group>
+        </Alert>
+      )}
+
+      {isLanguageUnsupported && (
+        <Alert type='warning' iconName='information' mt='md'>
+          {t('Automatic transcription is not available for this language. Please select another one.')}
         </Alert>
       )}
 

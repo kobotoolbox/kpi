@@ -106,10 +106,11 @@ function renderStep(
   service: TranscriptionServiceChoice | undefined,
   advancedFeatures: AdvancedFeatureResponse[] = [],
   isError = false,
+  isLoading = false,
 ) {
   ;(useTranscriptionService as jest.Mock).mockReturnValue({
     service,
-    isLoading: false,
+    isLoading,
     isError,
     refetch: refetchService,
   })
@@ -198,6 +199,14 @@ describe('StepCreateAutomated', () => {
     fireEvent.click(button)
     chai.expect(createFeature.mock.calls.length).to.equal(0)
     chai.expect(createTranscript.mock.calls.length).to.equal(0)
+    chai.expect(screen.getByRole('alert').textContent).to.contain('not available for this language')
+    chai.expect(screen.queryByRole('button', { name: 'Retry' })).to.equal(null)
+  })
+
+  it('says nothing about the language while its service is loading', () => {
+    renderStep(undefined, [], false, true)
+
+    chai.expect(screen.queryByRole('alert')).to.equal(null)
   })
 
   it('tells when the service could not be loaded, and lets retry', () => {
@@ -209,7 +218,7 @@ describe('StepCreateAutomated', () => {
     chai.expect(refetchService.mock.calls).to.have.length(1)
   })
 
-  it('shows no error when the service is known', () => {
+  it('shows no alert when the service is known', () => {
     renderStep(GOOGLE)
 
     chai.expect(screen.queryByRole('alert')).to.equal(null)
