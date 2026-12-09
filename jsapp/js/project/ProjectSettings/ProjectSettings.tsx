@@ -104,11 +104,7 @@ function showImportErrorModal(
   } else {
     // Fallback for responses without structured error messages
     // ImportErrorResponse doesn't have status/statusText, so we use a generic error
-    setErrorModal({
-      opened: true,
-      title: t('Import Failed!'),
-      content: null,
-    })
+    notify.error(t('Import Failed!'))
   }
   onErrorModalChange?.(true)
 }
