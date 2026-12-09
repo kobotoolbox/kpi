@@ -168,3 +168,7 @@ class AssetSettingsTestCase(BaseTestCase):
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         as_json = response.json()
         assert 'already exists' in as_json['__all__'][0]
+
+    def test_display_type_must_be_alphanumeric(self):
+        response, _ = self.create_via_post(display_type='bad/')
+        assert response.status_code == status.HTTP_400_BAD_REQUEST

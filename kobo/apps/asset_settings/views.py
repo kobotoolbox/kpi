@@ -85,16 +85,16 @@ class UserAssetSettingsView(
     lookup_field = 'display_type'
     versioning_class = APIV2Versioning
 
+    def get_queryset(self):
+        return UserAssetSettings.objects.filter(
+            user=self.request.user, asset=self.asset
+        )
+
     def get_serializer_class(self):
         if self.action == 'partial_update':
             return UserAssetSettingsUpdateSerializer
         else:
             return UserAssetSettingsSerializer
-
-    def get_queryset(self):
-        return UserAssetSettings.objects.filter(
-            user=self.request.user, asset=self.asset
-        )
 
     def perform_create(self, serializer):
         user = get_database_user(self.request.user)

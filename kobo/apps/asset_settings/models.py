@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.validators import RegexValidator
 from django.db import models
 
 from kpi.models import Asset
@@ -12,6 +13,12 @@ class UserAssetSettings(AbstractTimeStampedModel):
     display_type = models.CharField(
         max_length=60,
         db_index=True,
+        # since these are used in a url path, restrict to alphanumeric and dashes
+        validators=[
+            RegexValidator(
+                regex=r'^[A-Za-z0-9_-]+$',
+            )
+        ],
     )
     settings = models.JSONField(default=dict, blank=True)
 
