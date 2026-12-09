@@ -969,7 +969,10 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         )
 
     def remove_enketo_links_for_single_data_collector(self, token):
-        remove_data_collector_enketo_links(token, [self.xform.id_string])
+        # The `id_string` of the deployment, which `xform` checks against the
+        # XForm: the trash purger deletes the XForm before the project, whose
+        # deletion detaches it from its data collector group
+        remove_data_collector_enketo_links(token, [self.xform_id_string])
 
     def rename_enketo_id_key(
         self,
