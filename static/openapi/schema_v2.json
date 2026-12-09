@@ -35356,6 +35356,7 @@
                     },
                     "display_type": {
                         "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]+$",
                         "maxLength": 60
                     }
                 },

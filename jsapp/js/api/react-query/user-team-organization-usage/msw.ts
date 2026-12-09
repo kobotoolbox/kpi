@@ -1797,7 +1797,7 @@ export const getMeAssetSettingsCreateResponseMock = (
   asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
   date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
   date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
-  display_type: faker.string.alpha({ length: { min: 10, max: 60 } }),
+  display_type: faker.helpers.fromRegExp('^[A-Za-z0-9_-]+$'),
   ...overrideResponse,
 })
 
@@ -1811,7 +1811,7 @@ export const getMeAssetSettingsRetrieveResponseMock = (
   asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
   date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
   date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
-  display_type: faker.string.alpha({ length: { min: 10, max: 60 } }),
+  display_type: faker.helpers.fromRegExp('^[A-Za-z0-9_-]+$'),
   ...overrideResponse,
 })
 
@@ -1825,7 +1825,7 @@ export const getMeAssetSettingsPartialUpdateResponseMock = (
   asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
   date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
   date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
-  display_type: faker.string.alpha({ length: { min: 10, max: 60 } }),
+  display_type: faker.helpers.fromRegExp('^[A-Za-z0-9_-]+$'),
   ...overrideResponse,
 })
 
