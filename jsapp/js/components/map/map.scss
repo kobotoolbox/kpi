@@ -173,14 +173,14 @@ body .leaflet-control-layers,
 }
 
 .map-settings {
-  .form-modal__item--layer-upload label[for='name'] {
+  .layer-upload label[for='name'] {
     display: block;
     padding: 10px 0 20px;
     position: relative;
     font-size: variables.$base-font-size;
   }
 
-  .form-modal__item--list-files {
+  .list-files {
     border: 1px solid colors.$kobo-gray-300;
     padding: 10px;
     max-width: 600px;
@@ -189,26 +189,24 @@ body .leaflet-control-layers,
     .list-file-row {
       border-top: 1px solid colors.$kobo-gray-300;
       padding: 5px;
-
-      > span {
-        display: inline-block;
-        vertical-align: middle;
-      }
+      display: flex;
+      align-items: center;
+      gap: 8px;
 
       .file-type {
-        width: 15%;
+        flex: 0 0 15%;
         text-transform: uppercase;
       }
 
       .file-layer-name {
         @include mixins.textEllipsis;
-        width: 80%;
+        flex: 1;
+        min-width: 0;
         font-weight: 600;
       }
 
       .file-delete {
-        width: 5%;
-        text-align: right;
+        flex: 0 0 auto;
         cursor: pointer;
 
         i {
@@ -219,7 +217,7 @@ body .leaflet-control-layers,
     }
   }
 
-  .form-modal__item--layer-upload {
+  .layer-upload {
     position: relative;
 
     input {
@@ -245,21 +243,6 @@ body .leaflet-control-layers,
     display: inline-block;
     width: 20px;
     height: 20px;
-  }
-
-  .form-modal__item--map-color-item {
-    margin-bottom: 0;
-  }
-}
-
-.map-settings__GeoQuestions {
-  label {
-    display: block;
-    margin-bottom: 10px;
-
-    input {
-      margin-right: 8px;
-    }
   }
 }
 
