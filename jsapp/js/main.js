@@ -38,7 +38,6 @@ import { watchJqueryResponses } from '#/auth/jqueryAuthWatcher'
 import { setupGoogleAnalytics } from '#/googleAnalytics'
 import AllRoutes from '#/router/allRoutes'
 import { csrfSafeMethod, currentLang, getCsrfToken } from '#/utils'
-import RegistrationPasswordApp from './registrationPasswordApp'
 
 const sentryDsnEl = document.head.querySelector('meta[name=sentry-dsn]')
 if (sentryDsnEl !== null) {
@@ -101,12 +100,3 @@ if (document.head.querySelector('meta[name=kpi-root-path]')) {
 } else {
   console.warn('no kpi-root-path meta tag set. skipping react-router init')
 }
-
-// Handles rendering a small app in the registration form
-document.addEventListener('DOMContentLoaded', () => {
-  const registrationPasswordAppEl = document.getElementById('registration-password-app')
-  if (registrationPasswordAppEl) {
-    const root = createRoot(registrationPasswordAppEl)
-    root.render(<RegistrationPasswordApp />)
-  }
-})

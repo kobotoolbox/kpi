@@ -1,11 +1,10 @@
-@use 'scss/_variables';
 @use 'scss/breakpoints';
 @use 'sass:color';
 @use 'scss/colors';
 @use 'scss/libs/_mdl';
 
 // ==========================================================================
-// Registration Forms
+// Only used by the Django SCIM provisioning page (socialaccount/provisioning.html)
 // ==========================================================================
 
 .registration__bg {
@@ -28,19 +27,13 @@
     margin-top: -5px;
   }
 
-  form.registration,
- section.registration {
+  section.registration {
     margin: 0 auto;
     position: relative;
     max-width: 400px;
     background: rgba(colors.$kobo-gray-800, 0.9);
     padding: 20px 30px;
     border-radius: 10px;
-
-    label {
-      display: inline-block;
-      margin-bottom: 2px;
-    }
 
     a {
       color: colors.$kobo-light-blue;
@@ -52,105 +45,6 @@
         // Darken by 6%, like kobo-button hover
         color: color.scale(colors.$kobo-light-blue, $lightness: -6%);
         text-decoration-color: rgba(color.scale(colors.$kobo-light-blue, $lightness: -6%), 0.5);
-      }
-    }
-
-    hr {
-      border-top: 1px solid colors.$kobo-light-storm;
-      opacity: 0.4;
-    }
-
-    // accounts/{{provider}}/login variant
-    // For "Connect" and "Log in" with SSO provider
-    &.registration--provider-login {
-      max-width: 480px;
-
-      h1 {
-        text-align: center;
-      }
-
-      .or-go-back {
-        margin-top: 32px;
-        margin-bottom: 0;
-        padding-left: 48px;
-      }
-    }
-
-    // accounts/social/signup variant
-    &.registration--social {
-      max-width: 500px; // to be revised
-      padding-bottom: 60px;
-
-      .registration__legal {
-        margin-top: 10px;
-        margin-bottom: -20px;
-      }
-
-      h1 {
-        font-weight: bold;
-      }
-
-      ul#id_gender {
-        margin-top: -12px;
-
-        & > li {
-          display: inline-block;
-          padding: 4px 12px 4px 4px;
-        }
-      }
-    }
-
-    // SSO section styles
-    .registration__sso {
-      font-size: variables.$base-font-size;
-      padding-bottom: 10px;
-
-      // Login page variant
-      &.registration__sso--login {
-        h2 {
-          margin-top: 20px;
-          font-size: variables.$base-font-size;
-          text-align: center;
-        }
-
-        p {
-          font-size: 0.8em;
-          text-align: center;
-        }
-      }
-
-      // Registration page variant
-      &.registration__sso--signup {
-        h2 {
-          margin-top: 20px;
-          font-size: variables.$base-font-size;
-        }
-
-        p {
-          font-size: 0.8em;
-        }
-      }
-
-      ul.socialaccount_providers {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 8px;
-      }
-    }
-
-    // Special button variant only used for SSO
-    .kobo-button.kobo-button--sso {
-      background-color: colors.$kobo-light-blue;
-      color: colors.$kobo-dark-blue;
-
-      &.btn-danger {
-        background-color: colors.$kobo-mid-red;
-        color: colors.$kobo-white;
-      }
-
-      &:focus {
-        outline-offset: 0;
       }
     }
   }
@@ -182,199 +76,10 @@
     margin: 0.8em 0;
   }
 
-  input[type='text'],
-  input[type='password'],
-  input[type='email'],
-  input[type='url'],
+  // Language switcher
   select {
     color: mdl.$layout-text-color;
   }
-
-  p.help {
-    clear: both;
-    opacity: 0.7;
-    font-size: 12px;
-    line-height: 1.2em;
-    margin-bottom: 0;
-  }
-}
-
-.registration__row {
-  margin-top: 0;
-  margin-bottom: 16px;
-}
-
-.registration select,
-.registration input:not([type='radio']) {
-   // unify heights and margin
-  height: 38px;
-  margin-top: 2px;
-  margin-bottom: 0;
-}
-
-.registration input[type='text'],
-.registration input[type='password'],
-.registration input[type='submit'],
-.registration input[type='email'],
-.registration input[type='url'],
-.registration select {
-  width: 100%;
-  display: block;
-  padding: 8px 10px;
-  border: none;
-  border-radius: 6px;
-  font-size: variables.$base-font-size;
-  border-bottom: 3px solid transparent;
-  background-color: colors.$kobo-light-storm;
-
-  &:focus {
-    border-bottom-color: colors.$kobo-blue;
-    background-color: colors.$kobo-white;
-  }
-
-  &[readonly] {
-    // Dim readonly fields
-    background-color: rgba(colors.$kobo-light-storm, 0.7);
-  }
-}
-
-.registration select {
-  &:focus {
-    // emulate border-bottom for select inputs
-    box-shadow: inset 0 -3px colors.$kobo-blue;
-  }
-}
-
-.registration ul#id_gender {
-  // temporary :focus style, til this becomes a dropdown
-  border-radius: 6px;
-  transition: background-color 0.5s, box-shadow 0.5s;
-
-  &:focus-within {
-    background-color: rgba(colors.$kobo-light-storm, 0.05);
-    box-shadow: inset 0 -3px colors.$kobo-blue;
-    transition: background-color 0.5s, box-shadow 0.5s;
-  }
-}
-
-.registration button[type='submit'] {
-  margin-top: 28px;
-
-  &:focus {
-    outline: 2px solid colors.$kobo-light-storm;
-  }
-}
-
-.registration {
-  select {
-    border-bottom: none;
-  }
-
-  span.required {
-    color: colors.$kobo-mid-red;
-    margin-left: 3px;
-  }
-
-  .password1 {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid rgba(colors.$kobo-white, 0.1);
-  }
-
-  .passwordreset__cancel {
-    color: colors.$kobo-white;
-    width: 45%;
-    float: left;
-    display: block;
-    text-align: center;
-    height: 40px;
-    line-height: 40px;
-    font-weight: 600;
-    font-size: 12px;
-  }
-
-  .gender {
-    clear: both;
-    margin-bottom: 5px;
-  }
-
-  .gender > ul {
-    margin: 0;
-    padding: 0;
-    margin-bottom: 5px;
-    padding-top: 4px;
-
-    li {
-      display: inline-block;
-      margin-right: 16px;
-
-      input {
-        margin-right: 4px;
-      }
-    }
-  }
-
-  ul.errorlist {
-    padding: 0;
-    color: colors.$kobo-mid-red;
-    margin: 8px 0;
-  }
-}
-
-// hide the redundant django-allauth "Forgot your password?" link
-form.registration--login > p > span.helptext {
-  display: none;
-}
-
-.registration .registration__kc-domain + input {
-  display: inline-block;
-}
-
-.registration .registration__kc-domain {
-  font-size: 13px;
-  letter-spacing: -0.04em;
-  display: inline-block;
-}
-
-.registration__orlogin {
-  padding-top: 10px;
-  text-align: center;
-}
-
-.registration__create-or-forgot {
-  margin: 20px 0 0;
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.registration__legal {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.registration__legal .links {
-  width: 100%;
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 20px;
-}
-
-.registration__legal a {
-  color: colors.$kobo-white;
-  text-decoration: none !important;
-  font-size: 14px;
-}
-
-.registration__legal a:hover {
-  text-decoration: underline !important;
-  opacity: 1;
 }
 
 .registration__footer {
@@ -382,12 +87,6 @@ form.registration--login > p > span.helptext {
   text-align: center;
   margin: 30px;
   text-shadow: colors.$kobo-gray-900 0 0 2px; // contrast against photo background
-}
-
-.error-message {
-  font-size: variables.$base-font-size;
-  color: colors.$kobo-mid-red;
-  background-color: rgba(colors.$kobo-mid-red, 0.075);
 }
 
 .registration__credit {
@@ -411,166 +110,15 @@ form.registration--login > p > span.helptext {
   text-align: center;
 }
 
-.registration__bg .registration__first-half,
-.registration__bg .registration--social {
-  > .newsletter_subscription,
-  > .terms_of_service,
-  > .field-social--newsletter_subscription,
-  > .field-social--terms_of_service {
-    display: flex;
-    align-items: center;
-    margin-top: 6px;
-
-    input[type='checkbox'] {
-      order: -1;
-      margin: 0 12px 0 2px;
-      transform: scale(1.4);
-      height: 18px;
-    }
-  }
-}
-
-.registration__bg {
-  form.registration--register {
-    display: flex;
-    flex-direction: column;
-
-    h1 {
-      text-align: center;
-      margin-top: 0.5em;
-    }
-
-    .registration--logo {
-      display: block;
-      text-align: center;
-      order: 1;
-    }
-
-    .registration__first-half {
-      order: 3;
-    }
-
-    .registration__second-half {
-      order: 2;
-    }
-
-    .registration__legal {
-      order: 4;
-    }
-
-    div.field {
-      margin-bottom: 12px;
-    }
-
-    input[type='submit'] {
-      margin-top: 20px;
-    }
-  }
-}
-
 @media screen and (min-width: breakpoints.$b768) {
   .registration__bg {
-    form.registration--register {
-      display: block;
-      padding: 30px;
-
-      h1 {
-        text-align: initial;
-        margin-top: 0;
-      }
-
-      .registration--logo {
-        text-align: initial;
-        margin: 0;
-        margin-left: -5px;
-        width: 48%;
-        float: right;
-
-        > * {
-          padding-left: 60px;
-        }
-      }
-    }
-
-    form.registration,
- section.registration {
+    section.registration {
       padding: 30px 40px;
       margin-top: 10px;
-    }
-
-    form.registration--login {
-      margin-top: 40px;
-    }
-
-    form.registration--register,
-    form.registration--complete {
-      width: 80%;
-      max-width: 860px;
-    }
-
-    form.language-switcher {
-      max-width: 400px;
-
-      &[data-path='/accounts/signup/'] {
-        max-width: 860px;
-      }
-    }
-
-    .registration__first-half {
-      width: 52%;
-      float: left;
-
-      // Flexbox helps us maintain a layout when some fields may be customized
-      // or removed.
-      display: flex;
-      flex-flow: row wrap;
-      justify-content: space-between;
-      align-items: flex-end;
-      column-gap: 4%;
-
-      > * {
-        min-width: 80%; // By default, rows are wide enough to get their own row,
-        flex: 1; // and when they do, they grow to occupy full available width.
-      }
-
-      > .name,
-      // > .username, // Hotfix: Make this take a full row because the error feedback is wide
-      // > .email,    // Hotfix: This one, too.
-      > .country,
-      > .organization,
-      > .organization_website,
-      > .organization_type,
-      > .sector {
-        min-width: 40%; // These fields can sit next to each other in pairs.
-      }
-
-      > .password1,
-      > .password2 {
-        flex: 0; // Let these be shorter to match designs
-      }
-    }
-
-    .registration__second-half {
-      width: 48%;
-      float: right;
-
-      > * {
-        padding-left: 60px;
-      }
-
-      p {
-        font-size: 15px;
-        line-height: 1.3em;
-      }
     }
 
     .registration--logo img {
       max-height: 100px;
     }
-  }
-
-  .registration .registration__kc-domain {
-    font-size: variables.$base-font-size;
-    letter-spacing: 0;
   }
 }
