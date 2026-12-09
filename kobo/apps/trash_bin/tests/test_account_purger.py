@@ -3,10 +3,11 @@ from unittest.mock import patch
 from django.conf import settings
 from django.db import connection
 from django.test import TestCase
+from django.utils import timezone
 
 from hub.models import ExtraUserDetail
 from kobo.apps.audit_log.audit_actions import AuditAction
-from kobo.apps.audit_log.models import AuditLog
+from kobo.apps.audit_log.models import AuditLog, AuditType
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.models import Attachment, Instance
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
@@ -105,20 +106,6 @@ class AccountPurgerTestCase(TestCase, AssetSubmissionTestMixin):
         # Foreign keys are checked on commit, which a test never reaches
         connection.check_constraints()
 
-    def test_attachments_that_a_transfer_did_not_move_stay_with_the_recipient(self):
-        account = User.objects.get(username='someuser')
-        recipient = User.objects.get(username='anotheruser')
-        *_, attachment = self._create_test_asset_and_submission(user=recipient)
-        # The project went from `account` to `recipient`, but the move of its
-        # attachments did not run: they still have `account` as their user
-        Attachment.all_objects.filter(pk=attachment.pk).update(user=account)
-        self._move_to_trash(account, account)
-
-        with patch(DELETE_FOLDER_PAGE, return_value=False):
-            self._purge(account)
-
-        assert Attachment.all_objects.get(pk=attachment.pk).user_id == recipient.pk
-
     def test_account_waits_for_the_files_of_its_transfers(self):
         account = User.objects.get(username='someuser')
         # One move is done, the other is still in progress
@@ -135,6 +122,39 @@ class AccountPurgerTestCase(TestCase, AssetSubmissionTestMixin):
         # The steps before the files are done
         assert not Asset.all_objects.filter(owner=account).exists()
         assert AccountTrash.objects.filter(user=account).exists()
+
+    def test_attachments_that_a_transfer_did_not_move_stay_with_the_recipient(self):
+        account = User.objects.get(username='someuser')
+        recipient = User.objects.get(username='anotheruser')
+        *_, attachment = self._create_test_asset_and_submission(user=recipient)
+        # The project went from `account` to `recipient`, but the move of its
+        # attachments did not run: they still have `account` as their user
+        Attachment.all_objects.filter(pk=attachment.pk).update(user=account)
+        self._move_to_trash(account, account)
+
+        with patch(DELETE_FOLDER_PAGE, return_value=False):
+            self._purge(account)
+
+        assert Attachment.all_objects.get(pk=attachment.pk).user_id == recipient.pk
+
+    def test_audit_logs_of_a_deleted_account_keep_its_uid(self):
+        someuser = User.objects.get(username='someuser')
+        adminuser = User.objects.get(username='adminuser')
+        someuser_uid = someuser.extra_details.uid
+        audit_log = AuditLog.objects.create(
+            app_label='foo',
+            model_name='bar',
+            object_id=1,
+            user=someuser,
+            log_type=AuditType.ACCESS,
+        )
+        self._move_to_trash(someuser, adminuser, retain_placeholder=False)
+
+        self._purge(someuser)
+
+        audit_log.refresh_from_db()
+        assert audit_log.user_id is None
+        assert audit_log.user_uid == someuser_uid
 
     def test_deletion_log_keeps_the_original_author(self):
         author = User.objects.get(username='adminuser')
@@ -161,6 +181,34 @@ class AccountPurgerTestCase(TestCase, AssetSubmissionTestMixin):
             'username': author.username,
             'uid': author_uid,
         }
+
+    def test_placeholder_keeps_only_the_username_and_the_uid(self):
+        someuser = User.objects.get(username='someuser')
+        adminuser = User.objects.get(username='adminuser')
+        someuser_uid = someuser.extra_details.uid
+        someuser.extra_details.data['name'] = 'someuser'
+        someuser.extra_details.save(update_fields=['data'])
+        self._move_to_trash(someuser, adminuser)
+
+        before = timezone.now()
+        self._purge(someuser)
+        after = timezone.now()
+
+        placeholder = User.objects.get(pk=someuser.pk)
+        assert placeholder.username == 'someuser'
+        assert not placeholder.is_active
+        assert placeholder.email == ''
+        assert placeholder.extra_details.data.get('name') == ''
+        assert placeholder.extra_details.uid == someuser_uid
+        assert before <= placeholder.extra_details.date_removed <= after
+        assert AuditLog.objects.filter(
+            app_label=User._meta.app_label,
+            model_name=User._meta.model_name,
+            object_id=someuser.pk,
+            user=adminuser,
+            action=AuditAction.REMOVE,
+            log_type=AuditType.USER_MANAGEMENT,
+        ).exists()
 
     def test_submissions_sent_to_others_keep_their_submitter(self):
         account = User.objects.get(username='someuser')
