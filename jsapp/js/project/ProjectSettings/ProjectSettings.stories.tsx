@@ -177,6 +177,7 @@ export const ModalStep_UploadFile: StoryObj = {
       previousStep={STEPS.FORM_SOURCE}
       onBack={fn()}
       modalStyle={null}
+      importError={null}
     />
   ),
   parameters: {
@@ -204,6 +205,7 @@ export const ModalStep_ImportUrl: StoryObj = {
       onBack={fn()}
       isBackDisabled={false}
       modalStyle={null}
+      importError={null}
     />
   ),
   parameters: {

@@ -61,7 +61,11 @@ function getBaseTitle(context: ProjectSettingsContext) {
   }
 }
 
-function notifyImportFailure(response: ImportErrorResponse, sourceName: string | null) {
+function notifyImportFailure(
+  response: ImportErrorResponse,
+  sourceName: string | null,
+  setImportError: (error: React.ReactNode | null) => void,
+) {
   const messages = response?.messages || response?.responseJSON?.messages
   const errorType = messages?.error_type
   const importError = messages?.error
@@ -80,7 +84,7 @@ function notifyImportFailure(response: ImportErrorResponse, sourceName: string |
     // The wrapping <div> is required: the toast container lays out its direct children with
     // `display: flex`, so without a block-level wrapper the lines render side-by-side as columns.
     const message = <div>{join(errLines, <br />)}</div>
-    notify.error(message)
+    setImportError(message)
   } else {
     // Fallback for responses without structured error messages
     // ImportErrorResponse doesn't have status/statusText, so we use a generic error
@@ -114,6 +118,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
   const isModal = context !== PROJECT_SETTINGS_CONTEXTS.EXISTING
 
   const [isSessionLoaded, setIsSessionLoaded] = useState(!!profileStore.isLoggedIn)
+  const [importError, setImportError] = useState<React.ReactNode | null>(null)
   const [isSubmitPending, setIsSubmitPending] = useState(false)
   /** The asset being created or edited - populated after template/upload/import */
   const [formAsset, setFormAsset] = useState(props.formAsset)
@@ -409,6 +414,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
   function displayPreviousStep() {
     if (steps.previous) {
       displayStep(steps.previous)
+      setImportError(null)
     }
   }
 
@@ -559,7 +565,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
             },
             (response) => {
               resetImportUrlButton()
-              notifyImportFailure(response, importUrl ? getFilenameFromURI(importUrl) : null)
+              notifyImportFailure(response, importUrl ? getFilenameFromURI(importUrl) : null, setImportError)
             },
           )
         },
@@ -588,7 +594,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
             },
             (response) => {
               setIsUploadFilePending(false)
-              notifyImportFailure(response, files[0]?.name)
+              notifyImportFailure(response, files[0]?.name, setImportError)
             },
           )
         },
@@ -671,6 +677,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
           previousStep={steps.previous}
           onBack={displayPreviousStep}
           modalStyle={modalStyle}
+          importError={importError}
         />
       )
 
@@ -686,6 +693,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
           onBack={displayPreviousStep}
           isBackDisabled={isBackDisabled}
           modalStyle={modalStyle}
+          importError={importError}
         />
       )
 
