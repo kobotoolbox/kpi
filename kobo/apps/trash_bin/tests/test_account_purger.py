@@ -19,7 +19,7 @@ from kobo.apps.project_ownership.models import (
 from kpi.models import Asset
 from kpi.tests.mixins.create_asset_and_submission_mixin import AssetSubmissionTestMixin
 from ..models.account import AccountTrash
-from ..purgers import ChunkResult
+from ..purgers.base import ChunkResult
 from ..utils import move_to_trash
 
 DELETE_FOLDER_PAGE = 'kobo.apps.trash_bin.purgers.account.delete_folder_page'

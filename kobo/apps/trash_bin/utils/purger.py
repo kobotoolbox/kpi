@@ -11,9 +11,9 @@ from django.db import transaction
 from redis.exceptions import LockError
 
 from ..constants import PURGER_SLOT_KEY
-from ..models import TrashPriority
 from ..models.account import AccountTrash
 from ..models.attachment import AttachmentTrash
+from ..models.base import TrashPriority
 from ..models.project import ProjectTrash
 from ..type_aliases import ClaimedTrashRecords, TrashModel
 

@@ -3,8 +3,8 @@ import importlib
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-from kobo.apps.trash_bin.models import TrashStatus
 from kobo.apps.trash_bin.models.account import AccountTrash
+from kobo.apps.trash_bin.models.base import TrashStatus
 from kobo.apps.trash_bin.models.project import ProjectTrash
 from kobo.apps.trash_bin.utils import move_to_trash
 

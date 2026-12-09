@@ -16,9 +16,10 @@ from kobo.apps.openrosa.apps.logger.models.attachment import AttachmentDeleteSta
 from kpi.deployment_backends.kc_access.storage import default_kobocat_storage
 from kpi.tests.mixins.create_asset_and_submission_mixin import AssetSubmissionTestMixin
 from kpi.utils.storage import bulk_delete_files
-from ..models import TrashStatus
 from ..models.attachment import AttachmentTrash
-from ..purgers import AttachmentPurger, ChunkResult
+from ..models.base import TrashStatus
+from ..purgers.attachment import AttachmentPurger
+from ..purgers.base import ChunkResult
 from ..utils import move_to_trash
 
 

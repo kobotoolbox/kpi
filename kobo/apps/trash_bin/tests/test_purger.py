@@ -14,11 +14,11 @@ from django.utils import timezone
 
 from kpi.models import Asset
 from ..constants import PURGER_SLOT_KEY
-from ..models import TrashPriority, TrashStatus
 from ..models.account import AccountTrash
 from ..models.attachment import AttachmentTrash
+from ..models.base import TrashPriority, TrashStatus
 from ..models.project import ProjectTrash
-from ..purgers import ChunkResult
+from ..purgers.base import ChunkResult
 from ..tasks.purger import purge_trash, start_purgers
 from ..utils.purger import (
     TRASH_MODELS,

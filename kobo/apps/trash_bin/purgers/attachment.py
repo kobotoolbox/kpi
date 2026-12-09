@@ -8,6 +8,7 @@ from kobo.apps.openrosa.apps.logger.models.attachment import (
 from kpi.deployment_backends.kc_access.storage import default_kobocat_storage
 from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 from kpi.utils.storage import bulk_delete_files
+from ..models.attachment import AttachmentTrash
 from .base import BasePurger, ChunkResult
 
 
@@ -25,6 +26,8 @@ class AttachmentPurger(BasePurger):
     counting when they were trashed, and the counters of a purged project go
     with it.
     """
+
+    trash_model = AttachmentTrash
 
     def __init__(self, objects: models.QuerySet, keep_db_row: bool = True):
         super().__init__(objects)
@@ -96,9 +99,6 @@ class AttachmentPurger(BasePurger):
         above. They find no attachment anymore, and go when they are claimed
         again.
         """
-
-        # Imported here because the trash models import the purgers
-        from ..models.attachment import AttachmentTrash
 
         with transaction.atomic():
             trash_ids = list(

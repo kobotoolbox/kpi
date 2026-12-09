@@ -30,10 +30,10 @@ from kpi.models.import_export_task import (
 )
 from kpi.tests.mixins.create_asset_and_submission_mixin import AssetSubmissionTestMixin
 from kpi.utils.mongo_helper import MongoHelper
-from ..models import TrashStatus
 from ..models.attachment import AttachmentTrash
+from ..models.base import TrashStatus
 from ..models.project import ProjectTrash
-from ..purgers import ChunkResult
+from ..purgers.base import ChunkResult
 from ..utils import move_to_trash
 
 
