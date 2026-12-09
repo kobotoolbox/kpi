@@ -2,9 +2,7 @@ import React from 'react'
 
 import { Navigate, Route } from 'react-router-dom'
 import AuthContainer from '#/auth/AuthContainer/AuthContainer'
-import { FeatureFlag } from '#/featureFlags'
 import RequireAnonymous from '#/router/RequireAnonymous'
-import RequireFeatureFlag from '#/router/RequireFeatureFlag'
 import { AUTH_ROUTES, ROUTES } from '#/router/routerConstants'
 import AuthAppProviders from './AuthAppProviders'
 import AuthChangeRedirector from './AuthChangeRedirector'
@@ -25,20 +23,17 @@ const ProviderSignupRoute = React.lazy(() => import(/* webpackPrefetch: true */ 
  * The authentication screens you reach without a session.
  *
  * Mounted next to `<App />` rather than inside it, so none of the logged in chrome applies - see
- * `#/router/router`. One feature flag check and one set of providers on the parent route covers every
- * screen underneath, so adding one is a single `<Route>`.
+ * `#/router/router`. The parent route holds the providers, so a new screen is a single `<Route>`.
  */
 export default function authRoutes() {
   return (
     <Route
       path={ROUTES.AUTH_ROOT}
       element={
-        <RequireFeatureFlag flag={FeatureFlag.authRedesignEnabled}>
-          <AuthAppProviders>
-            <AuthChangeRedirector />
-            <AuthContainer />
-          </AuthAppProviders>
-        </RequireFeatureFlag>
+        <AuthAppProviders>
+          <AuthChangeRedirector />
+          <AuthContainer />
+        </AuthAppProviders>
       }
     >
       {/* The two screens a session makes pointless */}
