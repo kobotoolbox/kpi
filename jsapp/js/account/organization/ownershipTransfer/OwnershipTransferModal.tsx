@@ -14,8 +14,10 @@ import ButtonNew from '#/components/common/ButtonNew'
 import ModalNew from '#/components/common/ModalNew'
 import Alert from '#/components/common/alert'
 import LoadingSpinner from '#/components/common/loadingSpinner'
+import envStore from '#/envStore'
 import { useProfile } from '#/stores/useProfile'
 import { notify } from '#/utils'
+import BillingReviewStep from './BillingReviewStep'
 import { getOwnershipTransferModalState } from './ownershipTransferModalState'
 
 const getErrorStatus = (error: OrvalFetchError | null) => (error instanceof ServerError ? error.response.status : null)
@@ -58,6 +60,9 @@ export default function OwnershipTransferModal({ orgId, transferUid, opened, onC
   // if the transfer gets refetched with its new status meanwhile.
   const hasResponded = isResponding || acceptMutation.isSuccess || declineMutation.isSuccess
   const responseError = acceptMutation.error ?? declineMutation.error
+  const isBillingReviewRequested = Boolean(
+    ownershipTransferQuery.data?.billing_review_requested && envStore.data.stripe_public_key,
+  )
 
   function handleAccept() {
     declineMutation.reset()
@@ -66,7 +71,9 @@ export default function OwnershipTransferModal({ orgId, transferUid, opened, onC
       {
         onSuccess: () => {
           notify(t('Ownership transfer accepted'))
-          onClose()
+          if (!isBillingReviewRequested) {
+            onClose()
+          }
         },
       },
     )
@@ -100,6 +107,8 @@ export default function OwnershipTransferModal({ orgId, transferUid, opened, onC
       ownershipTransferQuery.data.sender === profile.currentLoggedAccount?.username,
     hasResponded,
     responseErrorStatus: getErrorStatus(responseError),
+    isAccepted: acceptMutation.isSuccess,
+    isBillingReviewRequested,
   })
 
   let title: React.ReactNode = t('Accept ownership transfer')
@@ -107,6 +116,9 @@ export default function OwnershipTransferModal({ orgId, transferUid, opened, onC
 
   if (state === 'loading') {
     content = <LoadingSpinner />
+  } else if (state === 'billingReview') {
+    title = t('Billing details')
+    content = <BillingReviewStep orgId={orgId} onClose={onClose} />
   }
   // Offer to sign out in case it's the wrong account
   else if (state === 'inaccessible') {

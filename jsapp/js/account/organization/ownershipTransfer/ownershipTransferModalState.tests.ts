@@ -13,6 +13,8 @@ const input = (overrides: Partial<OwnershipTransferModalInput> = {}): OwnershipT
   isSender: false,
   hasResponded: false,
   responseErrorStatus: null,
+  isAccepted: false,
+  isBillingReviewRequested: false,
   ...overrides,
 })
 
@@ -110,6 +112,26 @@ describe('getOwnershipTransferModalState', () => {
     it('keeps the content steady after responding, even once the transfer is accepted', () => {
       const state = getOwnershipTransferModalState(input({ hasResponded: true, transferStatus: accepted }))
       chai.expect(state).to.equal('pending')
+    })
+  })
+
+  describe('after accepting', () => {
+    const accepting = { hasResponded: true, isAccepted: true, transferStatus: accepted }
+
+    it('moves on to the billing review when the sender asked for one', () => {
+      const state = getOwnershipTransferModalState(input({ ...accepting, isBillingReviewRequested: true }))
+      chai.expect(state).to.equal('billingReview')
+    })
+
+    it('keeps the content steady while closing when no review was asked for', () => {
+      chai.expect(getOwnershipTransferModalState(input(accepting))).to.equal('pending')
+    })
+
+    it('keeps the billing review over a failed background refetch', () => {
+      const state = getOwnershipTransferModalState(
+        input({ ...accepting, isBillingReviewRequested: true, fetchErrorStatus: 403 }),
+      )
+      chai.expect(state).to.equal('billingReview')
     })
   })
 })

@@ -17,6 +17,8 @@ import {
   ownershipTransferRetrieveNotFoundMock,
   ownershipTransferScenarioMocks,
 } from '#/endpoints/organizationOwnershipTransfers.mocks'
+import { stripeCustomerPortalMock, stripePlanSubscriptionsMock } from '#/endpoints/stripeBilling.mocks'
+import { seedEnvStore } from '#/envStore.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import OwnershipTransferModal from './OwnershipTransferModal'
 
@@ -220,5 +222,29 @@ export const AcceptServerError: Story = {
     // The note that's always there, plus the error
     await waitFor(() => expect(dialog.getAllByRole('alert')).toHaveLength(2))
     expect(dialog.getByRole('button', { name: 'Accept transfer' })).toBeEnabled()
+  },
+}
+
+/** When the sender asked for it, accepting moves on to the team's billing details instead of closing. */
+export const AcceptWithBillingReview: Story = {
+  beforeEach: seedEnvStore({ stripe_public_key: 'pk_test_mock' }),
+  parameters: {
+    msw: {
+      handlers: [
+        ownershipTransferRetrieveMock({ billing_review_requested: true }),
+        ownershipTransferAcceptMock({ billing_review_requested: true }),
+        stripeCustomerPortalMock(),
+        stripePlanSubscriptionsMock(),
+      ],
+    },
+  },
+  play: async ({ args }) => {
+    const dialog = await findPendingDialog()
+    await userEvent.click(dialog.getByRole('button', { name: 'Accept transfer' }))
+
+    await dialog.findByRole('button', { name: 'Update details' })
+    expect(args.onClose).not.toHaveBeenCalled()
+    await userEvent.click(dialog.getByRole('button', { name: 'Done' }))
+    expect(args.onClose).toHaveBeenCalled()
   },
 }
