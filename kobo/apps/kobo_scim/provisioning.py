@@ -1,8 +1,9 @@
+from allauth.account.internal.stagekit import get_pending_stage
+from allauth.account.stages import EmailVerificationStage
 from allauth.socialaccount.helpers import complete_social_login
 from allauth.socialaccount.models import SocialAccount, SocialLogin
 from django.conf import settings
 from django.shortcuts import resolve_url
-from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as t
 from drf_spectacular.utils import extend_schema, extend_schema_view
@@ -117,10 +118,11 @@ class SocialAccountProvisioningView(APIView):
                 redirect_url = sociallogin.get_redirect_url(request) or resolve_url(
                     settings.LOGIN_REDIRECT_URL
                 )
-            # allauth sends people to its "verification sent" page when the login
-            # waits on email verification. The frontend shows its own instead.
+            # Headless logins redirect to the frontend callback even when email
+            # verification is pending, so ask allauth rather than reading the URL
             verification_email = None
-            if redirect_url == reverse('account_email_verification_sent'):
+            stage = get_pending_stage(request)
+            if stage and stage.key == EmailVerificationStage.key:
                 verification_email = sociallogin.user.email
             return Response(
                 {
