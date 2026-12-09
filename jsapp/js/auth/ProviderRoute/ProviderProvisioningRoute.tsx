@@ -58,14 +58,15 @@ export default function ProviderProvisioningRoute({ onAuthenticated = goToPage }
     // A POST, so orval only generates a mutation hook for it.
     queryFn: () => socialAccountsProvisioningCreate(),
     select: (response) => response.data,
-    enabled: !isPastDeadline,
+    // Off once answered: the server drops the pending login then, so any later poll (on focus, say) says `expired`
+    enabled: (query) => {
+      const answer = query.state.data?.data
+      return !isPastDeadline && !answer?.ready && !answer?.expired
+    },
     retry: false,
     // A failed poll is simply retried on the next one, and the deadline covers a server that never answers.
     throwOnError: () => false,
-    refetchInterval: (query) => {
-      const status = query.state.data?.data
-      return status?.ready || status?.expired ? false : POLL_INTERVAL_MS
-    },
+    refetchInterval: POLL_INTERVAL_MS,
     // Otherwise a login waiting in a background tab can run out of time on the server
     refetchIntervalInBackground: true,
   })
