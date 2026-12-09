@@ -11,7 +11,7 @@ from django.utils import timezone
 from hub.models import ExtraUserDetail
 from kobo.apps.audit_log.audit_actions import AuditAction
 from kobo.apps.kobo_auth.shortcuts import User
-from kobo.apps.openrosa.apps.logger.models import Instance
+from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, XForm
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
 from kobo.apps.storage_backends.base import default_kpi_storage
 from kobo.apps.trackers.models import NLPUsageCounter
@@ -59,6 +59,7 @@ class AccountPurger(BasePurger):
             # Step 2: what other tables keep of the account
             self._detach_audit_logs(user)
             or self._detach_submissions(user)
+            or self._reassign_attachments(user)
             or self._reassign_trash_records(user, account_trash)
         ):
             return ChunkResult.MORE_TO_DO
@@ -383,6 +384,38 @@ class AccountPurger(BasePurger):
             ProjectTrash.objects.filter(pk__in=trash_ids).update(
                 empty_now=True, date_modified=timezone.now()
             )
+
+    def _reassign_attachments(self, user: User) -> bool:
+        """
+        Give the next batch of attachments that still have the account as their
+        user to the owners of their XForms, and return whether any was found.
+
+        `Attachment.user` is the owner of the XForm. The transfer of a project
+        updates it as it moves each attachment out of the folder of the account,
+        so the attachments that a move did not reach yet still point to the
+        account: the cascade of the KoboCAT user would delete them, with their
+        files, from the project of another account. A move in progress still
+        finds them: it selects them by path, not by user.
+
+        The attachments of an XForm that the account still owns go with it.
+        """
+
+        attachment_ids = self._get_page_ids(
+            Attachment.all_objects.filter(user_id=user.pk).exclude(
+                xform__user_id=user.pk
+            )
+        )
+        if not attachment_ids:
+            return False
+
+        Attachment.all_objects.filter(pk__in=attachment_ids).update(
+            user_id=models.Subquery(
+                XForm.all_objects.filter(pk=models.OuterRef('xform_id')).values(
+                    'user_id'
+                )
+            )
+        )
+        return True
 
     def _reassign_trash_records(self, user: User, account_trash: AccountTrash) -> bool:
         """
