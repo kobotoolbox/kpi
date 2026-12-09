@@ -126,6 +126,7 @@ class AccountTrashTestCase(TestCase):
         `put_back()` puts back all the accounts or none: one started purge
         keeps the others in trash too
         """
+
         someuser = User.objects.get(username='someuser')
         anotheruser = User.objects.get(username='anotheruser')
         adminuser = User.objects.get(username='adminuser')
