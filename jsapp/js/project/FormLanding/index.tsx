@@ -119,7 +119,7 @@ export default function FormLanding() {
     },
   })
   const deploymentUpdateMutation = useAssetsDeploymentPartialUpdate({
-    mutation: { onSettled: invalidateAssetQueries, onError: () => null },
+    mutation: { onSettled: invalidateAssetQueries },
   })
 
   const callUnarchiveAsset = () => setPrompt({ type: 'unarchive' })
