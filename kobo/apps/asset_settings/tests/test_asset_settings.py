@@ -19,6 +19,7 @@ class AssetSettingsTestCase(BaseTestCase):
             display_type='data-table',
             settings={'some': 'data'},
         )
+        self.client.raise_request_exception = False
         self.client.force_login(self.user)
 
     def check_response(self, response, obj, expected_status=status.HTTP_200_OK):
@@ -160,3 +161,10 @@ class AssetSettingsTestCase(BaseTestCase):
         assert new_obj.display_type == 'new-type'
         assert new_obj.settings == {'something': 'new'}
         self.check_response(response, new_obj, expected_status=status.HTTP_201_CREATED)
+
+    def test_duplicate_asset_and_display_type(self):
+        self.create_via_post(display_type='duplicate')
+        response, _ = self.create_via_post(display_type='duplicate')
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        as_json = response.json()
+        assert 'already exists' in as_json['__all__'][0]
