@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import posixpath
 from typing import TYPE_CHECKING
 
 from django.conf import settings
@@ -18,7 +19,7 @@ from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 from kpi.exceptions import InvalidXFormException, MissingXFormException
 from kpi.utils.log import logging
 from kpi.utils.mongo_helper import MongoHelper
-from kpi.utils.storage import bulk_delete_files, rmdir
+from kpi.utils.storage import bulk_delete_files, delete_files_page, rmdir
 from .attachment import AttachmentPurger
 from .base import BasePurger, ChunkResult
 from .submission import SubmissionPurger
@@ -101,6 +102,7 @@ class ProjectPurger(BasePurger):
             # Step 4: files
             or self._delete_asset_files(asset)
             or self._delete_exports(asset)
+            or self._delete_form_files(asset, xform)
             # Step 5: the other large tables that point to the project
             or self._delete_page(HookLog.objects.filter(hook__asset_id=asset.pk))
             or self._delete_page(SubmissionSupplement.objects.filter(asset_id=asset.pk))
@@ -282,33 +284,53 @@ class ProjectPurger(BasePurger):
 
         return ChunkResult.WAITING_FOR_CHILDREN
 
-    def _delete_exports(self, asset: Asset) -> bool:
+    def _delete_export_page(self, queryset: models.QuerySet) -> bool:
         """
-        Delete the next batch of exports of the project, with their files on
+        Delete the next batch of the exports of `queryset`, with their files on
         storage, and return whether any was found.
         """
 
-        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
-        from kpi.models.import_export_task import SubmissionExportTask
-
-        host = settings.KOBOFORM_URL
         exports = list(
-            SubmissionExportTask.objects.filter(
-                models.Q(data__source=f'{host}/api/v2/assets/{asset.uid}/')
-                | models.Q(data__source=f'{host}/assets/{asset.uid}/')
-            )
-            .order_by()
-            .values_list('pk', 'result')[: settings.DEFAULT_BATCH_SIZE]
+            queryset.order_by().values_list('pk', 'result')[
+                : settings.DEFAULT_BATCH_SIZE
+            ]
         )
         if not exports:
             return False
 
         self._delete_files(
             [result for _, result in exports],
-            SubmissionExportTask._meta.get_field('result').storage,
+            queryset.model._meta.get_field('result').storage,
         )
-        SubmissionExportTask.objects.filter(pk__in=[pk for pk, _ in exports]).delete()
+        queryset.model.objects.filter(pk__in=[pk for pk, _ in exports]).delete()
         return True
+
+    def _delete_exports(self, asset: Asset) -> bool:
+        """
+        Delete the next batch of exports of the project, with their files on
+        storage, and return whether any was found.
+
+        The synchronous exports would go with their export settings when the
+        project is deleted, but not their files.
+        """
+
+        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
+        from kpi.models.import_export_task import (
+            SubmissionExportTask,
+            SubmissionSynchronousExport,
+        )
+
+        host = settings.KOBOFORM_URL
+        return self._delete_export_page(
+            SubmissionExportTask.objects.filter(
+                models.Q(data__source=f'{host}/api/v2/assets/{asset.uid}/')
+                | models.Q(data__source=f'{host}/assets/{asset.uid}/')
+            )
+        ) or self._delete_export_page(
+            SubmissionSynchronousExport.objects.filter(
+                asset_export_settings__asset_id=asset.pk
+            )
+        )
 
     def _delete_files(self, paths: list[str | None], storage):
         """
@@ -319,6 +341,26 @@ class ProjectPurger(BasePurger):
             [path for path in paths if path],
             storage,
             whole_folders=False,
+        )
+
+    def _delete_form_files(self, asset: Asset, xform: XForm | None) -> bool:
+        """
+        Delete the next page of the form files of the XForm, and return
+        whether any was found.
+
+        A deployment names its form file after the project, and each
+        redeployment adds a copy with a random suffix next to it, e.g.
+        `<uid>.xlsx` and `<uid>_AbC1234.xlsx`. A uid holds neither `.` nor
+        `_`, so these prefixes match no file of another project. A form file
+        with another name, e.g. one uploaded to KoboCAT, goes with the husk.
+        """
+
+        if xform is None or not xform.xls.name:
+            return False
+
+        prefix = f'{posixpath.dirname(xform.xls.name)}/{asset.uid}'
+        return delete_files_page(f'{prefix}.', xform.xls.storage) or delete_files_page(
+            f'{prefix}_', xform.xls.storage
         )
 
     def _delete_husk(self, asset: Asset, xform: XForm | None):

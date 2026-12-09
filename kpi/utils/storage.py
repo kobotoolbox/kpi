@@ -1,4 +1,5 @@
 import os
+import posixpath
 import shutil
 from typing import Iterable
 
@@ -54,6 +55,68 @@ def bulk_delete_files(
             storage.delete(path)
 
 
+def delete_files_page(prefix: str, storage: Storage) -> bool:
+    """
+    Delete the next page of the files whose path starts with `prefix`, and
+    return whether any was found.
+
+    * S3Storage         – lists, then deletes, up to `S3_DELETE_BATCH_SIZE` files.
+    * AzureStorage      – lists, then deletes, up to `AZURE_DELETE_BATCH_SIZE`
+      files.
+
+    Other storages, e.g. FileSystemStorage, delete at once the files of the
+    folder of `prefix` whose name starts with the rest of `prefix`, without
+    the subfolders. Subclasses, e.g. the private storages, and storage proxies
+    are recognized.
+
+    ``prefix`` must be relative to the storage root.
+    """
+
+    prefix = prefix.lstrip('/')
+    if not prefix:
+        raise ValueError('`prefix` must not be empty')
+
+    if is_s3_storage(storage) or is_azure_storage(storage):
+        location = getattr(storage, 'location', '').strip('/')
+        full_prefix = f'{location}/{prefix}' if location else prefix
+        if is_s3_storage(storage):
+            keys = [
+                summary.key
+                for summary in storage.bucket.objects.filter(Prefix=full_prefix).limit(
+                    settings.S3_DELETE_BATCH_SIZE
+                )
+            ]
+        else:
+            pages = storage.client.list_blobs(
+                name_starts_with=full_prefix,
+                results_per_page=settings.AZURE_DELETE_BATCH_SIZE,
+            ).by_page()
+            keys = [blob.name for blob in next(pages, [])]
+
+        if not keys:
+            return False
+
+        # `bulk_delete_files()` adds the location back
+        bulk_delete_files(
+            [key[len(location) + 1 :] if location else key for key in keys], storage
+        )
+        return True
+
+    directory, name_prefix = posixpath.split(prefix)
+    if is_filesystem_storage(storage) and not storage.exists(directory):
+        return False
+
+    _, files = storage.listdir(directory)
+    paths = [
+        posixpath.join(directory, name)
+        for name in files
+        if name.startswith(name_prefix)
+    ]
+    for path in paths:
+        storage.delete(path)
+    return bool(paths)
+
+
 def delete_folder_page(directory: str, storage: Storage) -> bool:
     """
     Delete the next page of the files under `directory`, and return whether
@@ -80,37 +143,14 @@ def delete_folder_page(directory: str, storage: Storage) -> bool:
         shutil.rmtree(storage.path(directory))
         return True
 
-    location = getattr(storage, 'location', '').strip('/')
-    # The trailing slash keeps out the folders whose name starts with the
-    # name of `directory`
-    prefix = f'{location}/{directory}/' if location else f'{directory}/'
-
-    if is_s3_storage(storage):
-        keys = [
-            summary.key
-            for summary in storage.bucket.objects.filter(Prefix=prefix).limit(
-                settings.S3_DELETE_BATCH_SIZE
-            )
-        ]
-    elif is_azure_storage(storage):
-        pages = storage.client.list_blobs(
-            name_starts_with=prefix,
-            results_per_page=settings.AZURE_DELETE_BATCH_SIZE,
-        ).by_page()
-        keys = [blob.name for blob in next(pages, [])]
-    else:
+    if not (is_s3_storage(storage) or is_azure_storage(storage)):
         directories, files = storage.listdir(directory)
         rmdir(directory, storage)
         return bool(directories or files)
 
-    if not keys:
-        return False
-
-    # `bulk_delete_files()` adds the location back
-    bulk_delete_files(
-        [key[len(location) + 1 :] if location else key for key in keys], storage
-    )
-    return True
+    # The trailing slash keeps out the folders whose name starts with the
+    # name of `directory`
+    return delete_files_page(f'{directory}/', storage)
 
 
 def is_azure_storage(storage) -> bool:
