@@ -66,78 +66,37 @@ class AccountPurger(BasePurger):
         # Step 3: the files. Last, because each chunk checks the steps before
         # again: those checks are indexed queries, while a check of the files
         # lists both storages
-        if (result := self._delete_files(user)) is not None:
-            return result
+        if not self._keeps_files(user):
+            if self._get_unfinished_moves(user).exists():
+                # Moves in progress that get stuck are marked as failed after
+                # `PROJECT_OWNERSHIP_STUCK_THRESHOLD`
+                return ChunkResult.WAITING_FOR_CHILDREN
+
+            if self._delete_files(user):
+                return ChunkResult.MORE_TO_DO
 
         # Step 4: the husk
         self._delete_husk(user, account_trash)
         return ChunkResult.DONE
 
-    def _delete_files(self, user: User) -> ChunkResult | None:
+    def _delete_files(self, user: User) -> bool:
         """
         Delete the next page of the files that are left in the folder of the
         account, on the storage of KPI, then on the storage of KoboCAT, and
-        return the result of the account, or `None` when no file is left to
-        delete.
+        return whether any was found.
 
         The purges of the projects have deleted their files. What is left,
         e.g. the files of the exports of the account, either has no row that
         points to it, or a row that the husk deletes.
-
-        A transfer gives a project to its new owner at once, then moves its
-        attachments and form media to the folder of the new owner in
-        background tasks. Until these are done, the folder of the account
-        holds files of other accounts: the account waits for the moves in
-        progress, and keeps its files when a step of their transfer failed.
         """
 
-        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
-        # -> project_ownership.models -> kpi.models
-        from kobo.apps.project_ownership.models import (
-            TransferStatus,
-            TransferStatusChoices,
-            TransferStatusTypeChoices,
-        )
-
         if not user.username:
-            return None
+            return False
 
-        # The transfers of the projects of the account are deleted with them:
-        # these are the transfers of projects that other accounts own now
-        unfinished_moves = TransferStatus.objects.filter(
-            transfer__invite__sender_id=user.pk,
-            status_type__in=[
-                TransferStatusTypeChoices.ATTACHMENTS,
-                TransferStatusTypeChoices.MEDIA_FILES,
-            ],
-        ).exclude(
-            status__in=[TransferStatusChoices.SUCCESS, TransferStatusChoices.CANCELLED]
-        )
-        if unfinished_moves.exists():
-            # Any failed step, not only a failed move: the move of the
-            # attachments starts once the submissions are moved, and stays
-            # pending forever when that fails
-            if TransferStatus.objects.filter(
-                transfer_id__in=unfinished_moves.values('transfer_id'),
-                status=TransferStatusChoices.FAILED,
-            ).exists():
-                logging.warning(
-                    f'TrashBin: the files of {user.username} are kept: files of'
-                    f' projects that it transferred could not be moved out of them'
-                )
-                return None
-
-            # Moves in progress that get stuck are marked as failed after
-            # `PROJECT_OWNERSHIP_STUCK_THRESHOLD`
-            return ChunkResult.WAITING_FOR_CHILDREN
-
-        if any(
+        return any(
             delete_folder_page(user.username, storage)
             for storage in (default_kpi_storage, default_kobocat_storage)
-        ):
-            return ChunkResult.MORE_TO_DO
-
-        return None
+        )
 
     def _delete_husk(self, user: User, account_trash: AccountTrash):
         """
@@ -343,6 +302,67 @@ class AccountPurger(BasePurger):
                 : settings.DEFAULT_BATCH_SIZE
             ]
         )
+
+    def _get_unfinished_moves(self, user: User) -> models.QuerySet:
+        """
+        Return the moves of attachments and form media that are not done yet,
+        of the transfers that the account sent.
+
+        A transfer gives a project to its new owner at once, then moves its
+        attachments and form media to the folder of the new owner in
+        background tasks. Until these are done, the folder of the account
+        holds files of other accounts. The transfers of the projects of the
+        account are deleted with them: these are the transfers of projects
+        that other accounts own now.
+        """
+
+        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
+        # -> project_ownership.models -> kpi.models
+        from kobo.apps.project_ownership.models import (
+            TransferStatus,
+            TransferStatusChoices,
+            TransferStatusTypeChoices,
+        )
+
+        return TransferStatus.objects.filter(
+            transfer__invite__sender_id=user.pk,
+            status_type__in=[
+                TransferStatusTypeChoices.ATTACHMENTS,
+                TransferStatusTypeChoices.MEDIA_FILES,
+            ],
+        ).exclude(
+            status__in=[TransferStatusChoices.SUCCESS, TransferStatusChoices.CANCELLED]
+        )
+
+    def _keeps_files(self, user: User) -> bool:
+        """
+        Return whether the files of the account are kept for good, because
+        files of projects that it transferred could not be moved out of its
+        folder: a step of their transfer failed, and a failed transfer is not
+        retried.
+        """
+
+        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
+        # -> project_ownership.models -> kpi.models
+        from kobo.apps.project_ownership.models import (
+            TransferStatus,
+            TransferStatusChoices,
+        )
+
+        # Any failed step, not only a failed move: the move of the attachments
+        # starts once the submissions are moved, and stays pending forever when
+        # that fails
+        if not TransferStatus.objects.filter(
+            transfer_id__in=self._get_unfinished_moves(user).values('transfer_id'),
+            status=TransferStatusChoices.FAILED,
+        ).exists():
+            return False
+
+        logging.warning(
+            f'TrashBin: the files of {user.username} are kept: files of'
+            f' projects that it transferred could not be moved out of them'
+        )
+        return True
 
     def _make_project_trash_records_due(self, user: User):
         """
