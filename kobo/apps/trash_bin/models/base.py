@@ -94,16 +94,6 @@ class BaseTrash(AbstractTimeStampedModel):
     # `TrashBinAppConfig.ready()` imports the purgers
     purger_class: type[BasePurger]
 
-    # Time before records whose children are not purged yet can be claimed
-    # again: their children are purged by their own purgers meanwhile
-    waiting_for_children_delay = timedelta(minutes=5)
-
-    # Time before records whose last chunk failed can be claimed again: it
-    # doubles with each consecutive failure, from the first delay up to the
-    # longest one
-    first_retry_delay = timedelta(minutes=5)
-    longest_retry_delay = timedelta(hours=24)
-
     @property
     def scheduled_time(self) -> Optional[datetime]:
         """
@@ -198,10 +188,12 @@ class BaseTrash(AbstractTimeStampedModel):
             cls._reset_failures(records)
         elif result == ChunkResult.WAITING_FOR_CHILDREN:
             # Claimed again at once, the records would make the purger loop on
-            # them until its budget is spent. No attempt is counted: the records
-            # themselves did not fail
+            # them until its budget is spent. They wait for one budget, during
+            # which other purgers purge their children. No attempt is counted:
+            # the records themselves did not fail
+            waiting_delay = timedelta(seconds=settings.TRASH_BIN_PURGER_TIME_BUDGET)
             cls.objects.filter(pk__in=[record.pk for record in records]).update(
-                next_attempt_at=timezone.now() + cls.waiting_for_children_delay,
+                next_attempt_at=timezone.now() + waiting_delay,
                 date_modified=timezone.now(),
             )
         elif result == ChunkResult.CHILD_FAILED:
@@ -260,13 +252,15 @@ class BaseTrash(AbstractTimeStampedModel):
     @classmethod
     def _get_retry_delay(cls, attempts: int) -> timedelta:
         """
-        Return the time to wait after the failure number `attempts` in a row.
+        Return the time to wait after the failure number `attempts` in a row:
+        the first delay, doubled with each failure, up to the longest delay.
         """
 
+        first_delay = timedelta(seconds=settings.TRASH_BIN_PURGER_FIRST_RETRY_DELAY)
+        longest_delay = timedelta(seconds=settings.TRASH_BIN_PURGER_LONGEST_RETRY_DELAY)
         # The bound on the exponent keeps a high `TRASH_BIN_PURGER_MAX_ATTEMPTS`
         # from overflowing `timedelta`
-        delay = cls.first_retry_delay * 2 ** min(attempts - 1, 20)
-        return min(delay, cls.longest_retry_delay)
+        return min(first_delay * 2 ** min(attempts - 1, 20), longest_delay)
 
     @classmethod
     def _on_purged(cls, records: ClaimedTrashRecords):

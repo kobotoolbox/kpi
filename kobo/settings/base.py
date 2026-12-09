@@ -2671,6 +2671,11 @@ TRASH_BIN_PURGER_SOFT_TIME_LIMIT = TRASH_BIN_PURGER_TIME_BUDGET + 120
 # that the slot frees itself when the purger is killed
 TRASH_BIN_PURGER_TIME_LIMIT = TRASH_BIN_PURGER_SOFT_TIME_LIMIT + 180
 
+# Time, in seconds, before a trash record whose chunk failed can be claimed
+# again. It doubles with each consecutive failure, up to the longest delay
+TRASH_BIN_PURGER_FIRST_RETRY_DELAY = env.int('TRASH_BIN_PURGER_FIRST_RETRY_DELAY', 300)
+TRASH_BIN_PURGER_LONGEST_RETRY_DELAY = 24 * 60 * 60
+
 # Number of consecutive failed chunks after which a trash record is marked as
 # failed: then, only a superuser can have it purged again
 TRASH_BIN_PURGER_MAX_ATTEMPTS = env.int('TRASH_BIN_PURGER_MAX_ATTEMPTS', 10)
