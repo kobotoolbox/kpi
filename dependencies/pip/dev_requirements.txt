@@ -48,7 +48,7 @@ celery[redis]==5.6.3
     #   -r dependencies/pip/requirements.in
     #   django-celery-beat
     #   flower
-certifi==2026.5.20
+certifi==2026.10.18
     # via
     #   requests
     #   sentry-sdk
@@ -223,7 +223,7 @@ djangorestframework-jsonp==1.0.2
     # via -r dependencies/pip/requirements.in
 djangorestframework-xml==2.0.0
     # via -r dependencies/pip/requirements.in
-dnspython==2.8.0
+dnspython==2.9.2
     # via pymongo
 docutils==0.23
     # via statistics
@@ -312,7 +312,7 @@ graylint==1.1.1
     # via darker
 grpc-google-iam-v1==0.14.4
     # via google-cloud-translate
-grpcio==1.80.0
+grpcio==1.83.2
     # via
     #   google-api-core
     #   google-cloud-speech
@@ -320,13 +320,13 @@ grpcio==1.80.0
     #   googleapis-common-protos
     #   grpc-google-iam-v1
     #   grpcio-status
-grpcio-status==1.80.0
+grpcio-status==1.83.2
     # via google-api-core
 html2text==2025.4.15
     # via django-import-export-celery
 httmock==1.4.0
     # via -r dependencies/pip/dev_requirements.in
-httplib2==0.31.2
+httplib2==0.32.0
     # via
     #   google-api-python-client
     #   google-auth-httplib2
@@ -408,7 +408,7 @@ ndg-httpsclient==0.5.1
     # via -r dependencies/pip/requirements.in
 numpy==2.4.6
     # via pandas
-oauthlib==3.3.1
+oauthlib==4.0.0
     # via
     #   -r dependencies/pip/requirements.in
     #   django-oauth-toolkit
@@ -436,7 +436,7 @@ pathspec==1.1.1
     # via black
 pexpect==4.9.0
     # via ipython
-pillow==12.2.0
+pillow==13.0.0
     # via
     #   django-markdownx
     #   pillow-heif
@@ -504,7 +504,7 @@ pygments==2.20.0
     #   rich
 pyjwt==2.15.1
     # via -r dependencies/pip/requirements.in
-pymongo==4.10.1
+pymongo==4.18.3
     # via -r dependencies/pip/requirements.in
 pynacl==1.6.2
     # via paramiko
@@ -638,7 +638,7 @@ stripe==11.6.0
     # via
     #   -r dependencies/pip/requirements.in
     #   dj-stripe
-tablib==3.9.0
+tablib==3.10.0
     # via django-import-export
 tabulate==0.10.0
     # via -r dependencies/pip/requirements.in
@@ -646,7 +646,7 @@ toml==0.10.2
     # via
     #   darker
     #   darkgraylib
-tornado==6.5.6
+tornado==6.6.1
     # via flower
 traitlets==5.15.0
     # via
@@ -678,7 +678,7 @@ uritemplate==4.2.0
     # via
     #   drf-spectacular
     #   google-api-python-client
-urllib3==2.7.0
+urllib3==2.8.0
     # via
     #   botocore
     #   requests
