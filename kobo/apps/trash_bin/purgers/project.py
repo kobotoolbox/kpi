@@ -7,6 +7,8 @@ from django.db import models, transaction
 from django.utils import timezone
 
 from kobo.apps.audit_log.audit_actions import AuditAction
+from kobo.apps.data_collectors.models import DataCollector
+from kobo.apps.data_collectors.utils import remove_data_collector_enketo_links
 from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, XForm
 from kobo.apps.openrosa.apps.logger.xform_instance_parser import remove_uuid_prefix
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
@@ -71,7 +73,12 @@ class ProjectPurger(BasePurger):
         # signal of the project reads `parent` once its row is gone
         asset = (
             self.objects.only(
-                'uid', 'name', 'parent', '_deployment_data', 'owner__username'
+                'uid',
+                'name',
+                'parent',
+                'data_collector_group',
+                '_deployment_data',
+                'owner__username',
             )
             .select_related('owner')
             .get()
@@ -372,6 +379,7 @@ class ProjectPurger(BasePurger):
                 models.Q(data__destination=f'{host}/api/v2/assets/{asset.uid}/')
                 | models.Q(data__destination=f'{host}/assets/{asset.uid}/')
             ).delete()
+            self._detach_from_data_collector_group(asset)
             asset_id = asset.pk
             asset.delete()
             AuditLog.objects.create(
@@ -499,6 +507,30 @@ class ProjectPurger(BasePurger):
             ],
         )
         return True
+
+    def _detach_from_data_collector_group(self, asset: Asset):
+        """
+        Remove the Enketo links of the data collectors of the group of the
+        project, then take the project out of the group.
+
+        Without a save: deleting the permissions of the project would take it
+        out of its group with a save of the project, which reads its XForm,
+        deleted by then.
+        """
+
+        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
+        from kpi.models import Asset
+
+        if not asset.data_collector_group_id:
+            return
+
+        if asset.has_deployment:
+            xform_id_string = asset.deployment.xform_id_string
+            for token in DataCollector.objects.filter(
+                group_id=asset.data_collector_group_id
+            ).values_list('token', flat=True):
+                remove_data_collector_enketo_links(token, [xform_id_string])
+        Asset.all_objects.filter(pk=asset.pk).update(data_collector_group=None)
 
     def _get_xform(self, asset: Asset) -> XForm | None:
         """
