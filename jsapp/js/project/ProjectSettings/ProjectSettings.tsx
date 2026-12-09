@@ -1,4 +1,3 @@
-import { Group, Stack } from '@mantine/core'
 import { when } from 'mobx'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -6,8 +5,6 @@ import { actions } from '#/actions'
 import { archiveAsset, unarchiveAsset } from '#/assetQuickActions'
 import assetUtils from '#/assetUtils'
 import { openDeleteAssetModal } from '#/components/DeleteAssetModal/openDeleteAssetModal'
-import ButtonNew from '#/components/common/ButtonNew'
-import ModalNew from '#/components/common/ModalNew'
 import Alert from '#/components/common/alert'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import { LockingRestrictionName } from '#/components/locking/lockingConstants'
@@ -18,7 +15,7 @@ import { dataInterface } from '#/dataInterface'
 import { type ImportErrorResponse, applyFileToAsset, applyUrlToAsset } from '#/dropzone.utils'
 import { ROUTES } from '#/router/routerConstants'
 import profileStore from '#/stores/profile'
-import { escapeHtml, isAValidUrl, notify } from '#/utils'
+import { escapeHtml, isAValidUrl, join, notify } from '#/utils'
 import styles from './ProjectSettings.module.scss'
 import { STEPS, type StepName, getStepTitle } from './constants'
 import StepChooseTemplate from './steps/StepChooseTemplate'
@@ -29,23 +26,11 @@ import StepUploadFile from './steps/StepUploadFile'
 import type { ProjectSettingsContext, ProjectSettingsFields, ProjectSettingsProps } from './types'
 import { getFilenameFromURI, getInitialFieldsFromAsset, getSettingsForEndpoint, validateProjectFields } from './utils'
 
-const EMPTY_ERROR_MODAL: ErrorModal = {
-  opened: false,
-  title: '',
-  content: null,
-}
-
 interface Steps {
   /** Current step in the wizard (null while an initial template is being cloned) */
   current: StepName | null
   /** Previous step (used for back button navigation) */
   previous: StepName | null
-}
-
-interface ErrorModal {
-  opened: boolean
-  title: string
-  content: React.ReactNode | null
 }
 
 function getInitialStep(context: ProjectSettingsContext, initialTemplateUid?: string | null): StepName | null {
@@ -76,18 +61,13 @@ function getBaseTitle(context: ProjectSettingsContext) {
   }
 }
 
-function showImportErrorModal(
-  response: ImportErrorResponse,
-  sourceName: string | null,
-  setErrorModal: (modal: ErrorModal) => void,
-  onErrorModalChange?: (isOpen: boolean) => void,
-) {
+function notifyImportFailure(response: ImportErrorResponse, sourceName: string | null) {
   const messages = response?.messages || response?.responseJSON?.messages
   const errorType = messages?.error_type
   const importError = messages?.error
 
   if (importError) {
-    const errLines: Array<string | JSX.Element> = []
+    const errLines: Array<string | JSX.Element> = [t('Import Failed!')]
     if (sourceName) {
       errLines.push(<code key='name'>Name: {sourceName}</code>)
     }
@@ -96,17 +76,16 @@ function showImportErrorModal(
         {errorType}: {escapeHtml(importError)}
       </code>,
     )
-    setErrorModal({
-      opened: true,
-      title: t('Import Failed!'),
-      content: errLines,
-    })
+    // join returns an array of React nodes (strings and JSX elements with <br /> separators).
+    // The wrapping <div> is required: the toast container lays out its direct children with
+    // `display: flex`, so without a block-level wrapper the lines render side-by-side as columns.
+    const message = <div>{join(errLines, <br />)}</div>
+    notify.error(message)
   } else {
     // Fallback for responses without structured error messages
     // ImportErrorResponse doesn't have status/statusText, so we use a generic error
     notify.error(t('Import Failed!'))
   }
-  onErrorModalChange?.(true)
 }
 
 /**
@@ -127,7 +106,7 @@ function showImportErrorModal(
  * - LibraryAssetForm
  */
 export default function ProjectSettings(props: ProjectSettingsProps) {
-  const { context, initialTemplateUid, onSetModalTitle, onErrorModalChange } = props
+  const { context, initialTemplateUid, onSetModalTitle } = props
   const navigate = useNavigate()
   const params = useParams()
   const location = useLocation()
@@ -160,8 +139,6 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
   const [chosenTemplateUid, setChosenTemplateUid] = useState(initialTemplateUid || null)
   // upload files
   const [isUploadFilePending, setIsUploadFilePending] = useState(false)
-  // error modal
-  const [errorModal, setErrorModal] = useState<ErrorModal>(EMPTY_ERROR_MODAL)
 
   // Refs, not state: never rendered, and async callbacks need the current value
   /** Template being cloned. Late responses for other templates are ignored. */
@@ -582,12 +559,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
             },
             (response) => {
               resetImportUrlButton()
-              showImportErrorModal(
-                response,
-                importUrl ? getFilenameFromURI(importUrl) : null,
-                setErrorModal,
-                onErrorModalChange,
-              )
+              notifyImportFailure(response, importUrl ? getFilenameFromURI(importUrl) : null)
             },
           )
         },
@@ -616,7 +588,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
             },
             (response) => {
               setIsUploadFilePending(false)
-              showImportErrorModal(response, files[0]?.name, setErrorModal, onErrorModalChange)
+              notifyImportFailure(response, files[0]?.name)
             },
           )
         },
@@ -653,121 +625,94 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
     }
   }
 
-  function closeErrorModal() {
-    setErrorModal(EMPTY_ERROR_MODAL)
-    onErrorModalChange?.(false)
-  }
-
   /*
    * rendering
    */
 
-  function renderStep() {
-    if (isLoading()) {
-      return <LoadingSpinner />
-    }
-
-    if (isReplacingFormLocked()) {
-      return (
-        <Alert type='warning' iconName='alert'>
-          {t("Form replacing is not available due to form's Locking Profile restrictions.")}
-        </Alert>
-      )
-    }
-
-    const modalStyle = isModal ? styles.modal : null
-    const isBackDisabled = isSubmitPending || isApplyTemplatePending || isImportFromURLPending || isUploadFilePending
-
-    switch (steps.current) {
-      case STEPS.FORM_SOURCE:
-        return <StepFormSource context={context} modalStyle={modalStyle} onSelectStep={displayStep} />
-
-      case STEPS.CHOOSE_TEMPLATE:
-        return (
-          <StepChooseTemplate
-            chosenTemplateUid={chosenTemplateUid}
-            onTemplateChange={setChosenTemplateUid}
-            applyTemplateButton={applyTemplateButton}
-            isApplyTemplatePending={isApplyTemplatePending}
-            onApplyTemplate={applyTemplate}
-            previousStep={steps.previous}
-            onBack={displayPreviousStep}
-            isBackDisabled={isBackDisabled}
-            modalStyle={modalStyle}
-          />
-        )
-
-      case STEPS.UPLOAD_FILE:
-        return (
-          <StepUploadFile
-            isUploadFilePending={isUploadFilePending}
-            onFileDrop={onFileDrop}
-            previousStep={steps.previous}
-            onBack={displayPreviousStep}
-            modalStyle={modalStyle}
-          />
-        )
-
-      case STEPS.IMPORT_URL:
-        return (
-          <StepImportUrl
-            importUrl={importUrl}
-            onImportUrlChange={onImportUrlChange}
-            importUrlButton={importUrlButton}
-            importUrlButtonEnabled={importUrlButtonEnabled}
-            onImportFromURL={importFromURL}
-            previousStep={steps.previous}
-            onBack={displayPreviousStep}
-            isBackDisabled={isBackDisabled}
-            modalStyle={modalStyle}
-          />
-        )
-
-      case STEPS.PROJECT_DETAILS:
-        return (
-          <StepProjectDetails
-            context={context}
-            fields={fields}
-            formAsset={formAsset}
-            isSubmitPending={isSubmitPending}
-            hasFieldError={hasFieldError}
-            onNameChange={onNameChange}
-            onDescriptionChange={onDescriptionChange}
-            onAnyFieldChange={onAnyFieldChange}
-            onSubmit={handleSubmit}
-            onArchiveProject={archiveProject}
-            onUnarchiveProject={unarchiveProject}
-            onDeleteProject={deleteProject}
-            isArchivable={isArchivable}
-            isArchived={isArchived}
-            previousStep={steps.previous}
-            onBack={displayPreviousStep}
-            modalStyle={modalStyle}
-          />
-        )
-
-      default:
-        throw new Error(`Unknown step: ${steps.current}!`)
-    }
+  if (isLoading()) {
+    return <LoadingSpinner />
   }
 
-  return (
-    <>
-      {renderStep()}
-      <ModalNew
-        title={errorModal.title}
-        onClose={() => closeErrorModal()}
-        opened={errorModal.opened}
-        size='lg'
-        centered={false}
-      >
-        <Stack>
-          {errorModal.content}
-          <Group justify='flex-end'>
-            <ButtonNew onClick={() => closeErrorModal()}>{t('Ok')}</ButtonNew>
-          </Group>
-        </Stack>
-      </ModalNew>
-    </>
-  )
+  if (isReplacingFormLocked()) {
+    return (
+      <Alert type='warning' iconName='alert'>
+        {t("Form replacing is not available due to form's Locking Profile restrictions.")}
+      </Alert>
+    )
+  }
+
+  const modalStyle = isModal ? styles.modal : null
+  const isBackDisabled = isSubmitPending || isApplyTemplatePending || isImportFromURLPending || isUploadFilePending
+
+  switch (steps.current) {
+    case STEPS.FORM_SOURCE:
+      return <StepFormSource context={context} modalStyle={modalStyle} onSelectStep={displayStep} />
+
+    case STEPS.CHOOSE_TEMPLATE:
+      return (
+        <StepChooseTemplate
+          chosenTemplateUid={chosenTemplateUid}
+          onTemplateChange={setChosenTemplateUid}
+          applyTemplateButton={applyTemplateButton}
+          isApplyTemplatePending={isApplyTemplatePending}
+          onApplyTemplate={applyTemplate}
+          previousStep={steps.previous}
+          onBack={displayPreviousStep}
+          isBackDisabled={isBackDisabled}
+          modalStyle={modalStyle}
+        />
+      )
+
+    case STEPS.UPLOAD_FILE:
+      return (
+        <StepUploadFile
+          isUploadFilePending={isUploadFilePending}
+          onFileDrop={onFileDrop}
+          previousStep={steps.previous}
+          onBack={displayPreviousStep}
+          modalStyle={modalStyle}
+        />
+      )
+
+    case STEPS.IMPORT_URL:
+      return (
+        <StepImportUrl
+          importUrl={importUrl}
+          onImportUrlChange={onImportUrlChange}
+          importUrlButton={importUrlButton}
+          importUrlButtonEnabled={importUrlButtonEnabled}
+          onImportFromURL={importFromURL}
+          previousStep={steps.previous}
+          onBack={displayPreviousStep}
+          isBackDisabled={isBackDisabled}
+          modalStyle={modalStyle}
+        />
+      )
+
+    case STEPS.PROJECT_DETAILS:
+      return (
+        <StepProjectDetails
+          context={context}
+          fields={fields}
+          formAsset={formAsset}
+          isSubmitPending={isSubmitPending}
+          hasFieldError={hasFieldError}
+          onNameChange={onNameChange}
+          onDescriptionChange={onDescriptionChange}
+          onAnyFieldChange={onAnyFieldChange}
+          onSubmit={handleSubmit}
+          onArchiveProject={archiveProject}
+          onUnarchiveProject={unarchiveProject}
+          onDeleteProject={deleteProject}
+          isArchivable={isArchivable}
+          isArchived={isArchived}
+          previousStep={steps.previous}
+          onBack={displayPreviousStep}
+          modalStyle={modalStyle}
+        />
+      )
+
+    default:
+      throw new Error(`Unknown step: ${steps.current}!`)
+  }
 }

@@ -37,6 +37,4 @@ export interface ProjectSettingsProps {
   onSetModalTitle?: (title: string) => void
   /** Closes the wrapping modal (NEW and REPLACE contexts) */
   onRequestClose?: () => void
-  /** Optional callback to prevent escape key from closing the modal, when the import error modal is open */
-  onErrorModalChange?: (isOpen: boolean) => void
 }
