@@ -59,7 +59,11 @@ class TestBriefcaseAPI(TestAbstractViewSet):
         response = view(request)
         self.assertEqual(response.status_code, 401)
         auth = DigestAuth(self.login_username, self.login_password)
-        request.META.update(auth(request.META, response))
+        request = self.factory.get(
+            self._submission_list_url,
+            data={'formId': self.xform.id_string},
+            **auth(request.META, response),
+        )
         response = view(request)
         self.assertEqual(response.status_code, 200)
         submission_list_path = os.path.join(
@@ -88,7 +92,11 @@ class TestBriefcaseAPI(TestAbstractViewSet):
         response = view(request, username=self.user.username)
         self.assertEqual(response.status_code, 401)
         auth = DigestAuth(self.login_username, self.login_password)
-        request.META.update(auth(request.META, response))
+        request = self.factory.get(
+            self._submission_list_url,
+            data={'formId': self.xform.id_string},
+            **auth(request.META, response),
+        )
         response = view(request, username=self.user.username)
         self.assertEqual(response.status_code, 403)
 
@@ -104,7 +112,11 @@ class TestBriefcaseAPI(TestAbstractViewSet):
         response = view(request)
         self.assertEqual(response.status_code, 401)
         auth = DigestAuth(self.login_username, self.login_password)
-        request.META.update(auth(request.META, response))
+        request = self.factory.get(
+            self._submission_list_url,
+            data={'formId': self.xform.id_string},
+            **auth(request.META, response),
+        )
         response = view(request)
         self.assertEqual(response.status_code, 200)
         submission_list_path = os.path.join(
@@ -133,7 +145,11 @@ class TestBriefcaseAPI(TestAbstractViewSet):
         response = view(request)
         self.assertEqual(response.status_code, 401)
         auth = DigestAuth(self.login_username, self.login_password)
-        request.META.update(auth(request.META, response))
+        request = self.factory.get(
+            self._download_submission_url,
+            data=params,
+            **auth(request.META, response),
+        )
         response = view(request)
         self.assertTrue(response.status_code, 404)
 
@@ -155,7 +171,11 @@ class TestBriefcaseAPI(TestAbstractViewSet):
             data={'formId': self.xform.id_string})
         response = view(request)
         self.assertEqual(response.status_code, 401)
-        request.META.update(auth(request.META, response))
+        request = self.factory.get(
+            self._submission_list_url,
+            data={'formId': self.xform.id_string},
+            **auth(request.META, response),
+        )
         response = view(request)
         self.assertEqual(response.status_code, 404)
 
@@ -192,7 +212,11 @@ class TestBriefcaseAPI(TestAbstractViewSet):
                 data=params)
             response = view(request)
             self.assertEqual(response.status_code, 401)
-            request.META.update(auth(request.META, response))
+            request = self.factory.get(
+                self._submission_list_url,
+                data=params,
+                **auth(request.META, response),
+            )
             response = view(request)
             self.assertEqual(response.status_code, 200)
             if index > 2:
@@ -231,7 +255,11 @@ class TestBriefcaseAPI(TestAbstractViewSet):
             self._download_submission_url, data=params)
         response = view(request)
         self.assertEqual(response.status_code, 401)
-        request.META.update(auth(request.META, response))
+        request = self.factory.get(
+            self._download_submission_url,
+            data=params,
+            **auth(request.META, response),
+        )
         response = view(request)
         download_submission_path = os.path.join(
             self.main_directory, 'fixtures', 'transportation',
@@ -262,7 +290,11 @@ class TestBriefcaseAPI(TestAbstractViewSet):
             self._download_submission_url, data=params)
         response = view(request)
         self.assertEqual(response.status_code, 401)
-        request.META.update(auth(request.META, response))
+        request = self.factory.get(
+            self._download_submission_url,
+            data=params,
+            **auth(request.META, response),
+        )
         response = view(request)
         response.render()
         self.assertContains(response, instance_id, status_code=200)
@@ -278,7 +310,11 @@ class TestBriefcaseAPI(TestAbstractViewSet):
             request = self.factory.get(
                 self._download_submission_url, data=params)
             response = view(request)
-            request.META.update(auth(request.META, response))
+            request = self.factory.get(
+                self._download_submission_url,
+                data=params,
+                **auth(request.META, response),
+            )
             response = view(request)
             response.render()
             self.assertNotIn(
@@ -423,11 +459,12 @@ class TestBriefcaseAPI(TestAbstractViewSet):
             )
 
         view = BriefcaseApi.as_view({method: action})
-        request = getattr(self.factory, method)(url, data={'formId': form_id})
+        send = getattr(self.factory, method)
+        request = send(url, data={'formId': form_id})
         response = view(request)
         assert response.status_code == 401
         auth = DigestAuth('alice', 'alicealice')
-        request.META.update(auth(request.META, response))
+        request = send(url, data={'formId': form_id}, **auth(request.META, response))
         return view(request)
 
     def test_submission_with_instance_id_on_root_node(self):
