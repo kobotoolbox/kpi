@@ -5,7 +5,8 @@ from django.contrib import admin
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import user_passes_test
 from django.http import HttpRequest, HttpResponse
-from django.urls import include, path, re_path
+from django.urls import include, path, re_path, reverse_lazy
+from django.utils.text import format_lazy
 from django.views.generic.base import RedirectView
 from drf_spectacular.views import SpectacularAPIView
 from markdownx.views import MarkdownifyView
@@ -131,7 +132,11 @@ urlpatterns = [
     ],
     path(
         'accounts/social/provisioning/',
-        RedirectView.as_view(url='/#/auth/provider/provisioning', permanent=False),
+        # Lazy, so the app root is resolved per request and keeps `KPI_PREFIX`
+        RedirectView.as_view(
+            url=format_lazy('{}#/auth/provider/provisioning', reverse_lazy('kpi-root')),
+            permanent=False,
+        ),
         name='socialaccount_provisioning',
     ),
     # After `kobo.apps.accounts.mfa.urls`, whose `accounts/login/` takes over

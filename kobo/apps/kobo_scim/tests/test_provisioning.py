@@ -5,7 +5,7 @@ from django.contrib.auth.models import AnonymousUser
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.test import RequestFactory, TestCase
-from django.test.utils import override_settings
+from django.test.utils import override_script_prefix, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -104,6 +104,12 @@ class ScimProvisioningTestCase(TestCase):
         response = self.client.get(self.provisioning_page_url)
         self.assertEqual(response.status_code, status.HTTP_302_FOUND)
         self.assertEqual(response.url, '/#/auth/provider/provisioning')
+
+    @override_script_prefix('/kpi/')
+    def test_provisioning_page_redirect_keeps_kpi_prefix(self):
+        response = self.client.get(self.provisioning_page_url)
+        self.assertEqual(response.status_code, status.HTTP_302_FOUND)
+        self.assertEqual(response.url, '/kpi/#/auth/provider/provisioning')
 
     def test_provisioning_view_without_session_returns_expired(self):
         response = self.client.post(self.provisioning_url)
