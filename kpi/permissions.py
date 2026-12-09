@@ -49,14 +49,7 @@ def get_perm_name(perm_name_prefix, model_instance):
     return perm_name
 
 
-class BaseAssetNestedObjectPermission(permissions.BasePermission):
-    """
-    Base class for Asset and related objects permissions
-    """
-
-    MODEL_NAME = Asset._meta.model_name
-    APP_LABEL = Asset._meta.app_label
-
+class NestedObjectPermissionMixin:
     @staticmethod
     def _get_asset(view):
         """
@@ -82,6 +75,17 @@ class BaseAssetNestedObjectPermission(permissions.BasePermission):
             return cls._get_collection(view)
         else:
             return cls._get_asset(view)
+
+
+class BaseAssetNestedObjectPermission(
+    permissions.BasePermission, NestedObjectPermissionMixin
+):
+    """
+    Base class for Asset and related objects permissions
+    """
+
+    MODEL_NAME = Asset._meta.model_name
+    APP_LABEL = Asset._meta.app_label
 
     def _get_user_permissions(
         self,
@@ -267,12 +271,22 @@ class AssetEditorPermission(AssetNestedObjectPermission):
     perms_map['DELETE'] = perms_map['POST']
 
 
-class AssetViewerPermission(AssetNestedObjectPermission):
-    perms_map = deepcopy(AssetNestedObjectPermission.perms_map)
-    perms_map['POST'] = ['%(app_label)s.view_asset', '%(app_label)s.view_submissions']
-    perms_map['PATCH'] = perms_map['POST']
-    perms_map['DELETE'] = perms_map['POST']
-    perms_map['PUT'] = perms_map['POST']
+class AssetViewerSettingsPermission(
+    ValidationPasswordPermissionMixin,
+    NestedObjectPermissionMixin,
+    permissions.BasePermission,
+):
+
+    def has_permission(self, request, view):
+        self.validate_password(request)
+        user = get_database_user(request.user)
+        asset = self._get_asset(view)
+        if not (
+            asset.has_perm(user, PERM_VIEW_ASSET)
+            or user_has_project_view_asset_perm(asset, user, PERM_VIEW_ASSET)
+        ):
+            raise Http404
+        return True
 
 
 class AssetEditorSubmissionViewerPermission(AssetNestedObjectPermission):

@@ -10,7 +10,7 @@ from kobo.apps.asset_settings.serializers import (
     UserAssetSettingsSerializer,
     UserAssetSettingsUpdateSerializer,
 )
-from kpi.permissions import AssetViewerPermission
+from kpi.permissions import AssetViewerSettingsPermission
 from kpi.utils.object_permission import get_database_user
 from kpi.utils.schema_extensions.markdown import read_md
 from kpi.utils.schema_extensions.response import (
@@ -81,7 +81,7 @@ class UserAssetSettingsView(
     """
 
     serializer_class = UserAssetSettingsSerializer
-    permission_classes = [permissions.IsAuthenticated, AssetViewerPermission]
+    permission_classes = [permissions.IsAuthenticated, AssetViewerSettingsPermission]
     lookup_field = 'display_type'
     versioning_class = APIV2Versioning
 
