@@ -87,7 +87,8 @@ class AttachmentTrashAdminTestCase(BaseTestCase, AssetSubmissionTestMixin):
             last_error='S3DeleteError: S3 failed to delete 1 objects',
         )
         request = self.client.request().wsgi_request
-        queryset = AttachmentTrash.objects.filter(pk=self.att_trash.pk)
+        # Like an admin list filtered on a field that the action changes
+        queryset = AttachmentTrash.objects.filter(pk=self.att_trash.pk, empty_now=False)
         self.model_admin.empty_trash(request, queryset)
 
         self.att_trash.refresh_from_db()
