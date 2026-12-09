@@ -11,7 +11,7 @@ from django.core.management import call_command
 from django.db import IntegrityError
 from django.db.models.signals import pre_delete
 from django.http import Http404
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.utils import timezone
 from freezegun import freeze_time
 
@@ -37,7 +37,6 @@ from ..purgers.submission import SubmissionPurger
 from ..tasks import task_restarter
 from ..utils import (
     move_to_trash,
-    process_deletion,
     put_back,
     trash_bin_task_failure,
 )
@@ -121,6 +120,36 @@ class AccountTrashTestCase(TestCase):
             action=AuditAction.PUT_BACK,
             log_type=AuditType.USER_MANAGEMENT,
         ).exists()
+
+    def test_put_back_refuses_all_accounts_when_one_has_started(self):
+        """
+        `put_back()` puts back all the accounts or none: one started purge
+        keeps the others in trash too
+        """
+        someuser = User.objects.get(username='someuser')
+        anotheruser = User.objects.get(username='anotheruser')
+        adminuser = User.objects.get(username='adminuser')
+        accounts = [
+            {'pk': user.pk, 'username': user.username}
+            for user in (someuser, anotheruser)
+        ]
+        move_to_trash(
+            request_author=adminuser,
+            objects_list=accounts,
+            grace_period=config.ACCOUNT_TRASH_RETENTION,
+            trash_type='user',
+        )
+        AccountTrash.objects.filter(user=anotheruser).update(status=TrashStatus.STARTED)
+
+        with pytest.raises(TrashTaskInProgressError):
+            put_back(request_author=adminuser, objects_list=accounts, trash_type='user')
+
+        assert (
+            AccountTrash.objects.filter(user__in=[someuser, anotheruser]).count() == 2
+        )
+        someuser.refresh_from_db()
+        assert not someuser.is_active
+        assert not AuditLog.objects.filter(action=AuditAction.PUT_BACK).exists()
 
     @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     @data(
@@ -605,10 +634,11 @@ class AttachmentTrashTestCase(TestCase, AssetSubmissionTestMixin):
             attachment_id=self.attachment.pk
         ).exists()
 
-    def test_put_back_of_attachment_being_deleted_leaves_it_trashed(self):
+    @data(TrashStatus.STARTED, TrashStatus.FAILED)
+    def test_put_back_of_attachment_being_deleted_leaves_it_trashed(self, status):
         """
-        `put_back()` refuses an attachment whose deletion has started. It must
-        refuse before restoring it on the KoboCAT database: otherwise the
+        `put_back()` refuses an attachment whose purge has started or failed. It
+        must refuse before restoring it on the KoboCAT database: otherwise the
         attachment would be restored, with its storage added back, while its
         trash entry stays and still gets it deleted.
         """
@@ -616,9 +646,7 @@ class AttachmentTrashTestCase(TestCase, AssetSubmissionTestMixin):
             self.asset, self.attachment, self.user
         )
         assert self.xform.attachment_storage_bytes == 0
-        AttachmentTrash.objects.filter(pk=trash_obj.pk).update(
-            status=TrashStatus.IN_PROGRESS
-        )
+        AttachmentTrash.objects.filter(pk=trash_obj.pk).update(status=status)
 
         with patch.object(
             AttachmentTrash, 'toggle_statuses', wraps=AttachmentTrash.toggle_statuses
@@ -896,60 +924,6 @@ class TaskRestarterTestCase(TestCase):
         # The restart is still sitting in the queue, i.e.: nothing else has
         # touched the object since it was dispatched
         assert self._run_restarter() == 0
-
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3377')
-    @override_settings(TRASH_BIN_MAX_AUTO_RESTARTS=1)
-    def test_manual_run_resets_restart_budget(self):
-        """
-        Automatic restarts consume the budget. A run requested by a superuser or
-        by Celery beat is a deliberate decision, so it starts over
-        """
-        account_trash = self._move_account_to_trash()
-        self._fail(account_trash, 'deadlock detected')
-        assert account_trash.metadata['retryable_failure_count'] == 1
-
-        # `task_restarter` forces the deletion: the counter must survive
-        process_deletion(
-            AccountTrash,
-            account_trash.pk,
-            deletion_callback=lambda trash_object: None,
-            force=True,
-        )
-        account_trash.refresh_from_db()
-        assert account_trash.metadata['retryable_failure_count'] == 1
-
-        # Failing once more exhausts the budget and leaves it for a human
-        self._fail(account_trash, 'deadlock detected')
-        assert account_trash.status == TrashStatus.FAILED
-        assert account_trash.metadata['retryable_failure_count'] == 2
-        assert self._run_restarter() == 0
-
-        # A superuser empties it from the admin interface: brand new budget
-        process_deletion(
-            AccountTrash,
-            account_trash.pk,
-            deletion_callback=lambda trash_object: None,
-        )
-        account_trash.refresh_from_db()
-        assert 'retryable_failure_count' not in account_trash.metadata
-
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3377')
-    def test_admin_does_not_start_a_deletion_being_retried(self):
-        """
-        An object waiting for an automatic restart is flagged as in progress, so
-        emptying it from the admin interface is a no-op until it gives up. This
-        is what stops a superuser starting a second, concurrent deletion
-        """
-        account_trash = self._move_account_to_trash()
-        self._fail(account_trash, 'deadlock detected')
-        assert account_trash.status == TrashStatus.IN_PROGRESS
-
-        _, success = process_deletion(
-            AccountTrash,
-            account_trash.pk,
-            deletion_callback=lambda trash_object: None,
-        )
-        assert not success
 
     @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     @override_config(AUTO_EMPTY_TRASH_BIN=False)

@@ -1,6 +1,8 @@
-import pytest
+from datetime import timedelta
+
 from django.contrib.admin.sites import site
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 
 from kobo.apps.audit_log.audit_actions import AuditAction
@@ -10,6 +12,7 @@ from kobo.apps.openrosa.apps.logger.models.attachment import AttachmentDeleteSta
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
 from kobo.apps.trash_bin.admin import AttachmentTrashAdmin
 from kobo.apps.trash_bin.models.attachment import AttachmentTrash
+from kobo.apps.trash_bin.models.base import TrashStatus
 from kobo.apps.trash_bin.utils import move_to_trash
 from kpi.tests.base_test_case import BaseTestCase
 from kpi.tests.mixins.create_asset_and_submission_mixin import AssetSubmissionTestMixin
@@ -64,34 +67,36 @@ class AttachmentTrashAdminTestCase(BaseTestCase, AssetSubmissionTestMixin):
         self.assertEqual(self.xform.attachment_storage_bytes, xform_bytes)
         self.assertEqual(self._get_user_storage(self.user), user_bytes)
 
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3377')
-    def test_empty_trash_action_deletes_attachment(self):
+    def test_empty_trash_action_makes_attachment_due_now(self):
         request = self.client.request().wsgi_request
         queryset = AttachmentTrash.objects.filter(pk=self.att_trash.pk)
         self.model_admin.empty_trash(request, queryset)
 
+        self.att_trash.refresh_from_db()
+        assert self.att_trash.empty_now
+        assert self.att_trash.status == TrashStatus.PENDING
+        # The purgers delete it, not the action
         self._refresh_all()
-        self.assertFalse(
-            AttachmentTrash.objects.filter(pk=self.att_trash.pk).exists()
-        )
-        self.assertEqual(
-            self.attachment.delete_status, AttachmentDeleteStatus.DELETED
-        )
+        assert self.attachment.delete_status == AttachmentDeleteStatus.PENDING_DELETE
 
-        # Ensure action is logged
-        assert AuditLog.objects.filter(
-            app_label='logger',
-            model_name='attachment',
-            object_id=self.attachment.pk,
-            user=self.admin,
-            action=AuditAction.DELETE,
-            log_type=AuditType.ATTACHMENT_MANAGEMENT,
-            metadata={
-                'attachment_uid': self.attachment.uid,
-                'attachment_name': self.attachment.media_file_basename,
-                'instance__root_uuid': self.attachment.instance.root_uuid,
-            },
-        ).exists()
+    def test_empty_trash_action_restarts_failed_attachment(self):
+        AttachmentTrash.objects.filter(pk=self.att_trash.pk).update(
+            status=TrashStatus.FAILED,
+            attempts=10,
+            next_attempt_at=timezone.now() + timedelta(days=1),
+            last_error='S3DeleteError: S3 failed to delete 1 objects',
+        )
+        request = self.client.request().wsgi_request
+        queryset = AttachmentTrash.objects.filter(pk=self.att_trash.pk)
+        self.model_admin.empty_trash(request, queryset)
+
+        self.att_trash.refresh_from_db()
+        assert self.att_trash.empty_now
+        # Started, not pending: the failed purge may have deleted some of it
+        assert self.att_trash.status == TrashStatus.STARTED
+        assert self.att_trash.attempts == 0
+        assert self.att_trash.next_attempt_at is None
+        assert self.att_trash.last_error is None
 
     def test_put_back_action_restores_attachment(self):
         request = self.client.request().wsgi_request

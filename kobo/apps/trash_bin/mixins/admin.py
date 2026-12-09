@@ -1,33 +1,32 @@
-from django.conf import settings
 from django.contrib import admin, messages
+from django.utils import timezone
+
+from ..models.base import TrashStatus
 
 
 class TrashMixin:
 
     @admin.action(description='Empty trash for selected objects')
     def empty_trash(self, request, queryset, **kwargs):
-        obj_ids = queryset.values_list('pk', flat=True)
-        for obj_id in obj_ids:
-            self.task.delay(obj_id)
+        now = timezone.now()
+        emptied_count = queryset.update(empty_now=True, date_modified=now)
+        # Failed records are never claimed again: start them over
+        restarted_count = queryset.filter(status=TrashStatus.FAILED).update(
+            status=TrashStatus.STARTED,
+            attempts=0,
+            next_attempt_at=None,
+            last_error=None,
+            date_modified=now,
+        )
 
+        message = f'{emptied_count} objects will be emptied from trash shortly'
+        if restarted_count:
+            message += f', including {restarted_count} that had failed'
         self.message_user(
             request,
-            'Trash scheduler has been run for selected objects. Reload this page'
-            ' to get an updated list',
+            f'{message}. Reload this page to follow their progress',
             messages.SUCCESS,
         )
-
-    @admin.display(
-        description=(
-            f'Automatic restarts (max: {settings.TRASH_BIN_MAX_AUTO_RESTARTS})'
-        )
-    )
-    def get_auto_restarts(self, obj):
-        return obj.metadata.get('retryable_failure_count') or '-'
-
-    @admin.display(description='Error')
-    def get_failure_error(self, obj):
-        return obj.metadata.get('failure_error') or '-'
 
     @admin.display(description='Scheduled time')
     def get_start_time(self, obj):
