@@ -23,9 +23,9 @@ from kobo.apps.trash_bin.exceptions import (
     TrashNotImplementedError,
     TrashTaskInProgressError,
 )
-from kobo.apps.trash_bin.models import TrashPriority, TrashStatus
 from kobo.apps.trash_bin.models.account import AccountTrash
 from kobo.apps.trash_bin.models.attachment import AttachmentTrash
+from kobo.apps.trash_bin.models.base import TrashPriority, TrashStatus
 from kobo.apps.trash_bin.models.project import ProjectTrash
 from kpi.models import Asset
 from ..type_aliases import (

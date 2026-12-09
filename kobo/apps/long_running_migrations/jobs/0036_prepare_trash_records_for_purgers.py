@@ -2,9 +2,9 @@ from django.conf import settings
 from django.db.models import Q
 from django.db.models.fields.json import KeyTextTransform
 
-from kobo.apps.trash_bin.models import TrashStatus
 from kobo.apps.trash_bin.models.account import AccountTrash
 from kobo.apps.trash_bin.models.attachment import AttachmentTrash
+from kobo.apps.trash_bin.models.base import TrashStatus
 from kobo.apps.trash_bin.models.project import ProjectTrash
 from kpi.utils.log import logging
 

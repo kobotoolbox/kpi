@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from django.conf import settings
 from django.db import models, transaction
 from django.db.models.fields.json import KeyTextTransform
@@ -10,9 +8,15 @@ from django.utils import timezone
 
 from hub.models import ExtraUserDetail
 from kobo.apps.audit_log.audit_actions import AuditAction
+from kobo.apps.audit_log.models import AuditLog, AuditType
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, XForm
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
+from kobo.apps.project_ownership.models import (
+    TransferStatus,
+    TransferStatusChoices,
+    TransferStatusTypeChoices,
+)
 from kobo.apps.storage_backends.base import default_kpi_storage
 from kobo.apps.trackers.models import NLPUsageCounter
 from kpi.deployment_backends.kc_access.storage import default_kobocat_storage
@@ -20,14 +24,16 @@ from kpi.deployment_backends.kc_access.utils import (
     delete_kc_user,
     kc_transaction_atomic,
 )
+from kpi.models import Asset
 from kpi.utils.django_orm_helper import UpdateJSONFieldAttributes
 from kpi.utils.log import logging
 from kpi.utils.storage import delete_folder_page
+from ..models.account import AccountTrash
+from ..models.attachment import AttachmentTrash
+from ..models.base import TrashStatus
+from ..models.project import ProjectTrash
 from .base import BasePurger, ChunkResult
 from .project import ProjectPurger
-
-if TYPE_CHECKING:
-    from ..models.account import AccountTrash
 
 
 class AccountPurger(BasePurger):
@@ -39,6 +45,8 @@ class AccountPurger(BasePurger):
     Like `ProjectPurger`, each call finds the first step that has something
     left to delete, with no stored progress.
     """
+
+    trash_model = AccountTrash
 
     def process_chunk(self) -> ChunkResult:
         """
@@ -115,10 +123,6 @@ class AccountPurger(BasePurger):
         users delete only a few rows.
         """
 
-        # Avoid circular imports: audit_log.models -> kpi.models -> trash_bin.models
-        # -> trash_bin.purgers
-        from kobo.apps.audit_log.models import AuditLog, AuditType
-
         username = user.username
         request_author = account_trash.request_author
         extra_details = self._get_extra_details(user, account_trash)
@@ -190,11 +194,6 @@ class AccountPurger(BasePurger):
         any order: a collection purges its children before its husk.
         """
 
-        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
-        from kpi.models import Asset
-        from ..models import TrashStatus
-        from ..models.project import ProjectTrash
-
         # `all_objects`: `objects` leaves out the projects that are pending
         # deletion, which the projects that have their own trash record are
         projects = Asset.all_objects.filter(owner_id=user.pk).order_by()
@@ -240,10 +239,6 @@ class AccountPurger(BasePurger):
         logs of the account in one `UPDATE`, which can take millions of rows.
         Their `user_uid` keeps the account.
         """
-
-        # Avoid circular imports: audit_log.models -> kpi.models -> trash_bin.models
-        # -> trash_bin.purgers
-        from kobo.apps.audit_log.models import AuditLog
 
         audit_log_ids = self._get_page_ids(AuditLog.objects.filter(user_id=user.pk))
         if not audit_log_ids:
@@ -323,14 +318,6 @@ class AccountPurger(BasePurger):
         that other accounts own now.
         """
 
-        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
-        # -> project_ownership.models -> kpi.models
-        from kobo.apps.project_ownership.models import (
-            TransferStatus,
-            TransferStatusChoices,
-            TransferStatusTypeChoices,
-        )
-
         return TransferStatus.objects.filter(
             transfer__invite__sender_id=user.pk,
             status_type__in=[
@@ -348,13 +335,6 @@ class AccountPurger(BasePurger):
         account.
         """
 
-        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
-        # -> project_ownership.models -> kpi.models
-        from kobo.apps.project_ownership.models import (
-            TransferStatus,
-            TransferStatusChoices,
-        )
-
         # Any failed step, not only a failed move: the move of the attachments
         # starts once the submissions are moved, and stays pending forever when
         # that fails
@@ -368,9 +348,6 @@ class AccountPurger(BasePurger):
         Make the trash records of the projects of the account due right away,
         so that their own purgers purge them, in parallel with the account.
         """
-
-        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
-        from ..models.project import ProjectTrash
 
         with transaction.atomic():
             # `of=('self',)` locks the trash records only, not the projects.
@@ -428,12 +405,6 @@ class AccountPurger(BasePurger):
         the `metadata` of each record, and in the `in-trash` audit log of
         its object.
         """
-
-        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
-        from kpi.models import Asset
-        from ..models.account import AccountTrash
-        from ..models.attachment import AttachmentTrash
-        from ..models.project import ProjectTrash
 
         owner_id_by_trash_model = {
             ProjectTrash: models.Subquery(

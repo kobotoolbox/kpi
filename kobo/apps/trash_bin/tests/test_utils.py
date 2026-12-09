@@ -30,11 +30,11 @@ from kpi.exceptions import MissingXFormException
 from kpi.models import Asset
 from kpi.tests.mixins.create_asset_and_submission_mixin import AssetSubmissionTestMixin
 from ..exceptions import TrashIntegrityError, TrashTaskInProgressError
-from ..models import TrashStatus
 from ..models.account import AccountTrash
 from ..models.attachment import AttachmentTrash
+from ..models.base import TrashStatus
 from ..models.project import ProjectTrash
-from ..purgers import SubmissionPurger
+from ..purgers.submission import SubmissionPurger
 from ..tasks import (
     empty_account,
     task_restarter,

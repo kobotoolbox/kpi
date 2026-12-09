@@ -1,4 +1,7 @@
 from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, Note
+from kobo.apps.openrosa.apps.logger.utils.instance import (
+    submission_delete_signals_disconnected,
+)
 from kobo.apps.openrosa.apps.viewer.models import InstanceModification, ParsedInstance
 from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 from .attachment import AttachmentPurger
@@ -20,11 +23,6 @@ class SubmissionPurger(BasePurger):
 
         Their attachments go first, with their files.
         """
-
-        # Avoid circular imports: logger.utils -> trash_bin.models -> trash_bin.purgers
-        from kobo.apps.openrosa.apps.logger.utils.instance import (
-            submission_delete_signals_disconnected,
-        )
 
         submission_ids = list(self.objects.order_by().values_list('pk', flat=True))
         if not submission_ids:

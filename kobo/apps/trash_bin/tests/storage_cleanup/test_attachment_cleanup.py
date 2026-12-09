@@ -18,8 +18,8 @@ from kobo.apps.openrosa.apps.logger.models.attachment import AttachmentDeleteSta
 from kobo.apps.organizations.constants import UsageType
 from kobo.apps.stripe.utils.import_management import requires_stripe
 from kobo.apps.trash_bin.constants import AUTO_DELETE_CURSOR_KEY
-from kobo.apps.trash_bin.models import TrashPriority
 from kobo.apps.trash_bin.models.attachment import AttachmentTrash
+from kobo.apps.trash_bin.models.base import TrashPriority
 from kobo.apps.trash_bin.tasks.attachment import (
     auto_delete_excess_attachments,
     schedule_auto_attachment_cleanup_for_users,

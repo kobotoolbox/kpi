@@ -9,9 +9,8 @@ from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 from kpi.fields import KpiUidField
 from kpi.models.asset import Asset, AssetDeploymentStatus
 from kpi.utils.django_orm_helper import UpdateJSONFieldAttributes
-from ..purgers.project import ProjectPurger
 from ..type_aliases import ClaimedTrashRecords, UpdatedQuerySetAndCount
-from . import BaseTrash
+from .base import BaseTrash
 
 
 class ProjectTrash(BaseTrash):
@@ -26,7 +25,6 @@ class ProjectTrash(BaseTrash):
         verbose_name_plural = 'projects'
 
     retention_setting = 'PROJECT_TRASH_RETENTION'
-    purger_class = ProjectPurger
 
     def __str__(self) -> str:
         return f'{self.asset} - {self.scheduled_time}'
