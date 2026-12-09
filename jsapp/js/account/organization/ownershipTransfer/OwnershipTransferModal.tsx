@@ -9,12 +9,12 @@ import {
   useOrganizationsOwnershipTransfersDeclinePartialUpdate,
   useOrganizationsOwnershipTransfersRetrieve,
 } from '#/api/react-query/user-team-organization-usage'
+import { useAuthStatus } from '#/auth/useAuthStatus'
 import { useLogoutAndReload } from '#/auth/useLogout'
 import ButtonNew from '#/components/common/ButtonNew'
 import ModalNew from '#/components/common/ModalNew'
 import Alert from '#/components/common/alert'
 import LoadingSpinner from '#/components/common/loadingSpinner'
-import { useProfile } from '#/stores/useProfile'
 import { notify } from '#/utils'
 import { getOwnershipTransferModalState } from './ownershipTransferModalState'
 
@@ -87,8 +87,7 @@ export default function OwnershipTransferModal({ orgId, transferUid, opened, onC
 
   const { logOut, isPending: isLoggingOut, error: logOutError } = useLogoutAndReload({ returnHere: true })
 
-  // TODO: DEV-1868 read this from `useAuthStatus` once the auth redesign flag is gone - with it off, that query never runs
-  const profile = useProfile()
+  const { data: authStatus } = useAuthStatus()
 
   const state = getOwnershipTransferModalState({
     isLoading: ownershipTransferQuery.isLoading,
@@ -96,8 +95,7 @@ export default function OwnershipTransferModal({ orgId, transferUid, opened, onC
     fetchErrorStatus: getErrorStatus(ownershipTransferQuery.error),
     transferStatus: ownershipTransferQuery.data?.status,
     isSender:
-      ownershipTransferQuery.data !== undefined &&
-      ownershipTransferQuery.data.sender === profile.currentLoggedAccount?.username,
+      ownershipTransferQuery.data !== undefined && ownershipTransferQuery.data.sender === authStatus?.user?.username,
     hasResponded,
     responseErrorStatus: getErrorStatus(responseError),
   })

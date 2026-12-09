@@ -13,7 +13,7 @@ export interface OwnershipTransferToShowInput {
   urlIds: OwnershipTransferIds | null
   /** Pending transfers of the user's team, `undefined` when not looked up */
   pendingTransfers: OrganizationOwnershipTransfer[] | undefined
-  /** `undefined` until the profile has loaded */
+  /** `undefined` until the session has loaded */
   username: string | undefined
   /** The user closed the modal during this page load, whichever transfer it showed */
   isDismissed: boolean
