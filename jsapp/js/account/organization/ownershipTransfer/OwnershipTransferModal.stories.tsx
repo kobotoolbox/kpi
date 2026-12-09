@@ -6,6 +6,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { OrganizationOwnershipTransferStatusEnum } from '#/api/models/organizationOwnershipTransferStatusEnum'
 import { getOrganizationsOwnershipTransfersRetrieveQueryKey } from '#/api/react-query/user-team-organization-usage'
 import ButtonNew from '#/components/common/ButtonNew'
+import { sessionAuthenticatedMock } from '#/endpoints/allauth.mocks'
 import { meMockResponse } from '#/endpoints/me.mocks'
 import {
   OWNERSHIP_TRANSFER_ORG_ID,
@@ -34,6 +35,9 @@ const findPendingDialog = async () => {
   await dialog.findByRole('button', { name: 'Accept transfer' })
   return dialog
 }
+
+/** Signed in as the transfer mocks' user, so the modal can tell sender from recipient */
+const signedInAsMeMock = sessionAuthenticatedMock({ username: meMockResponse.username })
 
 const meta: Meta<typeof OwnershipTransferModal> = {
   title: 'Features/OwnershipTransferModal',
@@ -109,7 +113,7 @@ export const Default: StoryObj<DefaultStoryArgs> = {
     orgId: { table: { disable: true } },
     transferUid: { table: { disable: true } },
   },
-  parameters: { msw: { handlers: ownershipTransferScenarioMocks(() => currentScenario) } },
+  parameters: { msw: { handlers: [signedInAsMeMock, ...ownershipTransferScenarioMocks(() => currentScenario)] } },
   render: function Render({ loadResponse, transferStatus, openedBy, responseResult, ...args }) {
     const [, updateArgs] = useArgs<DefaultStoryArgs>()
     currentScenario = { load: loadResponse, status: transferStatus, openedBy, response: responseResult }
@@ -180,7 +184,12 @@ export const Pending: Story = {
 /** The sender opened their own request, which only the recipient can respond to. */
 export const SentByCurrentUser: Story = {
   parameters: {
-    msw: { handlers: [ownershipTransferRetrieveMock({ sender: meMockResponse.username, recipient: 'grace' })] },
+    msw: {
+      handlers: [
+        signedInAsMeMock,
+        ownershipTransferRetrieveMock({ sender: meMockResponse.username, recipient: 'grace' }),
+      ],
+    },
   },
   play: async () => {
     const dialog = await findDialog()

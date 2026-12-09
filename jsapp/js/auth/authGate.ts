@@ -11,8 +11,6 @@ export interface GateInput {
   isAuthStatusLoading: boolean
   /** From react-query's `isError`: a 5xx or a dead connection, never "nobody is signed in" */
   isAuthStatusCheckFailed: boolean
-  /** DEV-1868 is going to remove this along with the flag */
-  isLegacyLoggedIn: boolean
 }
 
 /** For the routes that need a session */
@@ -20,13 +18,9 @@ export function getAuthGateDecision({
   authStatus,
   isAuthStatusLoading,
   isAuthStatusCheckFailed,
-  isLegacyLoggedIn,
 }: GateInput): GateDecision {
   if (authStatus) {
     return authStatus.isAuthenticated ? 'allow' : 'redirect'
-  }
-  if (isLegacyLoggedIn) {
-    return 'allow'
   }
   // An unreachable endpoint is not an anonymous answer - the same call `profileStore` makes for a failed `/me/`.
   if (isAuthStatusCheckFailed) {

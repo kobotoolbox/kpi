@@ -235,15 +235,18 @@ export const sessionAnonymousMock = () =>
  * Somebody is signed in, which is how a sign-on *login* that worked looks from the callback screen. Pass
  * `hasUsablePassword: false` for an SSO-only account.
  */
-export const sessionAuthenticatedMock = ({ hasUsablePassword = true }: { hasUsablePassword?: boolean } = {}) =>
+export const sessionAuthenticatedMock = ({
+  hasUsablePassword = true,
+  username = 'sallyride',
+}: { hasUsablePassword?: boolean; username?: string } = {}) =>
   http.get(SESSION_URL, () =>
     HttpResponse.json({
       status: 200,
       data: {
         user: {
           id: 1,
-          display: 'sallyride',
-          username: 'sallyride',
+          display: username,
+          username,
           email: 'sallyride@nasa.com',
           has_usable_password: hasUsablePassword,
         },

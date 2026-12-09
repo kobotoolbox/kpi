@@ -1,6 +1,5 @@
 // List of server routes
 export const PATHS = Object.freeze({
-  LOGIN: '/accounts/login',
   RESET: '/accounts/password/reset/',
   MS_SSO: '/accounts/microsoft/login/',
 })
@@ -59,7 +58,6 @@ export const ROUTES = Object.freeze({
 
 /** The screens you reach without a session. Leaf paths keep allauth's own names, under our `/auth` prefix. */
 export const AUTH_ROUTES: { readonly [key: string]: string } = {
-  /** The redesigned sign-in screen. `PATHS.LOGIN` is the Django one it will eventually replace. */
   LOGIN: ROUTES.AUTH_ROOT + '/login',
   SIGNUP: ROUTES.AUTH_ROOT + '/signup',
   /**
