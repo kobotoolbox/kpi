@@ -1,11 +1,19 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
 import type { RequestHandler } from 'msw'
 import { http, HttpResponse } from 'msw'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, useLocation, useParams } from 'react-router-dom'
 import { reactRouterOutlets, reactRouterParameters, withRouter } from 'storybook-addon-remix-react-router'
 import { expect, within } from 'storybook/test'
+import { actions } from '#/actions'
 import { endpoints } from '#/api.endpoints'
+import type { Asset } from '#/api/models/asset'
+import {
+  getAssetsRetrieveMockHandler,
+  getAssetsRetrieveResponseMock,
+} from '#/api/react-query/manage-projects-and-library-content/msw'
+import { useAssetQuery } from '#/api/useAssetQuery'
 import { PERMISSIONS_CODENAMES } from '#/components/permissions/permConstants'
+import type { AssetResponse } from '#/dataInterface'
 import { sessionAnonymousMock, sessionAuthenticatedMock } from '#/endpoints/allauth.mocks'
 import { FeatureFlag } from '#/featureFlags'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
@@ -30,7 +38,36 @@ const LoginScreenStub = () => {
   return <h1>{`Login screen, back to: ${new URLSearchParams(search).get('next')}`}</h1>
 }
 
-const ProjectSettingsStub = () => <h1>Project settings</h1>
+/** Reads the asset the way the real route components do, from the cache the gate fills. */
+const ProjectSettingsStub = () => {
+  const { data: asset } = useAssetQuery(useParams().uid)
+  return <h1>{`Project settings of ${asset?.name}`}</h1>
+}
+
+/** Somebody else's project, shared with the story user as `permissions`. */
+const buildAsset = (permissions: Asset['effective_permissions']) =>
+  getAssetsRetrieveResponseMock({
+    uid: ASSET_UID,
+    name: 'Water survey',
+    owner__username: 'someone_else',
+    date_modified: '2026-12-01T10:00:00.000000Z',
+    permissions: [],
+    effective_permissions: permissions,
+  })
+
+/** Mutable, so a story can reset it in `beforeEach` and check how many times the gate asked. */
+const assetRequests = { count: 0 }
+
+/** Serves `asset`, counting the requests. */
+const assetLoadedMock = (asset: Asset): RequestHandler =>
+  getAssetsRetrieveMockHandler(() => {
+    assetRequests.count++
+    return asset
+  })
+
+const resetAssetRequests = () => {
+  assetRequests.count = 0
+}
 
 /** The addon renders the story at the parent route, so this is what the matched route lands in. */
 const RouteHost = () => <Outlet />
@@ -106,5 +143,55 @@ export const ServerErrorKeepsTheRefusal: Story = {
 
     await canvas.findByText('Something went wrong')
     expect(canvas.queryByRole('heading', { level: 1, name: /Login screen/ })).not.toBeInTheDocument()
+  },
+}
+
+/** Allowed in. The page reads the asset the gate loaded, without asking for it again. */
+export const PermittedSeesThePage: Story = {
+  parameters: {
+    msw: { handlers: [assetLoadedMock(buildAsset([{ codename: 'change_asset' }])), sessionAuthenticatedMock()] },
+  },
+  beforeEach: resetAssetRequests,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await canvas.findByRole('heading', { level: 1, name: 'Project settings of Water survey' })
+    expect(assetRequests.count).toBe(1)
+  },
+}
+
+/** The asset loads, but grants nothing this route needs. */
+export const LoadedWithoutPermission: Story = {
+  parameters: {
+    ...allowFailingLinkContrast,
+    msw: { handlers: [assetLoadedMock(buildAsset([{ codename: 'view_asset' }])), sessionAuthenticatedMock()] },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await canvas.findByText('Access Denied')
+    expect(canvas.queryByRole('heading', { level: 1, name: /Project settings/ })).not.toBeInTheDocument()
+  },
+}
+
+/** A Reflux save (e.g. a table sort) reaches the page from its response, without a refetch. */
+export const SaveReachesThePage: Story = {
+  parameters: {
+    msw: { handlers: [assetLoadedMock(buildAsset([{ codename: 'change_asset' }])), sessionAuthenticatedMock()] },
+  },
+  beforeEach: resetAssetRequests,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { level: 1, name: 'Project settings of Water survey' })
+
+    const savedAsset = {
+      ...buildAsset([{ codename: 'change_asset' }]),
+      name: 'Renamed survey',
+      date_modified: '2026-12-01T10:05:00.000000Z',
+    }
+    actions.resources.updateAsset.completed(savedAsset as unknown as AssetResponse)
+
+    await canvas.findByRole('heading', { level: 1, name: 'Project settings of Renamed survey' })
+    expect(assetRequests.count).toBe(1)
   },
 }
