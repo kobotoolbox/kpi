@@ -66,14 +66,20 @@ class AccountPurger(BasePurger):
         # Step 3: the files. Last, because each chunk checks the steps before
         # again: those checks are indexed queries, while a check of the files
         # lists both storages
-        if not self._keeps_files(user):
-            if self._get_unfinished_moves(user).exists():
+        unfinished_moves = self._get_unfinished_moves(user)
+        if unfinished_moves.exists():
+            if not self._has_failed_transfer(unfinished_moves):
                 # Moves in progress that get stuck are marked as failed after
                 # `PROJECT_OWNERSHIP_STUCK_THRESHOLD`
                 return ChunkResult.WAITING_FOR_CHILDREN
 
-            if self._delete_files(user):
-                return ChunkResult.MORE_TO_DO
+            # Kept for good: a failed transfer is not retried
+            logging.warning(
+                f'TrashBin: the files of {user.username} are kept: files of'
+                f' projects that it transferred could not be moved out of them'
+            )
+        elif self._delete_files(user):
+            return ChunkResult.MORE_TO_DO
 
         # Step 4: the husk
         self._delete_husk(user, account_trash)
@@ -334,12 +340,11 @@ class AccountPurger(BasePurger):
             status__in=[TransferStatusChoices.SUCCESS, TransferStatusChoices.CANCELLED]
         )
 
-    def _keeps_files(self, user: User) -> bool:
+    def _has_failed_transfer(self, unfinished_moves: models.QuerySet) -> bool:
         """
-        Return whether the files of the account are kept for good, because
-        files of projects that it transferred could not be moved out of its
-        folder: a step of their transfer failed, and a failed transfer is not
-        retried.
+        Return whether a step of a transfer of `unfinished_moves` failed: the
+        files of this transfer are then never moved out of the folder of the
+        account.
         """
 
         # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
@@ -352,17 +357,10 @@ class AccountPurger(BasePurger):
         # Any failed step, not only a failed move: the move of the attachments
         # starts once the submissions are moved, and stays pending forever when
         # that fails
-        if not TransferStatus.objects.filter(
-            transfer_id__in=self._get_unfinished_moves(user).values('transfer_id'),
+        return TransferStatus.objects.filter(
+            transfer_id__in=unfinished_moves.values('transfer_id'),
             status=TransferStatusChoices.FAILED,
-        ).exists():
-            return False
-
-        logging.warning(
-            f'TrashBin: the files of {user.username} are kept: files of'
-            f' projects that it transferred could not be moved out of them'
-        )
-        return True
+        ).exists()
 
     def _make_project_trash_records_due(self, user: User):
         """
