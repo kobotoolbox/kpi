@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -94,9 +95,14 @@ class BaseTrash(AbstractTimeStampedModel):
     purger_class: type[BasePurger]
 
     # Time before records whose children are not purged yet can be claimed
-    # again: their children are purged by their own purgers meanwhile, or
-    # retried by a superuser when they failed
+    # again: their children are purged by their own purgers meanwhile
     waiting_for_children_delay = timedelta(minutes=5)
+
+    # Time before records whose last chunk failed can be claimed again: it
+    # doubles with each consecutive failure, from the first delay up to the
+    # longest one
+    first_retry_delay = timedelta(minutes=5)
+    longest_retry_delay = timedelta(hours=24)
 
     @property
     def scheduled_time(self) -> Optional[datetime]:
@@ -165,6 +171,9 @@ class BaseTrash(AbstractTimeStampedModel):
         nothing is deleted: from then on, they can no longer be put back. Each
         later claim deletes one chunk. Once all the objects are deleted,
         `_on_purged()` runs.
+
+        A chunk that deletes something resets the failures of the records. A
+        failed child counts as a failure of the records.
         """
 
         if not records:
@@ -175,14 +184,19 @@ class BaseTrash(AbstractTimeStampedModel):
         ]
         if not_started_ids:
             cls.objects.filter(pk__in=not_started_ids).update(
-                status=TrashStatus.STARTED, date_modified=timezone.now()
+                status=TrashStatus.STARTED,
+                attempts=0,
+                next_attempt_at=None,
+                date_modified=timezone.now(),
             )
             return ChunkResult.MORE_TO_DO
 
         result = cls.purger_class(cls._get_purged_objects(records)).process_chunk()
         if result == ChunkResult.DONE:
             cls._on_purged(records)
-        elif result in (ChunkResult.WAITING_FOR_CHILDREN, ChunkResult.CHILD_FAILED):
+        elif result == ChunkResult.MORE_TO_DO:
+            cls._reset_failures(records)
+        elif result == ChunkResult.WAITING_FOR_CHILDREN:
             # Claimed again at once, the records would make the purger loop on
             # them until its budget is spent. No attempt is counted: the records
             # themselves did not fail
@@ -190,8 +204,43 @@ class BaseTrash(AbstractTimeStampedModel):
                 next_attempt_at=timezone.now() + cls.waiting_for_children_delay,
                 date_modified=timezone.now(),
             )
+        elif result == ChunkResult.CHILD_FAILED:
+            cls.record_failure(
+                records, 'A trash record that this one waits for has failed'
+            )
 
         return result
+
+    @classmethod
+    def record_failure(cls, records: ClaimedTrashRecords, error: str):
+        """
+        Count a failed chunk on each of `records`, and keep `error` as their
+        last error.
+
+        The records can be claimed again once a delay has passed, which grows
+        with their consecutive failures. After `TRASH_BIN_PURGER_MAX_ATTEMPTS`
+        failures, they are marked as failed: only a superuser can have them
+        purged again.
+
+        `records` must be locked by the claim of the current transaction: their
+        `attempts` are read from memory.
+        """
+
+        now = timezone.now()
+        ids_by_attempts = defaultdict(list)
+        for record in records:
+            ids_by_attempts[record.attempts + 1].append(record.pk)
+
+        for attempts, ids in ids_by_attempts.items():
+            fields = {
+                'attempts': attempts,
+                'next_attempt_at': now + cls._get_retry_delay(attempts),
+                'last_error': error,
+                'date_modified': now,
+            }
+            if attempts >= settings.TRASH_BIN_PURGER_MAX_ATTEMPTS:
+                fields['status'] = TrashStatus.FAILED
+            cls.objects.filter(pk__in=ids).update(**fields)
 
     @classmethod
     def toggle_statuses(
@@ -209,6 +258,17 @@ class BaseTrash(AbstractTimeStampedModel):
         raise NotImplementedError
 
     @classmethod
+    def _get_retry_delay(cls, attempts: int) -> timedelta:
+        """
+        Return the time to wait after the failure number `attempts` in a row.
+        """
+
+        # The bound on the exponent keeps a high `TRASH_BIN_PURGER_MAX_ATTEMPTS`
+        # from overflowing `timedelta`
+        delay = cls.first_retry_delay * 2 ** min(attempts - 1, 20)
+        return min(delay, cls.longest_retry_delay)
+
+    @classmethod
     def _on_purged(cls, records: ClaimedTrashRecords):
         """
         Run once all the objects of `records` are deleted.
@@ -218,3 +278,21 @@ class BaseTrash(AbstractTimeStampedModel):
         """
 
         pass
+
+    @classmethod
+    def _reset_failures(cls, records: ClaimedTrashRecords):
+        """
+        Reset the consecutive failures of `records`, after a chunk that
+        deleted something.
+
+        `last_error` stays, as a trace of the last failure.
+        """
+
+        if failed_ids := [
+            record.pk
+            for record in records
+            if record.attempts or record.next_attempt_at is not None
+        ]:
+            cls.objects.filter(pk__in=failed_ids).update(
+                attempts=0, next_attempt_at=None, date_modified=timezone.now()
+            )

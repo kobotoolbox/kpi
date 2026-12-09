@@ -2671,6 +2671,10 @@ TRASH_BIN_PURGER_SOFT_TIME_LIMIT = TRASH_BIN_PURGER_TIME_BUDGET + 120
 # that the slot frees itself when the purger is killed
 TRASH_BIN_PURGER_TIME_LIMIT = TRASH_BIN_PURGER_SOFT_TIME_LIMIT + 180
 
+# Number of consecutive failed chunks after which a trash record is marked as
+# failed: then, only a superuser can have it purged again
+TRASH_BIN_PURGER_MAX_ATTEMPTS = env.int('TRASH_BIN_PURGER_MAX_ATTEMPTS', 10)
+
 # Number of transfer log records rendered inline on a transfer admin page
 PROJECT_OWNERSHIP_MAX_DISPLAYED_LOGS = 100
 

@@ -3,6 +3,7 @@ from datetime import timedelta
 from unittest.mock import MagicMock, call, patch
 
 import pytest
+from billiard.exceptions import SoftTimeLimitExceeded
 from constance import config
 from constance.test import override_config
 from django.conf import settings
@@ -268,8 +269,151 @@ class PurgeChunkTestCase(TrashRecordsMixin, TestCase):
         assert project_trash.status == TrashStatus.STARTED
         assert not purger_class_mock.called
 
+    def test_chunk_that_deletes_something_resets_the_failures(self):
+        project_trash = self._project_trash(
+            days_ago=31,
+            status=TrashStatus.STARTED,
+            attempts=3,
+            next_attempt_at=timezone.now() - timedelta(minutes=1),
+            last_error='RuntimeError: boom',
+        )
+
+        with patch.object(ProjectTrash, 'purger_class') as purger_class_mock:
+            purger_class_mock.return_value.process_chunk.return_value = (
+                ChunkResult.MORE_TO_DO
+            )
+            ProjectTrash.purge_chunk([project_trash])
+
+        project_trash.refresh_from_db()
+        assert project_trash.attempts == 0
+        assert project_trash.next_attempt_at is None
+        assert project_trash.last_error == 'RuntimeError: boom'
+
     def test_chunk_without_records_is_done(self):
         assert ProjectTrash.purge_chunk([]) == ChunkResult.DONE
+
+
+@override_settings(TRASH_BIN_PURGER_MAX_ATTEMPTS=10)
+class RecordFailureTestCase(TrashRecordsMixin, TestCase):
+    """
+    Test how a failed chunk is counted on its trash records
+    """
+
+    def test_each_record_counts_its_own_failures(self):
+        first = self._attachment_trash(days_ago=31, status=TrashStatus.STARTED)
+        second = self._attachment_trash(
+            days_ago=31, status=TrashStatus.STARTED, attempts=2
+        )
+
+        AttachmentTrash.record_failure([first, second], 'RuntimeError: boom')
+
+        first.refresh_from_db()
+        second.refresh_from_db()
+        assert (first.attempts, second.attempts) == (1, 3)
+        assert first.last_error == second.last_error == 'RuntimeError: boom'
+
+    def test_record_is_failed_after_the_last_attempt(self):
+        project_trash = self._project_trash(
+            days_ago=31, status=TrashStatus.STARTED, attempts=8
+        )
+
+        ProjectTrash.record_failure([project_trash], 'RuntimeError: boom')
+        project_trash.refresh_from_db()
+        assert project_trash.status == TrashStatus.STARTED
+
+        ProjectTrash.record_failure([project_trash], 'RuntimeError: boom')
+        project_trash.refresh_from_db()
+        assert project_trash.status == TrashStatus.FAILED
+        assert project_trash.attempts == 10
+
+    def test_retry_delay_doubles_up_to_a_day(self):
+        expected_delays = {
+            0: timedelta(minutes=5),
+            1: timedelta(minutes=10),
+            4: timedelta(minutes=80),
+            9: timedelta(hours=24),
+        }
+        records = {
+            attempts: self._project_trash(
+                days_ago=31, status=TrashStatus.STARTED, attempts=attempts
+            )
+            for attempts in expected_delays
+        }
+
+        before = timezone.now()
+        for project_trash in records.values():
+            ProjectTrash.record_failure([project_trash], 'RuntimeError: boom')
+        after = timezone.now()
+
+        for attempts, project_trash in records.items():
+            project_trash.refresh_from_db()
+            delay = expected_delays[attempts]
+            assert before + delay <= project_trash.next_attempt_at <= after + delay
+
+
+@override_config(TRASH_BIN_PURGER_SLOTS=1)
+class ChunkFailureTestCase(TrashRecordsMixin, TestCase):
+    """
+    Test what a purger does when a chunk raises
+    """
+
+    def test_failed_chunk_is_counted_and_the_purger_goes_on(self):
+        failing = self._project_trash(
+            days_ago=31, status=TrashStatus.STARTED, empty_now=True
+        )
+        other = self._project_trash(
+            days_ago=1, status=TrashStatus.STARTED, empty_now=True
+        )
+
+        with patch.object(ProjectTrash, 'purger_class') as purger_class_mock:
+            # The failing record goes first. The other one waits for its
+            # children, so that nothing is claimed after it
+            purger_class_mock.return_value.process_chunk.side_effect = [
+                RuntimeError('boom'),
+                ChunkResult.WAITING_FOR_CHILDREN,
+            ]
+            run_purger(slot_index=0)
+
+        failing.refresh_from_db()
+        assert failing.attempts == 1
+        assert failing.last_error == 'RuntimeError: boom'
+        assert failing.next_attempt_at > timezone.now()
+        # The purger went on with the next claim
+        assert purger_class_mock.return_value.process_chunk.call_count == 2
+        other.refresh_from_db()
+        assert other.attempts == 0
+
+    def test_soft_time_limit_is_counted_as_a_failure(self):
+        project_trash = self._project_trash(
+            days_ago=31, status=TrashStatus.STARTED, empty_now=True
+        )
+
+        with patch.object(ProjectTrash, 'purger_class') as purger_class_mock:
+            purger_class_mock.return_value.process_chunk.side_effect = (
+                SoftTimeLimitExceeded()
+            )
+            run_purger(slot_index=0)
+
+        project_trash.refresh_from_db()
+        assert project_trash.attempts == 1
+        assert project_trash.last_error == 'SoftTimeLimitExceeded'
+
+    def test_writes_of_a_failed_chunk_are_undone(self):
+        project_trash = self._project_trash(
+            days_ago=31, status=TrashStatus.STARTED, empty_now=True
+        )
+
+        def rename_then_fail():
+            Asset.objects.filter(pk=project_trash.asset_id).update(name='Renamed')
+            raise RuntimeError('boom')
+
+        with patch.object(ProjectTrash, 'purger_class') as purger_class_mock:
+            purger_class_mock.return_value.process_chunk.side_effect = rename_then_fail
+            run_purger(slot_index=0)
+
+        assert Asset.objects.get(pk=project_trash.asset_id).name != 'Renamed'
+        project_trash.refresh_from_db()
+        assert project_trash.attempts == 1
 
 
 @override_config(

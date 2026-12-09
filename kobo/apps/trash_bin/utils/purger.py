@@ -111,6 +111,9 @@ def run_purger(slot_index: int):
 
     A chunk starts only if the time spent so far plus the longest chunk so far
     fits in `TRASH_BIN_PURGER_TIME_BUDGET`, so the first chunk always starts.
+
+    A chunk that raises, the soft time limit included, is undone and counted as
+    a failure of its records, then the purger goes on with the next claim.
     """
 
     started_at = time.monotonic()
@@ -133,7 +136,17 @@ def run_purger(slot_index: int):
                 f'[trash purger {slot_index}] claimed {len(records)} '
                 f'{trash_model._meta.model_name} records'
             )
-            trash_model.purge_chunk(records)
+            # The savepoint undoes the writes of a failed chunk, while the claim
+            # keeps the records locked until their failure is committed
+            try:
+                with transaction.atomic():
+                    trash_model.purge_chunk(records)
+            except Exception as e:
+                logging.exception(
+                    f'[trash purger {slot_index}] chunk failed on {len(records)} '
+                    f'{trash_model._meta.model_name} records'
+                )
+                trash_model.record_failure(records, _format_error(e))
 
         chunk_duration = time.monotonic() - chunk_started_at
         longest_chunk = max(longest_chunk, chunk_duration)
@@ -173,3 +186,18 @@ def _can_start_chunk(slot_index: int, started_at: float, longest_chunk: float) -
         return False
 
     return True
+
+
+def _format_error(error: Exception) -> str:
+    """
+    Return the class and the message of `error`, or only its class when it has
+    no message.
+    """
+
+    message = str(error)
+    # The time limit exceptions of Celery print as their `repr()`, which holds
+    # no message
+    if message and message != repr(error):
+        return f'{type(error).__name__}: {message}'
+
+    return type(error).__name__
