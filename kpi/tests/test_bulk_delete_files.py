@@ -6,7 +6,7 @@ from moto import mock_aws
 
 from kobo.apps.storage_backends.s3boto3 import S3Boto3Storage
 from kpi.exceptions import S3DeleteError
-from kpi.utils.storage import bulk_delete_files
+from kpi.utils.storage import bulk_delete_files, delete_files_page
 
 BUCKET_NAME = 'kpi-test-bucket'
 
@@ -17,6 +17,18 @@ class BulkDeleteFilesS3TestCase(SimpleTestCase):
     def setUp(self):
         boto3.client('s3', region_name='us-east-1').create_bucket(Bucket=BUCKET_NAME)
         self.storage = S3Boto3Storage(bucket_name=BUCKET_NAME, region_name='us-east-1')
+        # The mock keeps the bucket and its files from one test to the next
+        self.storage.bucket.objects.all().delete()
+
+    def test_deletes_a_page_of_the_files_that_start_with_a_prefix(self):
+        for key in ('a/x.xlsx', 'a/x_AbC1234.xlsx', 'a/xy.xlsx', 'b/x_AbC1234.xlsx'):
+            self.storage.bucket.put_object(Key=key, Body=b'data')
+
+        assert delete_files_page('a/x_', self.storage)
+        assert not delete_files_page('a/x_', self.storage)
+
+        keys = sorted(obj.key for obj in self.storage.bucket.objects.all())
+        assert keys == ['a/x.xlsx', 'a/xy.xlsx', 'b/x_AbC1234.xlsx']
 
     def test_deletes_files_and_ignores_missing_keys(self):
         self.storage.bucket.put_object(Key='a/file.jpg', Body=b'data')

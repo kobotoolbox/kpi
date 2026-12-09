@@ -8,7 +8,7 @@ from hub.models import ExtraUserDetail
 from kobo.apps.audit_log.audit_actions import AuditAction
 from kobo.apps.audit_log.models import AuditLog
 from kobo.apps.kobo_auth.shortcuts import User
-from kobo.apps.openrosa.apps.logger.models import Instance
+from kobo.apps.openrosa.apps.logger.models import Attachment, Instance
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
 from kobo.apps.project_ownership.models import (
     Invite,
@@ -104,6 +104,20 @@ class AccountPurgerTestCase(TestCase, AssetSubmissionTestMixin):
         assert audit_log.user_uid == account_uid
         # Foreign keys are checked on commit, which a test never reaches
         connection.check_constraints()
+
+    def test_attachments_that_a_transfer_did_not_move_stay_with_the_recipient(self):
+        account = User.objects.get(username='someuser')
+        recipient = User.objects.get(username='anotheruser')
+        *_, attachment = self._create_test_asset_and_submission(user=recipient)
+        # The project went from `account` to `recipient`, but the move of its
+        # attachments did not run: they still have `account` as their user
+        Attachment.all_objects.filter(pk=attachment.pk).update(user=account)
+        self._move_to_trash(account, account)
+
+        with patch(DELETE_FOLDER_PAGE, return_value=False):
+            self._purge(account)
+
+        assert Attachment.all_objects.get(pk=attachment.pk).user_id == recipient.pk
 
     def test_account_waits_for_the_files_of_its_transfers(self):
         account = User.objects.get(username='someuser')
