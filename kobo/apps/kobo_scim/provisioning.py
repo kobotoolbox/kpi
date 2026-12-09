@@ -1,11 +1,10 @@
 from allauth.socialaccount.helpers import complete_social_login
 from allauth.socialaccount.models import SocialAccount, SocialLogin
 from django.conf import settings
-from django.http import HttpResponseRedirect
-from django.shortcuts import render, resolve_url
+from django.shortcuts import resolve_url
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as t
-from django.views import View
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import serializers, status
 from rest_framework.authentication import SessionAuthentication
@@ -16,7 +15,8 @@ from rest_framework.views import APIView
 from kpi.utils.schema_extensions.markdown import read_md
 from kpi.utils.schema_extensions.response import open_api_200_ok_response
 from kpi.versioning import APIV2Versioning
-from .constants import SCIM_PROVISIONING_POLL_INTERVAL, SCIM_PROVISIONING_TIMEOUT
+
+from .constants import SCIM_PROVISIONING_TIMEOUT
 
 
 class SocialAccountProvisioningResponseSerializer(serializers.Serializer):
@@ -34,6 +34,14 @@ class SocialAccountProvisioningResponseSerializer(serializers.Serializer):
         required=False,
         allow_null=True,
         help_text=t('Destination URL to redirect to once logged in.'),
+    )
+    verification_email = serializers.EmailField(
+        required=False,
+        allow_null=True,
+        help_text=t(
+            'Address the verification link was sent to, when the login is waiting'
+            ' on email verification.'
+        ),
     )
 
 
@@ -110,11 +118,17 @@ class SocialAccountProvisioningView(APIView):
                 redirect_url = sociallogin.get_redirect_url(request) or resolve_url(
                     settings.LOGIN_REDIRECT_URL
                 )
+            # allauth sends people to its "verification sent" page when the login
+            # waits on email verification. The frontend shows its own instead.
+            verification_email = None
+            if redirect_url == reverse('account_email_verification_sent'):
+                verification_email = sociallogin.user.email
             return Response(
                 {
                     'ready': True,
                     'expired': False,
                     'redirect_url': redirect_url,
+                    'verification_email': verification_email,
                 },
                 status=status.HTTP_200_OK,
             )
@@ -127,29 +141,4 @@ class SocialAccountProvisioningView(APIView):
                 'redirect_url': None,
             },
             status=status.HTTP_200_OK,
-        )
-
-
-class SocialAccountProvisioningHTMLView(View):
-    """
-    Renders the provisioning wait screen for current Django template flows.
-    """
-
-    def get(self, request, *args, **kwargs):
-        data = request.session.get('scim_pending_sociallogin')
-        start_time = request.session.get('scim_provisioning_start')
-
-        if not data or not start_time:
-            return HttpResponseRedirect(
-                resolve_url(settings.LOGIN_URL or 'account_login')
-            )
-
-        return render(
-            request,
-            'socialaccount/provisioning.html',
-            {
-                'expired': False,
-                'poll_interval': SCIM_PROVISIONING_POLL_INTERVAL,
-                'timeout': SCIM_PROVISIONING_TIMEOUT,
-            },
         )

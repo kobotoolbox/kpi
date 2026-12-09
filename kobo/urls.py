@@ -18,7 +18,6 @@ from kobo.apps.accounts.views import (
     HeadlessMfaAuthenticateView,
     HeadlessMfaReauthenticateView,
 )
-from kobo.apps.kobo_scim.provisioning import SocialAccountProvisioningHTMLView
 from kpi.utils.spectacular_processing import (
     OpenRosaAPISchemaGenerator,
     V2APISchemaGenerator,
@@ -132,7 +131,7 @@ urlpatterns = [
     ],
     path(
         'accounts/social/provisioning/',
-        SocialAccountProvisioningHTMLView.as_view(),
+        RedirectView.as_view(url='/#/auth/provider/provisioning', permanent=False),
         name='socialaccount_provisioning',
     ),
     # After `kobo.apps.accounts.mfa.urls`, whose `accounts/login/` takes over
