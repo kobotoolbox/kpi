@@ -1,3 +1,4 @@
+import base64
 import copy
 import json
 import os
@@ -2951,6 +2952,18 @@ class AssetFileTest(AssetFileTestCaseMixin, BaseTestCase):
                          'MIME types are allowed']
         }
         assert json_response == expected_response
+
+    def test_upload_form_media_base64_above_10_mb(self):
+        # The UI sends media files as base64 in JSON
+        content = base64.b64encode(os.urandom(8 * 1024 * 1024)).decode()
+        payload = {
+            'file_type': AssetFile.FORM_MEDIA,
+            'description': 'A long video',
+            'metadata': json.dumps({'filename': 'video.mp4'}),
+            'base64Encoded': f'data:video/mp4;base64,{content}',
+        }
+        response = self.client.post(self.list_url, payload, format='json')
+        assert response.status_code == status.HTTP_201_CREATED
 
     def test_upload_form_media_base64_encoded(self):
         payload = {

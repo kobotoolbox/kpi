@@ -1,3 +1,4 @@
+import { getPageCount } from '#/api/limitedCount'
 import type { DataResponse } from '#/api/models/dataResponse'
 import type { PaginatedDataResponseListCount } from '#/api/models/paginatedDataResponseListCount'
 import { parseLatLng } from '#/utils'
@@ -43,10 +44,8 @@ export function getMapPageCount(
   }
 
   const pageCount = Math.ceil(normalizeQueryLimit(querylimit) / SUBMISSIONS_PER_PAGE)
-  if (typeof totalCount === 'number') {
-    return Math.min(pageCount, Math.max(Math.ceil(totalCount / SUBMISSIONS_PER_PAGE), 1))
-  }
-  return pageCount
+  const exactPageCount = getPageCount(totalCount, SUBMISSIONS_PER_PAGE)
+  return exactPageCount === undefined ? pageCount : Math.min(pageCount, Math.max(exactPageCount, 1))
 }
 
 /** Degrees of longitude in a full trip around the globe. */
