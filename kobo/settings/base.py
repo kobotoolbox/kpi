@@ -1788,13 +1788,7 @@ CELERY_BEAT_SCHEDULE = {
     },
     # Schedule every day at midnight UTC
     'delete-expired-logs': {
-        'task': 'kobo.apps.audit_log.tasks.spawn_logs_cleaning_tasks',
-        'schedule': crontab(minute=0, hour=0),
-        'options': {'queue': 'kpi_low_priority_queue'}
-    },
-    # Schedule every day at midnight UTC
-    'delete-expired-access-logs': {
-        'task': 'kobo.apps.audit_log.tasks.spawn_access_log_cleaning_tasks',
+        'task': 'kobo.apps.audit_log.tasks.enqueue_logs_for_deletion',
         'schedule': crontab(minute=0, hour=0),
         'options': {'queue': 'kpi_low_priority_queue'}
     },
@@ -2659,9 +2653,22 @@ AUTOQA_GEMMA_MODEL_AIP_ARN = env.str(
     'AUTOQA_GEMMA_MODEL_AIP_ARN', default='google.gemma-3-27b-it'
 )
 
+if env.int('PROJECT_HISTORY_LOG_LIFESPAN', default=False) or env.int(
+    'ACCESS_LOG_LIFESPAN', default=False
+):
+    logging.warning(
+        'PROJECT_HISTORY_LOG_LIFESPAN and ACCESS_LOG_LIFESPAN have been deprecated. '
+        'Use the single configuration AUDIT_LOG_LIFESPAN instead.'
+    )
 # 24 months x 31 days/month = 744 default
-PROJECT_HISTORY_LOG_LIFESPAN = env.int('PROJECT_HISTORY_LOG_LIFESPAN', 744)
-ACCESS_LOG_LIFESPAN = env.int('ACCESS_LOG_LIFESPAN', 744)
+# Prefer AUDIT_LOG_LIFESPAN; fall back to the max of the two legacy vars.
+AUDIT_LOG_LIFESPAN = env.int(
+    'AUDIT_LOG_LIFESPAN',
+    default=max(
+        env.int('PROJECT_HISTORY_LOG_LIFESPAN', default=744),
+        env.int('ACCESS_LOG_LIFESPAN', default=744),
+    ),
+)
 
 # Minimum gap between two ExtraUserDetail.last_project_activity writes for the same
 # user. Prevents write storms when a user submits many forms in a short window.
