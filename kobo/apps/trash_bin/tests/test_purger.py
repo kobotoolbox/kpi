@@ -18,6 +18,7 @@ from ..models import TrashPriority, TrashStatus
 from ..models.account import AccountTrash
 from ..models.attachment import AttachmentTrash
 from ..models.project import ProjectTrash
+from ..purgers import ChunkResult
 from ..tasks.purger import purge_trash, start_purgers
 from ..utils.purger import (
     TRASH_MODELS,
@@ -249,6 +250,26 @@ class TrashRecordsMixin:
             date_created=timezone.now() - timedelta(days=days_ago),
             **fields,
         )
+
+
+class PurgeChunkTestCase(TrashRecordsMixin, TestCase):
+    """
+    Test what `purge_chunk()` does with the claimed records, whatever their
+    trash model
+    """
+
+    def test_first_chunk_only_marks_the_records_as_started(self):
+        project_trash = self._project_trash(days_ago=31)
+
+        with patch.object(ProjectTrash, 'purger_class') as purger_class_mock:
+            assert ProjectTrash.purge_chunk([project_trash]) == ChunkResult.MORE_TO_DO
+
+        project_trash.refresh_from_db()
+        assert project_trash.status == TrashStatus.STARTED
+        assert not purger_class_mock.called
+
+    def test_chunk_without_records_is_done(self):
+        assert ProjectTrash.purge_chunk([]) == ChunkResult.DONE
 
 
 @override_config(

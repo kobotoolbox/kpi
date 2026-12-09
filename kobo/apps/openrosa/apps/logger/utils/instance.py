@@ -1,6 +1,7 @@
 import hashlib
 import logging
 import time
+from contextlib import contextmanager
 from uuid import uuid4
 
 from django.conf import settings
@@ -75,37 +76,7 @@ def delete_instances(xform: XForm, request_data: dict) -> int:
     deleted_records_count = 0
     postgres_query, mongo_query = build_db_queries(xform, request_data)
 
-    # Lazy import to avoid a circular dependency:
-    # audit_log.signals → openrosa.logger.models → (back here)
-    from kobo.apps.audit_log.signals import add_instance_to_request_post_delete
-
-    # Disconnect per-row signals; their side-effects are replayed once for the
-    # whole batch below.
-    #
-    # Signals are shared by the whole process, not by the thread: another
-    # deletion running in a thread of the same process would reconnect them,
-    # in its `finally`, while this one still runs. That never happens in
-    # production, where uWSGI and Celery (prefork) workers are single-threaded
-    # processes. Only tests that run two deletions in threads must guard
-    # against it (see `test_attachment_trash_storage.py`).
-    pre_delete.disconnect(pre_delete_attachment, sender=Attachment)
-    pre_delete.disconnect(remove_from_mongo, sender=ParsedInstance)
-    post_delete.disconnect(
-        nullify_exports_time_of_last_submission,
-        sender=Instance,
-        dispatch_uid='nullify_exports_time_of_last_submission',
-    )
-    post_delete.disconnect(
-        update_xform_submission_count_delete,
-        sender=Instance,
-        dispatch_uid='update_xform_submission_count_delete',
-    )
-    # The view pre-populates request.instances before deletion, so this
-    # per-row signal is redundant. With .only('pk') it would also raise
-    # Instance.DoesNotExist when accessing deferred fields on deleted rows.
-    post_delete.disconnect(add_instance_to_request_post_delete, sender=Instance)
-
-    try:
+    with submission_delete_signals_disconnected():
         requested_ids = postgres_query.get('id__in')
         instance_ids = list(
             Instance.objects.filter(**postgres_query).values_list('id', flat=True)
@@ -218,21 +189,6 @@ def delete_instances(xform: XForm, request_data: dict) -> int:
                 f' deleted submissions: {e}',
                 exc_info=True,
             )
-    finally:
-        # Reconnect signals that were temporarily disabled above.
-        pre_delete.connect(pre_delete_attachment, sender=Attachment)
-        pre_delete.connect(remove_from_mongo, sender=ParsedInstance)
-        post_delete.connect(
-            nullify_exports_time_of_last_submission,
-            sender=Instance,
-            dispatch_uid='nullify_exports_time_of_last_submission',
-        )
-        post_delete.connect(
-            update_xform_submission_count_delete,
-            sender=Instance,
-            dispatch_uid='update_xform_submission_count_delete',
-        )
-        post_delete.connect(add_instance_to_request_post_delete, sender=Instance)
 
     return deleted_records_count
 
@@ -351,3 +307,59 @@ def set_instance_validation_statuses(
         mongo_query, new_validation_status, date_modified=date_modified
     )
     return updated_records_count
+
+
+@contextmanager
+def submission_delete_signals_disconnected():
+    """
+    Disconnect the per-row delete signals of submissions and their
+    attachments, and connect them again on exit.
+
+    The callers delete submissions in bulk, and replay the side effects of
+    these signals once for the whole batch, if any.
+
+    Signals are shared by the whole process, not by the thread: another
+    deletion running in a thread of the same process would reconnect them, on
+    its exit, while this one still runs. That never happens in production,
+    where uWSGI and Celery (prefork) workers are single-threaded processes.
+    Only tests that run two deletions in threads must guard against it (see
+    `test_attachment_trash_storage.py`).
+    """
+
+    # Lazy import to avoid a circular dependency:
+    # audit_log.signals → openrosa.logger.models → (back here)
+    from kobo.apps.audit_log.signals import add_instance_to_request_post_delete
+
+    pre_delete.disconnect(pre_delete_attachment, sender=Attachment)
+    pre_delete.disconnect(remove_from_mongo, sender=ParsedInstance)
+    post_delete.disconnect(
+        nullify_exports_time_of_last_submission,
+        sender=Instance,
+        dispatch_uid='nullify_exports_time_of_last_submission',
+    )
+    post_delete.disconnect(
+        update_xform_submission_count_delete,
+        sender=Instance,
+        dispatch_uid='update_xform_submission_count_delete',
+    )
+    # The callers write the audit logs of the deleted submissions themselves.
+    # With `.only('pk')`, this signal would also raise `Instance.DoesNotExist`
+    # when it reads the deferred fields of deleted rows
+    post_delete.disconnect(add_instance_to_request_post_delete, sender=Instance)
+
+    try:
+        yield
+    finally:
+        pre_delete.connect(pre_delete_attachment, sender=Attachment)
+        pre_delete.connect(remove_from_mongo, sender=ParsedInstance)
+        post_delete.connect(
+            nullify_exports_time_of_last_submission,
+            sender=Instance,
+            dispatch_uid='nullify_exports_time_of_last_submission',
+        )
+        post_delete.connect(
+            update_xform_submission_count_delete,
+            sender=Instance,
+            dispatch_uid='update_xform_submission_count_delete',
+        )
+        post_delete.connect(add_instance_to_request_post_delete, sender=Instance)

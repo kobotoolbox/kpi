@@ -87,9 +87,13 @@ class BaseTrash(AbstractTimeStampedModel):
     purger_batch_size = 1
 
     # Class that deletes the objects of the records of this type
-    # TODO make it required with DEV-3375: accounts and projects have no purger
-    # until DEV-3374 and DEV-3375
+    # TODO make it required with DEV-3375: accounts have no purger until then
     purger_class: type[BasePurger] | None = None
+
+    # Time before records whose children are not purged yet can be claimed
+    # again: their children are purged by their own purgers meanwhile, or
+    # retried by a superuser when they failed
+    waiting_for_children_delay = timedelta(minutes=5)
 
     @property
     def scheduled_time(self) -> Optional[datetime]:
@@ -160,6 +164,9 @@ class BaseTrash(AbstractTimeStampedModel):
         `_on_purged()` runs.
         """
 
+        if not records:
+            return ChunkResult.DONE
+
         not_started_ids = [
             record.pk for record in records if record.status != TrashStatus.STARTED
         ]
@@ -178,6 +185,14 @@ class BaseTrash(AbstractTimeStampedModel):
         result = cls.purger_class(cls._get_purged_objects(records)).process_chunk()
         if result == ChunkResult.DONE:
             cls._on_purged(records)
+        elif result in (ChunkResult.WAITING_FOR_CHILDREN, ChunkResult.CHILD_FAILED):
+            # Claimed again at once, the records would make the purger loop on
+            # them until its budget is spent. No attempt is counted: the records
+            # themselves did not fail
+            cls.objects.filter(pk__in=[record.pk for record in records]).update(
+                next_attempt_at=timezone.now() + cls.waiting_for_children_delay,
+                date_modified=timezone.now(),
+            )
 
         return result
 

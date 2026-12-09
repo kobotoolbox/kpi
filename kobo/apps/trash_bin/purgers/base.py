@@ -13,6 +13,12 @@ class ChunkResult(Enum):
     MORE_TO_DO = 'more_to_do'
     # The objects are all deleted
     DONE = 'done'
+    # Only children that have their own trash record are left, and none of
+    # those records is failed: the purgers of these records delete them
+    WAITING_FOR_CHILDREN = 'waiting_for_children'
+    # Only children that have their own trash record are left, and at least
+    # one of those records is failed
+    CHILD_FAILED = 'child_failed'
 
 
 class BasePurger(ABC):
