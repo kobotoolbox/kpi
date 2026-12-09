@@ -118,6 +118,10 @@ export default function FormLanding() {
       onError: () => null,
     },
   })
+  const redeploymentUpdateMutation = useAssetsDeploymentPartialUpdate({
+    mutation: { onSettled: invalidateAssetQueries, onError: () => null },
+  })
+
   const deploymentUpdateMutation = useAssetsDeploymentPartialUpdate({
     mutation: { onSettled: invalidateAssetQueries },
   })
@@ -158,7 +162,7 @@ export default function FormLanding() {
         ),
         labels: { confirm: t('Ok'), cancel: t('Cancel') },
         onConfirm: () => {
-          deploymentUpdateMutation.mutate(
+          redeploymentUpdateMutation.mutate(
             { uidAsset: loadedAsset.uid, data: { active: true, version_id: loadedAsset.version_id ?? undefined } },
             {
               onSuccess: () => {
