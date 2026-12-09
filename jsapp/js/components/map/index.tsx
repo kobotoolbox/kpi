@@ -16,7 +16,6 @@ import { check } from '@placemarkio/check-geojson'
 import ActionIcon from '../../../js/components/common/ActionIcon'
 import ButtonNew from '../../../js/components/common/ButtonNew'
 import CenteredMessage from '../../../js/components/common/centeredMessage.component'
-import Modal from '../../../js/components/common/modal'
 // Partial components
 import MapSettings from './MapSettings'
 import { type PlottedPoint, QUERY_LIMIT_DEFAULT, getMapPageCount, getPlottedPoints, getPointsBounds } from './mapUtils'
@@ -1502,14 +1501,12 @@ class FormMap extends React.Component<FormMapProps, FormMapState> {
         )}
 
         {this.state.showMapSettings && (
-          <Modal open onClose={this.toggleMapSettings.bind(this)} title={t('Map Settings')}>
-            <MapSettings
-              asset={this.props.asset}
-              toggleMapSettings={this.toggleMapSettings.bind(this)}
-              overrideStyles={this.overrideStyles.bind(this)}
-              overridenStyles={this.state.overridenStyles}
-            />
-          </Modal>
+          <MapSettings
+            asset={this.props.asset}
+            toggleMapSettings={this.toggleMapSettings.bind(this)}
+            overrideStyles={this.overrideStyles.bind(this)}
+            overridenStyles={this.state.overridenStyles}
+          />
         )}
 
         {this.state.previewedSubmissionId && (
