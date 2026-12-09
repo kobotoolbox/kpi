@@ -222,17 +222,21 @@ def _bulk_delete_files_s3(file_paths: Iterable[str], storage: S3Storage) -> None
     bucket = storage.bucket
     location = getattr(storage, 'location', '').strip('/')
     pending: list[dict] = []
+    path_by_key: dict[str, str] = {}
 
     def _flush(keys: list[dict]) -> None:
         # `delete_objects()` raises nothing when some keys fail: it lists them
         # in `Errors`, which `Quiet` keeps as the only content of the response
         response = bucket.delete_objects(Delete={'Objects': keys, 'Quiet': True})
         if errors := response.get('Errors'):
-            raise S3DeleteError(errors)
+            raise S3DeleteError(
+                errors, [path_by_key.get(error.get('Key')) for error in errors]
+            )
 
     for path in file_paths:
-        path = path.strip('/')
-        key = f'{location}/{path}' if location else path
+        key = path.strip('/')
+        key = f'{location}/{key}' if location else key
+        path_by_key[key] = path
         pending.append({'Key': key})
         if len(pending) == settings.S3_DELETE_BATCH_SIZE:
             _flush(pending)

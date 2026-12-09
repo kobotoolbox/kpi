@@ -14,6 +14,7 @@ from kobo.apps.openrosa.apps.logger.models.attachment import (
 from kobo.apps.openrosa.apps.logger.utils.attachment import update_delete_status
 from kobo.apps.openrosa.apps.logger.utils.counters import update_storage_counters
 from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
+from kpi.exceptions import S3DeleteError
 from kpi.fields import KpiUidField
 from ..type_aliases import ClaimedTrashRecords, UpdatedQuerySetAndCount
 from .base import BaseTrash
@@ -76,6 +77,36 @@ class AttachmentTrash(BaseTrash):
             raise IntegrityError(message)
 
         super().save(*args, **kwargs)
+
+    @classmethod
+    def get_failed_records(
+        cls, records: ClaimedTrashRecords, error: Exception
+    ) -> ClaimedTrashRecords:
+        """
+        Return the records whose files S3 failed to delete, when `error` is an
+        `S3DeleteError`, so that one file in error does not count a failure on
+        the other attachments of the chunk. Return all `records` otherwise, or
+        when none of their files is in error.
+        """
+
+        if not isinstance(error, S3DeleteError):
+            return records
+
+        failed_paths = set(error.paths)
+        failed_attachment_ids = {
+            attachment.pk
+            for attachment in Attachment.all_objects.filter(
+                pk__in=[record.attachment_id for record in records]
+            ).only('pk', 'media_file', 'mimetype')
+            if failed_paths.intersection(attachment.storage_paths)
+        }
+        failed_records = [
+            record
+            for record in records
+            if record.attachment_id in failed_attachment_ids
+        ]
+
+        return failed_records or records
 
     @classmethod
     def toggle_statuses(

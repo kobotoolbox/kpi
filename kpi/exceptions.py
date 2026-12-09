@@ -235,13 +235,14 @@ class S3DeleteError(Exception):
     Raised when S3 fails to delete some of the objects of a bulk deletion.
     """
 
-    def __init__(self, errors: list[dict]):
+    def __init__(self, errors: list[dict], paths: list[str]):
         """
-        Keep the `Errors` entries of the `delete_objects()` response, and
-        show the first ones in the message.
+        Keep the `Errors` entries of the `delete_objects()` response, and the
+        storage paths of their files, and show the first ones in the message.
         """
 
         self.errors = errors
+        self.paths = paths
         shown = ', '.join(
             f"{error.get('Key')} ({error.get('Code')})" for error in errors[:5]
         )

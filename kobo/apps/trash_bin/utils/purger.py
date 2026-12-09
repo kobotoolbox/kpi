@@ -113,7 +113,8 @@ def run_purger(slot_index: int):
     fits in `TRASH_BIN_PURGER_TIME_BUDGET`, so the first chunk always starts.
 
     A chunk that raises, the soft time limit included, is undone and counted as
-    a failure of its records, then the purger goes on with the next claim.
+    a failure of its records, or only of those that caused the error when their
+    trash model can tell, then the purger goes on with the next claim.
     """
 
     started_at = time.monotonic()
@@ -146,7 +147,9 @@ def run_purger(slot_index: int):
                     f'[trash purger {slot_index}] chunk failed on {len(records)} '
                     f'{trash_model._meta.model_name} records'
                 )
-                trash_model.record_failure(records, _format_error(e))
+                trash_model.record_failure(
+                    trash_model.get_failed_records(records, e), _format_error(e)
+                )
 
         chunk_duration = time.monotonic() - chunk_started_at
         longest_chunk = max(longest_chunk, chunk_duration)

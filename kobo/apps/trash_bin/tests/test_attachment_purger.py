@@ -14,6 +14,7 @@ from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.models import Attachment
 from kobo.apps.openrosa.apps.logger.models.attachment import AttachmentDeleteStatus
 from kpi.deployment_backends.kc_access.storage import default_kobocat_storage
+from kpi.exceptions import S3DeleteError
 from kpi.tests.mixins.create_asset_and_submission_mixin import AssetSubmissionTestMixin
 from kpi.utils.storage import bulk_delete_files
 from ..models.attachment import AttachmentTrash
@@ -129,6 +130,32 @@ class AttachmentPurgerTestCase(TestCase, AssetSubmissionTestMixin):
 
         self.xform.refresh_from_db()
         assert self.xform.attachment_storage_bytes == storage_bytes
+
+    def test_only_the_records_whose_files_s3_failed_to_delete_failed(self):
+        *_, other_attachment = self._create_test_asset_and_submission(user=self.user)
+        records = [
+            AttachmentTrash(attachment_id=self.attachment.pk),
+            AttachmentTrash(attachment_id=other_attachment.pk),
+        ]
+        # S3 failed to delete the MP3 conversion of the first attachment only
+        error = S3DeleteError(
+            [{'Key': self.attachment.mp3_storage_path, 'Code': 'AccessDenied'}],
+            [self.attachment.mp3_storage_path],
+        )
+
+        assert AttachmentTrash.get_failed_records(records, error) == [records[0]]
+
+    def test_all_the_records_failed_when_no_file_of_theirs_is_in_error(self):
+        records = [AttachmentTrash(attachment_id=self.attachment.pk)]
+        error = S3DeleteError(
+            [{'Key': 'other/file.jpg', 'Code': 'AccessDenied'}], ['other/file.jpg']
+        )
+
+        assert AttachmentTrash.get_failed_records(records, error) == records
+        assert (
+            AttachmentTrash.get_failed_records(records, RuntimeError('S3 is down'))
+            == records
+        )
 
     def test_str_of_a_record_whose_attachment_is_gone(self):
         trash = self._move_to_trash()

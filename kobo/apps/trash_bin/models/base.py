@@ -152,6 +152,18 @@ class BaseTrash(AbstractTimeStampedModel):
         return records
 
     @classmethod
+    def get_failed_records(
+        cls, records: ClaimedTrashRecords, error: Exception
+    ) -> ClaimedTrashRecords:
+        """
+        Return the records of `records` that `error`, raised by their chunk,
+        counts as failed: all of them, unless the trash model can tell which
+        objects caused it.
+        """
+
+        return records
+
+    @classmethod
     def purge_chunk(cls, records: ClaimedTrashRecords) -> ChunkResult:
         """
         Delete one chunk of the objects of the claimed `records`, and return

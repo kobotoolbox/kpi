@@ -67,4 +67,5 @@ class BulkDeleteFilesS3TestCase(SimpleTestCase):
                 bulk_delete_files(['a/file.jpg', 'a/other.jpg'], self.storage)
 
         assert exc_info.value.errors[0]['Key'] == 'a/file.jpg'
+        assert exc_info.value.paths == ['a/file.jpg']
         assert 'a/file.jpg (AccessDenied)' in str(exc_info.value)

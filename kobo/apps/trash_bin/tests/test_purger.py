@@ -383,6 +383,34 @@ class ChunkFailureTestCase(TrashRecordsMixin, TestCase):
         other.refresh_from_db()
         assert other.attempts == 0
 
+    def test_only_the_records_that_caused_the_error_count_a_failure(self):
+        culprit = self._attachment_trash(
+            days_ago=31, status=TrashStatus.STARTED, empty_now=True
+        )
+        healthy = self._attachment_trash(
+            days_ago=31, status=TrashStatus.STARTED, empty_now=True
+        )
+
+        with patch.object(
+            AttachmentTrash, 'purger_class'
+        ) as purger_class_mock, patch.object(
+            AttachmentTrash, 'get_failed_records', return_value=[culprit]
+        ):
+            # Both records fail together, then the healthy one is claimed again
+            # at once, and waits for its children, so that nothing is claimed
+            # after it
+            purger_class_mock.return_value.process_chunk.side_effect = [
+                RuntimeError('boom'),
+                ChunkResult.WAITING_FOR_CHILDREN,
+            ]
+            run_purger(slot_index=0)
+
+        culprit.refresh_from_db()
+        healthy.refresh_from_db()
+        assert culprit.attempts == 1
+        assert healthy.attempts == 0
+        assert purger_class_mock.return_value.process_chunk.call_count == 2
+
     def test_soft_time_limit_is_counted_as_a_failure(self):
         project_trash = self._project_trash(
             days_ago=31, status=TrashStatus.STARTED, empty_now=True
