@@ -1,3 +1,4 @@
+import posixpath
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -8,6 +9,7 @@ from django.utils import timezone
 
 from kobo.apps.audit_log.audit_actions import AuditAction
 from kobo.apps.audit_log.models import AuditLog, AuditType
+from kobo.apps.data_collectors.models import DataCollector, DataCollectorGroup
 from kobo.apps.hook.models.hook import Hook
 from kobo.apps.hook.models.hook_log import HookLog
 from kobo.apps.kobo_auth.shortcuts import User
@@ -20,7 +22,12 @@ from kobo.apps.openrosa.apps.logger.models import (
 from kobo.apps.openrosa.apps.main.models import MetaData, UserProfile
 from kpi.deployment_backends.kc_access.storage import default_kobocat_storage
 from kpi.models import Asset, AssetFile, AssetSnapshot, AssetVersion
-from kpi.models.import_export_task import ImportTask, SubmissionExportTask
+from kpi.models.asset_export_settings import AssetExportSettings
+from kpi.models.import_export_task import (
+    ImportTask,
+    SubmissionExportTask,
+    SubmissionSynchronousExport,
+)
 from kpi.tests.mixins.create_asset_and_submission_mixin import AssetSubmissionTestMixin
 from kpi.utils.mongo_helper import MongoHelper
 from ..models import TrashStatus
@@ -89,6 +96,16 @@ class ProjectPurgerTestCase(TestCase, AssetSubmissionTestMixin):
             user=self.owner, data={'source': source, 'type': 'csv'}
         )
         export.result.save('export.csv', ContentFile(b'q1\nfoo\n'))
+        # Its row would go with its export settings, not its file
+        synchronous_export = SubmissionSynchronousExport.objects.create(
+            user=self.owner,
+            asset_export_settings=AssetExportSettings.objects.create(
+                asset=self.asset, name='Settings', export_settings={'type': 'csv'}
+            ),
+            format_type='csv',
+            data={'source': source, 'type': 'csv'},
+        )
+        synchronous_export.result.save('synchronous.csv', ContentFile(b'q1\nfoo\n'))
         ImportTask.objects.create(user=self.owner, data={'destination': source})
         hook = Hook.objects.create(
             asset=self.asset, name='hook', endpoint='http://example.org', active=False
@@ -103,6 +120,7 @@ class ProjectPurgerTestCase(TestCase, AssetSubmissionTestMixin):
         )
         asset_file_path = asset_file.content.name
         export_path = export.result.name
+        synchronous_export_path = synchronous_export.result.name
         metadata_path = metadata.data_file.name
         assert metadata.data_file.storage.exists(metadata_path)
         # The copy of a form media that was replaced: no row points to it
@@ -119,11 +137,30 @@ class ProjectPurgerTestCase(TestCase, AssetSubmissionTestMixin):
         assert not asset_file.content.storage.exists(asset_file_path)
         assert not SubmissionExportTask.objects.filter(pk=export.pk).exists()
         assert not export.result.storage.exists(export_path)
+        assert not SubmissionSynchronousExport.objects.filter(
+            pk=synchronous_export.pk
+        ).exists()
+        assert not synchronous_export.result.storage.exists(synchronous_export_path)
         assert not ImportTask.objects.filter(data__destination=source).exists()
         assert not HookLog.objects.filter(hook_id=hook.pk).exists()
         assert not MetaData.objects.filter(pk=metadata.pk).exists()
         assert not metadata.data_file.storage.exists(metadata_path)
         assert not default_kobocat_storage.exists(replaced_path)
+
+    def test_form_file_copies_are_deleted(self):
+        _, other_xform, *_ = self._create_test_asset_and_submission(user=self.owner)
+        # The copy that a redeployment leaves next to the form file
+        copy_path = default_kobocat_storage.save(
+            f'{posixpath.dirname(self.xform.xls.name)}/{self.asset.uid}_AbC1234.xlsx',
+            ContentFile(b'xlsx'),
+        )
+        trash = self._move_to_trash(self.asset)
+
+        self._purge(trash)
+
+        assert not default_kobocat_storage.exists(copy_path)
+        # The form file of another project of the owner, in the same folder
+        assert default_kobocat_storage.exists(other_xform.xls.name)
 
     def test_leftover_attachment_trash_records_are_deleted(self):
         # A record left when a purger died between the KoboCAT commit and the
@@ -144,6 +181,24 @@ class ProjectPurgerTestCase(TestCase, AssetSubmissionTestMixin):
         assert not AttachmentTrash.objects.filter(
             metadata__asset_uid=self.asset.uid
         ).exists()
+
+    def test_project_in_a_data_collector_group_is_taken_out_of_it(self):
+        group = DataCollectorGroup.objects.create(name='Group', owner=self.owner)
+        Asset.objects.filter(pk=self.asset.pk).update(data_collector_group=group)
+        with patch('kobo.apps.data_collectors.signals.set_data_collector_enketo_links'):
+            data_collector = DataCollector.objects.create(name='Collector', group=group)
+        trash = self._move_to_trash(self.asset)
+
+        with patch(
+            'kobo.apps.trash_bin.purgers.project.remove_data_collector_enketo_links'
+        ) as remove_links:
+            assert self._purge(trash)[-1] == ChunkResult.DONE
+
+        remove_links.assert_called_once_with(
+            data_collector.token, [self.xform.id_string]
+        )
+        assert not Asset.all_objects.filter(pk=self.asset.pk).exists()
+        assert DataCollectorGroup.objects.filter(pk=group.pk).exists()
 
     def test_submissions_are_logged_in_the_name_of_the_trash_author(self):
         trash = self._move_to_trash(self.asset)

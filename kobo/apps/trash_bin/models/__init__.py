@@ -87,8 +87,7 @@ class BaseTrash(AbstractTimeStampedModel):
     purger_batch_size = 1
 
     # Class that deletes the objects of the records of this type
-    # TODO make it required with DEV-3375: accounts have no purger until then
-    purger_class: type[BasePurger] | None = None
+    purger_class: type[BasePurger]
 
     # Time before records whose children are not purged yet can be claimed
     # again: their children are purged by their own purgers meanwhile, or
@@ -174,12 +173,6 @@ class BaseTrash(AbstractTimeStampedModel):
             cls.objects.filter(pk__in=not_started_ids).update(
                 status=TrashStatus.STARTED, date_modified=timezone.now()
             )
-            return ChunkResult.MORE_TO_DO
-
-        # TODO remove with DEV-3375: without a purger, the records stay started
-        # and nothing is deleted, instead of failing every purger that claims
-        # them
-        if cls.purger_class is None:
             return ChunkResult.MORE_TO_DO
 
         result = cls.purger_class(cls._get_purged_objects(records)).process_chunk()

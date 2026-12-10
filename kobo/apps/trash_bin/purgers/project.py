@@ -1,22 +1,25 @@
 from __future__ import annotations
 
+import posixpath
 from typing import TYPE_CHECKING
 
 from django.conf import settings
-from django.core.files.storage import default_storage
 from django.db import models, transaction
 from django.utils import timezone
 
 from kobo.apps.audit_log.audit_actions import AuditAction
+from kobo.apps.data_collectors.models import DataCollector
+from kobo.apps.data_collectors.utils import remove_data_collector_enketo_links
 from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, XForm
 from kobo.apps.openrosa.apps.logger.xform_instance_parser import remove_uuid_prefix
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
 from kobo.apps.openrosa.libs.utils.viewer_tools import get_mongo_userform_id
+from kobo.apps.storage_backends.base import default_kpi_storage
 from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 from kpi.exceptions import InvalidXFormException, MissingXFormException
 from kpi.utils.log import logging
 from kpi.utils.mongo_helper import MongoHelper
-from kpi.utils.storage import bulk_delete_files, rmdir
+from kpi.utils.storage import bulk_delete_files, delete_files_page, rmdir
 from .attachment import AttachmentPurger
 from .base import BasePurger, ChunkResult
 from .submission import SubmissionPurger
@@ -71,7 +74,12 @@ class ProjectPurger(BasePurger):
         # signal of the project reads `parent` once its row is gone
         asset = (
             self.objects.only(
-                'uid', 'name', 'parent', '_deployment_data', 'owner__username'
+                'uid',
+                'name',
+                'parent',
+                'data_collector_group',
+                '_deployment_data',
+                'owner__username',
             )
             .select_related('owner')
             .get()
@@ -94,6 +102,7 @@ class ProjectPurger(BasePurger):
             # Step 4: files
             or self._delete_asset_files(asset)
             or self._delete_exports(asset)
+            or self._delete_form_files(asset, xform)
             # Step 5: the other large tables that point to the project
             or self._delete_page(HookLog.objects.filter(hook__asset_id=asset.pk))
             or self._delete_page(SubmissionSupplement.objects.filter(asset_id=asset.pk))
@@ -275,45 +284,83 @@ class ProjectPurger(BasePurger):
 
         return ChunkResult.WAITING_FOR_CHILDREN
 
-    def _delete_exports(self, asset: Asset) -> bool:
+    def _delete_export_page(self, queryset: models.QuerySet) -> bool:
         """
-        Delete the next batch of exports of the project, with their files on
+        Delete the next batch of the exports of `queryset`, with their files on
         storage, and return whether any was found.
         """
 
-        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
-        from kpi.models.import_export_task import SubmissionExportTask
-
-        host = settings.KOBOFORM_URL
         exports = list(
-            SubmissionExportTask.objects.filter(
-                models.Q(data__source=f'{host}/api/v2/assets/{asset.uid}/')
-                | models.Q(data__source=f'{host}/assets/{asset.uid}/')
-            )
-            .order_by()
-            .values_list('pk', 'result')[: settings.DEFAULT_BATCH_SIZE]
+            queryset.order_by().values_list('pk', 'result')[
+                : settings.DEFAULT_BATCH_SIZE
+            ]
         )
         if not exports:
             return False
 
         self._delete_files(
             [result for _, result in exports],
-            SubmissionExportTask._meta.get_field('result').storage,
+            queryset.model._meta.get_field('result').storage,
         )
-        SubmissionExportTask.objects.filter(pk__in=[pk for pk, _ in exports]).delete()
+        queryset.model.objects.filter(pk__in=[pk for pk, _ in exports]).delete()
         return True
+
+    def _delete_exports(self, asset: Asset) -> bool:
+        """
+        Delete the next batch of exports of the project, with their files on
+        storage, and return whether any was found.
+
+        The synchronous exports would go with their export settings when the
+        project is deleted, but not their files.
+        """
+
+        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
+        from kpi.models.import_export_task import (
+            SubmissionExportTask,
+            SubmissionSynchronousExport,
+        )
+
+        host = settings.KOBOFORM_URL
+        return self._delete_export_page(
+            SubmissionExportTask.objects.filter(
+                models.Q(data__source=f'{host}/api/v2/assets/{asset.uid}/')
+                | models.Q(data__source=f'{host}/assets/{asset.uid}/')
+            )
+        ) or self._delete_export_page(
+            SubmissionSynchronousExport.objects.filter(
+                asset_export_settings__asset_id=asset.pk
+            )
+        )
 
     def _delete_files(self, paths: list[str | None], storage):
         """
         Delete the files `paths` from `storage` at once, skipping empty paths.
         """
 
-        # `bulk_delete_files()` picks the API of the storage class, which the
-        # proxy hides
         bulk_delete_files(
             [path for path in paths if path],
-            getattr(storage, 'backend', storage),
+            storage,
             whole_folders=False,
+        )
+
+    def _delete_form_files(self, asset: Asset, xform: XForm | None) -> bool:
+        """
+        Delete the next page of the form files of the XForm, and return
+        whether any was found.
+
+        A deployment names its form file after the project, and each
+        redeployment adds a copy with a random suffix next to it, e.g.
+        `<uid>.xlsx` and `<uid>_AbC1234.xlsx`. A uid holds neither `.` nor
+        `_`, so these prefixes match no file of another project. A form file
+        with another name, e.g. one uploaded to KoboCAT, goes with the husk.
+        """
+
+        if xform is None or not xform.xls.name:
+            return False
+
+        prefix = f'{posixpath.dirname(xform.xls.name)}/{asset.uid}'
+        return delete_files_page(f'{prefix}.', xform.xls.storage) or delete_files_page(
+            f'{prefix}_', xform.xls.storage
         )
 
     def _delete_husk(self, asset: Asset, xform: XForm | None):
@@ -336,7 +383,10 @@ class ProjectPurger(BasePurger):
         # Before the rows: a purger that dies in between removes the files
         # again on its next claim, instead of leaving them behind
         if asset.owner_id:
-            rmdir(f'{asset.owner.username}/asset_files/{asset.uid}', default_storage)
+            rmdir(
+                f'{asset.owner.username}/asset_files/{asset.uid}',
+                default_kpi_storage,
+            )
         # Deleting the XForm deletes neither its form file nor the copies of
         # the form media that KoboCAT keeps
         if xform is not None:
@@ -356,7 +406,7 @@ class ProjectPurger(BasePurger):
             xform_folder = xform.uuid or xform.id_string or f'__pk-{xform.pk}'
             rmdir(
                 f'{xform.user.username}/form-media/{xform_folder}',
-                getattr(metadata_storage, 'backend', metadata_storage),
+                metadata_storage,
             )
 
         host = settings.KOBOFORM_URL
@@ -371,6 +421,7 @@ class ProjectPurger(BasePurger):
                 models.Q(data__destination=f'{host}/api/v2/assets/{asset.uid}/')
                 | models.Q(data__destination=f'{host}/assets/{asset.uid}/')
             ).delete()
+            self._detach_from_data_collector_group(asset)
             asset_id = asset.pk
             asset.delete()
             AuditLog.objects.create(
@@ -498,6 +549,30 @@ class ProjectPurger(BasePurger):
             ],
         )
         return True
+
+    def _detach_from_data_collector_group(self, asset: Asset):
+        """
+        Remove the Enketo links of the data collectors of the group of the
+        project, then take the project out of the group.
+
+        Without a save: deleting the permissions of the project would take it
+        out of its group with a save of the project, which reads its XForm,
+        deleted by then.
+        """
+
+        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
+        from kpi.models import Asset
+
+        if not asset.data_collector_group_id:
+            return
+
+        if asset.has_deployment:
+            xform_id_string = asset.deployment.xform_id_string
+            for token in DataCollector.objects.filter(
+                group_id=asset.data_collector_group_id
+            ).values_list('token', flat=True):
+                remove_data_collector_enketo_links(token, [xform_id_string])
+        Asset.all_objects.filter(pk=asset.pk).update(data_collector_group=None)
 
     def _get_xform(self, asset: Asset) -> XForm | None:
         """
