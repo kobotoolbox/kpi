@@ -117,17 +117,17 @@ Active subscriptions
 
 ## Pagination
 
-**Offset (default)**
-
-`?start=<index>&limit=<page size>`
-
-A deep `start` gets slower, since every row before it is read again.
-
-**Cursor**
+**Cursor (default)**
 
 Use the cursor to export every row: each page costs the same, however deep it is, and a refresh of the data in the middle of an export does not duplicate or skip rows.
 
-1. Request the first page with an empty `cursor`: `?cursor=&limit=<page size>`
+1. Request the first page: `?limit=<page size>`
 2. Follow the `next` URL of each response until it is `null`.
 
-Rows come in `username` order. `cursor` cannot be used with `ordering`, `start`, `offset` or `page`: the response is then `400 Bad Request`. An invalid `cursor` returns `404 Not Found`. Filters (`q`) still apply.
+Rows come in `username` order. `cursor` cannot be used with `ordering`, `start`, `offset`, `page` or `page_size`: the response is then `400 Bad Request`. An invalid `cursor` returns `404 Not Found`. Filters (`q`) still apply.
+
+**Offset**
+
+`?start=<index>&limit=<page size>`
+
+Any of `ordering`, `start`, `offset`, `page` or `page_size` switches to offset pagination. A deep `start` gets slower, since every row before it is read again.

@@ -12,7 +12,7 @@ The endpoints are grouped by area of intended use. Each category contains relate
 
 export type UserReportsListParams = {
   /**
-   * Switches to cursor pagination, in `username` order: send it empty for the first page, then follow `next`. Cannot be used with `ordering`, `start`, `offset` or `page`.
+   * Position of the page in cursor pagination, the default mode, in `username` order: follow `next` instead of setting it. Cannot be used with `ordering`, `start`, `offset`, `page` or `page_size`.
    */
   cursor?: string
   /**
