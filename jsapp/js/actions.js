@@ -112,22 +112,6 @@ actions.resources.updateAsset.listen((uid, values, params = {}) => {
     })
 })
 
-actions.resources.deployAsset.listen((asset, redeployment, params = {}) => {
-  dataInterface
-    .deployAsset(asset, redeployment)
-    .done((data) => {
-      actions.resources.deployAsset.completed(data.asset)
-      if (typeof params.onDone === 'function') {
-        params.onDone(data, redeployment)
-      }
-    })
-    .fail((data) => {
-      if (typeof params.onFail === 'function') {
-        params.onFail(data, redeployment)
-      }
-    })
-})
-
 actions.resources.setDeploymentActive.listen((details, onComplete) => {
   dataInterface
     .setDeploymentActive(details)

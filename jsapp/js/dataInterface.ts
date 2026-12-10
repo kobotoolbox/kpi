@@ -1843,25 +1843,6 @@ export const dataInterface: DataInterface = {
     })
   },
 
-  deployAsset(asset: AssetResponse, redeployment: boolean): JQuery.jqXHR<DeploymentResponse> {
-    const data: {
-      active: boolean
-      version_id?: string | null
-    } = {
-      active: true,
-    }
-    let method = 'POST'
-    if (redeployment) {
-      method = 'PATCH'
-      data.version_id = asset.version_id
-    }
-    return $ajax({
-      method: method,
-      url: `${asset.url}deployment/`,
-      data: data,
-    })
-  },
-
   setDeploymentActive(params: {
     asset: AssetResponse
     active: boolean
