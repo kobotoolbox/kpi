@@ -15,7 +15,6 @@ import { useAssetQuery } from '#/api/useAssetQuery'
 import { PERMISSIONS_CODENAMES } from '#/components/permissions/permConstants'
 import type { AssetResponse } from '#/dataInterface'
 import { sessionAnonymousMock, sessionAuthenticatedMock } from '#/endpoints/allauth.mocks'
-import { FeatureFlag } from '#/featureFlags'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import { AUTH_ROUTES, ROUTES } from '#/router/routerConstants'
 import { setAnonymousProfileForStories } from '#/stores/profile.mocks'
@@ -96,11 +95,6 @@ const meta: Meta<typeof RouteHost> = {
   parameters: {
     layout: 'fullscreen',
     reactRouter: routing,
-  },
-  // The flag decides whether there is an SPA login screen to send anybody to.
-  beforeEach: () => {
-    sessionStorage.setItem('feature_flags', JSON.stringify({ [FeatureFlag.authRedesignEnabled]: true }))
-    return () => sessionStorage.removeItem('feature_flags')
   },
   decorators: [withRouter, queryClientDecorator],
 }

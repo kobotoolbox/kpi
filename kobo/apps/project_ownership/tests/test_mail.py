@@ -67,7 +67,7 @@ class ProjectOwnershipMailTestCase(KpiTestCase):
             mail.outbox[0].subject, 'KoboToolbox project ownership transfer incomplete'
         )
 
-    @override_config(PROJECT_OWNERSHIP_INVITE_EXPIRY=0)
+    @override_config(OWNERSHIP_TRANSFER_INVITE_EXPIRY=0)
     def test_sender_receives_expired_notification(self):
         Invite.objects.create(sender=self.someuser, recipient=self.anotheruser)
 

@@ -25982,6 +25982,9 @@
                     "project_history_log_lifespan": {
                         "type": "integer"
                     },
+                    "audit_log_lifespan": {
+                        "type": "integer"
+                    },
                     "sector_choices": {
                         "type": "array",
                         "items": {
@@ -26112,6 +26115,7 @@
                     "academy_url",
                     "allow_self_account_deletion",
                     "asr_mt_features_enabled",
+                    "audit_log_lifespan",
                     "auth_configuration",
                     "community_url",
                     "country_choices",

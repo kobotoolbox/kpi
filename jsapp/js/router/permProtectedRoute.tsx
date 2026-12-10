@@ -1,4 +1,3 @@
-import { observer } from 'mobx-react-lite'
 import React, { Suspense, useEffect } from 'react'
 import { type Params, useParams } from 'react-router-dom'
 import { ServerError } from '#/api/ServerError'
@@ -12,10 +11,8 @@ import type { PermissionCodename } from '#/components/permissions/permConstants'
 import { userCan, userCanPartially } from '#/components/permissions/utils'
 import { decodeURLParamWithSlash } from '#/components/processing/routes.utils'
 import type { AssetResponse } from '#/dataInterface'
-import { FeatureFlag, useFeatureFlag } from '#/featureFlags'
 import RouteGuardSpinner from '#/router/RouteGuardSpinner'
 import AccessDenied from '#/router/accessDenied'
-import profileStore from '#/stores/profile'
 import { useAssetRefluxSync } from './useAssetRefluxSync'
 
 interface PermProtectedRouteProps {
@@ -35,29 +32,15 @@ interface AssetAccessDeniedProps {
 
 /**
  * What an asset route shows once it has turned somebody away. With no session the refusal may be premature, so the
- * login screen gets a turn first, carrying this route in `next`. An `observer` because the flag-off path reads
- * `profileStore`.
+ * login screen gets a turn first, carrying this route in `next`.
  */
-const AssetAccessDenied = observer(function AssetAccessDenied({ errorStatus, errorMessage }: AssetAccessDeniedProps) {
+function AssetAccessDenied({ errorStatus, errorMessage }: AssetAccessDeniedProps) {
   const { data: authStatus, isLoading, isError } = useAuthStatus()
-  const isAuthRedesignEnabled = useFeatureFlag(FeatureFlag.authRedesignEnabled)
   const goToLogin = useGoToLogin()
 
   // A 401 on the asset load has already invalidated this reading (see `#/auth/authChangeWatcher`), so a session that
   // just ended turns into a redirect as soon as the re-read lands - the refusal below only flashes until then.
-  const decision = getAuthGateDecision(
-    isAuthRedesignEnabled
-      ? { authStatus, isAuthStatusLoading: isLoading, isAuthStatusCheckFailed: isError, isLegacyLoggedIn: false }
-      : {
-          // With the flag off the session query never runs, so nothing it holds is an answer - a disabled query still
-          // hands back whatever is in the cache. `/me/` is the only reading there is, and one that failed or has not
-          // arrived must not pass for "signed out", or this bounces off the login screen.
-          authStatus: undefined,
-          isAuthStatusLoading: !profileStore.isAuthStateKnown,
-          isAuthStatusCheckFailed: profileStore.isAuthStateCheckFailed,
-          isLegacyLoggedIn: profileStore.isLoggedIn,
-        },
-  )
+  const decision = getAuthGateDecision({ authStatus, isAuthStatusLoading: isLoading, isAuthStatusCheckFailed: isError })
 
   // Signing in will not fix a 5xx. `checkFailed` keeps the refusal too, as the asset error says more than a
   // session-check failure would.
@@ -75,7 +58,7 @@ const AssetAccessDenied = observer(function AssetAccessDenied({ errorStatus, err
   }
 
   return <AccessDenied errorMessage={errorMessage} />
-})
+}
 
 function getLoadFailure(error: OrvalFetchError): AssetAccessDeniedProps {
   if (error instanceof ServerError) {
