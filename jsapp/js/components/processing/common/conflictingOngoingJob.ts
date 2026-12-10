@@ -2,6 +2,7 @@ import { ActionIdEnum } from '#/api/models/actionIdEnum'
 import type { BulkActionResponse } from '#/api/models/bulkActionResponse'
 import type { LanguageCode } from '#/components/languages/languagesStore'
 import { isSubmissionOngoingInBulkAction } from '#/components/submissions/bulkProcessingUtils'
+import { isAutomaticTranscriptionAction } from './utils'
 
 interface IsConflictingOngoingJobArgs {
   activeBulkActions: BulkActionResponse[]
@@ -24,7 +25,7 @@ function isConflictingAction(
 ) {
   // A transcription job rewrites the transcript, which is both the text we edit
   // on the transcript tab and the source a translation gets made from.
-  if (action.action_id === ActionIdEnum.automatic_google_transcription) {
+  if (isAutomaticTranscriptionAction(action.action_id)) {
     return true
   }
 

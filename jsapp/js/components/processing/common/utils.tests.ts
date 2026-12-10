@@ -7,9 +7,11 @@ import { submissionWithAttachmentsWithUnicode } from '#/components/submissions/s
 import { QUESTION_TYPES } from '#/constants'
 import type { AssetResponse } from '#/dataInterface'
 import { ProcessingTab } from '../routes.utils'
-import type { TranslationVersionItem } from './types'
+import type { TranscriptVersionItem, TranslationVersionItem } from './types'
 import {
   StaticDisplays,
+  getAllTranscriptVersions,
+  getAutomaticTranscriptionActionForVersion,
   getAvailableTabsForQuestionType,
   getBlockedTargetLanguages,
   getDefaultDisplaysForTab,
@@ -20,6 +22,7 @@ import {
   getTranslationSourceLanguages,
   getTranslationSourcePayload,
   hasAnalysisSource,
+  isAutomaticTranscriptionAction,
   isNlpSupported,
 } from './utils'
 
@@ -462,5 +465,70 @@ describe('getAvailableTabsForQuestionType', () => {
 
   it('only has Analysis for image questions', () => {
     chai.expect(getAvailableTabsForQuestionType(QUESTION_TYPES.image.id)).to.deep.equal([ProcessingTab.Analysis])
+  })
+})
+
+describe('automatic transcription services', () => {
+  const XPATH = 'audio_question'
+
+  function buildVersion(uuid: string) {
+    return {
+      _uuid: uuid,
+      _dateCreated: '2026-01-01T00:00:00Z',
+      _data: { language: 'en', value: 'hello', status: 'complete' },
+    }
+  }
+
+  const supplement = {
+    [XPATH]: {
+      manual_transcription: { _versions: [buildVersion('manual-1')] },
+      automatic_google_transcription: { _versions: [buildVersion('google-1')] },
+      automatic_gemini_transcription: { _versions: [buildVersion('gemini-1')] },
+      automatic_google_translation: { fr: { _versions: [buildVersion('translation-1')] } },
+    },
+  } as unknown as DataSupplementResponse
+
+  describe('isAutomaticTranscriptionAction', () => {
+    it('is true for every transcription service', () => {
+      chai.expect(isAutomaticTranscriptionAction('automatic_google_transcription')).to.equal(true)
+      chai.expect(isAutomaticTranscriptionAction('automatic_gemini_transcription')).to.equal(true)
+    })
+
+    it('is false for any other action', () => {
+      chai.expect(isAutomaticTranscriptionAction('manual_transcription')).to.equal(false)
+      chai.expect(isAutomaticTranscriptionAction('automatic_google_translation')).to.equal(false)
+      chai.expect(isAutomaticTranscriptionAction('automatic_bedrock_qual')).to.equal(false)
+    })
+  })
+
+  describe('getAllTranscriptVersions', () => {
+    it('returns manual transcripts and the ones of every service', () => {
+      const uuids = getAllTranscriptVersions(supplement, XPATH).map((version) => version._uuid)
+
+      chai.expect(uuids).to.have.members(['manual-1', 'google-1', 'gemini-1'])
+    })
+
+    it('returns nothing for a question without supplement', () => {
+      chai.expect(getAllTranscriptVersions(supplement, 'other_question')).to.deep.equal([])
+    })
+  })
+
+  describe('getAutomaticTranscriptionActionForVersion', () => {
+    function getAction(uuid: string) {
+      return getAutomaticTranscriptionActionForVersion(supplement, XPATH, buildVersion(uuid) as TranscriptVersionItem)
+    }
+
+    it('returns the service that made the transcript', () => {
+      chai.expect(getAction('google-1')).to.equal('automatic_google_transcription')
+      chai.expect(getAction('gemini-1')).to.equal('automatic_gemini_transcription')
+    })
+
+    it('returns undefined for a manual transcript', () => {
+      chai.expect(getAction('manual-1')).to.equal(undefined)
+    })
+
+    it('returns undefined for a version of another kind', () => {
+      chai.expect(getAction('translation-1')).to.equal(undefined)
+    })
   })
 })

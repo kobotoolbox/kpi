@@ -1,3 +1,4 @@
+import { isAutomaticTranscriptionAction } from '#/components/processing/common/utils'
 import { getTextContentOnly } from '#/utils'
 import Avatar from '../common/avatar'
 import { BulkProcessingActivityMessage } from './BulkProcessingActivityMessage'
@@ -36,7 +37,7 @@ export function ActivityMessage(props: {
   // Replace default bulk processing message with more precise one
   if (props.data.action === 'bulk-processing') {
     const bulkActionId = props.data.metadata.bulk_action?.action_id
-    if (bulkActionId === BULK_PROCESSING_ACTION_IDS.automaticGoogleTranscription) {
+    if (bulkActionId && isAutomaticTranscriptionAction(bulkActionId)) {
       message = t('##username## bulk transcribed audio files')
     } else if (bulkActionId === BULK_PROCESSING_ACTION_IDS.automaticGoogleTranslation) {
       message = t('##username## bulk translated transcriptions')

@@ -64,6 +64,12 @@ describe('bulkProcessingUtils', () => {
     chai.expect(test).to.equal('_supplementalDetails/Secret_password_as_an_audio_file/transcript_fr')
   })
 
+  it('should build the same transcript column key whichever service runs the bulk action', () => {
+    const test = getBulkProcessingColumnKey(buildBulkAction({ action_id: ActionIdEnum.automatic_gemini_transcription }))
+
+    chai.expect(test).to.equal('_supplementalDetails/Secret_password_as_an_audio_file/transcript_fr')
+  })
+
   it('should build translation supplemental column keys from bulk actions', () => {
     const test = getBulkProcessingColumnKey(
       buildBulkAction({
