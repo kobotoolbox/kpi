@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: KoboToolbox\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 10:30+0000\n"
+"POT-Creation-Date: 2026-12-09 16:30+0000\n"
 "PO-Revision-Date: 2016-03-14 19:56+0000\n"
 "Last-Translator: Jackie <jackie@kobotoolbox.org>, 2024\n"
 "Language-Team: Vietnamese (http://app.transifex.com/kobotoolbox/kobotoolbox/language/vi/)\n"
@@ -8271,7 +8271,7 @@ msgstr ""
 msgid "##seconds## seconds"
 msgstr ""
 
-#: jsapp/js/utils.ts:719
+#: jsapp/js/utils.ts:725
 msgid "please check your connection and try again."
 msgstr ""
 
