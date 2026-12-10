@@ -44,7 +44,7 @@ async function fillPasswords(canvas: Canvas) {
 
 const save = (canvas: Canvas) => userEvent.click(canvas.getByRole('button', { name: 'Save Password' }))
 
-/** With 2FA on, the backend wants a code as well as the current password; the flag shows the field upfront */
+/** With 2FA on, the backend wants a code as well as the current password, so the field shows upfront */
 export const WithMfaAsksForCode: Story = {
   parameters: {
     msw: { handlers: [mfaAuthenticatorsMock({ totp: MFA_ACTIVE }), mePasswordChangeMock({ isMfaActive: true })] },

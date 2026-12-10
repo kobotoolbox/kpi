@@ -70,13 +70,13 @@ jsonschema
 kombu
 lxml
 more-itertools
-oauthlib
+oauthlib<4.0.1  # 4.0.1 breaks the device flow of django-oauth-toolkit<3.4.2
 objgraph
 openai
 openpyxl
 pillow-heif
 psycopg
-pymongo<4.11.0  # for compatibility with unmaintained mongomock; see https://github.com/mongomock/mongomock/issues/912
+pymongo
 python-dateutil
 pyxform==3.0.0
 psutil

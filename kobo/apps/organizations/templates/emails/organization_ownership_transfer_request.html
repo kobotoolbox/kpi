@@ -11,7 +11,7 @@
 
 <p>{% trans "If you are unsure, please contact the current owner." %}</p>
 
-<p>{% blocktrans trimmed %}This transfer request will expire in {{ invite_expiry }} days.{% endblocktrans %}</p>
+<p>{% blocktrans trimmed count invite_expiry=invite_expiry %}This transfer request will expire in {{ invite_expiry }} day.{% plural %}This transfer request will expire in {{ invite_expiry }} days.{% endblocktrans %}</p>
 
 <p>{% blocktrans trimmed %}You can accept or decline ownership by clicking the link here: <a href="{{ accept_url }}">{{ accept_url }}</a>{% endblocktrans %}</p>
 

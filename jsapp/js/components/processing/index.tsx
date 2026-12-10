@@ -11,10 +11,10 @@ import {
   useAssetsDataList,
   useAssetsDataSupplementRetrieve,
 } from '#/api/react-query/survey-data'
+import { useAssetQuery } from '#/api/useAssetQuery'
 import CenteredMessage from '#/components/common/centeredMessage.component'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import { PROCESSING_BULK_ACTIONS_POLL_INTERVAL } from '#/constants'
-import type { AssetResponse } from '#/dataInterface'
 import { addDefaultUuidPrefix, getSubmissionRootUuid } from '#/utils'
 import type { LanguageCode } from '../languages/languagesStore'
 import SingleProcessingContent from './SingleProcessingContent'
@@ -43,15 +43,14 @@ function getActiveBulkActions(bulkActions: BulkActionResponse[]) {
  * Provides the base pieces of data for all processing components. Also renders
  * everything with nice spinners.
  */
-export default function SingleProcessingRoute({
-  params: routeParams,
-  asset,
-}: { params: RouteParams; asset?: AssetResponse }) {
+export default function SingleProcessingRoute({ params: routeParams }: { params: RouteParams }) {
   // This is for determining the translation we use for survey questions,
   // so it is separate from processing languages.
   const [questionLabelLanguage, setQuestionLabelLanguage] = useState<LanguageCode | string>('')
   const [hasUnsavedWork, setHasUnsavedWork] = useState(false)
   const { uid: assetId, xpath: questionXpath, submissionEditId: submissionId } = routeParams
+
+  const { data: asset } = useAssetQuery(assetId)
 
   const queryAF = useAssetsAdvancedFeaturesList(assetId)
   const advancedFeatures = queryAF.data?.status === 200 ? queryAF.data.data : undefined

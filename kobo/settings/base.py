@@ -701,9 +701,9 @@ CONSTANCE_CONFIG = {
         ),
         'positive_int',
     ),
-    'PROJECT_OWNERSHIP_INVITE_EXPIRY': (
+    'OWNERSHIP_TRANSFER_INVITE_EXPIRY': (
         14,
-        'Number of days before invites expire.',
+        'Number of days before ownership transfer invites expire.',
         'positive_int',
     ),
     'PROJECT_OWNERSHIP_INVITE_HISTORY_RETENTION': (
@@ -845,7 +845,7 @@ CONSTANCE_CONFIG_FIELDSETS = OrderedDict(
             'PROJECT_OWNERSHIP_RESUME_THRESHOLD',
             'PROJECT_OWNERSHIP_STUCK_THRESHOLD',
             'PROJECT_OWNERSHIP_INVITE_HISTORY_RETENTION',
-            'PROJECT_OWNERSHIP_INVITE_EXPIRY',
+            'OWNERSHIP_TRANSFER_INVITE_EXPIRY',
             'PROJECT_OWNERSHIP_IN_APP_MESSAGES_EXPIRY',
             'PROJECT_OWNERSHIP_ADMIN_EMAIL',
             'PROJECT_OWNERSHIP_ADMIN_EMAIL_SUBJECT',
@@ -1788,13 +1788,7 @@ CELERY_BEAT_SCHEDULE = {
     },
     # Schedule every day at midnight UTC
     'delete-expired-logs': {
-        'task': 'kobo.apps.audit_log.tasks.spawn_logs_cleaning_tasks',
-        'schedule': crontab(minute=0, hour=0),
-        'options': {'queue': 'kpi_low_priority_queue'}
-    },
-    # Schedule every day at midnight UTC
-    'delete-expired-access-logs': {
-        'task': 'kobo.apps.audit_log.tasks.spawn_access_log_cleaning_tasks',
+        'task': 'kobo.apps.audit_log.tasks.enqueue_logs_for_deletion',
         'schedule': crontab(minute=0, hour=0),
         'options': {'queue': 'kpi_low_priority_queue'}
     },
@@ -2067,6 +2061,20 @@ if os.environ.get('EMAIL_PORT'):
 
 if os.environ.get('EMAIL_USE_TLS'):
     EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS')
+
+# OAuth 2.0 (XOAUTH2) SMTP authentication, for providers that no longer accept
+# passwords, e.g. Microsoft 365
+EMAIL_OAUTH_TOKEN_URL = env.str('EMAIL_OAUTH_TOKEN_URL', None)
+EMAIL_OAUTH_CLIENT_ID = env.str('EMAIL_OAUTH_CLIENT_ID', None)
+EMAIL_OAUTH_CLIENT_SECRET = env.str('EMAIL_OAUTH_CLIENT_SECRET', None)
+EMAIL_OAUTH_SCOPE = env.str(
+    'EMAIL_OAUTH_SCOPE', 'https://outlook.office365.com/.default'
+)
+# Seconds before an access token expires when a new one gets requested, so
+# that a connection never authenticates with a token about to lapse
+EMAIL_OAUTH_TOKEN_EXPIRY_MARGIN = env.int('EMAIL_OAUTH_TOKEN_EXPIRY_MARGIN', 300)
+# Seconds to wait for the identity provider to issue an access token
+EMAIL_OAUTH_TOKEN_REQUEST_TIMEOUT = env.int('EMAIL_OAUTH_TOKEN_REQUEST_TIMEOUT', 30)
 
 # Size these to the SMTP provider actually configured for this deployment
 # (one provider at a time).
@@ -2380,8 +2388,9 @@ ENDPOINT_CACHE_DURATION = env.int('ENDPOINT_CACHE_DURATION', 60 * 15)  # 15 minu
 ENV = None
 
 # The maximum size in bytes that a request body may be before a
-# SuspiciousOperation (RequestDataTooBig) is raised
-DATA_UPLOAD_MAX_MEMORY_SIZE = 10485760
+# SuspiciousOperation (RequestDataTooBig) is raised. DRF applies it to JSON too,
+# where the UI sends media files as base64
+DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600
 
 # The maximum size (in bytes) that an upload will be before it gets streamed
 # to the file system
@@ -2658,9 +2667,22 @@ AUTOQA_GEMMA_MODEL_AIP_ARN = env.str(
     'AUTOQA_GEMMA_MODEL_AIP_ARN', default='google.gemma-3-27b-it'
 )
 
+if env.int('PROJECT_HISTORY_LOG_LIFESPAN', default=False) or env.int(
+    'ACCESS_LOG_LIFESPAN', default=False
+):
+    logging.warning(
+        'PROJECT_HISTORY_LOG_LIFESPAN and ACCESS_LOG_LIFESPAN have been deprecated. '
+        'Use the single configuration AUDIT_LOG_LIFESPAN instead.'
+    )
 # 24 months x 31 days/month = 744 default
-PROJECT_HISTORY_LOG_LIFESPAN = env.int('PROJECT_HISTORY_LOG_LIFESPAN', 744)
-ACCESS_LOG_LIFESPAN = env.int('ACCESS_LOG_LIFESPAN', 744)
+# Prefer AUDIT_LOG_LIFESPAN; fall back to the max of the two legacy vars.
+AUDIT_LOG_LIFESPAN = env.int(
+    'AUDIT_LOG_LIFESPAN',
+    default=max(
+        env.int('PROJECT_HISTORY_LOG_LIFESPAN', default=744),
+        env.int('ACCESS_LOG_LIFESPAN', default=744),
+    ),
+)
 
 # Minimum gap between two ExtraUserDetail.last_project_activity writes for the same
 # user. Prevents write storms when a user submits many forms in a short window.

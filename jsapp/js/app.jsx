@@ -25,7 +25,6 @@ import LoadingSpinner from '#/components/common/loadingSpinner'
 import MainHeader from '#/components/header/mainHeader.component'
 import { isAnyProcessingRoute } from '#/components/processing/routes.utils'
 import envStore from '#/envStore'
-import { FeatureFlag, useFeatureFlag } from '#/featureFlags'
 import ProjectLayout from '#/project/ProjectLayout'
 import { RootContextProvider } from '#/rootContextProvider.component'
 import { RouteGuardPendingContext } from '#/router/RouteGuardSpinner'
@@ -33,7 +32,6 @@ import InvalidatedPassword from '#/router/invalidatedPassword.component'
 import { ROUTES } from '#/router/routerConstants'
 import { isInvalidatedPasswordRouteBlockerActive, isTOSAgreementRouteBlockerActive } from '#/router/routerUtils'
 import TOSAgreement from '#/router/tosAgreement.component'
-import profileStore from '#/stores/profile'
 import CloseModalsOnNavigate from './router/CloseModalsOnNavigate'
 import { router } from './router/legacy'
 import { Tracking } from './router/useTracking'
@@ -65,11 +63,9 @@ function AppPageWrapper() {
   const [isDrawerOpen, { toggle: toggleDrawer, close: closeDrawer }] = useDisclosure(false)
   const [isGuardPending, setIsGuardPending] = useState(false)
   const { data: authStatus } = useAuthStatus()
-  const isAuthRedesignEnabled = useFeatureFlag(FeatureFlag.authRedesignEnabled)
 
   // Until the session confirms a sign-in, which also covers it still loading.
-  // TODO: DEV-1868 drop the `profileStore` fallback with the flag - with the flag off the session query never runs.
-  const isSignedIn = isAuthRedesignEnabled ? authStatus?.isAuthenticated === true : profileStore.isLoggedIn
+  const isSignedIn = authStatus?.isAuthenticated === true
 
   // Anonymous users get no header until the route guard lets them in (see `RouteGuardSpinner`)
   const isMainShown = shouldDisplayMain && !(isGuardPending && !isSignedIn)
