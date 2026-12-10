@@ -1037,6 +1037,39 @@ Active subscriptions
 
 `?q=subscriptions[]__status:active`
 
+## Ordering
+
+`?ordering=<field>`, or `?ordering=-<field>` for descending order. Default: `username`.
+
+- username
+- email
+- date_joined
+- last_login
+- service_usage__total_storage_bytes
+- service_usage__total_submission_count__current_period
+- service_usage__total_submission_count__cumulative
+- service_usage__total_nlp_usage__asr_seconds_all_time
+- service_usage__total_nlp_usage__mt_characters_all_time
+- asset_count
+- active_project_count
+
+## Pagination
+
+**Offset (default)**
+
+`?start=<index>&limit=<page size>`
+
+A deep `start` gets slower, since every row before it is read again.
+
+**Cursor**
+
+Use the cursor to export every row: each page costs the same, however deep it is, and a refresh of the data in the middle of an export does not duplicate or skip rows.
+
+1. Request the first page with an empty `cursor`: `?cursor=&limit=<page size>`
+2. Follow the `next` URL of each response until it is `null`.
+
+Rows come in `username` order. `cursor` cannot be used with `ordering`, `start`, `offset` or `page`: the response is then `400 Bad Request`. An invalid `cursor` returns `404 Not Found`. Filters (`q`) still apply.
+
  */
 export type userReportsListResponse200 = {
   data: PaginatedUserReportsListResponseList
@@ -1053,10 +1086,19 @@ export type userReportsListResponse403 = {
   status: 403
 }
 
+export type userReportsListResponse404 = {
+  data: ErrorDetail
+  status: 404
+}
+
 export type userReportsListResponseSuccess = userReportsListResponse200 & {
   headers: Headers
 }
-export type userReportsListResponseError = (userReportsListResponse400 | userReportsListResponse403) & {
+export type userReportsListResponseError = (
+  | userReportsListResponse400
+  | userReportsListResponse403
+  | userReportsListResponse404
+) & {
   headers: Headers
 }
 
