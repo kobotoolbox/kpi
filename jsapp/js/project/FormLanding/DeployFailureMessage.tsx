@@ -8,22 +8,7 @@ interface DeployFailureMessageProps {
 }
 
 export default function DeployFailureMessage({ body }: DeployFailureMessageProps) {
-  const json =
-    typeof body === 'object' && body !== null ? (body as { xform_id_string?: string; detail?: string }) : null
-  const supportMessage = <p>{replaceSupportEmail(t('if this problem persists, contact help@kobotoolbox.org'))}</p>
-
-  if (json?.xform_id_string) {
-    // TODO: now that the id_string is automatically generated, this failure
-    // mode probably doesn't need special handling
-    // see: https://github.com/kobotoolbox/kpi/issues/3902
-    return (
-      <>
-        <p>{t('your form id was not valid:')}</p>
-        <Code block>{json.xform_id_string}</Code>
-        {supportMessage}
-      </>
-    )
-  }
+  const json = typeof body === 'object' && body !== null ? (body as { detail?: string }) : null
 
   if (json?.detail) {
     return (
@@ -36,7 +21,7 @@ export default function DeployFailureMessage({ body }: DeployFailureMessageProps
 
   return (
     <>
-      {supportMessage}
+      <p>{replaceSupportEmail(t('if this problem persists, contact help@kobotoolbox.org'))}</p>
       <p>{flattenErrorBody(body) ?? t('please check your connection and try again.')}</p>
     </>
   )
