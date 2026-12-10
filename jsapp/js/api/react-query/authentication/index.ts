@@ -67,7 +67,18 @@ export const getSocialAccountsProvisioningCreateUrl = () => {
  * {
  *     "ready": true,
  *     "expired": false,
- *     "redirect_url": "/"
+ *     "redirect_url": "/",
+ *     "verification_email": null
+ * }
+ * ```
+ *
+ * > Response 200 (Account Provisioned, Waiting on Email Verification)
+ * ```json
+ * {
+ *     "ready": true,
+ *     "expired": false,
+ *     "redirect_url": "/accounts/confirm-email/",
+ *     "verification_email": "user@example.com"
  * }
  * ```
  *

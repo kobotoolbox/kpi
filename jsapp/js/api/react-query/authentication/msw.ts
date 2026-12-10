@@ -22,6 +22,7 @@ export const getSocialAccountsProvisioningCreateResponseMock = (
   ready: faker.datatype.boolean(),
   expired: faker.datatype.boolean(),
   redirect_url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  verification_email: faker.helpers.arrayElement([faker.internet.email(), null]),
   ...overrideResponse,
 })
 
