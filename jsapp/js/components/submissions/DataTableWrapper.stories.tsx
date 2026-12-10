@@ -389,6 +389,11 @@ const meta: Meta<typeof DataTableWrapper> = {
     },
   },
   decorators: [withRouter, queryClientDecorator, fixedHeightDecorator, setAssetHashDecorator],
+  // Every story: settings live in `localStorage`, and a page reload skips the teardown
+  beforeEach: () => {
+    resetTableSettings()
+    return resetTableSettings
+  },
   // No global loaders - use per-story loader for asset isolation. With global loader stories stop working and I already
   // spent too much time debugging this.
 }
@@ -457,8 +462,6 @@ export const SettingsChanges: Story = {
   },
   beforeEach: () => {
     onSubmissionsRequest.mockClear()
-    resetTableSettings()
-    return resetTableSettings
   },
   play: async ({ canvasElement }) => {
     const column = 'Record a sound'
@@ -477,10 +480,6 @@ export const SettingsChanges: Story = {
 /** Hiding a column keeps the other ones visible. */
 export const HideColumn: Story = {
   ...Default,
-  beforeEach: () => {
-    resetTableSettings()
-    return resetTableSettings
-  },
   play: async ({ canvasElement }) => {
     await clickColumnMenuItem(canvasElement, 'Record a sound', 'Hide field')
     await waitFor(() => expect(within(canvasElement).queryByText('Record a sound')).not.toBeInTheDocument())
