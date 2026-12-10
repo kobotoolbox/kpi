@@ -11,8 +11,7 @@ import type { AssetResponse, PermissionBase, PermissionResponse } from '#/dataIn
 import { router } from '#/router/legacy'
 import { ROUTES } from '#/router/routerConstants'
 import profileStore from '#/stores/profile'
-import { KOBO_MODAL_OVERLAY_PROPS } from '#/theme/kobo/Modal'
-import { KOBO_Z_INDEX } from '#/theme/kobo/zIndex'
+import { KOBO_NESTED_MODAL_PROPS } from '#/theme/kobo/Modal'
 import { permissionsActions } from '../../actions/permissions'
 import permConfig from './permConfig'
 import { PERMISSIONS_CODENAMES } from './permConstants'
@@ -138,11 +137,7 @@ export default class UserPermissionRow extends React.Component<UserPermissionRow
         onClose={this.hideRemovePermissionsPrompt.bind(this)}
         title={t('Remove permissions?')}
         size='sm'
-        zIndex={KOBO_Z_INDEX.nestedModal}
-        overlayProps={{
-          ...KOBO_MODAL_OVERLAY_PROPS,
-          zIndex: KOBO_Z_INDEX.nestedModalOverlay,
-        }}
+        {...KOBO_NESTED_MODAL_PROPS}
       >
         {/* We don't want "x" button to get focus (see https://mantine.dev/core/modal/#initial-focus) */}
         <FocusTrap.InitialFocus />

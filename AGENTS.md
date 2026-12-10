@@ -19,6 +19,10 @@ The backend and frontend meet at the OpenAPI schema, and everything along that p
 
 Change the source and regenerate: the backend view or serializer schema for API shape, `orval.config.js` or the `scripts/orval-*.js` post-processors for generated client code. CI regenerates both steps and fails on any diff against the committed output, so commit the regenerated files together with the change that caused them.
 
+## URLs
+
+New frontend routes and backend URLs use dashes between words in path segments (`/library/public-collections`), never underscores. Existing URLs stay as they are.
+
 ## Code comments
 
 Write self-documenting code: let names and structure carry the meaning, so most code needs no comment. Add one only when someone reading the code cold, without this session or the PR, would otherwise get it wrong: a reason that isn't obvious, a constraint that comes from outside the file, or a trap. Keep it to one direct line where possible, written for a colleague who already knows the stack.
