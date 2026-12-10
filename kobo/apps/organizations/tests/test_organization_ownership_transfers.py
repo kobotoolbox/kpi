@@ -2123,46 +2123,32 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
 
     def test_list_transfers_ordered_by_newest_first(self):
         """
-        GET /ownership-transfers/ returns transfers ordered by newest
-        date_created first so any active transfer appears on the first page.
+        GET /ownership-transfers/ orders by -date_created, -id.
         """
 
         now = timezone.now()
-        oldest = OrgOwnershipTransferInvite.objects.create(
-            sender=self.owner_user,
-            recipient=self.admin_user,
-            organization=self.organization,
-            status=InviteStatusChoices.CANCELLED,
-        )
-        middle = OrgOwnershipTransferInvite.objects.create(
-            sender=self.owner_user,
-            recipient=self.admin_user,
-            organization=self.organization,
-            status=InviteStatusChoices.EXPIRED,
-        )
-        newest = OrgOwnershipTransferInvite.objects.create(
-            sender=self.owner_user,
-            recipient=self.admin_user,
-            organization=self.organization,
-            status=InviteStatusChoices.IN_PROGRESS,
-        )
-        OrgOwnershipTransferInvite.objects.filter(pk=oldest.pk).update(
-            date_created=now - timedelta(days=10)
-        )
-        OrgOwnershipTransferInvite.objects.filter(pk=middle.pk).update(
-            date_created=now - timedelta(days=5)
-        )
-        OrgOwnershipTransferInvite.objects.filter(pk=newest.pk).update(
+        t1, t2, t3 = [
+            OrgOwnershipTransferInvite.objects.create(
+                sender=self.owner_user,
+                recipient=self.admin_user,
+                organization=self.organization,
+                status=InviteStatusChoices.CANCELLED,
+            )
+            for _ in range(3)
+        ]
+        OrgOwnershipTransferInvite.objects.filter(pk=t1.pk).update(
             date_created=now - timedelta(days=1)
+        )
+        OrgOwnershipTransferInvite.objects.filter(pk__in=[t2.pk, t3.pk]).update(
+            date_created=now - timedelta(days=5)
         )
 
         self.client.force_login(self.owner_user)
         res = self.client.get(self.list_url)
 
         assert res.status_code == status.HTTP_200_OK
-        returned_uids = [item['uid'] for item in res.data['results']]
-        assert returned_uids == [
-            str(newest.uid),
-            str(middle.uid),
-            str(oldest.uid),
+        assert [item['uid'] for item in res.data['results']] == [
+            str(t1.uid),
+            str(t3.uid),
+            str(t2.uid),
         ]
