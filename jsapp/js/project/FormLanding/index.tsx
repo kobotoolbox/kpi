@@ -1,4 +1,4 @@
-import { Box, Code, Group, Stack } from '@mantine/core'
+import { Box, Code, Stack, Text } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
 import React, { useEffect, useState } from 'react'
 import DocumentTitle from 'react-document-title'
@@ -18,8 +18,6 @@ import {
   useAssetsRetrieve,
 } from '#/api/react-query/manage-projects-and-library-content'
 import { parsed } from '#/assetParserUtils'
-import ButtonNew from '#/components/common/ButtonNew'
-import ModalNew from '#/components/common/ModalNew'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import { openKoboConfirmModal } from '#/components/common/openKoboConfirmModal'
 import { userCan, userCanRemoveSharedProject } from '#/components/permissions/utils'
@@ -47,19 +45,11 @@ export type FormLandingPromptState =
   | { type: 'unarchive' }
   | { type: 'clone'; assetType: FormLandingCloneAssetType; versionUid?: string }
 
-interface ErrorModalState {
-  opened: boolean
-  content: React.ReactNode | null
-}
-
-const EMPTY_ERROR_MODAL_STATE: ErrorModalState = { opened: false, content: null }
-
 export default function FormLanding() {
   // Fallback for getting uid from URL, needed without WithRouter wrapper
   const { uid = '' } = useParams<{ uid: string }>()
   const [prompt, setPrompt] = useState<FormLandingPromptState | null>(null)
   const [cloneName, setCloneName] = useState('')
-  const [errorModal, setErrorModal] = useState<ErrorModalState>(EMPTY_ERROR_MODAL_STATE)
 
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -112,14 +102,31 @@ export default function FormLanding() {
       headers: { 'Content-Type': 'application/json' },
     },
   })
+  // Mutation-level callbacks (unlike the ones passed to `mutate()`) still run if the user navigates away mid-request.
   const deployMutation = useAssetsDeploymentCreate({
     mutation: {
-      onSettled: invalidateAssetQueries,
-      onError: () => null,
+      // TODO: notify has no dismiss, so toast is imported directly
+      onMutate: () => notify.warning(t('deploying to kobocat...'), { duration: 60 * 1000 }),
+      onSuccess: (_data, { uidAsset }) => {
+        actions.resources.loadAsset({ id: uidAsset }, true)
+        notify(t('deployed form'))
+      },
+      onError: (err) => handleError(err),
+      onSettled: (_data, _err, _variables, deployingToast) => {
+        toast.dismiss(deployingToast)
+        invalidateAssetQueries()
+      },
     },
   })
   const redeploymentUpdateMutation = useAssetsDeploymentPartialUpdate({
-    mutation: { onSettled: invalidateAssetQueries, onError: () => null },
+    mutation: {
+      onSuccess: (_data, { uidAsset }) => {
+        actions.resources.loadAsset({ id: uidAsset }, true)
+        notify(t('redeployed form'))
+      },
+      onError: (err) => handleError(err),
+      onSettled: invalidateAssetQueries,
+    },
   })
 
   const deploymentUpdateMutation = useAssetsDeploymentPartialUpdate({
@@ -146,14 +153,19 @@ export default function FormLanding() {
 
     // Only form validation errors are actionable by the user, so only those get the modal.
     if (status === 400 && typeof body?.error === 'string') {
-      setErrorModal({
-        opened: true,
-        content: (
-          <>
-            <p>{t('Your form cannot be deployed because it contains errors:')}</p>
+      // A global modal, so it still shows if the user has left this page.
+      openKoboConfirmModal({
+        title: t('Unable to deploy'),
+        children: (
+          <Stack>
+            <Text>{t('Your form cannot be deployed because it contains errors:')}</Text>
             <Code>{body.error}</Code>
-          </>
+          </Stack>
         ),
+        labels: { confirm: t('Ok'), cancel: '' },
+        cancelProps: { display: 'none' },
+        confirmProps: { variant: 'filled' },
+        centered: false,
       })
       return
     }
@@ -184,39 +196,19 @@ export default function FormLanding() {
         ),
         labels: { confirm: t('Ok'), cancel: t('Cancel') },
         onConfirm: () => {
-          redeploymentUpdateMutation.mutate(
-            { uidAsset: loadedAsset.uid, data: { active: true, version_id: loadedAsset.version_id ?? undefined } },
-            {
-              onSuccess: () => {
-                actions.resources.loadAsset({ id: loadedAsset.uid }, true)
-                notify(t('redeployed form'))
-              },
-              onError: (err) => {
-                handleError(err)
-              },
-            },
-          )
+          redeploymentUpdateMutation.mutate({
+            uidAsset: loadedAsset.uid,
+            data: { active: true, version_id: loadedAsset.version_id ?? undefined },
+          })
         },
       })
       return
     }
 
-    // TODO: notify has no dismiss, so toast is imported directly
-    const deployingToast = notify.warning(t('deploying to kobocat...'), { duration: 60 * 1000 })
     deployMutation.mutate(
       { uidAsset: loadedAsset.uid, data: { active: true } },
-      {
-        onSuccess: () => {
-          actions.resources.loadAsset({ id: loadedAsset.uid }, true)
-          toast.dismiss(deployingToast)
-          notify(t('deployed form'))
-          navigate(`/forms/${loadedAsset.uid}`)
-        },
-        onError: (err) => {
-          toast.dismiss(deployingToast)
-          handleError(err)
-        },
-      },
+      // Per-call, so we only navigate if the user is still on this page.
+      { onSuccess: () => navigate(`/forms/${loadedAsset.uid}`) },
     )
   }
 
@@ -278,8 +270,6 @@ export default function FormLanding() {
       },
     )
   }
-
-  const closeErrorModal = () => setErrorModal(EMPTY_ERROR_MODAL_STATE)
 
   if (!asset) {
     return <LoadingSpinner />
@@ -353,15 +343,6 @@ export default function FormLanding() {
           isPending={createAssetMutation.isPending}
         />
       )}
-
-      <ModalNew centered={false} opened={errorModal.opened} title={t('Unable to deploy')} onClose={closeErrorModal}>
-        <Stack>
-          {errorModal.content}
-          <Group justify='flex-end'>
-            <ButtonNew onClick={closeErrorModal}>{t('Ok')}</ButtonNew>
-          </Group>
-        </Stack>
-      </ModalNew>
     </>
   )
 }
