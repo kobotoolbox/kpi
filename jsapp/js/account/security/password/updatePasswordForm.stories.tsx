@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
 import { toast } from 'react-hot-toast'
+import { withRouter } from 'storybook-addon-remix-react-router'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import type { Canvas } from '#/auth/authStoryHelpers'
 import { mePasswordChangeMock } from '#/endpoints/me.mocks'
@@ -29,6 +30,7 @@ const meta: Meta<typeof UpdatePasswordForm> = {
         <Story />
       </>
     ),
+    withRouter,
     queryClientDecorator,
   ],
 }
