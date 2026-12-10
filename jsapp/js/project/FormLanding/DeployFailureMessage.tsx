@@ -19,10 +19,16 @@ export default function DeployFailureMessage({ body }: DeployFailureMessageProps
     )
   }
 
+  const message = flattenErrorBody(body)
+
+  if (message) {
+    return <p>{message}</p>
+  }
+
   return (
     <>
+      <p>{t('please check your connection and try again.')}</p>
       <p>{replaceSupportEmail(t('if this problem persists, contact help@kobotoolbox.org'))}</p>
-      <p>{flattenErrorBody(body) ?? t('please check your connection and try again.')}</p>
     </>
   )
 }
