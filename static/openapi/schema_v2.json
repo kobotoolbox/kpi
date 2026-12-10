@@ -22140,12 +22140,7 @@
                             "kuid_names": {
                                 "type": "object"
                             }
-                        },
-                        "required": [
-                            "default",
-                            "kuid_names",
-                            "specified"
-                        ]
+                        }
                     },
                     "report_custom": {
                         "type": "object",
@@ -22824,9 +22819,7 @@
                                                             ]
                                                         }
                                                     },
-                                                    "additionalProperties": {
-                                                        "type": "string"
-                                                    }
+                                                    "additionalProperties": true
                                                 }
                                             }
                                         },
@@ -22961,7 +22954,6 @@
                     "project_ownership": {
                         "type": [
                             "object",
-                            "null",
                             "null"
                         ],
                         "properties": {

@@ -503,11 +503,7 @@ class ReportStyleFieldExtension(OpenApiSerializerFieldExtension):
     target_class = asset_fields.ReportStyleField
 
     def map_serializer_field(self, auto_schema, direction):
-        required = (
-            ['default', 'specified', 'kuid_names'] if direction != 'request' else None
-        )
         return build_object_type(
-            required=required,
             properties={
                 'default': REPORT_STYLE_SCHEMA,
                 # additionalProperties pattern for dynamic row names

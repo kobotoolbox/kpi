@@ -98,7 +98,7 @@ PARTIAL_PERMISSION_FILTER_SCHEMA = build_object_type(
                         ]
                     }
                 },
-                additionalProperties=build_basic_type(OpenApiTypes.STR),
+                additionalProperties=True,
             )
         ),
     },
@@ -182,7 +182,6 @@ PROJECT_OWNERSHIP_SCHEMA = {
             },
         },
     ),
-    'type': ['object', 'null'],
     'nullable': True,
 }
 

@@ -16204,10 +16204,6 @@ components:
               type: object
             kuid_names:
               type: object
-          required:
-          - default
-          - kuid_names
-          - specified
         report_custom:
           type: object
           additionalProperties:
@@ -16667,8 +16663,7 @@ components:
                                   type: array
                                   items:
                                     type: string
-                        additionalProperties:
-                          type: string
+                        additionalProperties: true
                   required:
                   - filters
                   - url
@@ -16757,7 +16752,6 @@ components:
         project_ownership:
           type:
           - object
-          - 'null'
           - 'null'
           properties:
             invite:

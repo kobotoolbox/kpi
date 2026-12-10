@@ -448,20 +448,23 @@ export const getOrganizationsAssetsRetrieveResponseMock = (
     deployment_status: faker.helpers.arrayElement(Object.values(AssetDeploymentStatusEnum)),
     report_styles: faker.helpers.arrayElement([
       {
-        default: {
-          groupDataBy: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-          report_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-          report_colors: faker.helpers.arrayElement([
-            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
-              faker.string.alpha({ length: { min: 10, max: 20 } }),
-            ),
-            undefined,
-          ]),
-          translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
-          graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
-        },
-        specified: {},
-        kuid_names: {},
+        default: faker.helpers.arrayElement([
+          {
+            groupDataBy: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            report_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            report_colors: faker.helpers.arrayElement([
+              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+              ),
+              undefined,
+            ]),
+            translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+            graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+          },
+          undefined,
+        ]),
+        specified: faker.helpers.arrayElement([{}, undefined]),
+        kuid_names: faker.helpers.arrayElement([{}, undefined]),
       },
       undefined,
     ]),
