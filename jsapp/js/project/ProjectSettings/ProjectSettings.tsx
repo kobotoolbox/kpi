@@ -73,7 +73,7 @@ function getImportErrorMessage(response: ImportErrorResponse, sourceName: string
         {sourceName && (
           <>
             <br />
-            <code>Name: {sourceName}</code>
+            <code>{t('Name: ##name##').replace('##name##', sourceName)}</code>
           </>
         )}
         <br />
