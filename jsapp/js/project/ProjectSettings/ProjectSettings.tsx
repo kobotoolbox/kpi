@@ -61,17 +61,13 @@ function getBaseTitle(context: ProjectSettingsContext) {
   }
 }
 
-function notifyImportFailure(
-  response: ImportErrorResponse,
-  sourceName: string | null,
-  setImportError: (error: React.ReactNode | null) => void,
-) {
+function getImportErrorMessage(response: ImportErrorResponse, sourceName: string | null) {
   const messages = response?.messages || response?.responseJSON?.messages
-  const errorType = messages?.error_type
   const importError = messages?.error
 
   if (importError) {
-    const message = (
+    const errorType = messages?.error_type
+    return (
       <div className={styles.importErrorMessage}>
         {t('Import Failed!')}
         {sourceName && (
@@ -86,12 +82,8 @@ function notifyImportFailure(
         </code>
       </div>
     )
-
-    setImportError(message)
   } else {
-    // Fallback for responses without structured error messages
-    // ImportErrorResponse doesn't have status/statusText, so we use a generic error
-    notify.error(t('Import Failed!'))
+    return null
   }
 }
 
@@ -569,7 +561,13 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
             },
             (response) => {
               resetImportUrlButton()
-              notifyImportFailure(response, importUrl ? getFilenameFromURI(importUrl) : null, setImportError)
+              const errorMessage = getImportErrorMessage(response, importUrl ? getFilenameFromURI(importUrl) : null)
+
+              if (errorMessage) {
+                setImportError(errorMessage)
+              } else {
+                notify.error(t('Import Failed!'))
+              }
             },
           )
         },
@@ -599,7 +597,13 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
             },
             (response) => {
               setIsUploadFilePending(false)
-              notifyImportFailure(response, files[0]?.name, setImportError)
+              const errorMessage = getImportErrorMessage(response, files[0]?.name)
+
+              if (errorMessage) {
+                setImportError(errorMessage)
+              } else {
+                notify.error(t('Import Failed!'))
+              }
             },
           )
         },
