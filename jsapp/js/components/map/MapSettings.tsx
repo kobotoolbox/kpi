@@ -317,7 +317,7 @@ export default class MapSettings extends React.Component<MapSettingsProps, MapSe
                 </Radio.Group>
               </Tabs.Panel>
               <Tabs.Panel value={MapSettingsTabNames.overlays} pt='lg'>
-                <div className='map-settings__overlay'>
+                <div>
                   {this.state.files.length > 0 && (
                     <div className={'list-files'}>
                       <Text>{t('Uploaded layers')}</Text>
@@ -365,7 +365,7 @@ export default class MapSettings extends React.Component<MapSettingsProps, MapSe
                 </div>
               </Tabs.Panel>
               <Tabs.Panel value={MapSettingsTabNames.querylimit} pt='lg'>
-                <div className='map-settings__querylimit'>
+                <div>
                   {t(
                     'By default the map is limited to the ##QUERY_LIMIT_DEFAULT## most recent submissions. You can increase this limit to a different value.',
                   ).replace('##QUERY_LIMIT_DEFAULT##', QUERY_LIMIT_DEFAULT.toLocaleString())}
