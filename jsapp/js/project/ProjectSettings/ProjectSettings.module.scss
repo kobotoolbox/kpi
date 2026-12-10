@@ -55,6 +55,11 @@
     min-width: 75%; // Most rows are wide enough to get their own row,
     flex: 1; // and when they do, they grow to occupy the full available width
   }
+
+  // Even the last one: rows align at the bottom margin, so Sector and Country need equal ones
+  > .input {
+    margin-bottom: 15px;
+  }
 }
 
 // Sector and country pair up on one row, but only where each half is still wide enough
