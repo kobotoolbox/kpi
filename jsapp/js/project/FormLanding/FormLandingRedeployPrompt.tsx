@@ -18,7 +18,7 @@ export default function FormLandingRedeployPrompt({
   error,
 }: FormLandingRedeployPromptProps) {
   return (
-    <ModalNew opened onClose={onClose} title={t('Overwrite existing deployment')} size='sm' centered>
+    <ModalNew opened onClose={onClose} title={t('Overwrite existing deployment')} centered>
       <Stack>
         <Text>
           {t('This form has already been deployed. Are you sure you want overwrite the existing deployment?')}
