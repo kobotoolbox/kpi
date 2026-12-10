@@ -34,6 +34,7 @@ import FormLandingCollectData from './FormLandingCollectData'
 import FormLandingHistory from './FormLandingHistory'
 import FormLandingInfo from './FormLandingInfo'
 import FormLandingLanguages from './FormLandingLanguages'
+import FormLandingRedeployPrompt from './FormLandingRedeployPrompt'
 import FormLandingUnarchivePrompt from './FormLandingUnarchivePrompt'
 import { DeployValidationError, getDeployError } from './deployError'
 
@@ -42,6 +43,7 @@ export type FormLandingCloneAssetType = AssetTypeName.survey | AssetTypeName.tem
 // `type` identifies which prompt to render as each variant carries only that prompt's required data.
 export type FormLandingPromptState =
   | { type: 'unarchive' }
+  | { type: 'redeploy' }
   | { type: 'clone'; assetType: FormLandingCloneAssetType; versionUid?: string }
 
 export default function FormLanding() {
@@ -123,7 +125,7 @@ export default function FormLanding() {
         actions.resources.loadAsset({ id: uidAsset }, true)
         notify(t('redeployed form'))
       },
-      onError: (err) => handleError(err),
+      onError: () => null,
       onSettled: invalidateAssetQueries,
     },
   })
@@ -157,7 +159,7 @@ export default function FormLanding() {
     // A global modal, so it still shows if the user has left this page.
     openKoboConfirmModal({
       title: t('Unable to deploy'),
-      children: <DeployValidationError error={deployError.error} />,
+      children: <DeployValidationError error={deployError.error} asCode />,
       labels: { confirm: t('Ok'), cancel: '' },
       cancelProps: { display: 'none' },
       confirmProps: { variant: 'filled' },
@@ -168,24 +170,8 @@ export default function FormLanding() {
   // We need to manually call loadAsset.completed until assetStore has migrated to React Query.
   const deployAsset = (loadedAsset: AssetResponse) => {
     if (loadedAsset.has_deployment) {
-      openKoboConfirmModal({
-        title: t('Overwrite existing deployment'),
-        children: (
-          <>
-            {t('This form has already been deployed. Are you sure you want overwrite the existing deployment?')}
-            <br />
-            <br />
-            <strong>{t('This action cannot be undone.')}</strong>
-          </>
-        ),
-        labels: { confirm: t('Ok'), cancel: t('Cancel') },
-        onConfirm: () => {
-          redeploymentUpdateMutation.mutate({
-            uidAsset: loadedAsset.uid,
-            data: { active: true, version_id: loadedAsset.version_id ?? undefined },
-          })
-        },
-      })
+      redeploymentUpdateMutation.reset()
+      setPrompt({ type: 'redeploy' })
       return
     }
 
@@ -195,6 +181,15 @@ export default function FormLanding() {
       { onSuccess: () => navigate(`/forms/${loadedAsset.uid}`) },
     )
   }
+
+  const confirmRedeploy = (loadedAsset: AssetResponse) =>
+    redeploymentUpdateMutation.mutate(
+      {
+        uidAsset: loadedAsset.uid,
+        data: { active: true, version_id: loadedAsset.version_id ?? undefined },
+      },
+      { onSuccess: () => setPrompt(null) },
+    )
 
   const cloneAsset = (assetType: FormLandingCloneAssetType, versionUid?: string) => {
     if (!asset) return
@@ -315,6 +310,14 @@ export default function FormLanding() {
           onClose={() => setPrompt(null)}
           onConfirm={confirmUnarchive}
           isPending={deploymentUpdateMutation.isPending}
+        />
+      )}
+      {prompt?.type === 'redeploy' && asset && (
+        <FormLandingRedeployPrompt
+          onClose={() => setPrompt(null)}
+          onConfirm={() => confirmRedeploy(asset)}
+          isPending={redeploymentUpdateMutation.isPending}
+          error={redeploymentUpdateMutation.error ? getDeployError(redeploymentUpdateMutation.error) : null}
         />
       )}
       {prompt?.type === 'clone' && (

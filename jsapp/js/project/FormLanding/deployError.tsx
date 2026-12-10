@@ -30,11 +30,11 @@ export function getDeployError(err: unknown): DeployError {
 }
 
 /** Standalone so it can render in a modal now and inline in a prompt later. */
-export function DeployValidationError({ error }: { error: string }) {
+export function DeployValidationError({ error, asCode = false }: { error: string; asCode?: boolean }) {
   return (
     <Stack>
       <Text>{t('Your form cannot be deployed because it contains errors:')}</Text>
-      <Code>{error}</Code>
+      {asCode ? <Code>{error}</Code> : <Text>{error}</Text>}
     </Stack>
   )
 }
