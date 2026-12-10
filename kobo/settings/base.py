@@ -701,9 +701,9 @@ CONSTANCE_CONFIG = {
         ),
         'positive_int',
     ),
-    'PROJECT_OWNERSHIP_INVITE_EXPIRY': (
+    'OWNERSHIP_TRANSFER_INVITE_EXPIRY': (
         14,
-        'Number of days before invites expire.',
+        'Number of days before ownership transfer invites expire.',
         'positive_int',
     ),
     'PROJECT_OWNERSHIP_INVITE_HISTORY_RETENTION': (
@@ -845,7 +845,7 @@ CONSTANCE_CONFIG_FIELDSETS = OrderedDict(
             'PROJECT_OWNERSHIP_RESUME_THRESHOLD',
             'PROJECT_OWNERSHIP_STUCK_THRESHOLD',
             'PROJECT_OWNERSHIP_INVITE_HISTORY_RETENTION',
-            'PROJECT_OWNERSHIP_INVITE_EXPIRY',
+            'OWNERSHIP_TRANSFER_INVITE_EXPIRY',
             'PROJECT_OWNERSHIP_IN_APP_MESSAGES_EXPIRY',
             'PROJECT_OWNERSHIP_ADMIN_EMAIL',
             'PROJECT_OWNERSHIP_ADMIN_EMAIL_SUBJECT',
@@ -2061,6 +2061,20 @@ if os.environ.get('EMAIL_PORT'):
 
 if os.environ.get('EMAIL_USE_TLS'):
     EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS')
+
+# OAuth 2.0 (XOAUTH2) SMTP authentication, for providers that no longer accept
+# passwords, e.g. Microsoft 365
+EMAIL_OAUTH_TOKEN_URL = env.str('EMAIL_OAUTH_TOKEN_URL', None)
+EMAIL_OAUTH_CLIENT_ID = env.str('EMAIL_OAUTH_CLIENT_ID', None)
+EMAIL_OAUTH_CLIENT_SECRET = env.str('EMAIL_OAUTH_CLIENT_SECRET', None)
+EMAIL_OAUTH_SCOPE = env.str(
+    'EMAIL_OAUTH_SCOPE', 'https://outlook.office365.com/.default'
+)
+# Seconds before an access token expires when a new one gets requested, so
+# that a connection never authenticates with a token about to lapse
+EMAIL_OAUTH_TOKEN_EXPIRY_MARGIN = env.int('EMAIL_OAUTH_TOKEN_EXPIRY_MARGIN', 300)
+# Seconds to wait for the identity provider to issue an access token
+EMAIL_OAUTH_TOKEN_REQUEST_TIMEOUT = env.int('EMAIL_OAUTH_TOKEN_REQUEST_TIMEOUT', 30)
 
 # Size these to the SMTP provider actually configured for this deployment
 # (one provider at a time).

@@ -22,7 +22,7 @@ const FormLanding = React.lazy(() => import(/* webpackPrefetch: true */ '#/proje
 const FormSummary = React.lazy(() => import(/* webpackPrefetch: true */ '#/project/FormSummary'))
 const FormSubScreens = React.lazy(() => import(/* webpackPrefetch: true */ '#/project/FormSubScreens'))
 const FormXform = React.lazy(() => import(/* webpackPrefetch: true */ '#/components/formXform'))
-const FormJson = React.lazy(() => import(/* webpackPrefetch: true */ '#/components/formJson'))
+const FormJson = React.lazy(() => import(/* webpackPrefetch: true */ '#/components/FormJson'))
 const SectionNotFound = React.lazy(() => import(/* webpackPrefetch: true */ '#/components/sectionNotFound'))
 const SubmissionRoute = React.lazy(
   () => import(/* webpackPrefetch: true */ '#/components/submissions/single/submissionRoute'),

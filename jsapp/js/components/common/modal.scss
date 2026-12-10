@@ -142,23 +142,6 @@ $z-modal-x: 10;
   }
 }
 
-// NOTE: Subheader element is weirdly positioned because it is inside a padded
-// containter but has to appear as if it was outside of it.
-// Unfortunately we can't rely on `overflow: hidden` being there, so negative
-// margins hack isn't good enough. Other hacks are no good too.
-.modal__subheader {
-  background: colors.$kobo-gray-200;
-  padding: 20px 30px;
-  margin: -30px -30px 20px;
-  color: colors.$kobo-gray-700;
-
-  i {
-    margin: 5px 10px 10px 3px;
-    font-size: 24px;
-    float: left;
-  }
-}
-
 .modal__footer {
   padding: 0 30px 30px;
   margin-top: 20px;
@@ -179,13 +162,6 @@ $z-modal-x: 10;
   button:not(:first-of-type) {
     margin-left: 10px;
   }
-}
-
-.modal__hr {
-  margin: 20px -30px;
-  border: 0;
-  background-color: colors.$kobo-gray-300;
-  height: 1px;
 }
 
 // -----------------------------------------------------------------------------
