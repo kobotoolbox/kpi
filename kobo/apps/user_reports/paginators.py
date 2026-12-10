@@ -1,3 +1,4 @@
+from constance import config
 from django.conf import settings
 from django.utils.translation import gettext as t
 from rest_framework.exceptions import ValidationError
@@ -38,9 +39,17 @@ class UserReportsPagination(NoCountPagination):
 
     A deep offset reads every row that it skips, which gets slow on the whole
     view. A cursor does not, which makes it the way to export every row.
+
+    In both modes, `USER_REPORTS_PAGE_SIZE_LIMIT` caps the page size, the
+    default one included.
     """
 
     _cursor_paginator = None
+
+    def __init__(self):
+        # Read for each request, so that a change of the constance setting
+        # applies without a restart
+        self.max_limit = config.USER_REPORTS_PAGE_SIZE_LIMIT
 
     def get_paginated_response(self, data):
         if self._cursor_paginator:
@@ -75,4 +84,7 @@ class UserReportsPagination(NoCountPagination):
 
         self._cursor_paginator = UserReportsCursorPagination()
         self._cursor_paginator.max_page_size = self.max_limit
+        self._cursor_paginator.page_size = min(
+            settings.DEFAULT_API_PAGE_SIZE, self.max_limit
+        )
         return self._cursor_paginator.paginate_queryset(queryset, request, view)
