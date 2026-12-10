@@ -40,7 +40,7 @@ export const ButtonThemeKobo = Button.extend({
 
         // TODO: Consider standardizing global colors, or using them in a more standard way.
         ...(props.variant === 'light' && {
-          '--button-color': theme.colors.blue[6],
+          '--button-color': theme.colors.blue[7],
           '--button-bg': theme.colors.blue[0],
           '--button-hover': theme.colors.blue[1],
         }),

@@ -7,6 +7,7 @@ import moment from 'moment'
 import { fetchGet, handleApiFail } from '#/api'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import type { FailResponse } from '#/dataInterface'
+import { KOBO_COLORS } from '#/theme/kobo/colors'
 import { formatDate, recordKeys, recordValues } from '#/utils'
 import styles from './submissionsCountGraph.module.scss'
 
@@ -193,7 +194,7 @@ export default function SubmissionsCountGraph(props: SubmissionsCountGraphProps)
         responsive: true,
         elements: {
           bar: {
-            backgroundColor: '#64c0ff', // $kobo-mid-blue
+            backgroundColor: KOBO_COLORS.blue[3],
             borderRadius: 4,
           },
           point: {

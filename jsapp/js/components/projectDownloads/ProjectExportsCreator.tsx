@@ -781,6 +781,7 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
                     icon={IconHelpCircleFilled}
                     size='sm'
                     variant='transparent'
+                    c='gray.5'
                     tooltip={t(
                       'Saved export settings can be reused for future exports. They also generate a synchronous export link for a CSV or XLSX file that updates automatically as new data is submitted.',
                     )}

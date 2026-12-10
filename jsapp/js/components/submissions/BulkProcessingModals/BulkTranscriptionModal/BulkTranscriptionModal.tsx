@@ -305,6 +305,7 @@ export function BulkTranscriptionModal(props: BulkTranscriptionModalProps) {
             <ActionIcon
               size='sm'
               variant='transparent'
+              c='gray.5'
               icon={IconHelpCircleFilled}
               aria-label={t('About automatic approval')}
               tooltip={t('All generated transcripts will be approved automatically without requiring manual review')}
