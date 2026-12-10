@@ -1,6 +1,6 @@
 import { Box } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import DocumentTitle from 'react-document-title'
 import toast from 'react-hot-toast'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -51,6 +51,8 @@ export default function FormLanding() {
   const { uid = '' } = useParams<{ uid: string }>()
   const [prompt, setPrompt] = useState<FormLandingPromptState | null>(null)
   const [cloneName, setCloneName] = useState('')
+  // Mutation callbacks capture state when `mutate()` runs, so they read this ref for whether the prompt is still open.
+  const isRedeployPromptOpenRef = useRef(false)
 
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -91,6 +93,13 @@ export default function FormLanding() {
     }
   }, [queryClient, uid])
 
+  useEffect(() => {
+    isRedeployPromptOpenRef.current = prompt?.type === 'redeploy'
+    return () => {
+      isRedeployPromptOpenRef.current = false
+    }
+  }, [prompt])
+
   const asset = assetQuery.data?.status === 200 ? parsed({ ...assetQuery.data.data }) : undefined
 
   const createAssetMutation = useAssetsCreate({
@@ -125,7 +134,12 @@ export default function FormLanding() {
         actions.resources.loadAsset({ id: uidAsset }, true)
         notify(t('redeployed form'))
       },
-      onError: () => null,
+      // The open prompt shows the error inline; otherwise (closed, or the user left the page) report it globally.
+      onError: (err) => {
+        if (!isRedeployPromptOpenRef.current) {
+          handleError(err)
+        }
+      },
       onSettled: invalidateAssetQueries,
     },
   })
