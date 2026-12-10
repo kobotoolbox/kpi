@@ -15,7 +15,7 @@ import { dataInterface } from '#/dataInterface'
 import { type ImportErrorResponse, applyFileToAsset, applyUrlToAsset } from '#/dropzone.utils'
 import { ROUTES } from '#/router/routerConstants'
 import profileStore from '#/stores/profile'
-import { escapeHtml, isAValidUrl, join, notify } from '#/utils'
+import { escapeHtml, isAValidUrl, notify } from '#/utils'
 import styles from './ProjectSettings.module.scss'
 import { STEPS, type StepName, getStepTitle } from './constants'
 import StepChooseTemplate from './steps/StepChooseTemplate'
@@ -61,30 +61,29 @@ function getBaseTitle(context: ProjectSettingsContext) {
   }
 }
 
-function notifyImportFailure(response: ImportErrorResponse, sourceName: string | null) {
+function getImportErrorMessage(response: ImportErrorResponse, sourceName: string | null) {
   const messages = response?.messages || response?.responseJSON?.messages
-  const errorType = messages?.error_type
   const importError = messages?.error
 
   if (importError) {
-    const errLines: Array<string | JSX.Element> = [t('Import Failed!')]
-    if (sourceName) {
-      errLines.push(<code key='name'>Name: {sourceName}</code>)
-    }
-    errLines.push(
-      <code key='error'>
-        {errorType}: {escapeHtml(importError)}
-      </code>,
+    const errorType = messages?.error_type
+    return (
+      <div className={styles.importErrorMessage}>
+        {t('Import Failed!')}
+        {sourceName && (
+          <>
+            <br />
+            <code>{t('Name: ##name##').replace('##name##', () => sourceName)}</code>
+          </>
+        )}
+        <br />
+        <code>
+          {errorType}: {escapeHtml(importError)}
+        </code>
+      </div>
     )
-    // join returns an array of React nodes (strings and JSX elements with <br /> separators).
-    // The wrapping <div> is required: the toast container lays out its direct children with
-    // `display: flex`, so without a block-level wrapper the lines render side-by-side as columns.
-    const message = <div>{join(errLines, <br />)}</div>
-    notify.error(message)
   } else {
-    // Fallback for responses without structured error messages
-    // ImportErrorResponse doesn't have status/statusText, so we use a generic error
-    notify.error(t('Import Failed!'))
+    return null
   }
 }
 
@@ -114,6 +113,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
   const isModal = context !== PROJECT_SETTINGS_CONTEXTS.EXISTING
 
   const [isSessionLoaded, setIsSessionLoaded] = useState(!!profileStore.isLoggedIn)
+  const [importError, setImportError] = useState<React.ReactNode>(null)
   const [isSubmitPending, setIsSubmitPending] = useState(false)
   /** The asset being created or edited - populated after template/upload/import */
   const [formAsset, setFormAsset] = useState(props.formAsset)
@@ -409,6 +409,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
   function displayPreviousStep() {
     if (steps.previous) {
       displayStep(steps.previous)
+      setImportError(null)
     }
   }
 
@@ -539,6 +540,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
     evt.preventDefault()
 
     if (isAValidUrl(importUrl)) {
+      setImportError(null)
       setIsImportFromURLPending(true)
       setImportUrlButtonEnabled(false)
       setImportUrlButton(t('Retrieving form, please wait...'))
@@ -559,7 +561,13 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
             },
             (response) => {
               resetImportUrlButton()
-              notifyImportFailure(response, importUrl ? getFilenameFromURI(importUrl) : null)
+              const errorMessage = getImportErrorMessage(response, importUrl ? getFilenameFromURI(importUrl) : null)
+
+              if (errorMessage) {
+                setImportError(errorMessage)
+              } else {
+                notify.error(t('Import Failed!'))
+              }
             },
           )
         },
@@ -572,6 +580,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
 
   function onFileDrop(files: File[]) {
     if (files.length >= 1) {
+      setImportError(null)
       setIsUploadFilePending(true)
 
       getOrCreateFormAsset().then(
@@ -588,7 +597,13 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
             },
             (response) => {
               setIsUploadFilePending(false)
-              notifyImportFailure(response, files[0]?.name)
+              const errorMessage = getImportErrorMessage(response, files[0]?.name)
+
+              if (errorMessage) {
+                setImportError(errorMessage)
+              } else {
+                notify.error(t('Import Failed!'))
+              }
             },
           )
         },
@@ -671,6 +686,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
           previousStep={steps.previous}
           onBack={displayPreviousStep}
           modalStyle={modalStyle}
+          importError={importError}
         />
       )
 
@@ -686,6 +702,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
           onBack={displayPreviousStep}
           isBackDisabled={isBackDisabled}
           modalStyle={modalStyle}
+          importError={importError}
         />
       )
 

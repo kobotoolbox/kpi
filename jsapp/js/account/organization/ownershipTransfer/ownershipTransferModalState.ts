@@ -9,6 +9,7 @@ export type OwnershipTransferModalState =
   | 'unavailable'
   | 'sentByCurrentUser'
   | 'pending'
+  | 'billingReview'
 
 export interface OwnershipTransferModalInput {
   /** first fetch is in flight */
@@ -25,6 +26,10 @@ export interface OwnershipTransferModalInput {
   hasResponded: boolean
   /** HTTP status of the failed accept or decline, or `null` */
   responseErrorStatus: number | null
+  /** The accept went through */
+  isAccepted: boolean
+  /** The sender asked for the new owner to review the team's billing details, and billing is on */
+  isBillingReviewRequested: boolean
 }
 
 /** Returns `null` when there is nothing to show yet, e.g. while the query is disabled. */
@@ -36,7 +41,14 @@ export function getOwnershipTransferModalState({
   isSender,
   hasResponded,
   responseErrorStatus,
+  isAccepted,
+  isBillingReviewRequested,
 }: OwnershipTransferModalInput): OwnershipTransferModalState | null {
+  // The transfer is done at this point, so nothing about it, e.g. a failed background refetch, should replace this step
+  if (isAccepted && isBillingReviewRequested) {
+    return 'billingReview'
+  }
+
   if (isLoading) {
     return 'loading'
   }

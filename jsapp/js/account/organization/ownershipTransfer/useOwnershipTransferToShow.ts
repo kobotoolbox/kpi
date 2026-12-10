@@ -20,7 +20,9 @@ let isDismissed = false
  * Which ownership transfer to show the accept modal for: the one linked from the request email, or else a pending one
  * sent to the user, until they close it for this page load.
  *
- * `isOpen` follows that, but the ids stick around after closing, so the modal keeps its content while it fades out.
+ * Once open, it stays open until closed, even if the transfer stops being pending meanwhile: accepting it does that,
+ * and the modal may still have a step to show. The ids stick around after closing, so the modal keeps its content
+ * while it fades out.
  */
 export function useOwnershipTransferToShow() {
   const urlParams = useOwnershipTransferParams()
@@ -66,5 +68,5 @@ export function useOwnershipTransferToShow() {
     rerender()
   }
 
-  return { isOpen: idsToShow !== null, ids: lastIds, close }
+  return { isOpen: idsToShow !== null || (lastIds !== null && !isDismissed), ids: lastIds, close }
 }
