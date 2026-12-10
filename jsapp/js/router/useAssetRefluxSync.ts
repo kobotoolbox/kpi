@@ -28,20 +28,23 @@ export function useAssetRefluxSync(assetUid: string | undefined) {
     // Cancels a refetch in flight, as it may have started before this change
     const invalidateAsset = () => invalidateItem(queryKey, queryClient)
 
-    // A save returns the whole asset, so it goes straight into the cache
+    // A save returns the whole asset, so it goes straight into the cache, even before the first load lands
     const applySavedAsset = async (savedAsset: AssetResponse) => {
-      // Cancelling the first load would leave the query empty
-      if (savedAsset.uid !== assetUid || queryClient.getQueryData<assetsRetrieveResponse>(queryKey)?.status !== 200) {
+      if (savedAsset.uid !== assetUid) {
         return
       }
 
-      // A refetch in flight may predate the save and undo it. Exact, so queries nested under this key keep running.
+      // A fetch in flight may predate the save and undo it. Exact, so queries nested under this key keep running.
       await queryClient.cancelQueries({ queryKey, exact: true })
-      queryClient.setQueryData<assetsRetrieveResponse>(queryKey, (cached) =>
-        cached?.status === 200
-          ? { ...cached, data: getNewerAsset(cached.data as unknown as AssetResponse, savedAsset) as unknown as Asset }
-          : cached,
-      )
+      queryClient.setQueryData<assetsRetrieveResponse>(queryKey, (cached) => {
+        const cachedAsset = cached?.status === 200 ? (cached.data as unknown as AssetResponse) : null
+        return {
+          status: 200,
+          // Before the first load lands there's no response to take them from
+          headers: cached?.headers ?? new Headers(),
+          data: getNewerAsset(cachedAsset, savedAsset) as unknown as Asset,
+        }
+      })
     }
 
     const unlisteners = [

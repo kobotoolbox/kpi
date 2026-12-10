@@ -3,7 +3,7 @@ import type { RequestHandler } from 'msw'
 import { http, HttpResponse } from 'msw'
 import { Outlet, useLocation, useParams } from 'react-router-dom'
 import { reactRouterOutlets, reactRouterParameters, withRouter } from 'storybook-addon-remix-react-router'
-import { expect, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import { actions } from '#/actions'
 import { endpoints } from '#/api.endpoints'
 import type { Asset } from '#/api/models/asset'
@@ -52,13 +52,18 @@ const buildAsset = (permissions: Asset['effective_permissions']) =>
     effective_permissions: permissions,
   })
 
-/** Mutable, so a story can count the gate's requests, or turn the server against it mid-story. */
-const assetServer = { requestCount: 0, status: 200 }
+/** Mutable, so a story can count the gate's requests, hold them, or turn the server against it mid-story. */
+const assetServer: { requestCount: number; status: number; hold?: Promise<void>; release: () => void } = {
+  requestCount: 0,
+  status: 200,
+  release: () => {},
+}
 
 /** Serves `asset`, or fails with `assetServer.status` once a story sets one. */
 const assetLoadedMock = (asset: Asset): RequestHandler =>
-  http.get(endpoints.ASSET_URL, () => {
+  http.get(endpoints.ASSET_URL, async () => {
     assetServer.requestCount++
+    await assetServer.hold
     return assetServer.status === 200
       ? HttpResponse.json(asset)
       : HttpResponse.json({ detail: 'Nope.' }, { status: assetServer.status })
@@ -67,6 +72,15 @@ const assetLoadedMock = (asset: Asset): RequestHandler =>
 const resetAssetServer = () => {
   assetServer.requestCount = 0
   assetServer.status = 200
+  assetServer.hold = undefined
+}
+
+/** Keeps the asset responses back until `assetServer.release()`. */
+const holdAssetResponses = () => {
+  resetAssetServer()
+  assetServer.hold = new Promise((resolve) => {
+    assetServer.release = resolve
+  })
 }
 
 /** Refreshes the asset the way a Reflux archive does, with the server now answering `status`. */
@@ -194,6 +208,31 @@ export const SaveReachesThePage: Story = {
 
     await canvas.findByRole('heading', { level: 1, name: 'Project settings of Renamed survey' })
     expect(assetServer.requestCount).toBe(1)
+  },
+}
+
+/** A save landing while the first load is still on its way wins over that older load. */
+export const SaveDuringFirstLoadIsKept: Story = {
+  parameters: {
+    msw: { handlers: [assetLoadedMock(buildAsset([{ codename: 'change_asset' }])), sessionAuthenticatedMock()] },
+  },
+  beforeEach: holdAssetResponses,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(assetServer.requestCount).toBe(1))
+
+    const savedAsset = {
+      ...buildAsset([{ codename: 'change_asset' }]),
+      name: 'Renamed survey',
+      date_modified: '2026-12-01T10:05:00.000000Z',
+    }
+    actions.resources.updateAsset.completed(savedAsset as unknown as AssetResponse)
+    await canvas.findByRole('heading', { level: 1, name: 'Project settings of Renamed survey' })
+
+    assetServer.release()
+    // Gives the older response time to land, if it still could
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(canvas.getByRole('heading', { level: 1, name: 'Project settings of Renamed survey' })).toBeInTheDocument()
   },
 }
 
