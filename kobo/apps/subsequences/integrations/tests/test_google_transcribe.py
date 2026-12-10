@@ -92,6 +92,17 @@ def chunking():
         )
 
 
+@pytest.fixture(autouse=True)
+def in_celery_worker():
+    """
+    Run as the Celery poll does, the only place a whole-file job is started,
+    unless a test sets `current_worker_task` to `None` for a web request
+    """
+    with patch(f'{SERVICE_MODULE}.celery_app') as celery_app:
+        celery_app.current_worker_task = MagicMock()
+        yield celery_app
+
+
 @pytest.fixture
 def starting_service():
     """
@@ -515,6 +526,26 @@ def test_a_recording_up_to_the_hard_limit_goes_to_google_whole(
     starting_service._before_new_operation.assert_called_once_with()
     starting_service._start_operation.assert_called_once()
     chunking.run.start.assert_not_called()
+
+
+@pytest.mark.parametrize('run', [LAUNCH, POLL])
+def test_a_web_request_leaves_the_whole_file_job_to_the_poll(
+    starting_service, chunking, in_celery_worker, run
+):
+    """
+    Converting and uploading can outlast the request timeout, and a request
+    killed midway would leave its run with no poll to end it. The launch still
+    checks the usage limit, so the user gets the error in the response
+    """
+    in_celery_worker.current_worker_task = None
+
+    result = starting_service.process_data('audio', {'language': 'en'}, **run)
+
+    assert result == {'status': 'in_progress'}
+    starting_service._start_operation.assert_not_called()
+    chunking.run.start.assert_not_called()
+    if run['is_launch']:
+        starting_service._before_new_operation.assert_called_once_with()
 
 
 @pytest.mark.parametrize('run, usage_checked', [(LAUNCH, True), (POLL, False)])

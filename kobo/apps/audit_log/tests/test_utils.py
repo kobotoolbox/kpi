@@ -32,8 +32,7 @@ class LookbackUtilsTestCase(TestCase):
     @pytest.mark.skipif(
         settings.STRIPE_ENABLED, reason='Tests non-stripe functionality'
     )
-    @override_settings(PROJECT_HISTORY_LOG_LIFESPAN=10)
-    @override_settings(ACCESS_LOG_LIFESPAN=5)
+    @override_settings(AUDIT_LOG_LIFESPAN=5)
     def test_lookback_if_subscription_missing_log_lookback_days_limit(self):
         someuser = User.objects.get(username='someuser')
         assert get_max_lookback_days(someuser) == 5
@@ -48,8 +47,7 @@ class LookbackUtilsTestCase(TestCase):
         assert get_max_lookback_days(someuser) == int(lookback_days)
 
     @pytest.mark.skipif(not settings.STRIPE_ENABLED, reason='Stripe is not enabled')
-    @override_settings(PROJECT_HISTORY_LOG_LIFESPAN=10)
-    @override_settings(ACCESS_LOG_LIFESPAN=5)
+    @override_settings(AUDIT_LOG_LIFESPAN=5)
     def test_lookback_if_no_default_plan(self):
         someuser = User.objects.get(username='someuser')
         assert get_max_lookback_days(someuser) == 5

@@ -56,9 +56,11 @@ permissionsActions.removeAssetPermission.failed.listen(() => {
 permissionsActions.bulkSetAssetPermissions.failed.listen(() => {
   notify(t('Failed to update permissions'), 'error')
 })
+// Both force a refresh, as the cached asset still has the old permissions. Orval mutations reach these through the
+// reflux bridge too.
 permissionsActions.assignAssetPermission.completed.listen((uid) => {
   // needed to update publicShareSettings after enabling link sharing
-  actions.resources.loadAsset({ id: uid })
+  actions.resources.loadAsset({ id: uid }, true)
 })
 permissionsActions.copyPermissionsFrom.completed.listen((sourceUid, targetUid) => {
   actions.resources.loadAsset({ id: targetUid })
@@ -67,7 +69,7 @@ permissionsActions.removeAssetPermission.completed.listen((uid, isNonOwner) => {
   // Avoid this call if a non-owner removed their own permissions as it will fail
   if (!isNonOwner) {
     // needed to update publicShareSettings after disabling link sharing
-    actions.resources.loadAsset({ id: uid })
+    actions.resources.loadAsset({ id: uid }, true)
   }
 })
 

@@ -12,7 +12,6 @@ import PasswordInput from '#/components/common/PasswordInput'
 import { ROOT_URL } from '#/constants'
 import type { FailResponse } from '#/dataInterface'
 import envStore from '#/envStore'
-import { FeatureFlag, useFeatureFlag } from '#/featureFlags'
 import profileStore from '#/stores/profile'
 import { notify } from '#/utils'
 import styles from './updatePasswordForm.module.scss'
@@ -45,13 +44,11 @@ export default function UpdatePasswordForm(props: UpdatePasswordFormProps) {
   /** A token or recovery code, asked for when 2FA is on */
   const [mfaCode, setMfaCode] = useState('')
   const [mfaCodeError, setMfaCodeError] = useState<string[] | undefined>()
-  /** The backend asked for a code, so the field shows even with the flag off or no 2FA status */
+  /** The backend asked for a code, so the field shows even with no 2FA status */
   const [wasCodeAsked, setWasCodeAsked] = useState(false)
 
-  const isAuthRedesignEnabled = useFeatureFlag(FeatureFlag.authRedesignEnabled)
   const { data: mfaStatus } = useMfaStatus()
-  // Upfront only behind the flag until DEV-3258 makes the backend require the code
-  const isCodeNeeded = (isAuthRedesignEnabled && Boolean(mfaStatus?.isActive)) || wasCodeAsked
+  const isCodeNeeded = Boolean(mfaStatus?.isActive) || wasCodeAsked
 
   useEffect(() => {
     when(() => envStore.isReady).then(() => setIsEnvStoreReady(true))

@@ -15,3 +15,9 @@ URL Pattern | View Class or Function | View Name | Replacement
 All previously deprecated `v1` endpoints (KoboCAT and KPI) were permanently
 removed as of release 2.026.22. See [REMOVALS.md](REMOVALS.md) for the
 complete list.
+
+# Settings deprecations
+
+## As of 2.027.xx
+
+PROJECT_HISTORY_LOG_LIFESPAN and ACCESS_LOG_LIFESPAN are deprecated. Use the single AUDIT_LOG_LIFESPAN setting instead.
