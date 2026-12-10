@@ -1,7 +1,7 @@
 import React from 'react'
 
 import { Navigate, Route, generatePath, useParams } from 'react-router-dom'
-import assetStore from '#/assetStore'
+import { useAssetQuery } from '#/api/useAssetQuery'
 import { PERMISSIONS_CODENAMES } from '#/components/permissions/permConstants'
 import { getProcessingQuestionType } from '#/components/processing/common/questionType'
 import { getAvailableTabsForQuestionType } from '#/components/processing/common/utils'
@@ -16,7 +16,7 @@ const ProcessingRootRedirect = () => {
 
   // The asset should already be cached from wherever the user navigated here
   // (e.g. the submissions table), so we can pick the default tab synchronously.
-  const asset = params.uid ? assetStore.getAsset(params.uid) : undefined
+  const { data: asset } = useAssetQuery(params.uid)
   const xpath = params.xpath ? decodeURLParamWithSlash(params.xpath) : undefined
   // No submission here, so a question the form no longer has gets the generic default, which the guard in
   // `SingleProcessingRoute` corrects once the submission is loaded.

@@ -28,6 +28,7 @@ from kobo.apps.languages.exceptions import LanguageNotSupported
 from kobo.apps.languages.models.transcription import TranscriptionService
 from kobo.apps.openrosa.apps.logger.models.attachment import Attachment
 from kobo.apps.organizations.constants import UsageType
+from kobo.celery import celery_app
 from kpi.exceptions import (
     AttachmentNotFoundException,
     InvalidXPathException,
@@ -196,7 +197,9 @@ class GoogleTranscriptionService(
         `GoogleService.process_data()`
 
         A recording longer than `CHUNK_HARD_LIMIT_SECONDS` is transcribed in
-        chunks, see `ChunkedTranscriptionRun`. Any other goes to Google whole
+        chunks, see `ChunkedTranscriptionRun`. Any other goes to Google whole.
+        Either way a new job is only started in a Celery worker: a web request
+        answers `in_progress` and leaves it to the poll it schedules
 
         Returns:
         - `in_progress` while Google is still processing
@@ -293,6 +296,13 @@ class GoogleTranscriptionService(
 
         if is_long:
             return chunked_run.start(self, attachment, is_launch=is_launch)
+
+        if not celery_app.current_worker_task:
+            # Converting and uploading a recording can outlast the web server's
+            # request timeout, and a request killed midway leaves its run
+            # in progress with no poll to end it: the poll the launch schedules
+            # starts the job instead
+            return {'status': 'in_progress'}
         return self._start_operation(xpath, attachment, config, bulk_action_item)
 
     def _start_operation(
@@ -305,7 +315,7 @@ class GoogleTranscriptionService(
         """
         Convert the whole file, launch its Google batch job and wait for it up
         to `ASR_MT_GOOGLE_REQUEST_TIMEOUT`, so a short clip can come back
-        complete within the request
+        complete without waiting for the next poll
         """
         converted_audio = self.get_converted_audio(attachment)
 

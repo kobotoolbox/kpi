@@ -184,10 +184,13 @@ export default class SharingForm extends React.Component<SharingFormProps, Shari
     return (
       <Stack
         gap='xxl'
-        // The parent modal has `closeOnEscape` disabled (see `openSharingModal`), so we handle Escape here. Nested
-        // confirmation modals render in their own portal, so their Escape presses never bubble up to this handler.
+        // The parent modal has `closeOnEscape` disabled (see `openSharingModal`), so we handle Escape here.
         onKeyDown={(evt: React.KeyboardEvent) => {
           if (evt.key !== 'Escape' || evt.isPropagationStopped()) {
+            return
+          }
+          // React bubbles events out of portals, so skip Escape from a nested modal. That one closes itself.
+          if (!evt.currentTarget.contains(evt.target as Node)) {
             return
           }
           // Same check Mantine does internally: elements like an open Select dropdown consume Escape themselves, and

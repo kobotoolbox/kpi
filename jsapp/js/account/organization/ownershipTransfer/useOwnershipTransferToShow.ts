@@ -5,7 +5,7 @@ import {
   useOrganizationsOwnershipTransfersList,
 } from '#/api/react-query/user-team-organization-usage'
 import { useOrganizationAssumed } from '#/api/useOrganizationAssumed'
-import { useProfile } from '#/stores/useProfile'
+import { useAuthStatus } from '#/auth/useAuthStatus'
 import { type OwnershipTransferIds, getOwnershipTransferToShow } from './ownershipTransferToShow'
 import { useOwnershipTransferParams } from './useOwnershipTransferParams'
 
@@ -27,8 +27,7 @@ let isDismissed = false
 export function useOwnershipTransferToShow() {
   const urlParams = useOwnershipTransferParams()
   const [organization] = useOrganizationAssumed()
-  // TODO: DEV-1868 read this from `useAuthStatus` once the auth redesign flag is gone - with it off, that query never runs
-  const profile = useProfile()
+  const { data: authStatus } = useAuthStatus()
   const [, rerender] = useReducer((count: number) => count + 1, 0)
 
   // Only an admin can be a recipient, and the organization already says whether a transfer is pending, so most users
@@ -51,7 +50,7 @@ export function useOwnershipTransferToShow() {
   const idsToShow = getOwnershipTransferToShow({
     urlIds: urlParams.ids,
     pendingTransfers: pendingTransfersQuery.data,
-    username: profile.currentLoggedAccount?.username,
+    username: authStatus?.user?.username,
     isDismissed,
   })
 

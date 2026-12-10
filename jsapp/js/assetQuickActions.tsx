@@ -3,8 +3,7 @@
  * these are meant to change the data on back-end.
  *
  * The reason for creating this file is to not burden `assetUtils.ts` with more
- * lines of code and to kill `mixins.tsx` as soon as possible (aiming at first
- * quarter of 2024 AKA The Far Future With Flying Cars :fingers_crossed:).
+ * lines of code.
  */
 
 import React from 'react'
