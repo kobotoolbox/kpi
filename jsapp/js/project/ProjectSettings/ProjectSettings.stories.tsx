@@ -1,11 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
-import { useEffect } from 'react'
-import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
+import type { CSSProperties } from 'react'
+import { MemoryRouter } from 'react-router-dom'
 import { fn } from 'storybook/test'
 import { PROJECT_SETTINGS_CONTEXTS } from '#/constants'
 import assetsMock from '#/endpoints/assets.mocks'
 import environmentMock from '#/endpoints/environment.mocks'
-import * as legacyRouter from '#/router/legacy'
 import { withMinHeightWrapper } from '#/storybookUtils'
 import { STEPS } from './constants'
 import { ProjectSettings } from './index'
@@ -18,47 +17,6 @@ import type { ProjectSettingsFields, ProjectSettingsProps } from './types'
 // Mock callbacks
 const onProjectDetailsChange = fn()
 const onSetModalTitle = fn()
-
-/**
- * Inner component that injects a mock router singleton for the legacy router.
- * Must be inside MemoryRouter so hooks work.
- */
-function LegacyRouterInjector({ children }: { children: React.ReactNode }) {
-  const navigate = useNavigate()
-  const location = useLocation()
-
-  // Inject router immediately during render (before children mount)
-  // This prevents the "router is null" error when child components mount
-  const mockRouter: any = {
-    subscribe: () => () => {}, // Returns unsubscribe function
-    state: {
-      location,
-      navigation: { state: 'idle' },
-      historyAction: 'POP',
-      loaderData: {},
-      actionData: null,
-      errors: null,
-    },
-    navigate,
-  }
-
-  // Inject before first render
-  if (legacyRouter.router === null) {
-    legacyRouter.injectRouter(mockRouter)
-  }
-
-  useEffect(() => {
-    // Ensure it's injected
-    legacyRouter.injectRouter(mockRouter)
-
-    return () => {
-      // Clean up: reset to null on unmount
-      legacyRouter.injectRouter(null as any)
-    }
-  }, [navigate, location])
-
-  return <>{children}</>
-}
 
 /**
  * Wrapper component for ProjectSettings with default props.
@@ -82,12 +40,11 @@ const meta: Meta<typeof ProjectSettingsWrapper> = {
   decorators: [
     (Story) => (
       <MemoryRouter>
-        <LegacyRouterInjector>
-          <Story />
-        </LegacyRouterInjector>
+        <Story />
       </MemoryRouter>
     ),
-    withMinHeightWrapper(600),
+    // Steps bleed out by the modal's padding, which only a Mantine modal sets
+    withMinHeightWrapper(600, { '--mb-padding': 'var(--mantine-spacing-lg)' } as CSSProperties),
   ],
   argTypes: {
     context: {

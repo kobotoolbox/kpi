@@ -38,7 +38,6 @@ const EXCLUDED_TYPES = [
  *
  * @prop {object} asset
  * @prop {object[]} data - submissions data (all user responses)
- * @prop {number} totalSubmissions - number of all submissions
  * @prop {string|number[]} selectedSubmissions - list of ids of submissions selected for bulk editing
  * @prop {function} onSelectedQuestionChange - called with the label of the question being edited, or `null` when
  * back on the questions list; the modal wrapper uses it to keep the title in sync with the displayed step
