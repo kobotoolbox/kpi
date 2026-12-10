@@ -56,7 +56,7 @@ export function formatPlanPrice(price: PriceWithProduct): string | null {
     maximumFractionDigits: 2,
   })
 
-  let template = '##AMOUNT## ##CURRENCY##'
+  let template = t('##AMOUNT## ##CURRENCY##')
   if (recurring?.interval_count === 1 && recurring.interval === 'month') {
     template = t('##AMOUNT## ##CURRENCY## per month')
   } else if (recurring?.interval_count === 1 && recurring.interval === 'year') {
