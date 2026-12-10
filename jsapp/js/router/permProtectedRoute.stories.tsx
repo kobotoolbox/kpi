@@ -7,10 +7,7 @@ import { expect, within } from 'storybook/test'
 import { actions } from '#/actions'
 import { endpoints } from '#/api.endpoints'
 import type { Asset } from '#/api/models/asset'
-import {
-  getAssetsRetrieveMockHandler,
-  getAssetsRetrieveResponseMock,
-} from '#/api/react-query/manage-projects-and-library-content/msw'
+import { getAssetsRetrieveResponseMock } from '#/api/react-query/manage-projects-and-library-content/msw'
 import { useAssetQuery } from '#/api/useAssetQuery'
 import { PERMISSIONS_CODENAMES } from '#/components/permissions/permConstants'
 import type { AssetResponse } from '#/dataInterface'
@@ -18,10 +15,11 @@ import { sessionAnonymousMock, sessionAuthenticatedMock } from '#/endpoints/alla
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import { AUTH_ROUTES, ROUTES } from '#/router/routerConstants'
 import { setAnonymousProfileForStories } from '#/stores/profile.mocks'
+import ToasterConfig from '#/toasterConfig'
 import PermProtectedRoute from './permProtectedRoute'
 
-// The gate every asset route sits behind, on a project settings deep link. These stories cover what it does once it
-// has turned somebody away.
+// The gate every asset route sits behind, on a project settings deep link: who it lets in, who it turns away, and how
+// it keeps the asset current.
 
 const ASSET_UID = 'aStoryAsset'
 
@@ -54,18 +52,27 @@ const buildAsset = (permissions: Asset['effective_permissions']) =>
     effective_permissions: permissions,
   })
 
-/** Mutable, so a story can reset it in `beforeEach` and check how many times the gate asked. */
-const assetRequests = { count: 0 }
+/** Mutable, so a story can count the gate's requests, or turn the server against it mid-story. */
+const assetServer = { requestCount: 0, status: 200 }
 
-/** Serves `asset`, counting the requests. */
+/** Serves `asset`, or fails with `assetServer.status` once a story sets one. */
 const assetLoadedMock = (asset: Asset): RequestHandler =>
-  getAssetsRetrieveMockHandler(() => {
-    assetRequests.count++
-    return asset
+  http.get(endpoints.ASSET_URL, () => {
+    assetServer.requestCount++
+    return assetServer.status === 200
+      ? HttpResponse.json(asset)
+      : HttpResponse.json({ detail: 'Nope.' }, { status: assetServer.status })
   })
 
-const resetAssetRequests = () => {
-  assetRequests.count = 0
+const resetAssetServer = () => {
+  assetServer.requestCount = 0
+  assetServer.status = 200
+}
+
+/** Refreshes the asset the way a Reflux archive does, with the server now answering `status`. */
+const refreshAssetWith = (status: number) => {
+  assetServer.status = status
+  actions.resources.setDeploymentActive.completed({})
 }
 
 /** The addon renders the story at the parent route, so this is what the matched route lands in. */
@@ -145,12 +152,12 @@ export const PermittedSeesThePage: Story = {
   parameters: {
     msw: { handlers: [assetLoadedMock(buildAsset([{ codename: 'change_asset' }])), sessionAuthenticatedMock()] },
   },
-  beforeEach: resetAssetRequests,
+  beforeEach: resetAssetServer,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
     await canvas.findByRole('heading', { level: 1, name: 'Project settings of Water survey' })
-    expect(assetRequests.count).toBe(1)
+    expect(assetServer.requestCount).toBe(1)
   },
 }
 
@@ -173,7 +180,7 @@ export const SaveReachesThePage: Story = {
   parameters: {
     msw: { handlers: [assetLoadedMock(buildAsset([{ codename: 'change_asset' }])), sessionAuthenticatedMock()] },
   },
-  beforeEach: resetAssetRequests,
+  beforeEach: resetAssetServer,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByRole('heading', { level: 1, name: 'Project settings of Water survey' })
@@ -186,6 +193,50 @@ export const SaveReachesThePage: Story = {
     actions.resources.updateAsset.completed(savedAsset as unknown as AssetResponse)
 
     await canvas.findByRole('heading', { level: 1, name: 'Project settings of Renamed survey' })
-    expect(assetRequests.count).toBe(1)
+    expect(assetServer.requestCount).toBe(1)
+  },
+}
+
+/** A refresh the server fails keeps the page, and anything unsaved on it, and says so. */
+export const RefreshFailureKeepsThePage: Story = {
+  parameters: {
+    msw: { handlers: [assetLoadedMock(buildAsset([{ codename: 'change_asset' }])), sessionAuthenticatedMock()] },
+  },
+  decorators: [
+    (Story) => (
+      <>
+        <ToasterConfig />
+        <Story />
+      </>
+    ),
+  ],
+  beforeEach: resetAssetServer,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { level: 1, name: 'Project settings of Water survey' })
+
+    refreshAssetWith(500)
+
+    await canvas.findByText('Could not refresh this page, so it may be out of date.')
+    expect(canvas.getByRole('heading', { level: 1, name: 'Project settings of Water survey' })).toBeInTheDocument()
+    expect(assetServer.requestCount).toBe(2)
+  },
+}
+
+/** A refresh saying the user has lost access takes the page away. */
+export const RefreshLosingAccessShowsTheRefusal: Story = {
+  parameters: {
+    ...allowFailingLinkContrast,
+    msw: { handlers: [assetLoadedMock(buildAsset([{ codename: 'change_asset' }])), sessionAuthenticatedMock()] },
+  },
+  beforeEach: resetAssetServer,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { level: 1, name: 'Project settings of Water survey' })
+
+    refreshAssetWith(404)
+
+    await canvas.findByText('Access Denied')
+    expect(canvas.queryByRole('heading', { level: 1, name: /Project settings/ })).not.toBeInTheDocument()
   },
 }

@@ -35,8 +35,9 @@ export function useAssetRefluxSync(assetUid: string | undefined) {
         return
       }
 
-      // A refetch in flight may predate the save, and would undo it on landing
-      await queryClient.cancelQueries({ queryKey })
+      // A refetch in flight may predate the save, and would undo it on landing. Exact, as the asset's sub-resources
+      // (submissions etc.) share this key prefix.
+      await queryClient.cancelQueries({ queryKey, exact: true })
       queryClient.setQueryData<assetsRetrieveResponse>(queryKey, (cached) =>
         cached?.status === 200
           ? { ...cached, data: getNewerAsset(cached.data as unknown as AssetResponse, savedAsset) as unknown as Asset }

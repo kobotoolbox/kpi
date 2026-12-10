@@ -13,6 +13,7 @@ import { decodeURLParamWithSlash } from '#/components/processing/routes.utils'
 import type { AssetResponse } from '#/dataInterface'
 import RouteGuardSpinner from '#/router/RouteGuardSpinner'
 import AccessDenied from '#/router/accessDenied'
+import { notify } from '#/utils'
 import { useAssetRefluxSync } from './useAssetRefluxSync'
 
 interface PermProtectedRouteProps {
@@ -68,6 +69,10 @@ function getLoadFailure(error: OrvalFetchError): AssetAccessDeniedProps {
   return { errorMessage: error.message }
 }
 
+/** Whether the user can't see the asset (anymore), rather than it just failing to load this time. */
+const isAccessRefused = (error: OrvalFetchError) =>
+  error instanceof ServerError && [401, 403, 404].includes(error.response.status)
+
 function hasRequiredPermissions(asset: AssetResponse, requiredPermissions: PermissionCodename[], requireAll: boolean) {
   // Partial permission is as good as full here
   const hasPermission = (permission: PermissionCodename) =>
@@ -93,8 +98,22 @@ export default function PermProtectedRoute({
   const assetQuery = useAssetQuery(params.uid)
   useAssetRefluxSync(params.uid)
 
-  // Also when a refetch fails, e.g. after the user lost access
-  if (assetQuery.isError) {
+  // Any other failed refresh keeps the page, as it may hold unsaved work
+  const isRefreshFailed = assetQuery.isRefetchError && !isAccessRefused(assetQuery.error)
+  // Not while a retry is in flight, e.g. the one a remount starts
+  const shouldReportRefreshFailure = isRefreshFailed && !assetQuery.isFetching
+
+  useEffect(() => {
+    if (shouldReportRefreshFailure) {
+      notify.error(
+        t('Could not refresh this page, so it may be out of date.'),
+        { id: `asset-refresh-failed-${params.uid}` },
+        String(assetQuery.error),
+      )
+    }
+  }, [shouldReportRefreshFailure, assetQuery.error, params.uid])
+
+  if (assetQuery.isError && !isRefreshFailed) {
     return <AssetAccessDenied {...getLoadFailure(assetQuery.error)} />
   }
 
