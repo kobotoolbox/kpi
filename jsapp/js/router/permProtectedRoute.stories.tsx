@@ -197,7 +197,7 @@ export const SaveReachesThePage: Story = {
   },
 }
 
-/** A refresh the server fails keeps the page, and anything unsaved on it, and says so. */
+/** A refresh the server fails keeps the page and anything unsaved on it, with a toast saying so. */
 export const RefreshFailureKeepsThePage: Story = {
   parameters: {
     msw: { handlers: [assetLoadedMock(buildAsset([{ codename: 'change_asset' }])), sessionAuthenticatedMock()] },

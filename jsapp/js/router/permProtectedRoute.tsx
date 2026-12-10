@@ -69,7 +69,7 @@ function getLoadFailure(error: OrvalFetchError): AssetAccessDeniedProps {
   return { errorMessage: error.message }
 }
 
-/** Whether the user can't see the asset (anymore), rather than it just failing to load this time. */
+/** Whether the server refused the asset, rather than failing to load it this once. */
 const isAccessRefused = (error: OrvalFetchError) =>
   error instanceof ServerError && [401, 403, 404].includes(error.response.status)
 
@@ -98,13 +98,14 @@ export default function PermProtectedRoute({
   const assetQuery = useAssetQuery(params.uid)
   useAssetRefluxSync(params.uid)
 
-  // Any other failed refresh keeps the page, as it may hold unsaved work
+  // A refresh that fails without refusing access keeps the page, which may hold unsaved work
   const isRefreshFailed = assetQuery.isRefetchError && !isAccessRefused(assetQuery.error)
-  // Not while a retry is in flight, e.g. the one a remount starts
+  // Not while a refetch is still in flight, e.g. after a remount
   const shouldReportRefreshFailure = isRefreshFailed && !assetQuery.isFetching
 
   useEffect(() => {
     if (shouldReportRefreshFailure) {
+      // The id keeps repeated failures to one toast
       notify.error(
         t('Could not refresh this page, so it may be out of date.'),
         { id: `asset-refresh-failed-${params.uid}` },
