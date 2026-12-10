@@ -560,9 +560,9 @@ CONSTANCE_CONFIG = {
         'their storage limits.'
     ),
     'AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN': (
-        5,
+        1,
         'Number of users over their storage limit whose attachments are moved '
-        'to trash on each run, every 5 minutes. Users take turns: the next run '
+        'to trash on each run, every minute. Users take turns: the next run '
         'continues with the following ones.\n'
         'Turn off `AUTO_DELETE_ATTACHMENTS` to pause the deletion.',
         'natural_int',
@@ -1794,10 +1794,11 @@ if STRIPE_ENABLED:
 
     # Small and frequent runs: each one queues at most
     # `AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN` users, and each user gets at most
-    # `AUTO_DELETE_ATTACHMENTS_MAX_PER_USER` attachments trashed per run
+    # `AUTO_DELETE_ATTACHMENTS_MAX_PER_USER` attachments trashed per run.
+    # Running every minute keeps few tasks at once on KoboCAT
     CELERY_BEAT_SCHEDULE['attachment-cleanup-for-users-exceeding-limits'] = {
         'task': 'kobo.apps.trash_bin.tasks.attachment.schedule_auto_attachment_cleanup_for_users',  # noqa
-        'schedule': crontab(minute='*/5'),
+        'schedule': crontab(minute='*'),
         'options': {'queue': 'kpi_low_priority_queue'},
     }
 
