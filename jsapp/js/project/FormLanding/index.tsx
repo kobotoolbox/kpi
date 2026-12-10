@@ -1,11 +1,10 @@
-import { Box, Code, Stack, Text } from '@mantine/core'
+import { Box } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
 import React, { useEffect, useState } from 'react'
 import DocumentTitle from 'react-document-title'
 import toast from 'react-hot-toast'
 import { useNavigate, useParams } from 'react-router-dom'
 import { actions } from '#/actions'
-import { ServerError } from '#/api/ServerError'
 import type { ErrorDetail } from '#/api/models/errorDetail'
 import type { ErrorValidation } from '#/api/models/errorValidation'
 import { useAssetsPermissionAssignmentsBulkDestroy } from '#/api/react-query/manage-permissions'
@@ -27,7 +26,6 @@ import type { AssetResponse } from '#/dataInterface'
 import { openFormLanguagesModal } from '#/project/FormLanguagesManager'
 import { ROUTES } from '#/router/routerConstants'
 import profileStore from '#/stores/profile'
-import { replaceSupportEmail } from '#/textUtils'
 import { notify } from '#/utils'
 import FormLandingRedeploymentAlert from '../FormLandingRedeploymentAlert'
 import FormLandingActions from './FormLandingActions'
@@ -37,6 +35,7 @@ import FormLandingHistory from './FormLandingHistory'
 import FormLandingInfo from './FormLandingInfo'
 import FormLandingLanguages from './FormLandingLanguages'
 import FormLandingUnarchivePrompt from './FormLandingUnarchivePrompt'
+import { DeployValidationError, getDeployError } from './deployError'
 
 export type FormLandingCloneAssetType = AssetTypeName.survey | AssetTypeName.template
 
@@ -148,37 +147,22 @@ export default function FormLanding() {
     !isCurrentVersionDeployed(loadedAsset) && userCan('change_asset', loadedAsset)
 
   const handleError = (err: ErrorDetail | ErrorValidation) => {
-    const status = err instanceof ServerError ? err.response.status : undefined
-    const body = err instanceof ServerError ? (err.parsedResponse as { error?: unknown } | null) : null
+    const deployError = getDeployError(err)
 
-    // Only form validation errors are actionable by the user, so only those get the modal.
-    if (status === 400 && typeof body?.error === 'string') {
-      // A global modal, so it still shows if the user has left this page.
-      openKoboConfirmModal({
-        title: t('Unable to deploy'),
-        children: (
-          <Stack>
-            <Text>{t('Your form cannot be deployed because it contains errors:')}</Text>
-            <Code>{body.error}</Code>
-          </Stack>
-        ),
-        labels: { confirm: t('Ok'), cancel: '' },
-        cancelProps: { display: 'none' },
-        confirmProps: { variant: 'filled' },
-        centered: false,
-      })
+    if (deployError.type === 'generic') {
+      notify.error(deployError.message)
       return
     }
 
-    const message =
-      status === undefined
-        ? t(
-            'Could not deploy this form. Please check your connection and try again. If the problem persists, contact help@kobotoolbox.org',
-          )
-        : t(
-            'Could not deploy this form (error ##status##). Please try again. If the problem persists, contact help@kobotoolbox.org',
-          ).replace('##status##', String(status))
-    notify.error(replaceSupportEmail(message))
+    // A global modal, so it still shows if the user has left this page.
+    openKoboConfirmModal({
+      title: t('Unable to deploy'),
+      children: <DeployValidationError error={deployError.error} />,
+      labels: { confirm: t('Ok'), cancel: '' },
+      cancelProps: { display: 'none' },
+      confirmProps: { variant: 'filled' },
+      centered: false,
+    })
   }
 
   // We need to manually call loadAsset.completed until assetStore has migrated to React Query.
