@@ -1,4 +1,4 @@
-import { Box, Group, Stack } from '@mantine/core'
+import { Box, Code, Group, Stack } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
 import React, { useEffect, useState } from 'react'
 import DocumentTitle from 'react-document-title'
@@ -29,9 +29,9 @@ import type { AssetResponse } from '#/dataInterface'
 import { openFormLanguagesModal } from '#/project/FormLanguagesManager'
 import { ROUTES } from '#/router/routerConstants'
 import profileStore from '#/stores/profile'
+import { replaceSupportEmail } from '#/textUtils'
 import { notify } from '#/utils'
 import FormLandingRedeploymentAlert from '../FormLandingRedeploymentAlert'
-import DeployFailureMessage from './DeployFailureMessage'
 import FormLandingActions from './FormLandingActions'
 import FormLandingClonePrompt from './FormLandingClonePrompt'
 import FormLandingCollectData from './FormLandingCollectData'
@@ -141,10 +141,32 @@ export default function FormLanding() {
     !isCurrentVersionDeployed(loadedAsset) && userCan('change_asset', loadedAsset)
 
   const handleError = (err: ErrorDetail | ErrorValidation) => {
-    setErrorModal({
-      opened: true,
-      content: <DeployFailureMessage body={err instanceof ServerError ? err.parsedResponse : undefined} />,
-    })
+    const status = err instanceof ServerError ? err.response.status : undefined
+    const body = err instanceof ServerError ? (err.parsedResponse as { error?: unknown } | null) : null
+
+    // Only form validation errors are actionable by the user, so only those get the modal.
+    if (status === 400 && typeof body?.error === 'string') {
+      setErrorModal({
+        opened: true,
+        content: (
+          <>
+            <p>{t('Your form cannot be deployed because it contains errors:')}</p>
+            <Code>{body.error}</Code>
+          </>
+        ),
+      })
+      return
+    }
+
+    const message =
+      status === undefined
+        ? t(
+            'Could not deploy this form. Please check your connection and try again. If the problem persists, contact help@kobotoolbox.org',
+          )
+        : t(
+            'Could not deploy this form (error ##status##). Please try again. If the problem persists, contact help@kobotoolbox.org',
+          ).replace('##status##', String(status))
+    notify.error(replaceSupportEmail(message))
   }
 
   // We need to manually call loadAsset.completed until assetStore has migrated to React Query.
