@@ -14,7 +14,7 @@ interface StepUploadFileProps {
   previousStep: StepName | null
   onBack: () => void
   modalStyle: string | null
-  importError: React.ReactNode | null
+  importError: React.ReactNode
 }
 
 export default function StepUploadFile({

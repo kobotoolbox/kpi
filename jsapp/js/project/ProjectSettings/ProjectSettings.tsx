@@ -113,7 +113,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
   const isModal = context !== PROJECT_SETTINGS_CONTEXTS.EXISTING
 
   const [isSessionLoaded, setIsSessionLoaded] = useState(!!profileStore.isLoggedIn)
-  const [importError, setImportError] = useState<React.ReactNode | null>(null)
+  const [importError, setImportError] = useState<React.ReactNode>(null)
   const [isSubmitPending, setIsSubmitPending] = useState(false)
   /** The asset being created or edited - populated after template/upload/import */
   const [formAsset, setFormAsset] = useState(props.formAsset)
