@@ -30,15 +30,12 @@ from kpi.exceptions import MissingXFormException
 from kpi.models import Asset
 from kpi.tests.mixins.create_asset_and_submission_mixin import AssetSubmissionTestMixin
 from ..exceptions import TrashIntegrityError, TrashTaskInProgressError
-from ..models import TrashStatus
 from ..models.account import AccountTrash
 from ..models.attachment import AttachmentTrash
+from ..models.base import TrashStatus
 from ..models.project import ProjectTrash
-from ..purgers import SubmissionPurger
-from ..tasks import (
-    empty_account,
-    task_restarter,
-)
+from ..purgers.submission import SubmissionPurger
+from ..tasks import task_restarter
 from ..utils import (
     move_to_trash,
     process_deletion,
@@ -53,78 +50,6 @@ from ..utils.purger import run_purger
 class AccountTrashTestCase(TestCase):
 
     fixtures = ['test_data']
-
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3375')
-    def test_delete_user(self):
-        """
-        Test everything related to user is deleted even their account
-        """
-        someuser = get_user_model().objects.get(username='someuser')
-        someuser_uid = someuser.extra_details.uid
-        someuser_id = someuser.pk
-        admin = get_user_model().objects.get(username='adminuser')
-
-        # Create dummy logs for someuser
-        audit_log = AuditLog.objects.create(
-            app_label='foo',
-            model_name='bar',
-            object_id=1,
-            user=someuser,
-            log_type=AuditType.ACCESS,
-        )
-
-        grace_period = 0
-        assert someuser.assets.count() == 2
-        assert not AccountTrash.objects.filter(user=someuser).exists()
-        move_to_trash(
-            request_author=admin,
-            objects_list=[
-                {
-                    'pk': someuser.pk,
-                    'username': someuser.username,
-                }
-            ],
-            grace_period=grace_period,
-            trash_type='user',
-            retain_placeholder=False,
-        )
-        account_trash = AccountTrash.objects.get(user=someuser)
-        empty_account.apply([account_trash.pk])
-
-        assert not get_user_model().objects.filter(pk=someuser_id).exists()
-        assert not Asset.objects.filter(owner_id=someuser_id).exists()
-        assert not AccountTrash.objects.filter(user_id=someuser_id).exists()
-
-        # Ensure logs have been anonymized
-        audit_log.refresh_from_db()
-        assert audit_log.user is None
-        assert audit_log.user_uid == someuser_uid
-
-    @pytest.mark.skip(
-        reason='The old deletion tasks do nothing, see DEV-3370 and DEV-3375'
-    )
-    def test_delete_user_starts_deletion_right_away(self):
-        """
-        "Delete selected users" uses a grace period of 0: the deletion must be
-        sent as soon as the transaction commits, without waiting for
-        `task_restarter`
-        """
-        someuser = get_user_model().objects.get(username='someuser')
-        someuser_id = someuser.pk
-        admin = get_user_model().objects.get(username='adminuser')
-
-        with self.captureOnCommitCallbacks(execute=True) as callbacks:
-            move_to_trash(
-                request_author=admin,
-                objects_list=[{'pk': someuser.pk, 'username': someuser.username}],
-                grace_period=0,
-                trash_type='user',
-                retain_placeholder=False,
-            )
-
-        assert len(callbacks) == 1
-        assert not get_user_model().objects.filter(pk=someuser_id).exists()
-        assert not AccountTrash.objects.filter(user_id=someuser_id).exists()
 
     def test_move_to_trash(self):
         someuser = get_user_model().objects.get(username='someuser')
@@ -196,59 +121,6 @@ class AccountTrashTestCase(TestCase):
             object_id=someuser.pk,
             user=admin,
             action=AuditAction.PUT_BACK,
-            log_type=AuditType.USER_MANAGEMENT,
-        ).exists()
-
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3375')
-    def test_remove_user(self):
-        """
-        Test related objects to user are deleted and user is anonymized, i.e.:
-        everything from their account is deleted except their username
-        """
-        someuser = get_user_model().objects.get(username='someuser')
-        uid = someuser.extra_details.uid
-        admin = get_user_model().objects.get(username='adminuser')
-        someuser.extra_details.data['name'] = 'someuser'
-        someuser.extra_details.save(update_fields=['data'])
-
-        grace_period = 0
-        assert someuser.assets.count() == 2
-        assert not AccountTrash.objects.filter(user=someuser).exists()
-
-        before = timezone.now() + timedelta(days=grace_period)
-        move_to_trash(
-            request_author=admin,
-            objects_list=[
-                {
-                    'pk': someuser.pk,
-                    'username': someuser.username,
-                }
-            ],
-            grace_period=grace_period,
-            trash_type='user',
-            retain_placeholder=True,
-        )
-        account_trash = AccountTrash.objects.get(user=someuser)
-        empty_account.apply([account_trash.pk])
-        after = timezone.now() + timedelta(days=grace_period)
-
-        someuser.refresh_from_db()
-        assert not someuser.is_active
-        assert someuser.assets.count() == 0
-        assert someuser.email == ''
-        assert someuser.extra_details.data.get('name') == ''
-
-        assert not AccountTrash.objects.filter(user=someuser).exists()
-        assert before <= someuser.extra_details.date_removed <= after
-        assert someuser.extra_details.uid == uid
-
-        # Ensure action is logged
-        assert AuditLog.objects.filter(
-            app_label='kobo_auth',
-            model_name='user',
-            object_id=someuser.pk,
-            user=admin,
-            action=AuditAction.REMOVE,
             log_type=AuditType.USER_MANAGEMENT,
         ).exists()
 

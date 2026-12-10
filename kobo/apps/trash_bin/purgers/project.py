@@ -1,31 +1,47 @@
 from __future__ import annotations
 
 import posixpath
-from typing import TYPE_CHECKING
 
 from django.conf import settings
 from django.db import models, transaction
 from django.utils import timezone
 
 from kobo.apps.audit_log.audit_actions import AuditAction
+from kobo.apps.audit_log.models import AuditLog, AuditType
 from kobo.apps.data_collectors.models import DataCollector
 from kobo.apps.data_collectors.utils import remove_data_collector_enketo_links
+from kobo.apps.hook.models.hook_log import HookLog
 from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, XForm
 from kobo.apps.openrosa.apps.logger.xform_instance_parser import remove_uuid_prefix
+from kobo.apps.openrosa.apps.main.models import MetaData
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
 from kobo.apps.openrosa.libs.utils.viewer_tools import get_mongo_userform_id
 from kobo.apps.storage_backends.base import default_kpi_storage
+from kobo.apps.subsequences.models import (
+    SubmissionSupplement,
+    SubsequenceBulkActionItem,
+    TranscriptionChunk,
+)
 from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 from kpi.exceptions import InvalidXFormException, MissingXFormException
+from kpi.models import Asset
+from kpi.models.asset_file import AssetFile
+from kpi.models.asset_snapshot import AssetSnapshot
+from kpi.models.asset_version import AssetVersion
+from kpi.models.import_export_task import (
+    ImportTask,
+    SubmissionExportTask,
+    SubmissionSynchronousExport,
+)
 from kpi.utils.log import logging
 from kpi.utils.mongo_helper import MongoHelper
 from kpi.utils.storage import bulk_delete_files, delete_files_page, rmdir
+from ..models.attachment import AttachmentTrash
+from ..models.base import TrashStatus
+from ..models.project import ProjectTrash
 from .attachment import AttachmentPurger
 from .base import BasePurger, ChunkResult
 from .submission import SubmissionPurger
-
-if TYPE_CHECKING:
-    from kpi.models import Asset
 
 
 class ProjectPurger(BasePurger):
@@ -40,6 +56,8 @@ class ProjectPurger(BasePurger):
     The counters are never updated: the counters of a purged project go with
     it.
     """
+
+    trash_model = ProjectTrash
 
     def __init__(
         self,
@@ -57,16 +75,6 @@ class ProjectPurger(BasePurger):
         Delete the next piece of the project, and return what is left to
         delete.
         """
-
-        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
-        from kobo.apps.hook.models.hook_log import HookLog
-        from kobo.apps.subsequences.models import (
-            SubmissionSupplement,
-            SubsequenceBulkActionItem,
-            TranscriptionChunk,
-        )
-        from kpi.models.asset_snapshot import AssetSnapshot
-        from kpi.models.asset_version import AssetVersion
 
         # One project per chunk: `ProjectTrash` claims one record at a time,
         # and a child is purged alone. Only the fields that the purge reads,
@@ -127,10 +135,6 @@ class ProjectPurger(BasePurger):
         holds dicts of `pk` and `root_uuid`.
         """
 
-        # Avoid circular imports: audit_log.models -> kpi.models -> trash_bin.models
-        # -> trash_bin.purgers
-        from kobo.apps.audit_log.models import AuditLog, AuditType
-
         AuditLog.objects.bulk_create(
             [
                 AuditLog(
@@ -159,9 +163,6 @@ class ProjectPurger(BasePurger):
         that no row points to.
         """
 
-        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
-        from kpi.models.asset_file import AssetFile
-
         asset_files = list(
             AssetFile.objects.filter(asset_id=asset.pk)
             .order_by()
@@ -187,9 +188,6 @@ class ProjectPurger(BasePurger):
         due, and the trash admin breaks on them meanwhile. Records that
         another transaction holds are skipped: their purger deletes them.
         """
-
-        # Avoid circular imports: trash_bin.models -> trash_bin.purgers
-        from ..models.attachment import AttachmentTrash
 
         with transaction.atomic():
             trash_ids = list(
@@ -238,11 +236,6 @@ class ProjectPurger(BasePurger):
         their own purgers, which are made due right away. The other children
         are purged here, one chunk at a time.
         """
-
-        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
-        from kpi.models import Asset
-        from ..models import TrashStatus
-        from ..models.project import ProjectTrash
 
         with transaction.atomic():
             # `of=('self',)` locks the trash records only, not the children.
@@ -314,12 +307,6 @@ class ProjectPurger(BasePurger):
         project is deleted, but not their files.
         """
 
-        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
-        from kpi.models.import_export_task import (
-            SubmissionExportTask,
-            SubmissionSynchronousExport,
-        )
-
         host = settings.KOBOFORM_URL
         return self._delete_export_page(
             SubmissionExportTask.objects.filter(
@@ -374,11 +361,6 @@ class ProjectPurger(BasePurger):
         Django, so that their signals run, e.g. the one that removes the
         submissions of the XForm from the counter of its owner.
         """
-
-        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
-        from kobo.apps.audit_log.models import AuditLog, AuditType
-        from kobo.apps.openrosa.apps.main.models import MetaData
-        from kpi.models.import_export_task import ImportTask
 
         # Before the rows: a purger that dies in between removes the files
         # again on its next claim, instead of leaving them behind
@@ -559,9 +541,6 @@ class ProjectPurger(BasePurger):
         out of its group with a save of the project, which reads its XForm,
         deleted by then.
         """
-
-        # Avoid circular imports: kpi.models -> trash_bin.models -> trash_bin.purgers
-        from kpi.models import Asset
 
         if not asset.data_collector_group_id:
             return

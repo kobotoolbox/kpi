@@ -6,8 +6,8 @@ from django.db import connection
 from django.test import TestCase
 
 from kobo.apps.kobo_auth.shortcuts import User
-from ..models import TrashPriority, TrashStatus
 from ..models.account import AccountTrash
+from ..models.base import TrashPriority, TrashStatus
 from ..utils import move_to_trash
 
 migration = import_module(

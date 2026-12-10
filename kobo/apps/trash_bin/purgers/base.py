@@ -1,7 +1,13 @@
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from enum import Enum
+from typing import TYPE_CHECKING
 
 from django.db import models
+
+if TYPE_CHECKING:
+    from ..models.base import BaseTrash
 
 
 class ChunkResult(Enum):
@@ -26,6 +32,21 @@ class BasePurger(ABC):
     Delete the objects of claimed trash records, one chunk per call of
     `process_chunk()`.
     """
+
+    # Trash model whose records this purger deletes the objects of, if any
+    trash_model: type[BaseTrash] | None = None
+
+    def __init_subclass__(cls, **kwargs):
+        """
+        Register the purger as the `purger_class` of its `trash_model`.
+
+        Only the class that declares `trash_model` registers itself: a
+        subclass of a purger must not take its place.
+        """
+
+        super().__init_subclass__(**kwargs)
+        if 'trash_model' in cls.__dict__ and cls.trash_model is not None:
+            cls.trash_model.purger_class = cls
 
     def __init__(self, objects: models.QuerySet):
         self.objects = objects

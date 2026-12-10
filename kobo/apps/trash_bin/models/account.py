@@ -7,9 +7,8 @@ from django.utils.timezone import now
 from hub.models import ExtraUserDetail
 from kobo.apps.kobo_auth.shortcuts import User
 from kpi.fields import KpiUidField
-from ..purgers.account import AccountPurger
 from ..type_aliases import ClaimedTrashRecords, UpdatedQuerySetAndCount
-from . import BaseTrash
+from .base import BaseTrash
 
 
 class AccountTrash(BaseTrash):
@@ -24,7 +23,6 @@ class AccountTrash(BaseTrash):
         verbose_name_plural = 'users'
 
     retention_setting = 'ACCOUNT_TRASH_RETENTION'
-    purger_class = AccountPurger
 
     def __str__(self) -> str:
         return f'{self.user.username} - {self.scheduled_time}'

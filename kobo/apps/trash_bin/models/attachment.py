@@ -15,9 +15,8 @@ from kobo.apps.openrosa.apps.logger.utils.attachment import update_delete_status
 from kobo.apps.openrosa.apps.logger.utils.counters import update_storage_counters
 from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 from kpi.fields import KpiUidField
-from ..purgers.attachment import AttachmentPurger
 from ..type_aliases import ClaimedTrashRecords, UpdatedQuerySetAndCount
-from . import BaseTrash
+from .base import BaseTrash
 
 
 class AttachmentTrash(BaseTrash):
@@ -47,7 +46,6 @@ class AttachmentTrash(BaseTrash):
 
     retention_setting = 'ATTACHMENT_TRASH_RETENTION'
     purger_batch_size = settings.ATTACHMENT_DELETION_BATCH_SIZE
-    purger_class = AttachmentPurger
 
     def __str__(self) -> str:
         try:
@@ -125,7 +123,8 @@ class AttachmentTrash(BaseTrash):
         its deletion is not logged.
         """
 
-        # Imported here because `kpi.models` imports this module
+        # Avoid circular imports: kpi.models -> logger.utils -> trash_bin.models
+        # -> audit_log.models -> kpi.models
         from kobo.apps.audit_log.models import AuditLog, AuditType
 
         attachments_by_id = {
