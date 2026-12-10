@@ -162,6 +162,10 @@ $buttons-spacing: 10px;
   margin-bottom: 20px;
 }
 
+.importErrorMessage {
+  overflow-wrap: anywhere;
+}
+
 @media screen and (min-width: breakpoints.$b768) {
   .modal {
     min-width: 600px;

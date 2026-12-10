@@ -15,7 +15,7 @@ import { dataInterface } from '#/dataInterface'
 import { type ImportErrorResponse, applyFileToAsset, applyUrlToAsset } from '#/dropzone.utils'
 import { ROUTES } from '#/router/routerConstants'
 import profileStore from '#/stores/profile'
-import { escapeHtml, isAValidUrl, join, notify } from '#/utils'
+import { escapeHtml, isAValidUrl, notify } from '#/utils'
 import styles from './ProjectSettings.module.scss'
 import { STEPS, type StepName, getStepTitle } from './constants'
 import StepChooseTemplate from './steps/StepChooseTemplate'
@@ -71,19 +71,22 @@ function notifyImportFailure(
   const importError = messages?.error
 
   if (importError) {
-    const errLines: Array<string | JSX.Element> = [t('Import Failed!')]
-    if (sourceName) {
-      errLines.push(<code key='name'>Name: {sourceName}</code>)
-    }
-    errLines.push(
-      <code key='error'>
-        {errorType}: {escapeHtml(importError)}
-      </code>,
+    const message = (
+      <div className={styles.importErrorMessage}>
+        {t('Import Failed!')}
+        {sourceName && (
+          <>
+            <br />
+            <code>Name: {sourceName}</code>
+          </>
+        )}
+        <br />
+        <code>
+          {errorType}: {escapeHtml(importError)}
+        </code>
+      </div>
     )
-    // join returns an array of React nodes (strings and JSX elements with <br /> separators).
-    // The wrapping <div> is required: the toast container lays out its direct children with
-    // `display: flex`, so without a block-level wrapper the lines render side-by-side as columns.
-    const message = <div>{join(errLines, <br />)}</div>
+
     setImportError(message)
   } else {
     // Fallback for responses without structured error messages
