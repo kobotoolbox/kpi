@@ -1,4 +1,6 @@
 # coding: utf-8
+from smtplib import SMTPException
+
 from django.conf import settings
 from django.utils.translation import gettext_lazy as t
 from rest_framework import exceptions, status
@@ -259,6 +261,15 @@ class RetryAfterAPIException(APIException):
             detail = self.default_detail
         self.retry_after = retry_after
         super().__init__(detail)
+
+
+class SMTPOAuthTokenError(SMTPException):
+    """
+    The identity provider did not issue an access token for SMTP XOAUTH2
+
+    Inherits from `SMTPException` so it is handled like any other failure
+    to authenticate with the SMTP server, e.g. by Django's `fail_silently`.
+    """
 
 
 class SearchQueryTooShortException(InvalidSearchException):
