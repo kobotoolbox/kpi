@@ -1,10 +1,11 @@
 import { Group, Radio, Stack, Tabs, Text } from '@mantine/core'
+import type { FileRejection } from '@mantine/dropzone'
 import alertify from 'alertifyjs'
 import React from 'react'
-import Dropzone, { type Accept, type FileRejection } from 'react-dropzone'
 import { actions } from '#/actions'
 import { getQuestionOrChoiceDisplayName, getRowName } from '#/assetUtils'
 import ButtonNew from '#/components/common/ButtonNew'
+import DropzoneNew from '#/components/common/DropzoneNew'
 import ModalNew from '#/components/common/ModalNew'
 import Select from '#/components/common/Select'
 import TextInput from '#/components/common/TextInput'
@@ -64,7 +65,7 @@ interface MapSettingsTabDefinition {
   label: string
 }
 
-const MAP_LAYER_DROPZONE_ACCEPT: Accept = {
+const MAP_LAYER_DROPZONE_ACCEPT = {
   'text/csv': ['.csv'],
   'application/vnd.google-earth.kml+xml': ['.kml'],
   'application/vnd.google-earth.kmz': ['.kmz'],
@@ -211,7 +212,7 @@ export default class MapSettings extends React.Component<MapSettingsProps, MapSe
     }
   }
 
-  dropFiles(files: File[], rejectedFiles: FileRejection[]) {
+  dropFiles(files: File[]) {
     const description = this.state.layerName
 
     if (!description) {
@@ -241,10 +242,11 @@ export default class MapSettings extends React.Component<MapSettingsProps, MapSe
           notify.error(errMsg)
         })
     })
+  }
 
-    rejectedFiles.map(() => {
-      var errMsg = t('Upload error: not a valid map overlay format.')
-      notify.error(errMsg)
+  onFilesRejected(rejectedFiles: FileRejection[]) {
+    rejectedFiles.forEach(() => {
+      notify.error(t('Upload error: not a valid map overlay format.'))
     })
   }
 
@@ -347,14 +349,16 @@ export default class MapSettings extends React.Component<MapSettingsProps, MapSe
                       value={this.state.layerName}
                       onChange={this.onLayerNameChange.bind(this)}
                     />
-                    <Dropzone onDrop={this.dropFiles.bind(this)} multiple={false} accept={MAP_LAYER_DROPZONE_ACCEPT}>
-                      {({ getRootProps, getInputProps }) => (
-                        <div {...getRootProps({ className: 'dropzone' })}>
-                          <input {...getInputProps()} />
-                          <ButtonNew>{t('Upload')}</ButtonNew>
-                        </div>
-                      )}
-                    </Dropzone>
+                    <DropzoneNew
+                      onDrop={this.dropFiles.bind(this)}
+                      onReject={this.onFilesRejected.bind(this)}
+                      multiple={false}
+                      accept={MAP_LAYER_DROPZONE_ACCEPT}
+                      p={0}
+                      className='dropzone'
+                    >
+                      <ButtonNew>{t('Upload')}</ButtonNew>
+                    </DropzoneNew>
                   </div>
                 </div>
               </Tabs.Panel>

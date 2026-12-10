@@ -228,10 +228,10 @@ body .leaflet-control-layers,
       // !important used because strangely, in some browsers, there is in an inline position: relative on the element
       position: absolute !important;
       right: 0;
-      width: 120px;
       bottom: 0;
-      text-align: right;
       min-height: 30px;
+      background-color: transparent;
+      border: none;
     }
   }
 }
