@@ -20,7 +20,7 @@ interface StepImportUrlProps {
   onBack: () => void
   isBackDisabled: boolean
   modalStyle: string | null
-  importError: React.ReactNode | null
+  importError: React.ReactNode
 }
 
 export default function StepImportUrl({
