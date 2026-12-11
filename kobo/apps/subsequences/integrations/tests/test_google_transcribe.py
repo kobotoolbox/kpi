@@ -1,6 +1,8 @@
 import json
+import os
+from concurrent.futures import TimeoutError
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import ANY, MagicMock, patch
 
 import pytest
 from django.test import override_settings
@@ -19,6 +21,7 @@ from google.cloud import speech_v2 as speech
 from google.rpc import status_pb2
 
 from kobo.apps.organizations.constants import UsageType
+from kobo.apps.subsequences.constants import GCS_UPLOAD_CHUNK_SIZE
 from kobo.apps.subsequences.exceptions import (
     ChunkStorageError,
     ChunkStorageRefusedError,
@@ -146,7 +149,7 @@ def test_process_data_checks_usage_limit_before_starting(
     )
     service._get_operation_reference = MagicMock(return_value=None)
     service._get_attachment = MagicMock()
-    service.get_converted_audio = MagicMock()
+    service.convert_audio_to_file = MagicMock()
 
     with pytest.raises(UsageLimitExceededException):
         service.process_data('audio', {'language': 'en'}, **LAUNCH)
@@ -154,7 +157,7 @@ def test_process_data_checks_usage_limit_before_starting(
         service.asset.owner, UsageType.ASR_SECONDS
     )
     # Refused before the audio is converted or anything is sent to Google
-    service.get_converted_audio.assert_not_called()
+    service.convert_audio_to_file.assert_not_called()
 
 
 @patch(
@@ -380,7 +383,7 @@ def test_process_data_raises_quota_error_when_start_quota_is_exhausted(
     )
     service._get_operation_reference = MagicMock(return_value=None)
     service._get_attachment = MagicMock()
-    service.get_converted_audio = MagicMock(return_value=(b'audio', MagicMock()))
+    service.convert_audio_to_file = MagicMock(return_value=60.0)
     service.begin_google_operation = MagicMock(
         side_effect=ServiceRateLimitExceeded(
             'speech_v2_batch_recognize',
@@ -393,8 +396,8 @@ def test_process_data_raises_quota_error_when_start_quota_is_exhausted(
     service._clear_operation_reference.assert_not_called()
     # The attachment is fetched once and handed to the conversion as is
     service._get_attachment.assert_called_once_with('audio')
-    service.get_converted_audio.assert_called_once_with(
-        service._get_attachment.return_value
+    service.convert_audio_to_file.assert_called_once_with(
+        service._get_attachment.return_value, ANY
     )
 
 
@@ -432,7 +435,7 @@ def test_process_data_returns_failed_when_the_audio_cannot_be_read(
     )
     service._get_operation_reference = MagicMock(return_value=None)
     service._get_attachment = MagicMock()
-    service.get_converted_audio = MagicMock(return_value=(b'audio', MagicMock()))
+    service.convert_audio_to_file = MagicMock(return_value=60.0)
     service.begin_google_operation = MagicMock()
     setattr(service, failing_step, MagicMock(side_effect=error))
 
@@ -546,6 +549,86 @@ def test_a_web_request_leaves_the_whole_file_job_to_the_poll(
     chunking.run.start.assert_not_called()
     if run['is_launch']:
         starting_service._before_new_operation.assert_called_once_with()
+
+
+def test_a_whole_file_is_converted_on_disk_and_removed_once_uploaded():
+    """
+    Held in memory, the converted file of a recording under an hour can run
+    the Celery worker out of memory
+    """
+    service = _get_service_for_process_data()
+    service.get_converted_audio = MagicMock()
+    service.update_counters = MagicMock()
+    service._save_operation_reference = MagicMock()
+    attachment = MagicMock()
+
+    def convert(attachment, output_path):
+        with open(output_path, 'wb') as output:
+            output.write(b'flac')
+        return 61.7
+
+    sent = {}
+
+    def begin(xpath, *, source_lang, target_lang, content, config):
+        flac_path, duration = content
+        sent.update(
+            flac_path=flac_path, duration=duration, existed=os.path.exists(flac_path)
+        )
+        operation = MagicMock(operation=SimpleNamespace(name='operations/1'))
+        operation.result.side_effect = TimeoutError
+        return operation, int(duration)
+
+    service.convert_audio_to_file = MagicMock(side_effect=convert)
+    service.begin_google_operation = MagicMock(side_effect=begin)
+
+    with patch(f'{SERVICE_MODULE}.constance'):
+        result = service._start_operation(
+            'audio', attachment, MagicMock(language_code='en-US'), None
+        )
+
+    assert result == {'status': 'in_progress'}
+    service.convert_audio_to_file.assert_called_once_with(
+        attachment, sent['flac_path']
+    )
+    service.get_converted_audio.assert_not_called()
+    assert sent['duration'] == 61.7
+    # There while it is uploaded, gone once the job is submitted
+    assert sent['existed']
+    assert not os.path.exists(sent['flac_path'])
+    service.update_counters.assert_called_once_with(61)
+
+
+def test_a_whole_file_is_uploaded_from_disk():
+    service = _get_service_for_process_data()
+    service.bucket = MagicMock()
+    service._cleanup_batch_files = MagicMock()
+    service._batch_recognize = MagicMock()
+    config = MagicMock()
+
+    with patch(f'{SERVICE_MODULE}.require_service_quota'), override_settings(
+        GS_BUCKET_NAME='kobo-bucket'
+    ):
+        operation, amount = service.begin_google_operation(
+            'audio',
+            source_lang='en-US',
+            target_lang=None,
+            content=('/work/audio.flac', 61.7),
+            config=config,
+        )
+
+    blob = service.bucket.blob
+    # In small pieces: the client's default holds 100 MiB in memory
+    blob.assert_called_once_with('input.flac', chunk_size=GCS_UPLOAD_CHUNK_SIZE)
+    blob.return_value.upload_from_filename.assert_called_once_with(
+        '/work/audio.flac', content_type='audio/flac'
+    )
+    blob.return_value.upload_from_string.assert_not_called()
+    service._batch_recognize.assert_called_once_with(
+        'gs://kobo-bucket/input.flac', 'output', config
+    )
+    assert operation is service._batch_recognize.return_value
+    # Charged in whole seconds, as before
+    assert amount == 61
 
 
 @pytest.mark.parametrize('run, usage_checked', [(LAUNCH, True), (POLL, False)])
@@ -691,7 +774,7 @@ def test_store_chunk_file_uploads_to_a_place_fixed_by_version_and_index():
         uri = service.store_chunk_file('/tmp/work/chunk_002.flac', 'version-1', 2)
 
     service.bucket.blob.assert_called_once_with(
-        'asr/speech-v2/chunks/version-1/002.flac'
+        'asr/speech-v2/chunks/version-1/002.flac', chunk_size=GCS_UPLOAD_CHUNK_SIZE
     )
     service.bucket.blob.return_value.upload_from_filename.assert_called_once_with(
         '/tmp/work/chunk_002.flac', content_type='audio/flac'
