@@ -1058,3 +1058,35 @@ class ObjectPermissionViewSetMixin:
             object_permissions_per_asset[op['asset_id']].append(op)
 
         return object_permissions_per_asset
+
+
+class NestedObjectPermissionMixin:
+    @staticmethod
+    def _get_asset(view):
+        """
+        Returns Asset from the view.
+        The view must have a property `asset`.
+        It's easily done with `AssetNestedObjectViewsetMixin`
+        (kpi.utils.viewset_mixins.py)
+        :param view: ViewSet
+        :return: Asset
+        """
+
+        return view.asset
+
+    @classmethod
+    def _get_parent_object(cls, view):
+        """
+        Returns parent object from the view (`Asset` or `Collection`)
+        The view must have a property `asset` or `collection`
+        It's easily done with `AssetNestedObjectViewsetMixin`
+        (kpi.utils.viewset_mixins.py)
+        :param view: ViewSet
+        :return: Asset/Collection
+        """
+
+        # TODO: remove all collection stuff
+        if cls.MODEL_NAME == 'collection':
+            return cls._get_collection(view)
+        else:
+            return cls._get_asset(view)
