@@ -1,4 +1,4 @@
-import { Box } from '@mantine/core'
+import { Box, ScrollArea, Text } from '@mantine/core'
 import alertify from 'alertifyjs'
 import { cloneDeep, debounce, last } from 'lodash-es'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
@@ -769,7 +769,9 @@ export default function EditableForm(props: EditableFormProps) {
 
           {state.enketopreviewError && (
             <ModalNew opened onClose={clearPreviewError} title={t('Error generating preview')}>
-              {state.enketopreviewError}
+              <ScrollArea.Autosize mah={300} type='auto' offsetScrollbars>
+                <Text>{state.enketopreviewError}</Text>
+              </ScrollArea.Autosize>
             </ModalNew>
           )}
         </div>
