@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from copy import deepcopy
-from functools import partial
 from typing import Optional
 
 from django.conf import settings
@@ -24,16 +23,16 @@ from kobo.apps.trash_bin.exceptions import (
     TrashNotImplementedError,
     TrashTaskInProgressError,
 )
-from kobo.apps.trash_bin.models import TrashStatus
 from kobo.apps.trash_bin.models.account import AccountTrash
 from kobo.apps.trash_bin.models.attachment import AttachmentTrash
+from kobo.apps.trash_bin.models.base import TrashPriority, TrashStatus
 from kobo.apps.trash_bin.models.project import ProjectTrash
 from kpi.models import Asset
 from ..type_aliases import (
     DeletionCallback,
-    TrashBinModel,
-    TrashBinModelInstance,
+    TrashModel,
     TrashObject,
+    TrashRecord,
 )
 from ..utils import temporarily_disconnect_signals
 
@@ -56,6 +55,8 @@ def move_to_trash(
     grace_period: int,
     trash_type: str,
     retain_placeholder: bool = True,
+    priority: TrashPriority = TrashPriority.USER,
+    empty_now: bool = False,
 ) -> tuple[QuerySet, int]:
     """
     Move the objects listed in `objects_list` to trash.
@@ -77,16 +78,20 @@ def move_to_trash(
 
     Projects, accounts, and attachments remain in trash for the retention set
     in Constance for their type (see `BaseTrash.scheduled_time`). After this
-    period, `task_restarter` sends their hard deletion. A `grace_period` of -1
-    keeps them in trash until a superuser empties them manually, and a
-    `grace_period` of 0 sends their deletion as soon as the transaction commits.
+    period, the purgers delete them, unless `AUTO_EMPTY_TRASH_BIN` is off.
+    `grace_period` is ignored: the purgers read the retention from Constance.
+    With `empty_now`, the objects are due right away instead.
+
+    `priority` is `SYSTEM` for objects that the system trashes on its own, such
+    as attachments over a storage limit: the purgers delete them after the
+    objects that people trashed.
 
     If `retain_placeholder` is True, a `kobo_auth.User` instance with the same
     primary key and username is retained while all other associated data is deleted.
     """
 
-    trash_model, fk_field_name, related_model, unique_identifier, task_name = (
-        _get_settings(trash_type)
+    trash_model, fk_field_name, related_model, unique_identifier = _get_settings(
+        trash_type
     )
 
     if not retain_placeholder:
@@ -101,15 +106,15 @@ def move_to_trash(
         ).delete()
 
     trash_objects = []
-    empty_manually = grace_period == -1
 
     for obj_dict in objects_list:
         trash_objects.append(
             trash_model(
                 request_author=request_author,
                 metadata=_remove_keys_from_dict(obj_dict),
-                empty_manually=empty_manually,
                 retain_placeholder=retain_placeholder,
+                priority=priority,
+                empty_now=empty_now,
                 **{fk_field_name: obj_dict['pk']},
             )
         )
@@ -118,14 +123,6 @@ def move_to_trash(
         trash_model.objects.bulk_create(trash_objects)
     except IntegrityError:
         raise TrashIntegrityError
-
-    if grace_period == 0:
-        # Imported here, because the tasks module imports this one
-        from kobo.apps.trash_bin import tasks
-
-        task = getattr(tasks, task_name)
-        for trash_object in trash_objects:
-            transaction.on_commit(partial(task.delay, trash_object.pk))
 
     _build_log_entries(objects_list, request_author, related_model, trash_type)
 
@@ -141,12 +138,12 @@ def move_to_trash(
 
 
 def process_deletion(
-    model: TrashBinModel,
+    model: TrashModel,
     object_id: int,
     deletion_callback: DeletionCallback,
     force: bool = False,
     pre_deletion_callback: Optional[DeletionCallback] = None,
-) -> tuple[TrashBinModelInstance, bool]:
+) -> tuple[TrashRecord, bool]:
     """
     Executes the generic deletion workflow for a trashed object.
 
@@ -219,8 +216,8 @@ def put_back(
         - `'attachment_uid'`
     """
 
-    trash_model, fk_field_name, related_model, unique_identifier, *others = (
-        _get_settings(trash_type)
+    trash_model, fk_field_name, related_model, unique_identifier = _get_settings(
+        trash_type
     )
 
     obj_ids = [obj_dict['pk'] for obj_dict in objects_list]
@@ -287,7 +284,7 @@ def is_time_limit_failure(error: str) -> bool:
     return any(pattern.lower() in error for pattern in TIME_LIMIT_FAILURE_PATTERNS)
 
 
-def trash_bin_task_failure(model: TrashBinModel, **kwargs):
+def trash_bin_task_failure(model: TrashModel, **kwargs):
     exception = kwargs['exception']
     obj_trash_id = kwargs['args'][0]
     with transaction.atomic():
@@ -311,7 +308,7 @@ def trash_bin_task_failure(model: TrashBinModel, **kwargs):
         obj_trash.save(update_fields=['status', 'metadata', 'date_modified'])
 
 
-def trash_bin_task_retry(model: TrashBinModel, **kwargs):
+def trash_bin_task_retry(model: TrashModel, **kwargs):
     obj_trash_id = kwargs['request'].get('args')[0]
     with transaction.atomic():
         obj_trash = model.objects.select_for_update().get(pk=obj_trash_id)
@@ -366,19 +363,13 @@ def _format_failure_error(exception: Exception | str) -> str:
 
 def _get_settings(trash_type: str) -> tuple:
     if trash_type == 'asset':
-        return ProjectTrash, 'asset_id', Asset, 'asset_uid', 'empty_project'
+        return ProjectTrash, 'asset_id', Asset, 'asset_uid'
 
     if trash_type == 'user':
-        return AccountTrash, 'user_id', get_user_model(), 'pk', 'empty_account'
+        return AccountTrash, 'user_id', get_user_model(), 'pk'
 
     if trash_type == 'attachment':
-        return (
-            AttachmentTrash,
-            'attachment_id',
-            Attachment,
-            'attachment_uid',
-            'empty_attachment',
-        )
+        return AttachmentTrash, 'attachment_id', Attachment, 'attachment_uid'
 
     raise TrashNotImplementedError
 

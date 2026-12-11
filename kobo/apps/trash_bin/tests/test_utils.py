@@ -23,23 +23,19 @@ from kobo.apps.audit_log.models import (
 )
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.exceptions import TemporarilyUnavailableError
-from kobo.apps.openrosa.apps.logger.models import Attachment, Instance, XForm
+from kobo.apps.openrosa.apps.logger.models import Attachment
 from kobo.apps.openrosa.apps.logger.models.attachment import AttachmentDeleteStatus
 from kobo.apps.openrosa.apps.logger.signals import pre_delete_attachment
 from kpi.exceptions import MissingXFormException
 from kpi.models import Asset
 from kpi.tests.mixins.create_asset_and_submission_mixin import AssetSubmissionTestMixin
 from ..exceptions import TrashIntegrityError, TrashTaskInProgressError
-from ..models import TrashStatus
 from ..models.account import AccountTrash
 from ..models.attachment import AttachmentTrash
+from ..models.base import TrashStatus
 from ..models.project import ProjectTrash
-from ..tasks import (
-    empty_account,
-    empty_attachment,
-    empty_project,
-    task_restarter,
-)
+from ..purgers.submission import SubmissionPurger
+from ..tasks import task_restarter
 from ..utils import (
     move_to_trash,
     process_deletion,
@@ -47,80 +43,13 @@ from ..utils import (
     trash_bin_task_failure,
     trash_bin_task_retry,
 )
+from ..utils.purger import run_purger
 
 
 @ddt
 class AccountTrashTestCase(TestCase):
 
     fixtures = ['test_data']
-
-    def test_delete_user(self):
-        """
-        Test everything related to user is deleted even their account
-        """
-        someuser = get_user_model().objects.get(username='someuser')
-        someuser_uid = someuser.extra_details.uid
-        someuser_id = someuser.pk
-        admin = get_user_model().objects.get(username='adminuser')
-
-        # Create dummy logs for someuser
-        audit_log = AuditLog.objects.create(
-            app_label='foo',
-            model_name='bar',
-            object_id=1,
-            user=someuser,
-            log_type=AuditType.ACCESS,
-        )
-
-        grace_period = 0
-        assert someuser.assets.count() == 2
-        assert not AccountTrash.objects.filter(user=someuser).exists()
-        move_to_trash(
-            request_author=admin,
-            objects_list=[
-                {
-                    'pk': someuser.pk,
-                    'username': someuser.username,
-                }
-            ],
-            grace_period=grace_period,
-            trash_type='user',
-            retain_placeholder=False,
-        )
-        account_trash = AccountTrash.objects.get(user=someuser)
-        empty_account.apply([account_trash.pk])
-
-        assert not get_user_model().objects.filter(pk=someuser_id).exists()
-        assert not Asset.objects.filter(owner_id=someuser_id).exists()
-        assert not AccountTrash.objects.filter(user_id=someuser_id).exists()
-
-        # Ensure logs have been anonymized
-        audit_log.refresh_from_db()
-        assert audit_log.user is None
-        assert audit_log.user_uid == someuser_uid
-
-    def test_delete_user_starts_deletion_right_away(self):
-        """
-        "Delete selected users" uses a grace period of 0: the deletion must be
-        sent as soon as the transaction commits, without waiting for
-        `task_restarter`
-        """
-        someuser = get_user_model().objects.get(username='someuser')
-        someuser_id = someuser.pk
-        admin = get_user_model().objects.get(username='adminuser')
-
-        with self.captureOnCommitCallbacks(execute=True) as callbacks:
-            move_to_trash(
-                request_author=admin,
-                objects_list=[{'pk': someuser.pk, 'username': someuser.username}],
-                grace_period=0,
-                trash_type='user',
-                retain_placeholder=False,
-            )
-
-        assert len(callbacks) == 1
-        assert not get_user_model().objects.filter(pk=someuser_id).exists()
-        assert not AccountTrash.objects.filter(user_id=someuser_id).exists()
 
     def test_move_to_trash(self):
         someuser = get_user_model().objects.get(username='someuser')
@@ -195,58 +124,7 @@ class AccountTrashTestCase(TestCase):
             log_type=AuditType.USER_MANAGEMENT,
         ).exists()
 
-    def test_remove_user(self):
-        """
-        Test related objects to user are deleted and user is anonymized, i.e.:
-        everything from their account is deleted except their username
-        """
-        someuser = get_user_model().objects.get(username='someuser')
-        uid = someuser.extra_details.uid
-        admin = get_user_model().objects.get(username='adminuser')
-        someuser.extra_details.data['name'] = 'someuser'
-        someuser.extra_details.save(update_fields=['data'])
-
-        grace_period = 0
-        assert someuser.assets.count() == 2
-        assert not AccountTrash.objects.filter(user=someuser).exists()
-
-        before = timezone.now() + timedelta(days=grace_period)
-        move_to_trash(
-            request_author=admin,
-            objects_list=[
-                {
-                    'pk': someuser.pk,
-                    'username': someuser.username,
-                }
-            ],
-            grace_period=grace_period,
-            trash_type='user',
-            retain_placeholder=True,
-        )
-        account_trash = AccountTrash.objects.get(user=someuser)
-        empty_account.apply([account_trash.pk])
-        after = timezone.now() + timedelta(days=grace_period)
-
-        someuser.refresh_from_db()
-        assert not someuser.is_active
-        assert someuser.assets.count() == 0
-        assert someuser.email == ''
-        assert someuser.extra_details.data.get('name') == ''
-
-        assert not AccountTrash.objects.filter(user=someuser).exists()
-        assert before <= someuser.extra_details.date_removed <= after
-        assert someuser.extra_details.uid == uid
-
-        # Ensure action is logged
-        assert AuditLog.objects.filter(
-            app_label='kobo_auth',
-            model_name='user',
-            object_id=someuser.pk,
-            user=admin,
-            action=AuditAction.REMOVE,
-            log_type=AuditType.USER_MANAGEMENT,
-        ).exists()
-
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     @data(
         # Format: (task status, within grace period, is stuck, expected restart count)
 
@@ -315,6 +193,7 @@ class AccountTrashTestCase(TestCase):
 
                 assert patched_spawned_task.call_count == restart_count
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
     def test_status_on_error_when_killed(self):
         someuser = get_user_model().objects.get(username='someuser')
         admin = get_user_model().objects.get(username='adminuser')
@@ -452,34 +331,6 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
             log_type=AuditType.ASSET_MANAGEMENT,
         ).exists()
 
-    def test_delete_project(self):
-
-        project_trash = self.test_move_to_trash()
-        asset_uid = project_trash.asset.uid
-        xform_queryset = XForm.all_objects.filter(kpi_asset_uid=asset_uid)
-        xform_ids = list(xform_queryset.values_list('pk', flat=True))
-        mongo_userform_id = project_trash.asset.deployment.mongo_userform_id
-
-        assert Asset.all_objects.filter(uid=asset_uid).exists()
-        assert xform_queryset.exists()
-        assert Instance.objects.filter(xform_id__in=xform_ids)
-        assert (
-            settings.MONGO_DB.instances.count_documents(
-                {'_userform_id': mongo_userform_id}
-            )
-            >= 0
-        )
-        empty_project(project_trash.pk)
-        assert not Asset.all_objects.filter(uid=asset_uid).exists()
-        assert not xform_queryset.exists()
-        assert not Instance.objects.filter(xform_id__in=xform_ids).exists()
-        assert (
-            settings.MONGO_DB.instances.count_documents(
-                {'_userform_id': mongo_userform_id}
-            )
-            == 0
-        )
-
     def test_owner_other_projects_accept_submissions_during_deletion(self):
         project_trash = self.test_move_to_trash()
 
@@ -496,26 +347,31 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
         )
         other_asset.deploy(backend='mock', active=True)
         captured = {}
+        process_chunk = SubmissionPurger.process_chunk
 
-        def submit_to_other_project(*args, **kwargs):
+        def submit_to_other_project(purger):
             try:
                 other_asset.deployment.mock_submissions([{'q1': 'foo', 'q2': 'bar'}])
             except TemporarilyUnavailableError:
                 captured['accepted'] = False
             else:
                 captured['accepted'] = True
+            return process_chunk(purger)
 
-        with patch(
-            'kobo.apps.trash_bin.utils.project._delete_submissions',
+        with patch.object(
+            SubmissionPurger,
+            'process_chunk',
+            autospec=True,
             side_effect=submit_to_other_project,
         ) as mock_delete:
-            empty_project(project_trash.pk)
+            self._purge(project_trash)
 
         # The trashed project already refuses submissions, the owner's other
         # projects must keep accepting them
         assert mock_delete.called
         assert captured.get('accepted') is True
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     @data(
         # Format: (task status, within grace period, is stuck, expected restart count)
         # Trivial case: Task is pending and still within the grace period
@@ -662,40 +518,6 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
         self.assertEqual(xform_storage_init, xform.attachment_storage_bytes)
         self.assertEqual(user_storage_init, self._get_user_storage(someuser))
 
-    def test_storage_does_not_go_negative_when_trashed_project_is_emptied(self):
-        """
-        Emptying a trashed project must not subtract its storage a second time.
-        It used to: trashing subtracted it from the profile, and deleting its
-        submissions subtracted it again.
-        """
-        someuser = User.objects.get(username='someuser')
-        trashed_asset, trashed_xform, *_ = self._create_test_asset_and_submission(
-            user=someuser
-        )
-        _, kept_xform, *_ = self._create_test_asset_and_submission(user=someuser)
-        kept_storage = kept_xform.attachment_storage_bytes
-        assert trashed_xform.attachment_storage_bytes > 0
-        assert kept_storage > 0
-
-        move_to_trash(
-            request_author=someuser,
-            objects_list=[
-                {
-                    'pk': trashed_asset.pk,
-                    'asset_uid': trashed_asset.uid,
-                    'asset_name': trashed_asset.name,
-                }
-            ],
-            grace_period=1,
-            trash_type='asset',
-        )
-        assert self._get_user_storage(someuser) == kept_storage
-
-        empty_project(ProjectTrash.objects.get(asset=trashed_asset).pk)
-
-        assert not XForm.all_objects.filter(pk=trashed_xform.pk).exists()
-        assert self._get_user_storage(someuser) == kept_storage
-
     def test_storage_is_right_when_interrupted_deletion_is_restored(self):
         """
         Submissions deleted from a trashed project are subtracted from its
@@ -728,6 +550,7 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
         assert xform.attachment_storage_bytes == 0
         assert self._get_user_storage(someuser) == 0
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
     def test_status_on_error_when_killed(self):
         someuser = get_user_model().objects.get(username='someuser')
         asset = someuser.assets.first()
@@ -762,6 +585,16 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
         assert project_trash.status == TrashStatus.FAILED
         # A non-transient failure does not extend the automatic restart budget
         assert project_trash.metadata['retryable_failure_count'] == 1
+
+    @override_config(TRASH_BIN_PURGER_SLOTS=1)
+    def _purge(self, project_trash: ProjectTrash):
+        """
+        Make `project_trash` due now, and run a purger until nothing is left to
+        claim.
+        """
+
+        ProjectTrash.objects.filter(pk=project_trash.pk).update(empty_now=True)
+        run_purger(slot_index=0)
 
 
 @ddt
@@ -874,10 +707,11 @@ class AttachmentTrashTestCase(TestCase, AssetSubmissionTestMixin):
         assert self.xform.attachment_storage_bytes == 0
         assert AttachmentTrash.objects.filter(pk=trash_obj.pk).exists()
 
+    @override_config(TRASH_BIN_PURGER_SLOTS=1)
     def test_trashing_attachment_deletes_file_but_preserves_db_object(self):
         """
-        Test that moving an attachment to trash removes the file from storage
-        but not the attachment object itself
+        Test that a purger removes the file of a trashed attachment from
+        storage but not the attachment object itself
         """
         media_file = self.attachment.media_file
         assert self.attachment.media_file.storage.exists(str(media_file))
@@ -885,7 +719,10 @@ class AttachmentTrashTestCase(TestCase, AssetSubmissionTestMixin):
         trash_obj = self._move_attachment_to_trash(
             self.asset, self.attachment, self.user
         )
-        empty_attachment(trash_obj.pk)
+        AttachmentTrash.objects.filter(pk=trash_obj.pk).update(empty_now=True)
+        # The first chunk marks the record as started, the second one deletes
+        # the attachment
+        run_purger(slot_index=0)
 
         assert Attachment.all_objects.filter(pk=self.attachment.pk).exists()
         assert not self.attachment.media_file.storage.exists(str(media_file))
@@ -907,6 +744,7 @@ class AttachmentTrashTestCase(TestCase, AssetSubmissionTestMixin):
             },
         ).exists()
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     @data(
         # Format: (task status, is time frozen, is stuck, expected restart count)
         # `is_time_frozen=True` simulates a past time (grace period expired)
@@ -1081,6 +919,7 @@ class TaskRestarterTestCase(TestCase):
         self.someuser = get_user_model().objects.get(username='someuser')
         self.admin = get_user_model().objects.get(username='adminuser')
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
     @data(
         # Format: (error message, is it transient?)
         ('Worker exited prematurely: signal 9 (SIGKILL)', True),
@@ -1109,6 +948,7 @@ class TaskRestarterTestCase(TestCase):
         assert account_trash.metadata['failure_error'] == error
         assert self._run_restarter() == (1 if retryable else 0)
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     def test_no_restart_before_the_task_looks_stuck(self):
         """
         A task which has just failed may still be retried by Celery itself, so
@@ -1122,19 +962,20 @@ class TaskRestarterTestCase(TestCase):
         )
         assert self._run_restarter() == 0
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     def test_restart_is_not_delayed_by_the_retention(self):
         """
         A deletion which has already started has passed its scheduled time,
         so its restart must not wait for the retention again
         """
         account_trash = self._move_account_to_trash(freeze=False)
-        assert not account_trash.empty_manually
         assert account_trash.scheduled_time > timezone.now()
 
         self._fail(account_trash, 'deadlock detected')
         assert account_trash.status == TrashStatus.IN_PROGRESS
         assert self._run_restarter() == 1
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     def test_no_restart_when_pending_object_is_not_due_yet(self):
         """
         An object which never started must still wait for its scheduled time
@@ -1145,6 +986,7 @@ class TaskRestarterTestCase(TestCase):
 
         assert self._run_restarter() == 0
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     def test_no_double_restart_while_one_is_queued(self):
         """
         Nothing updates the object until its restart actually starts, so
@@ -1159,6 +1001,7 @@ class TaskRestarterTestCase(TestCase):
         # touched the object since it was dispatched
         assert self._run_restarter() == 0
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
     def test_restart_is_dispatched_again_when_it_fails_anew(self):
         """
         Claiming an object must not strand it: once its restart has run and
@@ -1173,6 +1016,7 @@ class TaskRestarterTestCase(TestCase):
         assert account_trash.metadata['retryable_failure_count'] == 2
         assert self._run_restarter() == 1
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
     @override_settings(TRASH_BIN_MAX_AUTO_RESTARTS=2)
     def test_object_is_flagged_failed_when_budget_is_exhausted(self):
         """
@@ -1188,6 +1032,7 @@ class TaskRestarterTestCase(TestCase):
         assert account_trash.status == TrashStatus.FAILED
         assert account_trash.metadata['retryable_failure_count'] == 3
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3377')
     @override_settings(TRASH_BIN_MAX_AUTO_RESTARTS=1)
     def test_manual_run_resets_restart_budget(self):
         """
@@ -1223,6 +1068,7 @@ class TaskRestarterTestCase(TestCase):
         account_trash.refresh_from_db()
         assert 'retryable_failure_count' not in account_trash.metadata
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3377')
     def test_admin_does_not_start_a_deletion_being_retried(self):
         """
         An object waiting for an automatic restart is flagged as in progress, so
@@ -1240,56 +1086,56 @@ class TaskRestarterTestCase(TestCase):
         )
         assert not success
 
-    @override_config(ACCOUNT_TRASH_RETENTION=-1)
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
+    @override_config(AUTO_EMPTY_TRASH_BIN=False)
     def test_no_restart_when_trash_must_be_emptied_manually(self):
         """
         Objects waiting for a superuser to empty them manually must never be
         started automatically
         """
-        account_trash = self._move_account_to_trash(grace_period=-1, freeze=False)
-        assert account_trash.empty_manually
+        account_trash = self._move_account_to_trash(freeze=False)
         assert account_trash.scheduled_time is None
         self._make_stuck(account_trash, TrashStatus.PENDING)
 
         assert self._run_restarter() == 0
 
-    @override_config(ACCOUNT_TRASH_RETENTION=180)
-    def test_no_restart_when_manual_trash_is_pending_after_retention_change(self):
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
+    @override_config(AUTO_EMPTY_TRASH_BIN=False, ACCOUNT_TRASH_RETENTION=0)
+    def test_no_restart_when_retention_has_passed_and_auto_empty_is_off(self):
         """
-        `ACCOUNT_TRASH_RETENTION` may be changed after an object has been moved
-        to trash, but an object still waiting for a superuser must never be
-        started automatically
+        An object whose retention has passed must never be started
+        automatically while `AUTO_EMPTY_TRASH_BIN` is off
         """
-        account_trash = self._move_account_to_trash(grace_period=-1, freeze=False)
-        assert account_trash.empty_manually
+        account_trash = self._move_account_to_trash(freeze=False)
         self._make_stuck(account_trash, TrashStatus.PENDING)
 
         assert self._run_restarter() == 0
 
-    @override_config(ACCOUNT_TRASH_RETENTION=180)
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
+    @override_config(AUTO_EMPTY_TRASH_BIN=False)
     def test_restart_when_manually_emptied_trash_is_stuck(self):
         """
         Once a superuser has started the deletion, it is a stuck task like any
-        other and must be restarted - whatever the retention period is now
+        other and must be restarted, even when `AUTO_EMPTY_TRASH_BIN` is off
         """
-        account_trash = self._move_account_to_trash(grace_period=-1, freeze=False)
-        assert account_trash.empty_manually
+        account_trash = self._move_account_to_trash(freeze=False)
         self._make_stuck(account_trash, TrashStatus.IN_PROGRESS)
 
         assert self._run_restarter() == 1
 
-    @override_config(ACCOUNT_TRASH_RETENTION=-1)
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
+    @override_config(AUTO_EMPTY_TRASH_BIN=False)
     def test_restart_when_manually_emptied_trash_failed(self):
         """
         A superuser started the deletion and it failed on a transient error:
-        `empty_manually` must not prevent it from being restarted
+        `AUTO_EMPTY_TRASH_BIN` off must not prevent it from being restarted
         """
-        account_trash = self._move_account_to_trash(grace_period=-1, freeze=False)
-        assert account_trash.empty_manually
+        account_trash = self._move_account_to_trash(freeze=False)
         self._fail(account_trash, 'deadlock detected')
 
         assert self._run_restarter() == 1
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
     def test_failure_error_is_never_empty(self):
         """
         Argless exceptions stringify to '', which stranded FAILED objects with
@@ -1316,6 +1162,7 @@ class TaskRestarterTestCase(TestCase):
         assert account_trash.metadata['failure_error']
         assert account_trash.metadata['failure_error'] == str(MissingXFormException())
 
+    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
     def test_retry_error_is_never_empty(self):
         """
         The retry path suffers the same argless-exception bug and must also

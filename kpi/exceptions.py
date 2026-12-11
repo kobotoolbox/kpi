@@ -1,4 +1,3 @@
-# coding: utf-8
 from smtplib import SMTPException
 
 from django.conf import settings
@@ -229,6 +228,24 @@ class RetryAfterAPIException(APIException):
             detail = self.default_detail
         self.retry_after = retry_after
         super().__init__(detail)
+
+
+class S3DeleteError(Exception):
+    """
+    Raised when S3 fails to delete some of the objects of a bulk deletion.
+    """
+
+    def __init__(self, errors: list[dict]):
+        """
+        Keep the `Errors` entries of the `delete_objects()` response, and
+        show the first ones in the message.
+        """
+
+        self.errors = errors
+        shown = ', '.join(
+            f"{error.get('Key')} ({error.get('Code')})" for error in errors[:5]
+        )
+        super().__init__(f'S3 failed to delete {len(errors)} objects: {shown}')
 
 
 class SMTPOAuthTokenError(SMTPException):
