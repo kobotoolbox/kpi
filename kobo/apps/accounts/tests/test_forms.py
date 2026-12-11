@@ -1,15 +1,11 @@
-import dateutil
 from allauth.socialaccount.models import SocialApp, SocialLogin
 from constance.test import override_config
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import translation
-from django.utils.timezone import now
 from model_bakery import baker
 from pyquery import PyQuery
-from rest_framework import status
 
 from hub.models.sitewide_message import SitewideMessage
 from kobo.apps.accounts.forms import SignupForm, SocialSignupForm
@@ -25,7 +21,6 @@ class AccountFormsTestCase(TestCase):
 
     def setUp(self):
         self.client = Client()
-        self.url = reverse('account_signup')
 
     def test_social_signup_form_email_disabled(self):
         form = SocialSignupForm(sociallogin=self.sociallogin)
@@ -236,65 +231,6 @@ class AccountFormsTestCase(TestCase):
         )
         form = SocialSignupForm(sociallogin=self.sociallogin)
         assert 'terms_of_service' in form.fields
-
-    def test_possible_to_register_when_no_tos(self):
-        assert not SitewideMessage.objects.filter(
-            slug='terms_of_service'
-        ).exists()
-
-        username = 'no_tos_for_me'
-        email = username + '@example.com'
-        data = {
-            'name': username,
-            'email': email,
-            'password1': username,
-            'password2': username,
-            'username': username,
-        }
-        response = self.client.post(self.url, data)
-        assert response.status_code == status.HTTP_302_FOUND
-        # raise DoesNotExist if registration failed
-        get_user_model().objects.get(username=username)
-
-    def test_registration_when_tos_required(self):
-        SitewideMessage.objects.create(
-            slug='terms_of_service',
-            body='tos agreement',
-        )
-
-        # Make sure it's impossible to register without agreeing to the terms
-        # of service
-        username = 'tos_reluctant'
-        email = username + '@example.com'
-        data = {
-            'name': username,
-            'email': email,
-            'password1': username,
-            'password2': username,
-            'username': username,
-        }
-        response = self.client.post(self.url, data)
-        # Django returns a 200 even when there are field errors
-        assert response.status_code == status.HTTP_200_OK
-        assert not get_user_model().objects.filter(username=username).exists()
-
-        def now_without_microseconds():
-            return now().replace(microsecond=0)
-
-        # Attempt registration again, this time agreeing to the terms
-        data['terms_of_service'] = True
-        time_before_signup = now_without_microseconds()
-        response = self.client.post(self.url, data)
-        assert response.status_code == status.HTTP_302_FOUND
-        # raise DoesNotExist if registration failed
-        new_user = get_user_model().objects.get(username=username)
-
-        # Check if the time of TOS agreement was stored properly
-        accept_time_str = new_user.extra_details.private_data[
-            'last_tos_accept_time'
-        ]
-        accept_time = dateutil.parser.isoparse(accept_time_str)
-        assert time_before_signup <= accept_time <= now_without_microseconds()
 
     def _organization_field_skip_logic(self, form_type, **kwargs):
         """

@@ -83,7 +83,7 @@ DEBUG = env.bool('DJANGO_DEBUG', False)
 ALLOWED_HOSTS = env.str('DJANGO_ALLOWED_HOSTS', '*').split(' ')
 
 LOGIN_REDIRECT_URL = 'kpi-root'
-LOGOUT_REDIRECT_URL = 'kobo_login'  # Use URL pattern instead of hard-coded value
+LOGOUT_REDIRECT_URL = 'account_login'  # Use URL pattern instead of hard-coded value
 
 # Application definition
 
@@ -1963,10 +1963,7 @@ ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = env.int(
     'ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS', 1
 )
 ACCOUNT_FORMS = {
-    'login': 'kobo.apps.accounts.forms.LoginForm',
     'signup': 'kobo.apps.accounts.forms.SignupForm',
-    'reset_password': 'kobo.apps.accounts.forms.ResetPasswordForm',
-    'user_token': 'kobo.apps.accounts.forms.UserTokenForm',
 }
 ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
 ACCOUNT_AUTHENTICATED_LOGIN_REDIRECTS = False

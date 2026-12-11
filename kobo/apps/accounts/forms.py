@@ -1,10 +1,8 @@
 import constance
 from allauth.account import app_settings
 from allauth.account.adapter import get_adapter
-from allauth.account.forms import LoginForm as BaseLoginForm
 from allauth.account.forms import ResetPasswordForm as BaseResetPasswordForm
 from allauth.account.forms import SignupForm as BaseSignupForm
-from allauth.account.forms import UserTokenForm as BaseUserTokenForm
 from allauth.account.utils import (
     get_user_model,
     user_email,
@@ -22,14 +20,6 @@ from .signup_fields import (
     provider_allows_open_signup,
     validate_email_domain,
 )
-
-
-class LoginForm(BaseLoginForm):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['login'].widget.attrs['placeholder'] = ''
-        self.fields['password'].widget.attrs['placeholder'] = ''
-        self.label_suffix = ''
 
 
 class KoboSignupMixin(forms.Form):
@@ -285,16 +275,4 @@ class ResetPasswordForm(BaseResetPasswordForm):
                     raise forms.ValidationError(
                         t('Cannot set password for SSO-managed accounts')
                     )
-        return cleaned
-
-
-class UserTokenForm(BaseUserTokenForm):
-    def clean(self):
-        cleaned = super().clean()
-        user = self.reset_user
-        if user:
-            if user_is_managed_by_sso(user):
-                raise forms.ValidationError(
-                    t('Cannot set password for SSO-managed accounts')
-                )
         return cleaned

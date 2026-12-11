@@ -1,17 +1,13 @@
-# coding: utf-8
 from allauth.account.models import EmailAddress
 from constance.test import override_config
-from django.conf import settings
-from django.shortcuts import resolve_url
-from django.template.response import TemplateResponse
-from django.urls import reverse
 from freezegun import freeze_time
 from rest_framework import status
 
-from kobo.apps.accounts.forms import LoginForm
 from kobo.apps.accounts.mfa.tests.utils import activate_mfa_for_user
 from kobo.apps.kobo_auth.shortcuts import User
 from kpi.tests.kpi_test_case import KpiTestCase
+
+HEADLESS_LOGIN_URL = '/api/v2/allauth/browser/v1/auth/login'
 
 
 @freeze_time('2026-01-01 12:00:00')
@@ -33,29 +29,23 @@ class TestStripeMFALogin(KpiTestCase):
     @override_config(MFA_ENABLED=True)
     def test_mfa_login_works_for_everyone(self):
         """
-        Test that MFA form is displayed after login unconditionally for any user
+        Test that the login asks for a code unconditionally for any user
         """
-        data = {
-            'login': 'someuser',
-            'password': 'someuser',
-        }
-        response = self.client.post(reverse('kobo_login'), data=data)
-        self.assertRedirects(response, reverse('mfa_authenticate'))
+
+        response = self._login('someuser')
+
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+        assert self._pending_flows(response) == ['mfa_authenticate']
 
     @override_config(MFA_ENABLED=False)
     def test_mfa_globally_disabled(self):
         """
-        Test that MFA form is bypassed if the feature is globally disabled
+        Test that the code is not asked for if the feature is globally disabled
         """
-        data = {
-            'login': 'someuser',
-            'password': 'someuser',
-        }
-        response = self.client.post(reverse('kobo_login'), data=data, follow=True)
-        self.assertEqual(len(response.redirect_chain), 1)
-        redirection, status_code = response.redirect_chain[0]
-        self.assertEqual(status_code, status.HTTP_302_FOUND)
-        self.assertEqual(resolve_url(settings.LOGIN_REDIRECT_URL), redirection)
+
+        response = self._login('someuser')
+
+        assert response.status_code == status.HTTP_200_OK
 
     @override_config(MFA_ENABLED=True)
     def test_no_mfa_login_with_wrong_password(self):
@@ -64,13 +54,22 @@ class TestStripeMFALogin(KpiTestCase):
         user log in with wrong credentials.
         """
 
-        data = {
-            'login': 'someuser',
-            'password': 'badpassword',
-        }
-        response = self.client.post(reverse('kobo_login'), data=data, follow=True)
-        self.assertEqual(len(response.redirect_chain), 0)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIsInstance(response, TemplateResponse)
-        self.assertFalse(response.context_data['form'].is_valid())
-        self.assertIsInstance(response.context_data['form'], LoginForm)
+        response = self._login('someuser', password='badpassword')
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert '_auth_user_id' not in self.client.session
+
+    def _login(self, username, password=None):
+        return self.client.post(
+            HEADLESS_LOGIN_URL,
+            data={'username': username, 'password': password or username},
+            content_type='application/json',
+        )
+
+    @staticmethod
+    def _pending_flows(response):
+        return [
+            flow['id']
+            for flow in response.json()['data'].get('flows', [])
+            if flow.get('is_pending')
+        ]

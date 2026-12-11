@@ -23,21 +23,63 @@ from kpi.utils.spectacular_processing import (
     OpenRosaAPISchemaGenerator,
     V2APISchemaGenerator,
 )
-from kpi.utils.urls import exclude_routes, is_request_for_html, replace_route_views
+from kpi.utils.urls import (
+    exclude_routes,
+    is_request_for_html,
+    redirect_routes,
+    replace_route_views,
+)
 from kpi.views.error_pages import render_500_page, render_error_page
 from kpi.views.v1_api_gone import v1_api_gone_view
 from kpi.views.v2.swagger_ui import ExtendedSwaggerUIView
 
-# allauth's templated pages that would bypass KPI's rules for changing the email
-# address (`/me/emails/` is the only way), the password (`PATCH /me/`) or turning
-# 2FA off (allauth's headless TOTP endpoint), by name. They are excluded from
-# allauth's routes, but their names are kept, which allauth reverses, for routes
-# redirecting to the matching page of the frontend
+# allauth's templated pages, by name, and the frontend screens replacing them.
+# Each route keeps its path and name, which allauth and KPI still reverse, so
+# links already sent by email keep working. A page redirects whatever the
+# method unless listed below: posting to the email, password change or TOTP
+# deactivation page would otherwise bypass KPI's rules for changing the email
+# address (`/me/emails/`), the password (`PATCH /me/`) or turning 2FA off
+# (allauth's headless TOTP endpoint)
 ALLAUTH_PAGE_REDIRECTS = {
-    'account_email': ('accounts/email/', '/#/account/settings'),
-    'account_change_password': ('accounts/password/change/', '/#/account/security'),
-    'mfa_deactivate_totp': ('accounts/2fa/totp/deactivate/', '/#/account/security'),
+    'account_login': '/#/auth/login',
+    'account_logout': '/#/auth/login',
+    'account_inactive': '/#/auth/login',
+    'account_signup': '/#/auth/signup',
+    'account_reauthenticate': '/#/account/security',
+    'account_email': '/#/account/settings',
+    'account_email_verification_sent': '/#/auth/login',
+    'account_confirm_email': '/#/auth/confirm-email/{key}',
+    'account_change_password': '/#/account/security',
+    'account_set_password': '/#/account/security',
+    'account_reset_password': '/#/auth/password/reset',
+    'account_reset_password_done': '/#/auth/password/reset',
+    'account_reset_password_from_key': '/#/auth/password/reset/key/{uidb36}-{key}',
+    'account_reset_password_from_key_done': '/#/auth/login',
+    'account_confirm_login_code': '/#/auth/login',
+    'mfa_index': '/#/account/security',
+    'mfa_authenticate': '/#/auth/login',
+    'mfa_reauthenticate': '/#/account/security',
+    'mfa_activate_totp': '/#/account/security',
+    'mfa_deactivate_totp': '/#/account/security',
+    'mfa_view_recovery_codes': '/#/account/security',
+    'mfa_generate_recovery_codes': '/#/account/security',
+    'mfa_download_recovery_codes': '/#/account/security',
+    'socialaccount_connections': '/#/account/security',
+    'socialaccount_signup': '/#/auth/provider/signup',
+    'socialaccount_login_error': '/#/auth/login',
+    'socialaccount_login_cancelled': '/#/auth/login',
+    'microsoft_login': '/#/auth/provider/microsoft/login',
+    'openid_connect_login': '/#/auth/provider/{provider_id}/login',
+    'usersessions_list': '/#/account/security',
 }
+
+# Pages whose POST does the work: the frontend logs out through
+# `/accounts/logout/`, and posting to a provider's login page starts the
+# single sign-on. Their callbacks are left alone, as each identity provider
+# has them registered
+ALLAUTH_PAGES_REDIRECTED_ON_GET_ONLY = frozenset(
+    {'account_logout', 'microsoft_login', 'openid_connect_login'}
+)
 
 # allauth's headless routes, without the ones bypassing the rules above, and
 # with KPI's views where KPI adds rules of its own
@@ -126,25 +168,25 @@ urlpatterns = [
     # Disable admin login form
     re_path(r'^admin/', admin.site.urls),
     path('', include('kobo.apps.accounts.mfa.urls')),
-    *[
-        path(route, RedirectView.as_view(url=url, permanent=False), name=name)
-        for name, (route, url) in ALLAUTH_PAGE_REDIRECTS.items()
-    ],
     path(
         'accounts/social/provisioning/',
         SocialAccountProvisioningHTMLView.as_view(),
         name='socialaccount_provisioning',
     ),
-    # After `kobo.apps.accounts.mfa.urls`, whose `accounts/login/` takes over
-    # from allauth's
     path(
         'accounts/',
-        include(exclude_routes(allauth_urls.urlpatterns, set(ALLAUTH_PAGE_REDIRECTS))),
+        include(
+            redirect_routes(
+                allauth_urls.urlpatterns,
+                ALLAUTH_PAGE_REDIRECTS,
+                ALLAUTH_PAGES_REDIRECTED_ON_GET_ONLY,
+            )
+        ),
     ),
     path('api/v2/allauth/', include((HEADLESS_URLPATTERNS, 'headless'))),
     re_path(
         r'^accounts/register/?',
-        RedirectView.as_view(url='/accounts/signup/', permanent=False),
+        RedirectView.as_view(url='/#/auth/signup', permanent=False),
     ),
     path('', include('kpi.urls')),
     path('', include('kobo.apps.openrosa.apps.main.urls')),
