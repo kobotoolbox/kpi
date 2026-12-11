@@ -1,6 +1,4 @@
-# coding: utf-8
 from collections import OrderedDict
-from copy import deepcopy
 
 from django.utils.translation import gettext as t
 from formpack import FormPack
@@ -26,18 +24,20 @@ def build_formpack(asset, submission_stream=None, use_all_form_versions=True):
 
     if asset.has_deployment:
         if use_all_form_versions:
-            _versions = asset.deployed_versions
+            # Load each version's content on its own, so that the raw contents
+            # never pile up in memory
+            _versions = asset.deployed_versions.defer('version_content').iterator()
         else:
             _versions = [asset.deployed_versions.first()]
     else:
         # Use the newest version only if the asset was never deployed
         _versions = [asset.asset_versions.first()]
 
-    schemas = []
+    pack = FormPack(title=asset.name, id_string=asset.uid)
     versions_newest_first = []
     for v in _versions:
         try:
-            fp_schema = v.to_formpack_schema()
+            fp_schema = v.to_formpack_schema_without_copying_choices()
         # FIXME: should FormPack validation errors have their own
         # exception class?
         except TypeError as e:
@@ -48,7 +48,10 @@ def build_formpack(asset, submission_stream=None, use_all_form_versions=True):
             )
         else:
             fp_schema['version_id_key'] = INFERRED_VERSION_ID_KEY
-            schemas.append(fp_schema)
+            pack.load_version(fp_schema)
+            # The pack keeps this schema, and its fields already hold the options
+            # that they need from these choices
+            fp_schema['content'].pop('choices', None)
             versions_newest_first.append(
                 {
                     'uid': v.uid,
@@ -57,11 +60,12 @@ def build_formpack(asset, submission_stream=None, use_all_form_versions=True):
                 }
             )
 
-    if not schemas:
+    if not versions_newest_first:
         raise Exception('Cannot build formpack without any schemas')
 
-    # FormPack() expects the versions to be ordered from oldest to newest
-    pack = FormPack(versions=reversed(schemas), title=asset.name, id_string=asset.uid)
+    # FormPack treats its last version as the newest one, and that version decides
+    # the order of the columns and the labels of an export
+    pack.versions = OrderedDict(reversed(pack.versions.items()))
 
     # Every id that each version is known by, its uid, its aliases and its
     # deprecated reversion id, mapped to its uid
@@ -95,17 +99,6 @@ def build_formpack(asset, submission_stream=None, use_all_form_versions=True):
     )
 
     return pack, submission_stream
-
-
-# TODO validate if this function is still in used.
-def _vnames(asset, cache=False):
-    if not cache or not hasattr(asset, '_available_report_uids'):
-        content = deepcopy(asset.content)
-        survey = content.get('survey', [])
-        asset._available_report_uids = [
-            row.get('$kuid') for row in survey
-        ]
-    return asset._available_report_uids
 
 
 def data_by_identifiers(asset, field_names=None, submission_stream=None,

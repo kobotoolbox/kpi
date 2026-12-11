@@ -27,7 +27,12 @@ from kobo.apps.openrosa.apps.logger.xform_instance_parser import (
     add_uuid_prefix,
     remove_uuid_prefix,
 )
-from kobo.apps.openrosa.libs.utils.common_tags import META_INSTANCE_ID, META_ROOT_UUID
+from kobo.apps.openrosa.libs.utils.common_tags import (
+    DATE_MODIFIED,
+    META_INSTANCE_ID,
+    META_ROOT_UUID,
+    SUBMISSION_TIME,
+)
 from kobo.apps.openrosa.libs.utils.logger_tools import http_open_rosa_error_handler
 from kobo.apps.subsequences.models import SubmissionSupplement
 from kpi.constants import (
@@ -453,10 +458,6 @@ class BaseDeploymentBackend(abc.ABC):
     def redeploy(self, active: bool = None):
         pass
 
-    def remove_enketo_survey_links_for_data_collectors(self, tokens):
-        for token in tokens:
-            self.remove_enketo_links_for_single_data_collector(token)
-
     @abc.abstractmethod
     def remove_enketo_links_for_single_data_collector(self, token):
         pass
@@ -516,9 +517,6 @@ class BaseDeploymentBackend(abc.ABC):
         redis_client: Redis | Pipeline | None = None,
     ):
         pass
-
-    def set_status(self, status):
-        self.save_to_db({'status': status})
 
     @abc.abstractmethod
     def set_validation_status(
@@ -887,6 +885,7 @@ class BaseDeploymentBackend(abc.ABC):
         self,
         submission: dict,
         all_attachment_xpaths: list[str],
+        inject_date_modified: bool = True,
     ) -> dict:
         submission = self._rewrite_json_attachment_urls(
             submission, all_attachment_xpaths
@@ -895,8 +894,38 @@ class BaseDeploymentBackend(abc.ABC):
         submission['_validation_status'] = (
             submission.get('_validation_status', None) or {}
         )
+        submission_time = submission.get('_submission_time', None)
+        if submission_time:
+            try:
+                # submission_time should always be stored as UTC, check the tz anyway
+                as_date = datetime.datetime.fromisoformat(submission_time)
+            except ValueError:
+                pass
+            else:
+                if as_date.tzinfo is None:
+                    as_date = as_date.replace(tzinfo=datetime.timezone.utc)
+                submission[SUBMISSION_TIME] = as_date.astimezone(
+                    datetime.timezone.utc
+                ).isoformat()
+        # Must come after `_submission_time` is normalized above, it is the
+        # fallback value for `_date_modified`
+        if inject_date_modified:
+            submission = self._inject_date_modified(submission)
         submission.pop('_tags', None)
         submission.pop('_notes', None)
+        return submission
+
+    def _inject_date_modified(self, submission: dict) -> dict:
+
+        if submission.get(DATE_MODIFIED):
+            return submission
+
+        # Documents written before `_date_modified` was introduced do not
+        # carry the key; fall back to the creation time so consumers always
+        # see a value
+        if submission_time := submission.get(SUBMISSION_TIME):
+            submission[DATE_MODIFIED] = submission_time
+
         return submission
 
     def _inject_root_uuid(self, submission: dict) -> dict:

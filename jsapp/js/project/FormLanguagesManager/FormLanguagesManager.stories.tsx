@@ -1,9 +1,10 @@
 import { ModalsProvider } from '@mantine/modals'
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { withRouter } from 'storybook-addon-remix-react-router'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import type { AssetContentSurveyItem } from '#/api/models/assetContentSurveyItem'
-import { getApiV2AssetsRetrieveResponseMock } from '#/api/react-query/manage-projects-and-library-content/msw'
+import { getAssetsRetrieveResponseMock } from '#/api/react-query/manage-projects-and-library-content/msw'
 import ButtonNew from '#/components/common/ButtonNew'
 import { QuestionTypeName } from '#/constants'
 import type { AssetResponse } from '#/dataInterface'
@@ -15,8 +16,8 @@ import { openFormLanguagesModal } from './index'
 const mockAssetUid = 'storyFormLanguagesManagerUid'
 const onAssetPatched = fn()
 
-function buildInitialAsset(): AssetResponse {
-  const survey: AssetContentSurveyItem[] = Array.from({ length: 3 }, (_, idx) => {
+function buildInitialAsset(questionCount = 3): AssetResponse {
+  const survey: AssetContentSurveyItem[] = Array.from({ length: questionCount }, (_, idx) => {
     const index = idx + 1
     return {
       $kuid: `kuid_question_${index}`,
@@ -28,7 +29,7 @@ function buildInitialAsset(): AssetResponse {
   })
 
   // Cast Orval Asset to legacy AssetResponse (see DataTableWrapper.stories.tsx for details)
-  return getApiV2AssetsRetrieveResponseMock({
+  return getAssetsRetrieveResponseMock({
     uid: mockAssetUid,
     name: 'Storybook Form Languages',
     content: {
@@ -110,6 +111,8 @@ const meta: Meta<typeof StoryTrigger> = {
         </QueryClientProvider>
       )
     },
+    // Outermost, since `FormLanguagesManager` uses `useBlocker`, which needs a data router
+    withRouter,
   ],
   parameters: {
     msw: {
@@ -122,89 +125,101 @@ const meta: Meta<typeof StoryTrigger> = {
 export default meta
 
 type Story = StoryObj<typeof StoryTrigger>
+type PlayContext = Parameters<NonNullable<Story['play']>>[0]
+
+/** Names the default language, adds French and opens its translations table. */
+async function openFrenchTranslations({ canvasElement, step }: PlayContext) {
+  onAssetPatched.mockClear()
+
+  const canvas = within(canvasElement)
+  // The modal renders outside the canvas.
+  const page = within(document.body)
+
+  await step('Open the manager modal', async () => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Open FormLanguagesManager' }))
+    await page.findByRole('dialog', { name: 'Manage Languages' })
+  })
+
+  await step('Set default language', async () => {
+    await userEvent.type(await page.findByRole('textbox', { name: 'Default language name' }), 'English')
+    await userEvent.type(page.getByRole('textbox', { name: 'Default language code' }), 'en')
+    await userEvent.click(page.getByRole('button', { name: 'Set' }))
+  })
+
+  await step('Add another language', async () => {
+    await userEvent.click(await page.findByRole('button', { name: 'Add language' }))
+    await userEvent.type(page.getByRole('textbox', { name: 'Language name' }), 'French')
+    await userEvent.type(page.getByRole('textbox', { name: 'Language code' }), 'fr')
+    await userEvent.click(page.getByRole('button', { name: 'Add' }))
+  })
+
+  await step('Open translations table', async () => {
+    // Scope to the French card, not the default language's.
+    const frenchCard = (await page.findByText('French (fr)')).closest('div[data-with-border="true"]')
+    await expect(frenchCard).not.toBeNull()
+
+    await userEvent.click(within(frenchCard as HTMLElement).getByRole('button', { name: 'Update translations' }))
+    await page.findByText('Question 1')
+  })
+
+  return page
+}
+
+/** Types a translation for question `questionNumber`, saves, and waits for the PATCH. */
+async function translateAndSave(page: ReturnType<typeof within>, questionNumber: number, translation: string) {
+  // Scope to the row, not another question's textarea.
+  const row = page.getByText(`Question ${questionNumber}`).closest('tr')
+  const textarea = within(row as HTMLElement).getByRole('textbox')
+
+  await userEvent.type(textarea, translation)
+  await expect(textarea).toHaveValue(translation)
+  await userEvent.click(page.getByRole('button', { name: '* Save Changes' }))
+
+  // MSW can be slower than the 1s default on a busy CI machine.
+  await waitFor(() => expect(getSavedFrenchLabel(questionNumber)).toBe(translation), { timeout: 10000 })
+}
+
+/** Question's French label in the latest PATCH, `undefined` before any. */
+function getSavedFrenchLabel(questionNumber: number) {
+  const savedAsset = onAssetPatched.mock.lastCall?.[0] as AssetResponse | undefined
+  const question = savedAsset?.content?.survey?.find((item) => item.name === `question_${questionNumber}`)
+  return (question?.label as Array<string | null> | undefined)?.[1]
+}
 
 /** Opens the modal from a minimal story shell without extra interactions. */
 export const Default: Story = {}
 
 /** Walks the workflow: name the default language, add another, translate, save. */
 export const BasicFlow: Story = {
-  play: async ({ canvasElement, step }) => {
-    onAssetPatched.mockClear()
+  play: async (context) => {
+    const page = await openFrenchTranslations(context)
 
-    const canvas = within(canvasElement)
-    // The modal renders outside the story canvas, so everything else goes through body.
-    const page = within(document.body)
+    await context.step('Translate a question and save', () => translateAndSave(page, 1, 'Nom'))
+  },
+}
 
-    await step('Open the manager modal', async () => {
-      await userEvent.click(canvas.getByRole('button', { name: 'Open FormLanguagesManager' }))
+/** Edits a row on page two, which must save to its own question. */
+export const EditOnSecondPage: Story = {
+  args: {
+    asset: buildInitialAsset(11),
+  },
+  play: async (context) => {
+    const page = await openFrenchTranslations(context)
 
-      await waitFor(async () => {
-        await expect(page.getByRole('dialog', { name: 'Manage Languages' })).toBeInTheDocument()
-      })
+    await context.step('Go to the second page', async () => {
+      // Pagination buttons have no label, only an icon.
+      const dialog = page.getByRole('dialog', { name: 'Manage Languages' })
+      const nextPageButton = dialog.querySelector('footer .k-icon-angle-right')?.closest('button')
+      await expect(nextPageButton).not.toBeNull()
+
+      await userEvent.click(nextPageButton as HTMLButtonElement)
+      await page.findByText('Question 11')
     })
 
-    await step('Set default language', async () => {
-      await waitFor(async () => {
-        await expect(page.getByRole('textbox', { name: 'Default language name' })).toBeInTheDocument()
-      })
-
-      await userEvent.type(page.getByRole('textbox', { name: 'Default language name' }), 'English')
-      await userEvent.type(page.getByRole('textbox', { name: 'Default language code' }), 'en')
-      await userEvent.click(page.getByRole('button', { name: 'Set' }))
-
-      await waitFor(async () => {
-        await expect(page.getByRole('button', { name: 'Add language' })).toBeInTheDocument()
-      })
-    })
-
-    await step('Add another language', async () => {
-      await userEvent.click(page.getByRole('button', { name: 'Add language' }))
-
-      await userEvent.type(page.getByRole('textbox', { name: 'Language name' }), 'French')
-      await userEvent.type(page.getByRole('textbox', { name: 'Language code' }), 'fr')
-      await userEvent.click(page.getByRole('button', { name: 'Add' }))
-
-      await waitFor(async () => {
-        await expect(page.getByText('French (fr)')).toBeInTheDocument()
-      })
-    })
-
-    await step('Open translations table', async () => {
-      // Scope to the French card so we don't hit the default language's button.
-      const frenchCard = page.getByText('French (fr)').closest('div[data-with-border="true"]')
-      await expect(frenchCard).not.toBeNull()
-
-      await userEvent.click(within(frenchCard as HTMLElement).getByRole('button', { name: 'Update translations' }))
-
-      await waitFor(async () => {
-        await expect(page.getByText('Question 1')).toBeInTheDocument()
-      })
-    })
-
-    await step('Translate a question and save', async () => {
-      // Scope to the row so we don't type into another question's textarea.
-      const row = page.getByText('Question 1').closest('tr')
-      const textarea = within(row as HTMLElement).getByRole('textbox')
-
-      await userEvent.type(textarea, 'Nom')
-      await expect(textarea).toHaveValue('Nom')
-
-      await userEvent.click(page.getByRole('button', { name: '* Save Changes' }))
-
-      // The PATCH goes through the MSW service worker, which can outlast the 1s
-      // `waitFor` default on a loaded CI machine.
-      await waitFor(
-        async () => {
-          await expect(onAssetPatched).toHaveBeenCalled()
-
-          const savedAsset = onAssetPatched.mock.calls.at(-1)?.[0] as AssetResponse | undefined
-          const survey = savedAsset?.content?.survey || []
-          const label = survey.find((item) => item.name === 'question_1')?.label as Array<string | null> | undefined
-
-          await expect(label?.[1]).toBe('Nom')
-        },
-        { timeout: 10000 },
-      )
+    await context.step('Translate a question and save', async () => {
+      await translateAndSave(page, 11, 'Onze')
+      // Page two starts at row 10, so a page-relative index would land on question 1.
+      await expect(getSavedFrenchLabel(1)).toBeNull()
     })
   },
 }

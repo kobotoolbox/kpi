@@ -149,6 +149,8 @@ export default function DataTableCell(props: DataTableCellProps) {
             submissionTotal={props.submissionCount}
             submission={props.submissionData}
             asset={props.asset}
+            xpath={questionXpath}
+            showProcessingAction={isNlpSupported(questionType)}
           />
         )
       }

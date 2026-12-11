@@ -13,6 +13,7 @@ from google.cloud import storage
 from googleapiclient import discovery
 
 from kobo.apps.openrosa.apps.logger.xform_instance_parser import remove_uuid_prefix
+from kobo.apps.stripe.utils.limit_enforcement import raise_if_usage_limit_exceeded
 from kobo.apps.trackers.utils import update_nlp_counter
 from kpi.utils.log import logging
 from ...constants import (
@@ -34,6 +35,10 @@ class GoogleService(ABC):
     API_NAME = None
     API_VERSION = None
     API_RESOURCE = None
+    USAGE_TYPE = None
+
+    # `code` of the matching `TranscriptionService` / `TranslationService`
+    SERVICE_CODE = 'goog'
 
     def __init__(self, submission: dict, asset: 'kpi.models.Asset', *args, **kwargs):
         super().__init__()
@@ -141,10 +146,21 @@ class GoogleService(ABC):
     def process_data(
         self,
         xpath: str,
-        options: dict,
+        params: dict,
         bulk_action_uid: str | None = None,
+        *,
+        version_uuid: str | None,
+        is_launch: bool,
     ) -> dict:
-        pass
+        """
+        Start the external process, or check on the one already running
+
+        `version_uuid` is the `_uuid` of the version this run belongs to, and
+        `is_launch` tells a new launch (its `in_progress` version was just
+        saved) from a later call on the same run (a poll or a repeated
+        request). Both are required so that no caller can leave them out by
+        mistake
+        """
 
     def update_counters(self, amount) -> None:
         update_nlp_counter(
@@ -153,6 +169,13 @@ class GoogleService(ABC):
             self.asset.owner_id,
             self.asset.id,
         )
+
+    def _before_new_operation(self) -> None:
+        """
+        Refuse to start a new operation if the asset owner has exceeded their
+        usage limit, since usage is counted when an operation starts
+        """
+        raise_if_usage_limit_exceeded(self.asset.owner, self.USAGE_TYPE)
 
     def _get_cache_key(
         self, xpath: str, source_lang: str, target_lang: str | None

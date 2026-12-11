@@ -52,6 +52,7 @@ from kobo.apps.openrosa.apps.logger.xform_instance_parser import (
 )
 from kobo.apps.openrosa.apps.main.models import MetaData
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
+from kobo.apps.openrosa.libs.utils.common_tags import DATE_MODIFIED
 from kobo.apps.openrosa.libs.utils.logger_tools import create_instance, publish_xls_form
 from kobo.apps.openrosa.libs.utils.viewer_tools import get_mongo_userform_id
 from kobo.apps.subsequences.utils.supplement_data import stream_with_supplements
@@ -119,7 +120,7 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
 
     def calculated_submission_count(
         self, user: settings.AUTH_USER_MODEL, **kwargs
-    ) -> int:
+    ) -> int | str:
         params = self.validate_submission_list_params(
             user, validate_count=True, **kwargs
         )
@@ -376,7 +377,7 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
 
         # attempt to update XML fields for duplicate submission. Note that
         # `start` and `end` are not guaranteed to be included in the XML object
-        _uuid, uuid_formatted = self.generate_new_instance_id()
+        _, uuid_formatted = self.generate_new_instance_id()
         date_formatted = self.format_openrosa_datetime()
         for date_field in ('start', 'end'):
             element = xml_parsed.find(date_field)
@@ -404,14 +405,11 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         if deprecated_uuid_node is not None:
             meta_node.remove(deprecated_uuid_node)
 
-        # create_instance uses `username` argument to identify the XForm object
-        # (when nothing else worked). `_submitted_by` is populated by `request.user`
         instance = create_instance(
-            username=self.asset.owner.username,
             xml_file=ContentFile(xml_tostring(xml_parsed)),
             media_files=attachments,
-            uuid=_uuid,
             request=request,
+            owner_username=self.asset.owner.username,
         )
 
         all_attachment_xpaths = self.asset.get_all_attachment_xpaths()
@@ -508,10 +506,7 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         # Request.
         xml_submission_file.seek(0)
 
-        # create_instance uses `username` argument to identify the XForm object
-        # (when nothing else worked). `_submitted_by` is populated by `request.user`
         return create_instance(
-            username=user.username,
             xml_file=xml_submission_file,
             media_files=attachments,
             request=request,
@@ -524,14 +519,6 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
             self.get_enketo_survey_links()
             enketo_id = self.get_data('enketo_id')
         return enketo_id
-
-    @staticmethod
-    def normalize_internal_url(url: str) -> str:
-        """
-        Normalize url to ensure KOBOCAT_INTERNAL_URL is used
-        """
-        parsed_url = urlparse(url)
-        return f'{settings.KOBOCAT_INTERNAL_URL}{parsed_url.path}'
 
     def get_attachment(
         self,
@@ -670,7 +657,7 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
                 '_userform_id': self.mongo_userform_id,
                 '_submission_time': {
                     '$gte': f'{timeframe[0]}',
-                    '$lte': f'{timeframe[1]}T23:59:59',
+                    '$lte': f'{timeframe[1]}T23:59:59+00:00',
                 },
             }
 
@@ -1288,15 +1275,12 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         if attachments:
             media_files = (media_file for media_file in attachments.values())
 
-        # create_instance uses `username` argument to identify the XForm object
-        # (when nothing else worked). `_submitted_by` is populated by `request.user`
         return create_instance(
-            username=self.asset.owner.username,
             xml_file=ContentFile(xml_submission),
             media_files=media_files,
-            uuid=submission_uuid,
             request=kwargs.get('request'),
             check_usage_limits=False,
+            owner_username=self.asset.owner.username,
         )
 
     @property
@@ -1644,9 +1628,13 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
                 # Retrieve the deployed version corresponding to the submission.
                 submission_version = None
                 if '__version__' in submission:
-                    submission_version = self.asset.asset_versions.filter(
-                        uid=submission['__version__'], deployed=True
-                    ).first()
+                    submission_version = (
+                        self.asset.asset_versions.filter(
+                            uid=submission['__version__'], deployed=True
+                        )
+                        .defer('version_content')
+                        .first()
+                    )
 
                 # Compute attachment xpaths from that specific form version.
                 attachment_xpaths = self.asset.get_attachment_xpaths_from_version(
@@ -1655,15 +1643,18 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         else:
             attachment_xpaths = self.asset.get_all_attachment_xpaths()
 
+        fields = params.get('fields') or []
+        inject_date_modified = not fields or DATE_MODIFIED in fields
+
         mongo_cursor = (
             self._inject_properties(
                 MongoHelper.to_readable_dict(submission),
                 attachment_xpaths,
+                inject_date_modified=inject_date_modified,
             )
             for submission in mongo_cursor
         )
 
-        fields = params.get('fields', [])
         if len(fields) > 0 and self.SUBMISSION_ROOT_UUID_XPATH not in fields:
             # skip the query if submission '_uuid' is not even q'd from mongo
             return mongo_cursor

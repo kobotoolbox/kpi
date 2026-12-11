@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react'
-import { recordKeys } from '#/utils'
 import languagesStore from './languagesStore'
 import type { LanguageCode } from './languagesStore'
 
@@ -61,15 +60,22 @@ export function getLanguageDisplayLabel(name: string, code: LanguageCode) {
   return `${name} (${code})`
 }
 
+export type AutomaticServiceType = 'transcript' | 'translation'
+
+/** Accepts both list and detail responses: services are an array in one and a record in the other. */
+export function hasAutomaticService(
+  language: { transcription_services: object; translation_services: object },
+  type: AutomaticServiceType,
+): boolean {
+  const services = type === 'transcript' ? language.transcription_services : language.translation_services
+  return Object.keys(services).length > 0
+}
+
 /** Checks if given language has any automated transcription services available. */
 export async function hasTranscriptServicesAvailable(code: LanguageCode): Promise<boolean> {
   try {
     const language = await languagesStore.getLanguage(code)
-    if (language) {
-      return recordKeys(language.transcription_services).length >= 1
-    } else {
-      return false
-    }
+    return language ? hasAutomaticService(language, 'transcript') : false
   } catch (error) {
     return false
   }
@@ -79,11 +85,7 @@ export async function hasTranscriptServicesAvailable(code: LanguageCode): Promis
 export async function hasTranslationServicesAvailable(code: LanguageCode): Promise<boolean> {
   try {
     const language = await languagesStore.getLanguage(code)
-    if (language) {
-      return recordKeys(language.transcription_services).length >= 1
-    } else {
-      return false
-    }
+    return language ? hasAutomaticService(language, 'translation') : false
   } catch (error) {
     return false
   }

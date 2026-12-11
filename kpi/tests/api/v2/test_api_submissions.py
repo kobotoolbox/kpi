@@ -7,6 +7,7 @@ import unittest
 import uuid
 from datetime import datetime
 from unittest import mock
+from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -16,9 +17,13 @@ from ddt import data, ddt, unpack
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import connection
+from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django_digest.test import Client as DigestClient
+from freezegun import freeze_time
+from mongomock.collection import Collection
+from pymongo.errors import ExecutionTimeout
 from rest_framework import status
 
 from kobo.apps.audit_log.audit_actions import AuditAction
@@ -26,6 +31,9 @@ from kobo.apps.audit_log.models import ProjectHistoryLog
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.exceptions import InstanceIdMissingError
 from kobo.apps.openrosa.apps.logger.models.instance import Instance
+from kobo.apps.openrosa.apps.logger.utils.instance import (
+    add_validation_status_to_instance,
+)
 from kobo.apps.openrosa.apps.logger.xform_instance_parser import (
     add_uuid_prefix,
     remove_uuid_prefix,
@@ -33,8 +41,10 @@ from kobo.apps.openrosa.apps.logger.xform_instance_parser import (
 from kobo.apps.openrosa.apps.main.models.user_profile import UserProfile
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
 from kobo.apps.openrosa.libs.utils.common_tags import (
+    DATE_MODIFIED,
     META_FORM_VERSIONS,
     META_ROOT_UUID,
+    MONGO_STRFTIME,
 )
 from kobo.apps.openrosa.libs.utils.logger_tools import dict2xform
 from kobo.apps.organizations.constants import UsageType
@@ -55,6 +65,7 @@ from kpi.constants import (
 )
 from kpi.models import Asset, AssetSnapshot
 from kpi.tests.base_test_case import BaseTestCase
+from kpi.tests.utils.fuzzy_int import FuzzyInt
 from kpi.tests.utils.mixins import (
     SubmissionDeleteTestCaseMixin,
     SubmissionEditTestCaseMixin,
@@ -70,7 +81,6 @@ from kpi.tests.utils.mock import (
 from kpi.tests.utils.transaction import immediate_on_commit
 from kpi.tests.utils.xml import get_form_and_submission_tag_names
 from kpi.urls.router_api_v2 import URL_NAMESPACE as ROUTER_URL_NAMESPACE
-from kpi.utils.fuzzy_int import FuzzyInt
 from kpi.utils.mongo_helper import MongoHelper
 from kpi.utils.object_permission import get_anonymous_user
 from kpi.utils.xml import (
@@ -521,8 +531,10 @@ class SubmissionApiTests(SubmissionDeleteTestCaseMixin, BaseSubmissionTestCase):
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_query_counts_for_list_submissions(self):
-        # query count differs when stripe is enabled/disabled
-        with self.assertNumQueries(FuzzyInt(17, 19)):
+        # query count differs when stripe is enabled/disabled.
+        # The first request also reads the content of the deployed version,
+        # which is not in the attachment xpath cache yet
+        with self.assertNumQueries(FuzzyInt(19, 21)):
             # regular
             self.client.get(self.submission_list_url, {'format': 'json'})
         with self.assertNumQueries(FuzzyInt(17, 19)):
@@ -544,6 +556,9 @@ class SubmissionApiTests(SubmissionDeleteTestCaseMixin, BaseSubmissionTestCase):
             )
 
     def test_query_count_does_not_increase_with_more_submissions(self):
+        # Fill the attachment xpath cache first, so that every request below
+        # finds it in the same state and only the number of submissions changes
+        self.client.get(self.submission_list_url, {'format': 'json'})
         with CaptureQueriesContext(connection) as context:
             self.client.get(self.submission_list_url, {'format': 'json'})
         count = context.final_queries - context.initial_queries
@@ -810,6 +825,169 @@ class SubmissionApiTests(SubmissionDeleteTestCaseMixin, BaseSubmissionTestCase):
         else:
             response_count = response.data.get('count')
         self.assertEqual(response_count, 1)
+
+    def test_list_submissions_count_is_capped(self):
+        """
+        Test that the count is exact up to `API_LIMITED_COUNT_MAX` and 'many'
+        past it, in JSON and in XML
+        """
+        xml_url = reverse(
+            self._get_endpoint('submission-list'),
+            kwargs={'uid_asset': self.asset.uid, 'format': 'xml'},
+        )
+
+        with override_settings(API_LIMITED_COUNT_MAX=6):
+            response = self.client.get(self.submission_list_url, {'format': 'json'})
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            self.assertEqual(response.data['count'], 6)
+            response = self.client.get(xml_url)
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            self.assertIn('<count>6</count>', response.content.decode())
+
+        with override_settings(API_LIMITED_COUNT_MAX=5):
+            response = self.client.get(self.submission_list_url, {'format': 'json'})
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            self.assertEqual(response.data['count'], 'many')
+            self.assertEqual(len(response.data['results']), 6)
+            response = self.client.get(xml_url)
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            self.assertIn('<count>many</count>', response.content.decode())
+
+    def test_list_submissions_count_unknown_on_timeout(self):
+        """
+        Test that a count exceeding its time limit is reported as 'unknown'
+        instead of failing the request
+        """
+        timeout = ExecutionTimeout('operation exceeded time limit', 50)
+        with mock.patch.object(Collection, 'count_documents', side_effect=timeout):
+            response = self.client.get(self.submission_list_url, {'format': 'json'})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['count'], 'unknown')
+        self.assertEqual(len(response.data['results']), 6)
+        self.assertIsNone(response.data['next'])
+
+    def test_list_submissions_ignores_skip_count(self):
+        """
+        Test that clients cannot turn off the count with `skip_count`
+        """
+        response = self.client.get(
+            self.submission_list_url, {'format': 'json', 'skip_count': 1}
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['count'], 6)
+
+    def test_list_submissions_count_uses_limited_count_settings(self):
+        """
+        Test that the count stops after `API_LIMITED_COUNT_MAX + 1` documents
+        and uses `API_LIMITED_COUNT_TIMEOUT` as its time limit when it is set
+        """
+        with mock.patch.object(
+            Collection,
+            'count_documents',
+            autospec=True,
+            side_effect=Collection.count_documents,
+        ) as count_documents:
+            with override_settings(API_LIMITED_COUNT_TIMEOUT=500):
+                response = self.client.get(self.submission_list_url, {'format': 'json'})
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            self.assertEqual(response.data['count'], 6)
+            count_documents.assert_called_once()
+            kwargs = count_documents.call_args.kwargs
+            self.assertEqual(kwargs['maxTimeMS'], 500)
+            self.assertEqual(kwargs['limit'], settings.API_LIMITED_COUNT_MAX + 1)
+
+            # Default (0) falls back to the regular query time limit
+            count_documents.reset_mock()
+            response = self.client.get(self.submission_list_url, {'format': 'json'})
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            count_documents.assert_called_once()
+            self.assertEqual(
+                count_documents.call_args.kwargs['maxTimeMS'],
+                MongoHelper.get_max_time_ms(),
+            )
+
+    def test_list_submissions_next_link_does_not_depend_on_count(self):
+        """
+        Test that `next` is set on every page but the last one, whether the
+        count is 'many' or exact, and that the extra row fetched to detect a
+        next page is not returned
+        """
+
+        def get_page(start: int, limit: int) -> dict:
+            response = self.client.get(
+                self.submission_list_url,
+                {'format': 'json', 'start': start, 'limit': limit},
+            )
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            return response.data
+
+        def get_next_start(page: dict) -> int:
+            query_params = parse_qs(urlparse(page['next']).query)
+            return int(query_params['start'][0])
+
+        submission_ids = sorted(s['_id'] for s in self.submissions)
+
+        with override_settings(API_LIMITED_COUNT_MAX=1):
+            pages = [get_page(start, 2) for start in (0, 2, 4)]
+
+        self.assertEqual(pages[0]['count'], 'many')
+        self.assertEqual(get_next_start(pages[0]), 2)
+        self.assertEqual(get_next_start(pages[1]), 4)
+        self.assertIsNone(pages[2]['next'])
+        for page in pages:
+            self.assertEqual(len(page['results']), 2)
+        page_ids = sorted(r['_id'] for page in pages for r in page['results'])
+        self.assertEqual(page_ids, submission_ids)
+
+        pages = [get_page(start, 3) for start in (0, 3)]
+        self.assertEqual(pages[0]['count'], 6)
+        self.assertEqual(get_next_start(pages[0]), 3)
+        self.assertIsNone(pages[1]['next'])
+        page_ids = sorted(r['_id'] for page in pages for r in page['results'])
+        self.assertEqual(page_ids, submission_ids)
+
+    def test_list_submissions_page_and_offset_params(self):
+        """
+        Test that `page`/`page_size` and the `offset` alias return the rows
+        their links describe, and that an invalid `start` is still rejected
+        """
+        submission_ids = sorted(s['_id'] for s in self.submissions)
+
+        def get(params: dict) -> dict:
+            response = self.client.get(
+                self.submission_list_url, {'format': 'json', **params}
+            )
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            return response.data
+
+        page = get({'page': 2, 'page_size': 2})
+        self.assertEqual([s['_id'] for s in page['results']], submission_ids[2:4])
+        self.assertIn('start=4', page['next'])
+
+        page = get({'page': 3, 'page_size': 2})
+        self.assertEqual([s['_id'] for s in page['results']], submission_ids[4:6])
+        self.assertIsNone(page['next'])
+
+        page = get({'offset': 2, 'limit': 2})
+        self.assertEqual([s['_id'] for s in page['results']], submission_ids[2:4])
+
+        response = self.client.get(
+            self.submission_list_url, {'format': 'json', 'start': 'abc'}
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_list_submissions_xml_empty_page(self):
+        """
+        Test that an XML page without submissions still has a `results` node
+        """
+        xml_url = reverse(
+            self._get_endpoint('submission-list'),
+            kwargs={'uid_asset': self.asset.uid, 'format': 'xml'},
+        )
+        response = self.client.get(xml_url, {'query': '{"_submitted_by": "nobody"}'})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn('<results></results>', response.content.decode())
 
     def test_retrieve_submission_as_owner(self):
         """
@@ -1591,6 +1769,185 @@ class SubmissionApiTests(SubmissionDeleteTestCaseMixin, BaseSubmissionTestCase):
             ]
             == 'Bonjour le monde!'
         )
+
+    def test_list_submissions_include_date_modified(self):
+        """
+        `_date_modified` must be present in the API response and match the
+        PostgreSQL `date_modified` of the submission, while `_submission_time`
+        keeps reflecting the creation time
+        """
+        response = self.client.get(self.submission_list_url, {'format': 'json'})
+        assert response.status_code == status.HTTP_200_OK
+        instances = Instance.objects.in_bulk([s['_id'] for s in self.submissions])
+        assert len(response.data['results']) == len(self.submissions)
+        for submission in response.data['results']:
+            instance = instances[submission['_id']]
+            assert submission[DATE_MODIFIED] == instance.date_modified.strftime(
+                MONGO_STRFTIME
+            )
+            assert submission['_submission_time'] == instance.date_created.strftime(
+                MONGO_STRFTIME
+            )
+
+    def test_list_submissions_filter_by_date_modified(self):
+        """
+        `_date_modified` can be used in `query` to narrow down the results to
+        submissions modified after (or before) a given time
+        """
+        submission = self.submissions_submitted_by_someuser[0]
+        instance = Instance.objects.get(pk=submission['_id'])
+        with freeze_time('2030-01-01 12:00:00'):
+            instance.save()
+            instance.parsed_instance.update_mongo(asynchronous=False)
+
+        response = self.client.get(
+            self.submission_list_url,
+            {
+                'format': 'json',
+                'query': '{"_date_modified": {"$gt": "2029-12-31T00:00:00"}}',
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK
+        assert [r['_id'] for r in response.data['results']] == [submission['_id']]
+        assert response.data['results'][0][DATE_MODIFIED] == '2030-01-01T12:00:00+00:00'
+
+        response = self.client.get(
+            self.submission_list_url,
+            {
+                'format': 'json',
+                'query': '{"_date_modified": {"$lt": "2029-12-31T00:00:00"}}',
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK
+        response_ids = [r['_id'] for r in response.data['results']]
+        assert submission['_id'] not in response_ids
+        assert len(response_ids) == len(self.submissions) - 1
+
+    def test_list_submissions_filter_by_date_modified_within_same_second(self):
+        """
+        `_date_modified` is precise to the second: a submission modified twice
+        within the same second keeps the same value. `$gte` must be used with
+        the last value received, `$gt` would miss the second modification
+        """
+        submission = self.submissions_submitted_by_someuser[0]
+        instance = Instance.objects.get(pk=submission['_id'])
+        with freeze_time('2030-01-01 12:00:00.100000'):
+            instance.save()
+            instance.parsed_instance.update_mongo(asynchronous=False)
+
+        response = self.client.get(
+            self.submission_list_url,
+            {
+                'format': 'json',
+                'query': json.dumps({'_id': submission['_id']}),
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK
+        last_date_modified = response.data['results'][0][DATE_MODIFIED]
+        assert last_date_modified == '2030-01-01T12:00:00+00:00'
+        assert response.data['results'][0]['_validation_status'] == {}
+
+        with freeze_time('2030-01-01 12:00:00.900000'):
+            assert add_validation_status_to_instance(
+                self.someuser.username, 'validation_status_approved', instance
+            )
+
+        response = self.client.get(
+            self.submission_list_url,
+            {
+                'format': 'json',
+                'query': json.dumps({DATE_MODIFIED: {'$gt': last_date_modified}}),
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['results'] == []
+
+        response = self.client.get(
+            self.submission_list_url,
+            {
+                'format': 'json',
+                'query': json.dumps({DATE_MODIFIED: {'$gte': last_date_modified}}),
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK
+        assert [r['_id'] for r in response.data['results']] == [submission['_id']]
+        assert response.data['results'][0][DATE_MODIFIED] == last_date_modified
+        assert (
+            response.data['results'][0]['_validation_status']['uid']
+            == 'validation_status_approved'
+        )
+
+    def test_inject_date_modified_if_not_present(self):
+        """
+        Submissions written before `_date_modified` was introduced do not have it
+        in MongoDB. It must be injected on the fly using `_submission_time`, even
+        when `_submission_time` itself is not requested with `fields`
+        """
+        submission = self.submissions_submitted_by_someuser[0]
+        # Such submissions may also have been written before timezone
+        # information was added to `_submission_time`
+        settings.MONGO_DB.instances.update_one(
+            {'_id': submission['_id']},
+            {
+                '$unset': {DATE_MODIFIED: ''},
+                '$set': {'_submission_time': '2020-01-01T12:00:00'},
+            },
+        )
+        assert DATE_MODIFIED not in settings.MONGO_DB.instances.find_one(
+            {'_id': submission['_id']}
+        )
+
+        url = reverse(
+            self._get_endpoint('submission-detail'),
+            kwargs={
+                'uid_asset': self.asset.uid,
+                'pk': submission['_id'],
+            },
+        )
+        response = self.client.get(url, {'format': 'json'})
+        assert response.status_code == status.HTTP_200_OK
+        submission_time = response.data['_submission_time']
+        assert submission_time == '2020-01-01T12:00:00+00:00'
+        assert response.data[DATE_MODIFIED] == submission_time
+
+        response = self.client.get(
+            self.submission_list_url,
+            {
+                'format': 'json',
+                'query': json.dumps({'_id': submission['_id']}),
+                'fields': json.dumps([DATE_MODIFIED]),
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response.data['results']) == 1
+        assert response.data['results'][0][DATE_MODIFIED] == submission_time
+
+    def test_fields_submission_time_does_not_inject_stale_date_modified(self):
+        """
+        When `fields` requests `_submission_time` without `_date_modified`,
+        `_date_modified` must not be injected from `_submission_time`, as doing
+        so would return a stale modification timestamp for edited submissions
+        """
+        submission = self.submissions_submitted_by_someuser[0]
+        instance = Instance.objects.get(pk=submission['_id'])
+        with freeze_time('2030-01-01 12:00:00'):
+            instance.save()
+            instance.parsed_instance.update_mongo(asynchronous=False)
+
+        response = self.client.get(
+            self.submission_list_url,
+            {
+                'format': 'json',
+                'query': json.dumps({'_id': submission['_id']}),
+                'fields': json.dumps(['_submission_time']),
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response.data['results']) == 1
+        assert DATE_MODIFIED not in response.data['results'][0]
+        assert response.data['results'][0][
+            '_submission_time'
+        ] == instance.date_created.strftime(MONGO_STRFTIME)
 
 
 @ddt

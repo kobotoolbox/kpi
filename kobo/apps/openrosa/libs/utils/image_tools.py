@@ -6,7 +6,7 @@ from tempfile import NamedTemporaryFile
 import requests
 from django.conf import settings
 from django.core.files.base import ContentFile
-from PIL import Image
+from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
 
 from kobo.apps.openrosa.libs.utils.viewer_tools import get_optimized_image_path
@@ -14,6 +14,7 @@ from kpi.constants import UNSUPPORTED_INLINE_MIMETYPES
 from kpi.deployment_backends.kc_access.storage import (
     default_kobocat_storage as default_storage,
 )
+from kpi.utils.log import logging
 from kpi.utils.storage import is_filesystem_storage
 
 
@@ -95,41 +96,18 @@ def resize(filename):
             image = Image.open(im)
 
     if image:
+        # Thumbnails are saved without EXIF data, so apply the EXIF orientation
+        # to the pixels first. In place, to keep `image.format`
+        try:
+            ImageOps.exif_transpose(image, in_place=True)
+        except Exception:
+            # Malformed EXIF data must not prevent thumbnails from being made
+            logging.warning(
+                f'Could not apply EXIF orientation to {filename}', exc_info=True
+            )
         [
             _save_thumbnails(
                 image, original_path, size, suffix
             )
             for suffix, size in settings.THUMB_CONF.items()
         ]
-
-
-def image_url(attachment, suffix):
-    """
-    Return url of an image given size(@param suffix)
-    e.g large, medium, small, or generate required thumbnail
-    """
-    url = attachment.media_file.url
-    if suffix == 'original':
-        return url
-    else:
-        if suffix in settings.THUMB_CONF:
-            filename = attachment.media_file.name
-            if default_storage.exists(filename):
-                if (
-                    default_storage.exists(
-                        get_optimized_image_path(filename, suffix)
-                    )
-                    and default_storage.size(
-                        get_optimized_image_path(filename, suffix)
-                    )
-                    > 0
-                ):
-                    url = default_storage.url(
-                        get_optimized_image_path(filename, suffix)
-                    )
-                else:
-                    resize(filename)
-                    return image_url(attachment, suffix)
-            else:
-                return None
-    return url

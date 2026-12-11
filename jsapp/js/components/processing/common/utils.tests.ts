@@ -3,12 +3,24 @@ import type { DataResponse } from '#/api/models/dataResponse'
 import type { DataSupplementResponse } from '#/api/models/dataSupplementResponse'
 import type { SupplementalDataManualTranscription } from '#/api/models/supplementalDataManualTranscription'
 import type { SupplementalDataVersionItemManual } from '#/api/models/supplementalDataVersionItemManual'
+import { submissionWithAttachmentsWithUnicode } from '#/components/submissions/submissionUtils.mocks'
 import { QUESTION_TYPES } from '#/constants'
+import type { AssetResponse } from '#/dataInterface'
+import { ProcessingTab } from '../routes.utils'
+import type { TranslationVersionItem } from './types'
 import {
+  StaticDisplays,
+  getAvailableTabsForQuestionType,
   getBlockedTargetLanguages,
+  getDefaultDisplaysForTab,
+  getEditSourceLanguage,
+  getFormLanguageCode,
+  getSavedSourceLanguage,
   getSuggestedLanguages,
   getTranslationSourceLanguages,
+  getTranslationSourcePayload,
   hasAnalysisSource,
+  isNlpSupported,
 } from './utils'
 
 // Mock AdvancedFeatureResponse objects for tests
@@ -248,6 +260,98 @@ describe('getTranslationSourceLanguages', () => {
   })
 })
 
+describe('getTranslationSourcePayload', () => {
+  it('is empty without a source language, as for a transcript', () => {
+    chai.expect(getTranslationSourcePayload(null)).to.deep.equal({})
+    chai.expect(getTranslationSourcePayload(undefined)).to.deep.equal({})
+  })
+
+  it('has the source language', () => {
+    chai.expect(getTranslationSourcePayload('es')).to.deep.equal({ source_language: 'es' })
+  })
+})
+
+describe('getSavedSourceLanguage', () => {
+  it('returns nothing when no translation has a source language', () => {
+    chai.expect(getSavedSourceLanguage([])).to.equal(undefined)
+    chai.expect(getSavedSourceLanguage([{ _dateCreated: '2026-01-01T00:00:00Z', _data: {} }])).to.equal(undefined)
+  })
+
+  it('returns the source language of the most recent translation that has one', () => {
+    chai
+      .expect(
+        getSavedSourceLanguage([
+          { _dateCreated: '2026-01-01T00:00:00Z', _data: { source_language: 'en' } },
+          { _dateCreated: '2026-01-03T00:00:00Z', _data: {} },
+          { _dateCreated: '2026-01-02T00:00:00Z', _data: { source_language: 'es' } },
+        ]),
+      )
+      .to.equal('es')
+  })
+})
+
+describe('getEditSourceLanguage', () => {
+  const asset = {
+    content: { settings: { default_language: 'French (fr)' } },
+    summary: { languages: ['French (fr)'] },
+  } as unknown as AssetResponse
+  const assetWithoutLanguage = { content: { settings: {} }, summary: { languages: [] } } as unknown as AssetResponse
+  const buildVersion = (language: string, sourceLanguage?: string) =>
+    ({
+      _uuid: language,
+      _dateCreated: '2026-01-01T00:00:00Z',
+      _dateAccepted: '',
+      _data: { language, value: 'text', ...(sourceLanguage ? { source_language: sourceLanguage } : {}) },
+      _dependency: { _actionId: '', _uuid: '' },
+    }) as unknown as TranslationVersionItem
+
+  it("keeps the translation's own source language", () => {
+    const version = buildVersion('de', 'es')
+    chai.expect(getEditSourceLanguage(version, [version], asset)).to.equal('es')
+  })
+
+  it("falls back to the other translations' source language, then the form's language, then English", () => {
+    const version = buildVersion('de')
+    chai.expect(getEditSourceLanguage(version, [version, buildVersion('pt', 'es')], asset)).to.equal('es')
+    chai.expect(getEditSourceLanguage(version, [version], asset)).to.equal('fr')
+    chai.expect(getEditSourceLanguage(version, [version], assetWithoutLanguage)).to.equal('en')
+  })
+
+  it("skips a guess that is the translation's own language", () => {
+    const version = buildVersion('fr')
+    chai.expect(getEditSourceLanguage(version, [version], asset)).to.equal('en')
+    chai.expect(getEditSourceLanguage(buildVersion('en'), [], assetWithoutLanguage)).to.equal(null)
+  })
+})
+
+describe('getFormLanguageCode', () => {
+  const buildAsset = (defaultLanguage: string | null, languages: Array<string | null>) =>
+    ({
+      content: { settings: { default_language: defaultLanguage } },
+      summary: { languages },
+    }) as unknown as AssetResponse
+
+  it('prefers the default language setting', () => {
+    chai.expect(getFormLanguageCode(buildAsset('Spanish (es)', ['English (en)', 'Spanish (es)']))).to.equal('es')
+  })
+
+  it('falls back to the first translation', () => {
+    chai.expect(getFormLanguageCode(buildAsset(null, ['English (en)', 'Spanish (es)']))).to.equal('en')
+  })
+
+  it('gives the base language of a code with a region', () => {
+    chai.expect(getFormLanguageCode(buildAsset('Español (es-MX)', []))).to.equal('es')
+  })
+
+  it('returns nothing when the form language is unknown or has no code', () => {
+    chai.expect(getFormLanguageCode(buildAsset(null, []))).to.equal(undefined)
+    chai.expect(getFormLanguageCode(buildAsset(null, [null]))).to.equal(undefined)
+    // The responses are likely in the unnamed default language, not in the translation that has a name
+    chai.expect(getFormLanguageCode(buildAsset(null, [null, 'French (fr)']))).to.equal(undefined)
+    chai.expect(getFormLanguageCode(buildAsset('English', ['English']))).to.equal(undefined)
+  })
+})
+
 describe('hasAnalysisSource', () => {
   const TRANSCRIPT = buildTranscriptVersion({
     uuid: 'v1',
@@ -257,6 +361,7 @@ describe('hasAnalysisSource', () => {
   })
   const TEXT = QUESTION_TYPES.text.id
   const AUDIO = QUESTION_TYPES.audio.id
+  const IMAGE = QUESTION_TYPES.image.id
 
   /** Builds a submission whose answer at `XPATH` is the given value (omitted when `undefined`). */
   function buildSubmission(answer?: string): DataResponse {
@@ -273,6 +378,27 @@ describe('hasAnalysisSource', () => {
     chai.expect(hasAnalysisSource(TEXT, buildSubmission('   '), buildSupplement([]), XPATH)).to.equal(false)
   })
 
+  const PHOTO_SUBMISSION = submissionWithAttachmentsWithUnicode as unknown as DataResponse
+  const PHOTO_XPATH = submissionWithAttachmentsWithUnicode._attachments[0].question_xpath
+  const DELETED_PHOTO_SUBMISSION = {
+    ...submissionWithAttachmentsWithUnicode,
+    _attachments: [{ ...submissionWithAttachmentsWithUnicode._attachments[0], is_deleted: true }],
+  } as unknown as DataResponse
+
+  it('is true for an image question with a photo, even without a transcript', () => {
+    chai.expect(hasAnalysisSource(IMAGE, PHOTO_SUBMISSION, buildSupplement([]), PHOTO_XPATH)).to.equal(true)
+  })
+
+  it('is false for an image question whose photo was deleted', () => {
+    chai.expect(hasAnalysisSource(IMAGE, DELETED_PHOTO_SUBMISSION, buildSupplement([]), PHOTO_XPATH)).to.equal(false)
+  })
+
+  it('is false for an image question without a photo', () => {
+    chai.expect(hasAnalysisSource(IMAGE, buildSubmission(), buildSupplement([]), XPATH)).to.equal(false)
+    // A file name alone isn't enough, the photo itself is what gets analyzed.
+    chai.expect(hasAnalysisSource(IMAGE, buildSubmission('photo.jpg'), buildSupplement([]), XPATH)).to.equal(false)
+  })
+
   it('is false for an audio question without a transcript', () => {
     chai.expect(hasAnalysisSource(AUDIO, buildSubmission(), buildSupplement([]), XPATH)).to.equal(false)
   })
@@ -284,5 +410,57 @@ describe('hasAnalysisSource', () => {
   it('falls back to the transcript check when the question type is unknown', () => {
     chai.expect(hasAnalysisSource(undefined, buildSubmission(), buildSupplement([]), XPATH)).to.equal(false)
     chai.expect(hasAnalysisSource(undefined, buildSubmission(), buildSupplement([TRANSCRIPT]), XPATH)).to.equal(true)
+  })
+})
+
+describe('isNlpSupported', () => {
+  it('is true for audio, background audio, text and image questions', () => {
+    chai.expect(isNlpSupported(QUESTION_TYPES.audio.id)).to.equal(true)
+    chai.expect(isNlpSupported(QUESTION_TYPES['background-audio'].id)).to.equal(true)
+    chai.expect(isNlpSupported(QUESTION_TYPES.text.id)).to.equal(true)
+    chai.expect(isNlpSupported(QUESTION_TYPES.image.id)).to.equal(true)
+  })
+
+  it('is false for other question types and an unknown type', () => {
+    chai.expect(isNlpSupported(QUESTION_TYPES.video.id)).to.equal(false)
+    chai.expect(isNlpSupported(QUESTION_TYPES.file.id)).to.equal(false)
+    chai.expect(isNlpSupported(QUESTION_TYPES.select_one.id)).to.equal(false)
+    chai.expect(isNlpSupported(undefined)).to.equal(false)
+  })
+})
+
+describe('getDefaultDisplaysForTab', () => {
+  it('only keeps the response display of the question type', () => {
+    chai
+      .expect(getDefaultDisplaysForTab(ProcessingTab.Analysis, QUESTION_TYPES.audio.id))
+      .to.deep.equal([StaticDisplays.Audio, StaticDisplays.Data, StaticDisplays.Transcript])
+    chai
+      .expect(getDefaultDisplaysForTab(ProcessingTab.Analysis, QUESTION_TYPES.text.id))
+      .to.deep.equal([StaticDisplays.Text, StaticDisplays.Data, StaticDisplays.Transcript])
+    chai
+      .expect(getDefaultDisplaysForTab(ProcessingTab.Analysis, QUESTION_TYPES.image.id))
+      .to.deep.equal([StaticDisplays.Image, StaticDisplays.Data, StaticDisplays.Transcript])
+  })
+
+  it('is empty without a tab', () => {
+    chai.expect(getDefaultDisplaysForTab(undefined, QUESTION_TYPES.image.id)).to.deep.equal([])
+  })
+})
+
+describe('getAvailableTabsForQuestionType', () => {
+  it('has all three tabs for audio questions', () => {
+    chai
+      .expect(getAvailableTabsForQuestionType(QUESTION_TYPES.audio.id))
+      .to.deep.equal([ProcessingTab.Transcript, ProcessingTab.Translations, ProcessingTab.Analysis])
+  })
+
+  it('has no Transcript for text questions', () => {
+    chai
+      .expect(getAvailableTabsForQuestionType(QUESTION_TYPES.text.id))
+      .to.deep.equal([ProcessingTab.Translations, ProcessingTab.Analysis])
+  })
+
+  it('only has Analysis for image questions', () => {
+    chai.expect(getAvailableTabsForQuestionType(QUESTION_TYPES.image.id)).to.deep.equal([ProcessingTab.Analysis])
   })
 })

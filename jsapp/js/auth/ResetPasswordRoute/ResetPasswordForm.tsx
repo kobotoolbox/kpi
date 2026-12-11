@@ -1,8 +1,10 @@
-import { Stack, Text, Title } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useState } from 'react'
 import { useAllauthBrowserV1AuthPasswordRequestPost } from '#/api/react-query/authentication-allauth-headless'
+import AuthTitle from '#/auth/AuthContainer/AuthTitle'
 import { withAuthFieldError } from '#/auth/AuthFieldError'
+import GoBackButton from '#/auth/GoBackButton'
 import { getGenericAllauthErrorMessage, splitAllauthErrors } from '#/auth/allauthErrors'
 import { validateEmailFormat } from '#/auth/authValidation'
 import ButtonNew from '#/components/common/ButtonNew'
@@ -33,9 +35,9 @@ export default function ResetPasswordForm({ onRequested }: ResetPasswordFormProp
     mutation: {
       // Rejections land here too, not in `onError`: `fetchAllauth` hands back everything below 500 as data.
       onSuccess: (response) => {
-        // 200 is the request being taken. A 401 carries no error to show either, so it reads as the same
-        // "check your inbox" rather than leaving the form looking like nothing happened.
-        if (response.status === 200 || response.status === 401) {
+        // 200 is the request being taken. Note: no 401 case, allauth only answers one with
+        // `ACCOUNT_PASSWORD_RESET_BY_CODE_ENABLED`, which KPI leaves off.
+        if (response.status === 200) {
           onRequested()
           return
         }
@@ -56,9 +58,7 @@ export default function ResetPasswordForm({ onRequested }: ResetPasswordFormProp
   return (
     <Stack gap='xl'>
       <Stack gap='md'>
-        <Title order={1} size='h3'>
-          {t('Reset your password')}
-        </Title>
+        <AuthTitle>{t('Reset your password')}</AuthTitle>
         <Text>
           {t("Enter the email address associated with your account and we'll send you a link to reset your password")}
         </Text>
@@ -88,9 +88,12 @@ export default function ResetPasswordForm({ onRequested }: ResetPasswordFormProp
             required
           />
 
-          <ButtonNew type='submit' size='lg' fullWidth loading={requestReset.isPending}>
-            {t('Reset password')}
-          </ButtonNew>
+          <Stack gap='xs'>
+            <ButtonNew type='submit' size='lg' fullWidth loading={requestReset.isPending}>
+              {t('Reset password')}
+            </ButtonNew>
+            <GoBackButton />
+          </Stack>
         </Stack>
       </form>
     </Stack>

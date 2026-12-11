@@ -31,8 +31,12 @@ from kobo.apps.subsequences.exceptions import (
     AnalysisQuestionIncorrectlyConfigured,
     AnalysisQuestionNotFound,
     InvalidAction,
+    InvalidImageDimensions,
+    InvalidImageFile,
+    InvalidSourceLanguage,
     InvalidXPath,
     ManualQualNotFound,
+    SourceLanguageNotFound,
     SubsequenceAcceptanceError,
     SubsequenceDeletionError,
     SubsequenceVerificationError,
@@ -55,11 +59,13 @@ from kpi.constants import (
 from kpi.deployment_backends.openrosa_backend import OpenRosaDeploymentBackend
 from kpi.deployment_backends.openrosa_utils import to_internal_or_external_url
 from kpi.exceptions import (
+    AttachmentNotFoundException,
     InvalidXFormException,
     MissingXFormException,
     ObjectDeploymentDoesNotExist,
 )
 from kpi.models import Asset
+from kpi.paginators import DataPagination
 from kpi.permissions import (
     DuplicateSubmissionPermission,
     EditLinkSubmissionPermission,
@@ -113,13 +119,6 @@ from kpi.utils.xml import (
             location=OpenApiParameter.PATH,
             required=True,
             description='UID of the parent asset',
-        ),
-        OpenApiParameter(
-            name='id',
-            type=int,
-            location=OpenApiParameter.PATH,
-            required=False,
-            description='ID of the data (when applicable)',
         ),
     ],
 )
@@ -269,6 +268,7 @@ class DataViewSet(
         SubmissionGeoJsonRenderer,
         SubmissionXMLRenderer,
     )
+    pagination_class = DataPagination
     permission_classes = (SubmissionPermission,)
     log_type = AuditType.PROJECT_HISTORY
     logged_fields = []
@@ -473,6 +473,14 @@ class DataViewSet(
                 )
             )
 
+        # The paginator owns the window, so `page` and `offset` reach MongoDB
+        # too. One extra row tells `DataPagination` whether a next page exists
+        offset = self.paginator.get_offset(request)
+        if offset is not None:
+            # `None` (no offset, 0 or invalid) keeps the back end's `start`
+            # validation
+            filters['start'] = offset
+        filters['limit'] = self.paginator.get_limit(request) + 1
         try:
             submissions = deployment.get_submissions(
                 request.user,
@@ -488,13 +496,9 @@ class DataViewSet(
                 raise serializers.ValidationError(message)
             logging.warning(message, exc_info=True)
             raise serializers.ValidationError('Unsupported query')
-        # Create a dummy list to let the Paginator do all the calculation
-        # for pagination because it does not need the list of real objects.
-        # It avoids retrieving all the objects from MongoDB
-        dummy_submissions_list = [None] * deployment.current_submission_count
-        page = self.paginate_queryset(dummy_submissions_list)
+        page = self.paginate_queryset(submissions)
         if page is not None:
-            return self.get_paginated_response(submissions)
+            return self.get_paginated_response(page)
 
         return Response(list(submissions))
 
@@ -612,6 +616,8 @@ class DataViewSet(
             raise serializers.ValidationError({'detail': 'Invalid payload'})
         except TranscriptionNotFound:
             raise serializers.ValidationError({'detail': 'No transcription found'})
+        except (InvalidSourceLanguage, SourceLanguageNotFound) as e:
+            raise serializers.ValidationError({'detail': str(e)})
         except SubsequenceVerificationError:
             raise serializers.ValidationError({'detail': 'No response to verify'})
         except SubsequenceAcceptanceError:
@@ -627,6 +633,16 @@ class DataViewSet(
         except AnalysisQuestionIncorrectlyConfigured:
             raise serializers.ValidationError(
                 {'detail': 'Invalid qualitative analysis question configuration'}
+            )
+        except AttachmentNotFoundException:
+            raise serializers.ValidationError({'detail': 'Attachment not found'})
+        except InvalidImageDimensions:
+            raise serializers.ValidationError(
+                {'detail': 'Image cannot be rescaled for LLM analysis'}
+            )
+        except InvalidImageFile:
+            raise serializers.ValidationError(
+                {'detail': 'Invalid image type or corrupted image file'}
             )
 
         return Response(supplemental_data)
@@ -858,6 +874,8 @@ class DataViewSet(
 
         # Remove `format` from filters. No need to use it
         filters.pop('format', None)
+        # `skip_count` is internal: this endpoint must always return a count
+        filters.pop('skip_count', None)
         # Do not allow requests to retrieve more than `max_limit`
         # submissions at one time only if a limit is explicitly defined.
         if 'limit' in filters:
@@ -1020,15 +1038,23 @@ class DataViewSet(
         }
         # Add attachments if any.
         attachments = deployment.get_attachment_objects_from_dict(submission_json)
+        # `to_internal_or_external_url()` reads a constance setting on each call.
+        # Convert one URL that has a placeholder instead of the attachment UID,
+        # then replace the placeholder for each attachment. The placeholder is
+        # plain text because `reverse()` URL-encodes `{}`, which rules out
+        # `str.format()`.
+        attachment_url_template = to_internal_or_external_url(
+            reverse(
+                'attachment-detail',
+                args=(self.asset.uid, submission_id, 'ATTACHMENT_UID'),
+                request=request,
+            ),
+            openrosa=False,
+        )
         for attachment in attachments:
             key_ = f'instance_attachments[{attachment.media_file_basename}]'
-            data[key_] = to_internal_or_external_url(
-                reverse(
-                    'attachment-detail',
-                    args=(self.asset.uid, submission_id, attachment.uid),
-                    request=request,
-                ),
-                openrosa=False,
+            data[key_] = attachment_url_template.replace(
+                'ATTACHMENT_UID', attachment.uid
             )
 
         response = requests.post(

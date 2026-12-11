@@ -52,12 +52,6 @@ updates:
       # Deps that require refactor and work before updating
       ##########################################################################
 
-      # https://linear.app/kobotoolbox/issue/DEV-864/choredeps-update-chai-to-5x
-      - dependency-name: "@types/chai"
-        versions: [ ">=5.0.0" ]
-      - dependency-name: "chai"
-        versions: [ ">=5.0.0" ]
-
       # https://linear.app/kobotoolbox/issue/DEV-865/choredeps-update-css-loader-to-7x
       - dependency-name: "css-loader"
         versions: [ ">=7.0.0" ]
@@ -87,7 +81,20 @@ updates:
       minor-and-patch:
         patterns:
           - "*"
+        # Their minor releases change auth behavior or ship data migrations:
+        # separate PRs, so they can't block the rest of the group.
+        exclude-patterns:
+          - "django-allauth"
+          - "django-oauth-toolkit"
         update-types:
           - "minor"
           - "patch"
     open-pull-requests-limit: 5
+    # Without these, dependabot rewrites our caps in requirements.in.
+    ignore:
+      # 2.10+ drops model fields and the migrations user_reports depends on.
+      - dependency-name: "dj-stripe"
+        versions: [">=2.10"]
+      # mongomock breaks with pymongo>=4.11 (see requirements.in).
+      - dependency-name: "pymongo"
+        versions: [">=4.11"]

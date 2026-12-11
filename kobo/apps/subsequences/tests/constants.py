@@ -1,6 +1,15 @@
 EMPTY_SUBMISSION = {}
 EMPTY_SUPPLEMENT = {}
 
+# A submission answering the text question of `get_mock_text_question_asset()`
+TEXT_QUESTION_XPATH = 'text_question'
+TEXT_SUBMISSION_UUID = '2bb75d6b-45f5-48ac-9472-38d7246c84f7'
+TEXT_SUBMISSION = {
+    'meta/rootUuid': f'uuid:{TEXT_SUBMISSION_UUID}',
+    '_uuid': TEXT_SUBMISSION_UUID,
+    TEXT_QUESTION_XPATH: 'Hola',
+}
+
 # =============================================================================
 # UUID Constants for Tests
 # =============================================================================
@@ -319,3 +328,5 @@ FIXTURE_AUTOMATIC_QUAL_Q2_INTEGER_UUID = FIXTURE_MANUAL_QUAL_Q1_INTEGER_UUID
 FIXTURE_AUTOMATIC_QUAL_Q1_MULTIPLE_UUID = 'b1f8c6a9-2d4e-4a73-8c5f-9e0b6d1a2374'
 FIXTURE_AUTOMATIC_QUAL_Q1_ONE_UUID = '6d8e4a1f-3b92-4c7a-9f61-0e5c2b7a8d43'
 FIXTURE_AUTOMATIC_QUAL_Q1_TEXT_UUID = '3f2a1d6c-8e7b-4f2d-9a1c-6b9e4d8f21a3'
+
+FIXTURE_AUTOMATIC_QUAL_IMAGE_TEXT_UUID = '18ec9071-472c-46ec-8592-dd18fb6fd716'

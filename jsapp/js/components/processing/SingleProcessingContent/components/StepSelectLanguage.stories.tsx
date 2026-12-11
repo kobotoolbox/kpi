@@ -37,6 +37,7 @@ const meta: Meta<typeof StepSelectLanguage> = {
     onLimitExceeded: fn(),
     setLanguageCode: fn(),
     usageType: UsageLimitTypes.TRANSCRIPTION,
+    automaticServiceType: 'transcript',
     // Language is preselected for all stories
     languageCode: 'en',
     suggestedLanguages: [],

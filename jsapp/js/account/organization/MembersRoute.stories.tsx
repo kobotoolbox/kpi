@@ -1,10 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
 import { http, HttpResponse } from 'msw'
+import { getWorker } from 'msw-storybook-addon'
 import { toast } from 'react-hot-toast'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { MemberRoleEnum } from '#/api/models/memberRoleEnum'
+import { OrganizationOwnershipTransferStatusEnum } from '#/api/models/organizationOwnershipTransferStatusEnum'
+import { getOrganizationsOwnershipTransfersCancelPartialUpdateMockHandler } from '#/api/react-query/user-team-organization-usage/msw'
 import { TOO_SHORT_SEARCH_WARNING } from '#/components/common/searchPhrase.constants'
 import organizationMock from '#/endpoints/organization.mocks'
 import organizationMembersMock, { buildMember } from '#/endpoints/organizationMembers.mocks'
+import { ownershipTransferMock } from '#/endpoints/organizationOwnershipTransfers.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import { RequireOrg } from '#/router/RequireOrg'
 import ToasterConfig from '#/toasterConfig'
@@ -200,6 +205,124 @@ export const SearchRejectedByBackend: Story = {
 
     await canvas.findByText(/could not search the members list/i)
     expect(canvas.getByRole('textbox', { name: /search members/i })).toBeInTheDocument()
+  },
+}
+
+/** The team's members, one of them an admin with an ownership transfer in `status`, the other another admin */
+const transferMembersMocks = (status: OrganizationOwnershipTransferStatusEnum | null) => [
+  organizationMock({ is_mmo: true, has_pending_ownership_transfer: status !== null }),
+  organizationMembersMock([
+    buildMember('matt90', 'Matthew Sungur', {
+      role: MemberRoleEnum.admin,
+      pending_transfer: status ? ownershipTransferMock({ recipient: 'matt90', status }) : null,
+    }),
+    buildMember('alvin', 'Alvin Ailey', { role: MemberRoleEnum.admin }),
+  ]),
+  helpBubbleMock,
+]
+
+/**
+ * Opens the actions menu on `fullName`'s row and waits for `itemName` in it to pass `check`. Any re-render of the route
+ * rebuilds the table's cells, which closes an open menu, so it reopens the menu whenever that happens.
+ *
+ * Returns the item, its row, and the page, which the menu renders into.
+ */
+async function findRowMenuItem(
+  canvasElement: HTMLElement,
+  fullName: string,
+  itemName: string,
+  check: (item: HTMLElement) => void = () => {},
+) {
+  const canvas = within(canvasElement)
+  const page = within(canvasElement.ownerDocument.body)
+  await canvas.findByText(fullName)
+  return waitFor(async () => {
+    const row = canvas.getByText(fullName).closest('tr')!
+    const button = within(row).getByRole('button')
+    if (button.getAttribute('aria-expanded') !== 'true') {
+      await userEvent.click(button)
+    }
+    const item = page.getByRole('menuitem', { name: itemName })
+    check(item)
+    return { item, row, page }
+  })
+}
+
+/**
+ * A member with a pending ownership transfer (always an admin, as the backend
+ * requires) shows a different badge, a disabled role selector, and
+ * "Resend request" / "Cancel request" in the actions menu.
+ */
+export const PendingOwnerTransfer: Story = {
+  parameters: { msw: { handlers: transferMembersMocks(OrganizationOwnershipTransferStatusEnum.pending) } },
+  play: async ({ canvasElement }) => {
+    // Actions menu shows transfer-specific items
+    const { row, page } = await findRowMenuItem(canvasElement, 'Matthew Sungur', 'Resend request')
+    expect(page.getByRole('menuitem', { name: 'Cancel request' })).toBeEnabled()
+
+    // Badge shows "Pending owner" instead of "Active"
+    expect(within(row).getByText('Pending owner')).toBeInTheDocument()
+
+    // Role selector is disabled
+    expect(within(row).getByDisplayValue('Admin')).toBeDisabled()
+  },
+}
+
+/** Once accepted, a transfer can't be resent or cancelled anymore, so the menu only says why. */
+export const AcceptedOwnerTransfer: Story = {
+  parameters: { msw: { handlers: transferMembersMocks(OrganizationOwnershipTransferStatusEnum.accepted) } },
+  play: async ({ canvasElement }) => {
+    const { item: cancelItem, page } = await findRowMenuItem(canvasElement, 'Matthew Sungur', 'Cancel request')
+    expect(cancelItem).toHaveAttribute('aria-disabled', 'true')
+    expect(page.queryByRole('menuitem', { name: 'Resend request' })).not.toBeInTheDocument()
+  },
+}
+
+/** While one admin has a transfer going, no other admin can be made owner. */
+export const OtherAdminDuringTransfer: Story = {
+  parameters: { msw: { handlers: transferMembersMocks(OrganizationOwnershipTransferStatusEnum.pending) } },
+  play: async ({ canvasElement }) => {
+    const { item: makeOwnerItem } = await findRowMenuItem(canvasElement, 'Alvin Ailey', 'Make owner')
+    expect(makeOwnerItem).toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
+/**
+ * Cancelling updates the table without a reload: the row loses its transfer, and the other admin can be made owner
+ * again. The organization is cached for the whole page load, so the latter only happens if cancelling refreshes it.
+ */
+export const CancelOwnerTransfer: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        ...transferMembersMocks(OrganizationOwnershipTransferStatusEnum.pending),
+        getOrganizationsOwnershipTransfersCancelPartialUpdateMockHandler(() => {
+          // From now on the backend answers as it would after cancelling. The addon resets runtime handlers between
+          // stories, so this stays inside this one.
+          getWorker().use(...transferMembersMocks(null))
+          return ownershipTransferMock({
+            recipient: 'matt90',
+            status: OrganizationOwnershipTransferStatusEnum.cancelled,
+          })
+        }),
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const { item: cancelItem } = await findRowMenuItem(canvasElement, 'Matthew Sungur', 'Cancel request')
+    await userEvent.click(cancelItem)
+
+    // Looked up afresh each time, as the refetched row may be a new element
+    const canvas = within(canvasElement)
+    await waitFor(() => {
+      const row = canvas.getByText('Matthew Sungur').closest('tr')!
+      expect(within(row).getByText('Active')).toBeInTheDocument()
+    })
+
+    // The organization refreshes in its own request, which can land after the members did
+    await findRowMenuItem(canvasElement, 'Alvin Ailey', 'Make owner', (item) =>
+      expect(item).not.toHaveAttribute('aria-disabled'),
+    )
   },
 }
 

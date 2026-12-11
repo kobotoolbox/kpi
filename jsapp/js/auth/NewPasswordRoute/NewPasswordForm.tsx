@@ -1,7 +1,8 @@
-import { Stack, Text, Title } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useState } from 'react'
 import { useAllauthBrowserV1AuthPasswordResetPost } from '#/api/react-query/authentication-allauth-headless'
+import AuthTitle from '#/auth/AuthContainer/AuthTitle'
 import { withAuthFieldError } from '#/auth/AuthFieldError'
 import { getGenericAllauthErrorMessage, splitAllauthErrors } from '#/auth/allauthErrors'
 import { validatePassword, validatePasswordConfirm } from '#/auth/authValidation'
@@ -16,14 +17,10 @@ interface NewPasswordFormValues {
 
 /** How the reset ended, for the route to turn into a panel */
 export type NewPasswordOutcome =
-  /** The password was changed, and allauth signed the account in on its way out */
-  | { kind: 'changedAndSignedIn' }
-  /** The password was changed and nobody is signed in, which is the KPI default */
+  /** The password was changed */
   | { kind: 'changed' }
   /** The key stopped being usable between loading this form and submitting it */
   | { kind: 'keyRejected' }
-  /** A session appeared while this form was open - allauth will not reset a password behind one */
-  | { kind: 'alreadyAuthenticated' }
 
 /** Fields allauth may name in `param` */
 const SERVER_KNOWN_FIELDS = ['password', 'key'] as const
@@ -53,18 +50,11 @@ export default function NewPasswordForm({ resetKey, onOutcome }: NewPasswordForm
     mutation: {
       // Rejections land here too, not in `onError`: `fetchAllauth` hands back everything below 500 as data.
       onSuccess: (response) => {
-        // 200 means `ACCOUNT_LOGIN_ON_PASSWORD_RESET` is on. Off - the KPI default - allauth answers 401:
-        // the password changed, there is just no session to show for it.
-        if (response.status === 200) {
-          onOutcome({ kind: 'changedAndSignedIn' })
-          return
-        }
-        if (response.status === 401) {
+        // Note: KPI leaves `ACCOUNT_LOGIN_ON_PASSWORD_RESET` off, so the reset never signs anybody in. A 200 only means
+        // the browser was signed in already. When that was this account, the new password ends the session, but
+        // `AuthChangeRedirector` doesn't redirect away from this screen.
+        if (response.status === 200 || response.status === 401) {
           onOutcome({ kind: 'changed' })
-          return
-        }
-        if (response.status === 409) {
-          onOutcome({ kind: 'alreadyAuthenticated' })
           return
         }
         const { fieldErrors, formErrors: bannerErrors } = splitAllauthErrors(response, SERVER_KNOWN_FIELDS)
@@ -89,9 +79,7 @@ export default function NewPasswordForm({ resetKey, onOutcome }: NewPasswordForm
   return (
     <Stack gap='xl'>
       <Stack gap='md'>
-        <Title order={1} size='h3'>
-          {t('Create new password')}
-        </Title>
+        <AuthTitle>{t('Create new password')}</AuthTitle>
         <Text>{t("Your password can't be too similar to your other personal information.")}</Text>
       </Stack>
 

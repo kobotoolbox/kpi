@@ -59,7 +59,6 @@ bem.FormView__name = makeBem(bem.FormView, 'name')
 bem.FormView__description = makeBem(bem.FormView, 'description')
 bem.FormView__subs = makeBem(bem.FormView, 'subs')
 // end used in header.js
-bem.FormView__sidetabs = makeBem(bem.FormView, 'sidetabs')
 
 bem.FormView__label = makeBem(bem.FormView, 'label')
 bem.FormView__group = makeBem(bem.FormView, 'group')
@@ -68,7 +67,6 @@ bem.FormView__item = makeBem(bem.FormView, 'item')
 bem.FormView__row = makeBem(bem.FormView, 'row')
 bem.FormView__cell = makeBem(bem.FormView, 'cell')
 bem.FormView__cellLabel = makeBem(bem.FormView, 'cell-label')
-bem.FormView__column = makeBem(bem.FormView, 'column')
 
 bem.FormView__banner = makeBem(bem.FormView, 'banner')
 bem.FormView__reportButtons = makeBem(bem.FormView, 'reportButtons')
@@ -100,10 +98,8 @@ bem.Modal__body = makeBem(bem.Modal, 'body')
 bem.Modal__content = makeBem(bem.Modal, 'content')
 bem.Modal__header = makeBem(bem.Modal, 'header', 'header')
 bem.Modal__title = makeBem(bem.Modal, 'title', 'h4')
-bem.Modal__subheader = makeBem(bem.Modal, 'subheader', 'header')
 bem.Modal__footer = makeBem(bem.Modal, 'footer', 'footer')
 bem.Modal__tabs = makeBem(bem.Modal, 'tabs')
-bem.Modal__hr = makeBem(bem.Modal, 'hr', 'hr')
 
 bem.LoginBox = makeBem(null, 'login-box')
 

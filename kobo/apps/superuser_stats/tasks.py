@@ -25,6 +25,7 @@ from django.db.models import (
 from django.db.models.functions import Cast, Coalesce, Concat, Lower
 
 from hub.models import ExtraUserDetail
+from kobo.apps.accounts.mfa.utils import mfa_is_active_expression
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.models import (
     Instance,
@@ -486,6 +487,11 @@ def generate_user_statistics_report(
             total_google_mt=Sum(
                 Cast(F('counters__google_mt_characters'), IntegerField()),
             ),
+            # 0 for a user whose counters hold no Gemini usage
+            total_gemini_asr=Coalesce(
+                Sum(Cast(F('counters__gemini_asr_seconds'), IntegerField())),
+                0,
+            ),
         )
     )
 
@@ -508,21 +514,24 @@ def generate_user_statistics_report(
             nlp_totals = nlp_counters.get(user_id=user_id)
         except NLPUsageCounter.DoesNotExist:
             nlp_totals = {}
-        data.append([
-            record['user__username'],
-            user_details.data.get('name', ''),
-            record['user__date_joined'],
-            record['user__email'],
-            user_details.data.get('organization_type', ''),
-            user_details.data.get('organization', ''),
-            user_details.data.get('organization_website', ''),
-            _get_country_value(user_details.data.get('country', '')),
-            record['count_sum'],
-            forms_count.get(user_id, 0),
-            deployment_count.get(user_id, 0),
-            nlp_totals.get('total_google_asr', 0),
-            nlp_totals.get('total_google_mt', 0),
-        ])
+        data.append(
+            [
+                record['user__username'],
+                user_details.data.get('name', ''),
+                record['user__date_joined'],
+                record['user__email'],
+                user_details.data.get('organization_type', ''),
+                user_details.data.get('organization', ''),
+                user_details.data.get('organization_website', ''),
+                _get_country_value(user_details.data.get('country', '')),
+                record['count_sum'],
+                forms_count.get(user_id, 0),
+                deployment_count.get(user_id, 0),
+                nlp_totals.get('total_google_asr', 0),
+                nlp_totals.get('total_google_mt', 0),
+                nlp_totals.get('total_gemini_asr', 0),
+            ]
+        )
 
     columns = [
         'Username',
@@ -538,6 +547,8 @@ def generate_user_statistics_report(
         'Deployments Count',
         'Google ASR Seconds',
         'Google MT Characters',
+        # New columns go last: the report may be read by column position
+        'Gemini ASR Seconds',
     ]
 
     with default_storage.open(output_filename, 'w') as output:
@@ -609,7 +620,7 @@ def generate_user_details_report(
         )
         .exclude(pk=settings.ANONYMOUS_USER_ID)
         .annotate(
-            mfa_is_active=F('mfa_methods_wrapper__is_active'),
+            mfa_is_active=mfa_is_active_expression(),
             metadata=F('extra_details__data'),
             joined_date=Cast('date_joined', CharField()),
             last_login_date=Cast('last_login', CharField()),

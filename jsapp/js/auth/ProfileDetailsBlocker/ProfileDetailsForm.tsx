@@ -1,19 +1,25 @@
-import { Stack, Text, Title } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import type { AccountFieldsErrors, AccountFieldsValues, UserFieldName } from '#/account/account.constants'
-import { getEditableProfileFieldNames } from '#/account/account.utils'
+import type {
+  AccountFieldsConfig,
+  AccountFieldsErrors,
+  AccountFieldsValues,
+  UserFieldName,
+} from '#/account/account.constants'
+import { getUserMetadataFieldLabel } from '#/account/account.utils'
 import AccountFieldsEditor from '#/account/accountFieldsEditor.component'
 import { ServerError } from '#/api/ServerError'
 import type { OrvalFetchError } from '#/api/onErrorDefaultHandler'
 import { getMeRetrieveQueryKey, useMePartialUpdate } from '#/api/react-query/user-team-organization-usage'
-import { useLogout } from '#/auth/useLogout'
+import AuthTitle from '#/auth/AuthContainer/AuthTitle'
+import { useLogoutAndReload } from '#/auth/useLogout'
 import ButtonNew from '#/components/common/ButtonNew'
 import Alert from '#/components/common/alert'
-import envStore from '#/envStore'
-import type { ProfileFieldsContext } from './profileDetails.utils'
 import {
   getBlankRequiredProfileFieldNames,
+  getProfileDetailsFieldNames,
+  getProfileFieldsContext,
   getRequiredProfileFieldErrors,
   splitProfileUpdateErrors,
 } from './profileDetails.utils'
@@ -23,8 +29,8 @@ type UserFieldValue = string | boolean
 export interface ProfileDetailsFormProps {
   /** Values as `/me/` has them. Seeds the inputs, and tells us what actually changed. */
   initialValues: AccountFieldsValues
-  /** What the instance asks for, and who is being asked. */
-  fieldsContext: ProfileFieldsContext
+  fieldsConfig: AccountFieldsConfig
+  isMmoMember: boolean
   /**
    * Called once the details are saved. This form does not decide how the app gets un-blocked, which is
    * also what keeps it testable - the real caller reloads the page.
@@ -33,13 +39,18 @@ export interface ProfileDetailsFormProps {
 }
 
 /**
- * The form behind the profile details blocker: every field the instance configures, with the required
- * ones as the price of getting into the app.
+ * The form behind the profile details blocker: the required fields as the price of getting into the app, and a
+ * few extra ones - see {@link getProfileDetailsFieldNames}.
  *
  * Field errors and general ones are both possible from the same response, so both are catered for - see
  * {@link splitProfileUpdateErrors}.
  */
-export default function ProfileDetailsForm({ initialValues, fieldsContext, onSaved }: ProfileDetailsFormProps) {
+export default function ProfileDetailsForm({
+  initialValues,
+  fieldsConfig,
+  isMmoMember,
+  onSaved,
+}: ProfileDetailsFormProps) {
   const queryClient = useQueryClient()
   const [values, setValues] = useState<AccountFieldsValues>(initialValues)
   // Only what was touched gets sent. A PATCH retains the keys it does not carry, so this both keeps the
@@ -50,12 +61,13 @@ export default function ProfileDetailsForm({ initialValues, fieldsContext, onSav
   /** Errors that belong to no single input, shown in a banner above the fields. */
   const [formErrors, setFormErrors] = useState<string[]>([])
 
-  const logout = useLogout()
+  const logout = useLogoutAndReload()
 
-  const displayedFieldNames = getEditableProfileFieldNames(fieldsContext)
+  const fieldsContext = getProfileFieldsContext(fieldsConfig.userMetadataFields, isMmoMember)
+  const displayedFieldNames = getProfileDetailsFieldNames(fieldsContext)
 
   /** The instance's own label for a field, for a message that cannot sit under the input. */
-  const labelFor = (fieldName: UserFieldName) => envStore.data.getUserMetadataFieldLabel(fieldName)
+  const labelFor = (fieldName: UserFieldName) => getUserMetadataFieldLabel(fieldsConfig.userMetadataFields, fieldName)
 
   const save = useMePartialUpdate<OrvalFetchError>({
     mutation: {
@@ -119,25 +131,13 @@ export default function ProfileDetailsForm({ initialValues, fieldsContext, onSav
     save.mutate({ data: { extra_details: editedFields } })
   }
 
-  async function handleLogout() {
-    try {
-      await logout.mutateAsync()
-      // Straight to the login screen, and no `next` to bring anyone back to a screen they just left.
-      window.location.replace('')
-    } catch {
-      // Only a 5xx or a dead connection gets here - `fetchAllauth` treats the 401 as the success it is.
-      // Said in the banner rather than left to the default toast, because being stuck on this screen with
-      // no way out is the worst outcome it has.
-      setFormErrors([t('Could not log you out. Please try again later.')])
-    }
-  }
+  // A failed logout goes in the banner too, not a toast - being stuck here is the worst outcome.
+  const bannerErrors = logout.error ? [...formErrors, logout.error] : formErrors
 
   return (
     <Stack gap='xl'>
       <Stack gap='xs'>
-        <Title order={1} size='h3'>
-          {t('Complete your profile details')}
-        </Title>
+        <AuthTitle>{t('Complete your profile details')}</AuthTitle>
         <Text>
           {t(
             'Some details are missing from your profile. The fields marked as required have to be filled in before you can continue.',
@@ -145,10 +145,10 @@ export default function ProfileDetailsForm({ initialValues, fieldsContext, onSav
         </Text>
       </Stack>
 
-      {formErrors.length > 0 && (
+      {bannerErrors.length > 0 && (
         <Alert type='error' iconName='alert'>
           <Stack gap='xxs'>
-            {formErrors.map((message) => (
+            {bannerErrors.map((message) => (
               <Text key={message} inherit>
                 {message}
               </Text>
@@ -162,7 +162,9 @@ export default function ProfileDetailsForm({ initialValues, fieldsContext, onSav
       <form onSubmit={handleSubmit} noValidate>
         <Stack gap='xl'>
           <AccountFieldsEditor
+            fieldsConfig={fieldsConfig}
             displayedFields={displayedFieldNames}
+            size='md'
             errors={fieldErrors}
             values={values}
             onFieldChange={onFieldChange}
@@ -186,7 +188,7 @@ export default function ProfileDetailsForm({ initialValues, fieldsContext, onSav
               variant='transparent'
               size='lg'
               fullWidth
-              onClick={handleLogout}
+              onClick={logout.logOut}
               loading={logout.isPending}
               disabled={save.isPending}
             >

@@ -12,6 +12,12 @@ import {
   getOrganizationsMembersListQueryKey,
   getOrganizationsMembersPartialUpdateMutationOptions,
   getOrganizationsMembersRetrieveQueryKey,
+  getOrganizationsOwnershipTransfersAcceptPartialUpdateMutationOptions,
+  getOrganizationsOwnershipTransfersCancelPartialUpdateMutationOptions,
+  getOrganizationsOwnershipTransfersCreateMutationOptions,
+  getOrganizationsOwnershipTransfersDeclinePartialUpdateMutationOptions,
+  getOrganizationsOwnershipTransfersListQueryKey,
+  getOrganizationsOwnershipTransfersRetrieveQueryKey,
   getOrganizationsPartialUpdateMutationOptions,
   getOrganizationsRetrieveQueryKey,
   type organizationsInvitesRetrieveResponse,
@@ -70,6 +76,62 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
       },
     }),
   )
+
+  /**
+   * For starting or cancelling a transfer, which flips the organization's `has_pending_ownership_transfer`, and with it
+   * whether the owner can make another admin owner. `exact`, as other organization queries live under its key.
+   */
+  const invalidateOrganizationOnly = (uidOrganization: string) =>
+    client.invalidateQueries({ queryKey: getOrganizationsRetrieveQueryKey(uidOrganization), exact: true })
+
+  client.setMutationDefaults(
+    getOrganizationsOwnershipTransfersCreateMutationOptions().mutationKey!,
+    getOrganizationsOwnershipTransfersCreateMutationOptions({
+      mutation: {
+        onSuccess: (_data, { uidOrganization }) => {
+          invalidatePaginatedList(getOrganizationsMembersListQueryKey(uidOrganization), client)
+          invalidateOrganizationOnly(uidOrganization)
+        },
+      },
+    }),
+  )
+
+  /**
+   * Accepting, declining or cancelling changes the transfer status, and with it the recipient's row in the member list.
+   * Accepting also refreshes the organization, as it makes the recipient its owner. Cancelling does too, for the owner's
+   * members table. Declining changes nothing the recipient sees in it.
+   *
+   * Responses contain the whole updated transfer, so on success it goes straight into the item cache instead of
+   * being refetched. On error the item is invalidated, since a failure may mean the transfer changed in the meantime
+   * (e.g. it expired). The lists are invalidated either way.
+   */
+  for (const [getMutationOptions, isRefreshingOrganization] of [
+    [getOrganizationsOwnershipTransfersAcceptPartialUpdateMutationOptions, true],
+    [getOrganizationsOwnershipTransfersDeclinePartialUpdateMutationOptions, false],
+    [getOrganizationsOwnershipTransfersCancelPartialUpdateMutationOptions, true],
+  ] as const) {
+    client.setMutationDefaults(
+      getMutationOptions().mutationKey!,
+      getMutationOptions({
+        mutation: {
+          onSuccess: (response, { uidOrganization, uid }) => {
+            client.setQueryData(getOrganizationsOwnershipTransfersRetrieveQueryKey(uidOrganization, uid), response)
+          },
+          onSettled: (_data, error, { uidOrganization, uid }) => {
+            if (error) {
+              invalidateItem(getOrganizationsOwnershipTransfersRetrieveQueryKey(uidOrganization, uid), client)
+            }
+            invalidatePaginatedList(getOrganizationsOwnershipTransfersListQueryKey(uidOrganization), client)
+            invalidatePaginatedList(getOrganizationsMembersListQueryKey(uidOrganization), client)
+            if (isRefreshingOrganization) {
+              invalidateOrganizationOnly(uidOrganization)
+            }
+          },
+        },
+      }),
+    )
+  }
+
   client.setMutationDefaults(
     getOrganizationsInvitesDestroyMutationOptions().mutationKey!,
     getOrganizationsInvitesDestroyMutationOptions({
@@ -124,7 +186,7 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
        * When dealing with more than one list and/or item, better name them specifically.
        */
       mutation: {
-        onMutate: async ({ uidOrganization, guid, data }) => {
+        onMutate: async ({ uidOrganization, guid, data = {} }) => {
           // Note: `useOrganizationsInvitesList` is unused, skipping optimistically updating it.
           const invitesSnapshots: [readonly unknown[], unknown][] = []
 
@@ -236,7 +298,7 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
        * Good simple example for optimistic update approach. Note that usually have to handle 1 list and 1 item.
        */
       mutation: {
-        onMutate: async ({ uidOrganization, username, data: { role } }) => {
+        onMutate: async ({ uidOrganization, username, data: { role } = {} }) => {
           if (!role) return
 
           const listSnapshots = await optimisticallyUpdatePaginatedList<organizationsMembersListResponse>(

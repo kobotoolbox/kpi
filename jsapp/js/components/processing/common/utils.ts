@@ -11,8 +11,11 @@ import type { SupplementalDataVersionItemManual } from '#/api/models/supplementa
 
 import type { LanguageCode, LocaleCode } from '#/components/languages/languagesStore'
 import { ProcessingTab } from '#/components/processing/routes.utils'
+import { findAttachmentByQuestionXpath } from '#/components/submissions/submissionMediaUtils'
 import { QUESTION_TYPES } from '#/constants'
 import type { AnyRowTypeName } from '#/constants'
+import type { AssetResponse } from '#/dataInterface'
+import { getLangAsObject } from '#/utils'
 import type {
   DisplaysList,
   QualVersionItem,
@@ -210,7 +213,7 @@ export const getBlockedTargetLanguages = (language: LanguageCode, locale?: Local
  * Language codes a new translation must not target, based on the transcript it would be sourced from. Empty when there
  * is nothing to translate yet.
  *
- * Picks the source the way the back end does (`RequiresTranscriptionMixin.attach_action_dependency`): most recent
+ * Picks the source the way the back end does (`RequiresAdditionalSource.attach_action_dependency`): most recent
  * *acceptance* date, skipping versions that were never accepted. `getLatestTranscriptVersionItem` sorts by creation
  * date instead, and the two disagree when versions were accepted out of order, so don't swap one for the other.
  */
@@ -354,6 +357,60 @@ export const getAllTranslationsFromSupplementData = (
   return latestVersions
 }
 
+/**
+ * The `source_language` property of a translation request. The back end requires it to translate a text response and
+ * rejects it for any other question, so it's left out when there's no source language (i.e. for a transcript).
+ */
+export const getTranslationSourcePayload = (
+  sourceLanguage: LanguageCode | null | undefined,
+): { source_language?: LanguageCode } => (sourceLanguage ? { source_language: sourceLanguage } : {})
+
+/**
+ * The source language of the most recent translation that has one, i.e. one of a text response. The latest wins, so a
+ * source corrected on a later translation replaces the earlier one.
+ */
+export const getSavedSourceLanguage = (
+  translationVersions: Array<{ _dateCreated: string; _data: { source_language?: LanguageCode } }>,
+): LanguageCode | undefined =>
+  // These are ISO-8601 strings, so comparing them as strings gives chronological order
+  [...translationVersions]
+    .sort((a, b) => (a._dateCreated < b._dateCreated ? 1 : -1))
+    .find((version) => version._data.source_language)?._data.source_language
+
+/** The source language for a text response's translation when none was picked and the form's language is unknown. */
+const DEFAULT_TEXT_SOURCE_LANGUAGE: LanguageCode = 'en'
+
+/**
+ * The code of the form's default language: the `default_language` setting, or else the first of the form's languages,
+ * which is the default one. A text response is usually written in it, so it's a good first guess for its source
+ * language. Only names with a code, e.g. "English (en)", can be mapped; a code with a region, e.g. "es-MX", gives its
+ * base language. An unnamed default language gives nothing, rather than one of the form's other languages.
+ */
+export const getFormLanguageCode = (asset: AssetResponse): LanguageCode | undefined => {
+  const formLanguage = asset.content?.settings?.default_language || asset.summary?.languages?.[0]
+  return formLanguage ? getLangAsObject(formLanguage)?.code.split('-')[0] : undefined
+}
+
+/**
+ * The source language to save an edit of a text response's translation with. The back end requires one, but
+ * translations made before it was asked have none, so they get the best guess: the source of the response's other
+ * translations, the form's language, or else English. A guess that is the translation's own language is skipped, since
+ * the back end rejects it; `null` when every guess is.
+ */
+export const getEditSourceLanguage = (
+  translationVersion: TranslationVersionItem,
+  translationVersions: Parameters<typeof getSavedSourceLanguage>[0],
+  asset: AssetResponse,
+): LanguageCode | null => {
+  const guesses = [
+    translationVersion._data.source_language,
+    getSavedSourceLanguage(translationVersions),
+    getFormLanguageCode(asset),
+    DEFAULT_TEXT_SOURCE_LANGUAGE,
+  ]
+  return guesses.find((code) => code && code !== translationVersion._data.language) ?? null
+}
+
 // Question type support
 
 /** Whether a question type is an audio question (regular or background audio). */
@@ -364,15 +421,24 @@ export const isAudioQuestionType = (questionType: AnyRowTypeName | undefined): b
 export const isTextQuestionType = (questionType: AnyRowTypeName | undefined): boolean =>
   questionType === QUESTION_TYPES.text.id
 
-/** Whether a question type is one NLP processing supports (audio or text). */
+/** Whether a question type is an image question. */
+export const isImageQuestionType = (questionType: AnyRowTypeName | undefined): boolean =>
+  questionType === QUESTION_TYPES.image.id
+
+/** Whether a question type is one NLP processing supports (audio, text or image). */
 export const isNlpSupported = (questionType: AnyRowTypeName | undefined): boolean =>
-  isAudioQuestionType(questionType) || isTextQuestionType(questionType)
+  isAudioQuestionType(questionType) || isTextQuestionType(questionType) || isImageQuestionType(questionType)
+
+/** The label of an action that opens Processing for a question: images can only be analyzed. */
+export const getProcessingActionLabel = (questionType: AnyRowTypeName | undefined): string =>
+  isImageQuestionType(questionType) ? t('Analyze image') : t('Translate & analyze')
 
 /**
  * Whether there is a source the automatic qualitative analysis can run on. Text
- * questions are analyzed straight from the submission answer (mirroring the back
- * end's `RequiresTranscriptionMixin.attach_action_dependency`), so they need a
- * non-empty answer; every other type needs a transcript first.
+ * and image questions are analyzed straight from the submission (mirroring the
+ * back end's `RequiresAdditionalSource.attach_action_dependency`): text needs a
+ * non-empty answer, and image a photo that wasn't deleted (the answer keeps its
+ * file name after a deletion). Every other type needs a transcript first.
  */
 export const hasAnalysisSource = (
   questionType: AnyRowTypeName | undefined,
@@ -380,6 +446,10 @@ export const hasAnalysisSource = (
   supplementData: DataSupplementResponse,
   xpath: string,
 ): boolean => {
+  if (isImageQuestionType(questionType)) {
+    const attachment = findAttachmentByQuestionXpath(submission, xpath)
+    return attachment !== undefined && !attachment.is_deleted
+  }
   if (isTextQuestionType(questionType)) {
     const answer = submission[xpath]
     return typeof answer === 'string' && answer.trim() !== ''
@@ -393,25 +463,41 @@ export enum StaticDisplays {
   // Keep the enum ordering, since it controls the order of display options in the UI
   Audio = 'Audio',
   Text = 'Text',
+  Image = 'Image',
   Data = 'Data',
   Transcript = 'Transcript',
 }
 
+/** Displays showing the response itself, one per question type (see `isDisplayAvailable`). */
+const ResponseDisplays = [StaticDisplays.Audio, StaticDisplays.Text, StaticDisplays.Image]
+
 export const DefaultDisplays: Map<ProcessingTab, DisplaysList> = new Map([
-  [ProcessingTab.Transcript, [StaticDisplays.Audio, StaticDisplays.Text, StaticDisplays.Data]],
-  [
-    ProcessingTab.Translations,
-    [StaticDisplays.Audio, StaticDisplays.Text, StaticDisplays.Data, StaticDisplays.Transcript],
-  ],
-  [ProcessingTab.Analysis, [StaticDisplays.Audio, StaticDisplays.Text, StaticDisplays.Data, StaticDisplays.Transcript]],
+  [ProcessingTab.Transcript, [...ResponseDisplays, StaticDisplays.Data]],
+  [ProcessingTab.Translations, [...ResponseDisplays, StaticDisplays.Data, StaticDisplays.Transcript]],
+  [ProcessingTab.Analysis, [...ResponseDisplays, StaticDisplays.Data, StaticDisplays.Transcript]],
 ])
 
 /**
+ * Whether a display applies to a question type. Audio, Text and Image show the response itself, so each one only
+ * applies to its own question type.
+ */
+export function isDisplayAvailable(display: DisplaysList[number], questionType: AnyRowTypeName | undefined): boolean {
+  if (display === StaticDisplays.Audio) return isAudioQuestionType(questionType)
+  if (display === StaticDisplays.Text) return isTextQuestionType(questionType)
+  if (display === StaticDisplays.Image) return isImageQuestionType(questionType)
+  return true
+}
+
+/**
  * Returns the Processing tabs available for a given question type, in display
- * order. Transcript is omitted for question types that have no audio/video
- * response to transcribe (e.g. text).
+ * order, so the first one is the default tab. Transcript is omitted for
+ * question types that have no audio/video response to transcribe (e.g. text),
+ * and Translations too for those with no text to translate either (image).
  */
 export function getAvailableTabsForQuestionType(questionType: AnyRowTypeName | undefined): ProcessingTab[] {
+  if (isImageQuestionType(questionType)) {
+    return [ProcessingTab.Analysis]
+  }
   if (isTextQuestionType(questionType)) {
     return [ProcessingTab.Translations, ProcessingTab.Analysis]
   }
@@ -419,9 +505,8 @@ export function getAvailableTabsForQuestionType(questionType: AnyRowTypeName | u
 }
 
 /**
- * Gets the default displays for a given processing tab, dropping whichever of
- * Audio/Text can't apply to the given question type (they're mutually
- * exclusive, and the baked-in defaults above include both).
+ * Gets the default displays for a given processing tab, dropping whichever of Audio/Text/Image can't apply to the
+ * given question type (they're mutually exclusive, and the baked-in defaults above include all of them).
  *
  * @param tabName - The processing tab name
  * @param questionType - The current question's type, if known
@@ -436,11 +521,7 @@ export const getDefaultDisplaysForTab = (
   }
   const defaults = DefaultDisplays.get(tabName) || []
 
-  return defaults.filter((display) => {
-    if (display === StaticDisplays.Audio) return isAudioQuestionType(questionType)
-    if (display === StaticDisplays.Text) return isTextQuestionType(questionType)
-    return true
-  })
+  return defaults.filter((display) => isDisplayAvailable(display, questionType))
 }
 
 /**
