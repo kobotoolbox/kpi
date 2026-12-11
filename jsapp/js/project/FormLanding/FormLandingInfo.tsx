@@ -52,7 +52,14 @@ export default function FormLandingInfo({
       </Box>
       <Box className='form-view__cell form-view__cell--buttons'>
         {canEdit && asset.deployment_status === 'deployed' && (
-          <ButtonNew loading={isPending} variant='filled' size='lg' tt='uppercase' disabled={isRedeployDisabled} onClick={onDeploy}>
+          <ButtonNew
+            loading={isPending}
+            variant='filled'
+            size='lg'
+            tt='uppercase'
+            disabled={isRedeployDisabled}
+            onClick={onDeploy}
+          >
             {t('redeploy')}
           </ButtonNew>
         )}
