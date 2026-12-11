@@ -315,6 +315,10 @@ export const emailVerifyConfirmWithoutSessionMock = () =>
 export const passwordRequestErrorsMock = (errors: ErrorResponseErrorsItem[]) =>
   http.post(PASSWORD_REQUEST_URL, () => HttpResponse.json({ status: 400, errors }, { status: 400 }))
 
+/** A reset request over `reset_password`'s rate limit: allauth answers 429 with no message. */
+export const passwordRequestThrottledMock = () =>
+  http.post(PASSWORD_REQUEST_URL, () => HttpResponse.json({ status: 429 }, { status: 429 }))
+
 /** A reset request that never answers, so the submit button stays in its loading state. */
 export const passwordRequestNeverAnswersMock = () =>
   http.post(PASSWORD_REQUEST_URL, async () => {
