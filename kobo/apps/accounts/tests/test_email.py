@@ -15,7 +15,6 @@ from rest_framework.test import APITestCase
 from rest_framework.throttling import ScopedRateThrottle
 
 from kpi.tests.utils.fuzzy_int import FuzzyInt
-
 from .utils import (
     CONFIRM_EMAIL_ROUTE,
     HEADLESS_VERIFY_EMAIL_URL,
@@ -106,7 +105,7 @@ class AccountsEmailTestCase(APITestCase):
             res = self.client.post(
                 HEADLESS_VERIFY_EMAIL_URL, {'key': key}, format='json'
             )
-        self.assertEqual(res.status_code, 200)
+        assert res.status_code == status.HTTP_200_OK
         self.assertTrue(
             self.user.emailaddress_set.filter(
                 email=data['email'], verified=True

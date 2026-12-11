@@ -39,6 +39,7 @@ def get_emailed_key(message, route):
     Unquoted, as the frontend router decodes the path before reading the key,
     so the result is what the screen sends to allauth.
     """
+
     match = re.search(rf'{re.escape(route)}([^\s"\'<>?]+)', message.body)
     assert match, f'No link to {route} in the email: {message.body}'
     return unquote(match.group(1))

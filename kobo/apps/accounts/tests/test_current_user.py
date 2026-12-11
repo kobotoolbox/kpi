@@ -12,7 +12,6 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from kpi.tests.utils.fuzzy_int import FuzzyInt
-
 from .utils import (
     HEADLESS_PASSWORD_REQUEST_URL,
     HEADLESS_PASSWORD_RESET_URL,
