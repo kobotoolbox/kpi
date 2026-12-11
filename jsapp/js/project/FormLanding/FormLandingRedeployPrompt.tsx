@@ -17,13 +17,19 @@ export default function FormLandingRedeployPrompt({
   isPending,
   error,
 }: FormLandingRedeployPromptProps) {
+  const isValidationError = error?.type === 'validation'
+
   return (
     <ModalNew opened onClose={onClose} title={t('Overwrite existing deployment')} centered>
       <Stack>
-        <Text>
-          {t('This form has already been deployed. Are you sure you want overwrite the existing deployment?')}
-        </Text>
-        <Text fw={700}>{t('This action cannot be undone.')}</Text>
+        {!error && (
+          <>
+            <Text>
+              {t('This form has already been deployed. Are you sure you want overwrite the existing deployment?')}
+            </Text>
+            <Text fw={700}>{t('This action cannot be undone.')}</Text>
+          </>
+        )}
         {error && (
           <Alert iconName='alert' type='error'>
             {error.type === 'validation' ? <DeployValidationError error={error.error} /> : error.message}
@@ -31,11 +37,13 @@ export default function FormLandingRedeployPrompt({
         )}
         <Group justify='flex-end'>
           <ButtonNew variant='light' onClick={onClose}>
-            {t('Cancel')}
+            {isValidationError ? t('Close') : t('Cancel')}
           </ButtonNew>
-          <ButtonNew variant='danger' loading={isPending} onClick={onConfirm}>
-            {t('Ok')}
-          </ButtonNew>
+          {!isValidationError && (
+            <ButtonNew variant='danger' loading={isPending} onClick={onConfirm}>
+              {error ? t('Retry') : t('Ok')}
+            </ButtonNew>
+          )}
         </Group>
       </Stack>
     </ModalNew>
