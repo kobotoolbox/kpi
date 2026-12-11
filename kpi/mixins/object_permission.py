@@ -1071,6 +1071,7 @@ class NestedObjectPermissionMixin:
         :param view: ViewSet
         :return: Asset
         """
+
         return view.asset
 
     @classmethod
@@ -1083,6 +1084,7 @@ class NestedObjectPermissionMixin:
         :param view: ViewSet
         :return: Asset/Collection
         """
+
         # TODO: remove all collection stuff
         if cls.MODEL_NAME == 'collection':
             return cls._get_collection(view)
