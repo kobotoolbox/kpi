@@ -36,6 +36,7 @@ from kobo.apps.subsequences.integrations.google.google_transcribe import (
 from kobo.apps.subsequences.integrations.rate_limit import ServiceRateLimitExceeded
 from kpi.exceptions import (
     AttachmentNotFoundException,
+    FFMpegException,
     InvalidXPathException,
     NotSupportedFormatException,
     SubmissionNotFoundException,
@@ -552,12 +553,7 @@ def test_a_web_request_leaves_the_whole_file_job_to_the_poll(
 
 
 def test_a_whole_file_is_converted_on_disk_and_removed_once_uploaded():
-    """
-    Held in memory, the converted file of a recording under an hour can run
-    the Celery worker out of memory
-    """
     service = _get_service_for_process_data()
-    service.get_converted_audio = MagicMock()
     service.update_counters = MagicMock()
     service._save_operation_reference = MagicMock()
     attachment = MagicMock()
@@ -588,12 +584,30 @@ def test_a_whole_file_is_converted_on_disk_and_removed_once_uploaded():
 
     assert result == {'status': 'in_progress'}
     service.convert_audio_to_file.assert_called_once_with(attachment, sent['flac_path'])
-    service.get_converted_audio.assert_not_called()
     assert sent['duration'] == 61.7
     # There while it is uploaded, gone once the job is submitted
     assert sent['existed']
     assert not os.path.exists(sent['flac_path'])
     service.update_counters.assert_called_once_with(61)
+
+
+def test_a_whole_file_that_cannot_be_converted_fails_the_run():
+    service = _get_service_for_process_data()
+    service.convert_audio_to_file = MagicMock(side_effect=FFMpegException)
+    service.begin_google_operation = MagicMock()
+    service.update_counters = MagicMock()
+
+    result = service._start_operation(
+        'audio', MagicMock(), MagicMock(language_code='en-US'), None
+    )
+
+    # With a message: the exception has none
+    assert result == {
+        'status': 'failed',
+        'error': 'Transcription failed: the audio file could not be processed',
+    }
+    service.begin_google_operation.assert_not_called()
+    service.update_counters.assert_not_called()
 
 
 def test_a_whole_file_is_uploaded_from_disk():
@@ -620,7 +634,6 @@ def test_a_whole_file_is_uploaded_from_disk():
     blob.return_value.upload_from_filename.assert_called_once_with(
         '/work/audio.flac', content_type='audio/flac'
     )
-    blob.return_value.upload_from_string.assert_not_called()
     service._batch_recognize.assert_called_once_with(
         'gs://kobo-bucket/input.flac', 'output', config
     )

@@ -34,6 +34,7 @@ from kobo.apps.organizations.constants import UsageType
 from kobo.celery import celery_app
 from kpi.exceptions import (
     AttachmentNotFoundException,
+    FFMpegException,
     InvalidXPathException,
     NotSupportedFormatException,
     SubmissionNotFoundException,
@@ -181,7 +182,6 @@ class GoogleTranscriptionService(
         # Check Redis bucket and halt locally if we are exceeding allowed requests
         require_service_quota(SPEECH_BATCH_RECOGNIZE_QUOTA)
         self._cleanup_batch_files(xpath, source_lang)
-        # Read from disk in small pieces, as each chunk of a long recording is
         self.bucket.blob(
             input_path, chunk_size=GCS_UPLOAD_CHUNK_SIZE
         ).upload_from_filename(flac_path, content_type='audio/flac')
@@ -193,11 +193,7 @@ class GoogleTranscriptionService(
     def convert_audio_to_file(self, attachment: Attachment, output_path: str) -> float:
         """
         Convert the attachment to a FLAC file at `output_path`, and return its
-        duration in seconds
-
-        Used for a recording sent to Google whole. It is written to disk, as a
-        long recording is before it is chunked, because holding it in memory
-        can run the Celery worker out of memory
+        duration in seconds, for a recording sent to Google whole
         """
 
         return convert_to_flac(
@@ -346,10 +342,18 @@ class GoogleTranscriptionService(
         to `ASR_MT_GOOGLE_REQUEST_TIMEOUT`, so a short clip can come back
         complete without waiting for the next poll
         """
-        # The local file is deleted once uploaded: Google reads the stored copy
         with TemporaryDirectory() as work_dir:
             flac_path = os.path.join(work_dir, 'audio.flac')
-            duration = self.convert_audio_to_file(attachment, flac_path)
+            try:
+                duration = self.convert_audio_to_file(attachment, flac_path)
+            except FFMpegException:
+                logging.exception(f'Could not convert the audio for {xpath=}')
+                return {
+                    'status': 'failed',
+                    'error': (
+                        'Transcription failed: the audio file could not be processed'
+                    ),
+                }
 
             try:
                 # Launch a new batch job
