@@ -2,16 +2,18 @@ import React, { useState, useEffect } from 'react'
 
 import classnames from 'classnames'
 import { when } from 'mobx'
+import { Link, useLocation } from 'react-router-dom'
 import { useMfaStatus } from '#/account/security/mfa/mfa.api'
 import { fetchPatch } from '#/api'
 import { endpoints } from '#/api.endpoints'
 import MfaCodeInput from '#/auth/MfaCodeInput'
+import { getAuthRouteWithNext } from '#/auth/nextUrl'
 import LazyPasswordStrength from '#/components/LazyPasswordStrength'
 import ButtonNew from '#/components/common/ButtonNew'
 import PasswordInput from '#/components/common/PasswordInput'
-import { ROOT_URL } from '#/constants'
 import type { FailResponse } from '#/dataInterface'
 import envStore from '#/envStore'
+import { AUTH_ROUTES } from '#/router/routerConstants'
 import profileStore from '#/stores/profile'
 import { notify } from '#/utils'
 import styles from './updatePasswordForm.module.scss'
@@ -49,6 +51,10 @@ export default function UpdatePasswordForm(props: UpdatePasswordFormProps) {
 
   const { data: mfaStatus } = useMfaStatus()
   const isCodeNeeded = Boolean(mfaStatus?.isActive) || wasCodeAsked
+
+  const { pathname, search } = useLocation()
+  // As `next`, so the reset screen's "Go back" returns here
+  const resetPasswordRoute = getAuthRouteWithNext(AUTH_ROUTES.RESET_PASSWORD, pathname + search)
 
   useEffect(() => {
     when(() => envStore.isReady).then(() => setIsEnvStoreReady(true))
@@ -151,9 +157,9 @@ export default function UpdatePasswordForm(props: UpdatePasswordFormProps) {
           onChange={(evt) => setCurrentPassword(evt.currentTarget.value)}
         />
 
-        <a className={styles.forgotLink} href={`${ROOT_URL}/accounts/password/reset/`}>
+        <Link className={styles.forgotLink} to={resetPasswordRoute}>
           {t('Forgot Password?')}
-        </a>
+        </Link>
       </div>
 
       <div className={styles.row}>

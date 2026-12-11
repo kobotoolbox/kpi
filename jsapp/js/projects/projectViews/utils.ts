@@ -18,6 +18,24 @@ export function isFilterConditionValueRequired(conditionName?: FilterConditionNa
   return true
 }
 
+/** Conditions countries and languages offered before, mapped to what they use now. */
+const LEGACY_LIST_FIELD_CONDITIONS: Partial<Record<FilterConditionName, FilterConditionName>> = {
+  isEmptyObject: 'isEmpty',
+  isNotEmptyObject: 'isNotEmpty',
+}
+
+/**
+ * Renames old conditions in a saved filter, so the view still applies it.
+ * TODO: remove this fallback after 2027-12-11.
+ */
+export function upgradeSavedFilter(filter: ProjectsFilterDefinition): ProjectsFilterDefinition {
+  const condition = filter.condition && LEGACY_LIST_FIELD_CONDITIONS[filter.condition]
+  if (condition && (filter.fieldName === 'countries' || filter.fieldName === 'languages')) {
+    return { ...filter, condition }
+  }
+  return filter
+}
+
 /** Filter value as a list, so single and multiple values are handled the same way. */
 export function getFilterValues(filter: ProjectsFilterDefinition): string[] {
   return ([] as string[]).concat(filter.value ?? []).filter(Boolean)

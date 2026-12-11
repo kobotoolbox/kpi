@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
+import { withRouter } from 'storybook-addon-remix-react-router'
 import { expect, userEvent, within } from 'storybook/test'
 import { logoutServerErrorMock } from '#/endpoints/allauth.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
@@ -11,7 +12,7 @@ const meta: Meta<typeof InvalidatedPassword> = {
   // Docs view can't render a full page frame usefully
   tags: ['!autodocs'],
   parameters: { layout: 'fullscreen' },
-  decorators: [queryClientDecorator],
+  decorators: [withRouter, queryClientDecorator],
 }
 
 export default meta
