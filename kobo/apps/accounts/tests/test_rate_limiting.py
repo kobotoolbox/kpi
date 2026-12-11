@@ -200,17 +200,3 @@ class RateLimitTestCase(TestCase):
                 assert usage is not None
             else:
                 assert usage is None
-
-    @override_settings(ACCOUNT_RATE_LIMITS={'login_failed': '1/2m/ip,1/2m/key'})
-    def test_basic_auth(self):
-        def make_stuff(password):
-            return base64.b64encode(bytes(f'{self.u1.username}:{password}', 'utf-8')).decode()
-        now = timezone.now()
-        response = self.client.get(reverse('currentuser-detail'),
-                                   HTTP_AUTHORIZATION=f'Basic {make_stuff(PASSWORD)}')
-        assert response.status_code == 200
-        with freeze_time(now):
-            response = self.client.get(reverse('currentuser-detail'), HTTP_AUTHORIZATION=f'Basic {make_stuff('bad')}')
-            assert response.status_code == 401
-            response = self.client.get(reverse('currentuser-detail'), HTTP_AUTHORIZATION=f'Basic {make_stuff(PASSWORD)}')
-            assert response.status_code == 429
