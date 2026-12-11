@@ -8,13 +8,14 @@ import {
   useOrganizationsServiceUsageSummary,
 } from '#/account/usage/useOrganizationsServiceUsageSummary'
 import { getLanguagesRetrieveQueryKey, useLanguagesRetrieve } from '#/api/react-query/other'
+import Alert from '#/components/common/alert'
 import Button from '#/components/common/button'
 import LanguageSelector from '#/components/languages/LanguageSelector'
 import type { LanguageCode } from '#/components/languages/languagesStore'
 import { type AutomaticServiceType, hasAutomaticService } from '#/components/languages/languagesUtils'
 import ConflictingOngoingJobAlert from '#/components/processing/common/ConflictingOngoingJobAlert'
-import LongAudioAlert from '#/components/processing/common/LongAudioAlert'
 import envStore from '#/envStore'
+import { MAX_AUTOMATIC_TRANSCRIPTION_AUDIO_MINUTES } from '../../common/constants'
 import bodyStyles from '../../common/processingBody.module.scss'
 import { CreateSteps } from '../../common/types'
 import TransxAutomaticButton from './transxAutomaticButton'
@@ -125,7 +126,14 @@ export default function StepSelectLanguage({
 
   return (
     <div className={cx(bodyStyles.root, bodyStyles.stepConfig)}>
-      {showLongAudioAlert && <LongAudioAlert mb='xl' />}
+      {showLongAudioAlert && (
+        <Alert type='warning' iconName='alert' mb='xl'>
+          {t(
+            "Audio files over ##number## minutes can't be transcribed automatically at the moment. " +
+              'We are working to fix this limitation. In the meantime, you can still transcribe manually.',
+          ).replace('##number##', String(MAX_AUTOMATIC_TRANSCRIPTION_AUDIO_MINUTES))}
+        </Alert>
+      )}
 
       <Stack gap='md'>
         {textSource && (
