@@ -306,6 +306,7 @@ export default function FormLanding() {
                 isCurrentVersionDeployed={isCurrentVersionDeployed(asset)}
                 isRedeployDisabled={assetQuery.isFetching}
                 onDeploy={() => deployAsset(asset)}
+                isPending={deployMutation.isPending || redeploymentUpdateMutation.isPending}
                 onUnarchive={callUnarchiveAsset}
               />
               <FormLandingLanguages asset={asset} canEdit={userCanEdit} onManageLanguages={showLanguagesModal} />
