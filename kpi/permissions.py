@@ -18,6 +18,7 @@ from kpi.constants import (
     PERM_VIEW_SUBMISSIONS,
 )
 from kpi.exceptions import DeploymentNotFound
+from kpi.mixins.object_permission import NestedObjectPermissionMixin
 from kpi.mixins.validation_password_permission import ValidationPasswordPermissionMixin
 from kpi.models.asset import Asset, AssetSnapshot
 from kpi.utils.object_permission import get_database_user
@@ -47,34 +48,6 @@ def get_perm_name(perm_name_prefix, model_instance):
         perm_name_prefix += '_'
     perm_name = perm_name_prefix + model_instance._meta.model_name
     return perm_name
-
-
-class NestedObjectPermissionMixin:
-    @staticmethod
-    def _get_asset(view):
-        """
-        Returns Asset from the view.
-        The view must have a property `asset`.
-        It's easily done with `AssetNestedObjectViewsetMixin (kpi.utils.viewset_mixins.py)
-        :param view: ViewSet
-        :return: Asset
-        """
-        return view.asset
-
-    @classmethod
-    def _get_parent_object(cls, view):
-        """
-        Returns parent object from the view (`Asset` or `Collection`)
-        The view must have a property `asset` or `collection`
-        It's easily done with `AssetNestedObjectViewsetMixin (kpi.utils.viewset_mixins.py)
-        :param view: ViewSet
-        :return: Asset/Collection
-        """
-        # TODO: remove all collection stuff
-        if cls.MODEL_NAME == 'collection':
-            return cls._get_collection(view)
-        else:
-            return cls._get_asset(view)
 
 
 class BaseAssetNestedObjectPermission(

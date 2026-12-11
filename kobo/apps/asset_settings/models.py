@@ -23,4 +23,9 @@ class UserAssetSettings(AbstractTimeStampedModel):
     settings = models.JSONField(default=dict, blank=True)
 
     class Meta:
-        unique_together = ('user', 'asset', 'display_type')
+        constraints = [
+            models.UniqueConstraint(
+                fields=('user', 'asset', 'display_type'),
+                name='unique_user_asset_display_type',
+            )
+        ]
