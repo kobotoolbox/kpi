@@ -3,7 +3,7 @@ import { toast } from 'react-hot-toast'
 import { withRouter } from 'storybook-addon-remix-react-router'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import type { Canvas } from '#/auth/authStoryHelpers'
-import { mePasswordChangeMock } from '#/endpoints/me.mocks'
+import { THROTTLED_MESSAGE, mePasswordChangeMock, mePasswordChangeThrottledMock } from '#/endpoints/me.mocks'
 import { INCORRECT_CODE_MESSAGE, MFA_ACTIVE, VALID_CODE, mfaAuthenticatorsMock } from '#/endpoints/mfa.mocks'
 import { seedEnvStore } from '#/envStore.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
@@ -69,6 +69,21 @@ export const WithMfaAsksForCode: Story = {
     await waitFor(() => expect(args.onSuccess).toHaveBeenCalled())
     // Cleared for the next change
     expect(code).toHaveValue('')
+  },
+}
+
+/** A rate limit has no field to sit under, so it shows above the form, not as a 2FA error */
+export const RateLimited: Story = {
+  parameters: { msw: { handlers: [mePasswordChangeThrottledMock()] } },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+
+    await fillPasswords(canvas)
+    await save(canvas)
+
+    expect(await canvas.findByRole('alert')).toHaveTextContent(THROTTLED_MESSAGE)
+    expect(canvas.queryByLabelText(CODE_LABEL)).not.toBeInTheDocument()
+    expect(args.onSuccess).not.toHaveBeenCalled()
   },
 }
 
