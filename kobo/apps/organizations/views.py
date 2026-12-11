@@ -3,6 +3,7 @@ from datetime import timedelta
 from operator import attrgetter
 
 from allauth.socialaccount.models import SocialAccount
+from constance import config
 from django.conf import settings
 from django.core.exceptions import FieldError
 from django.db import transaction
@@ -85,6 +86,7 @@ from .constants import (
     INVITE_RESENT_TOO_QUICKLY_ERROR,
     OWNER_REMOVAL_ERROR,
     OWNERSHIP_TRANSFER_IN_PROGRESS_MEMBER_REMOVAL_ERROR,
+    TRANSFER_EXPIRED_ERROR,
     TRANSFER_NO_LONGER_VALID_ERROR,
     TRANSFER_NOT_PENDING_ERROR,
 )
@@ -1275,6 +1277,7 @@ class OrganizationOwnershipTransferViewSet(
     @action(detail=True, methods=['patch'])
     def accept(self, request, *args, **kwargs):
         transfer = self.get_object()
+        expired = False
         org_id = transfer.metadata.get('organization_id')
 
         with transaction.atomic():
@@ -1303,46 +1306,57 @@ class OrganizationOwnershipTransferViewSet(
                     {'detail': TRANSFER_NOT_PENDING_ERROR}
                 )
 
-            if (
-                not org_owner
-                or org_owner.organization_user.user_id != locked_transfer.sender_id
-            ):
-                raise serializers.ValidationError(
-                    {'detail': TRANSFER_NO_LONGER_VALID_ERROR}
-                )
-
-            new_org_user = (
-                OrganizationUser.objects.select_for_update(of=('self',))
-                .select_related('user')
-                .filter(
-                    organization_id=org_id,
-                    user=locked_transfer.recipient,
-                )
-                .first()
+            expiry_threshold = timezone.now() - timedelta(
+                days=config.OWNERSHIP_TRANSFER_INVITE_EXPIRY
             )
-            if (
-                not new_org_user
-                or not new_org_user.is_admin
-                or not new_org_user.user.is_active
-                or new_org_user.id == org_owner.organization_user_id
-            ):
-                raise serializers.ValidationError(
-                    {'detail': TRANSFER_NO_LONGER_VALID_ERROR}
+            if locked_transfer.date_created <= expiry_threshold:
+                locked_transfer.status = InviteStatusChoices.EXPIRED
+                locked_transfer.save(update_fields=['status', 'date_modified'])
+                expired = True
+            else:
+                if (
+                    not org_owner
+                    or org_owner.organization_user.user_id != locked_transfer.sender_id
+                ):
+                    raise serializers.ValidationError(
+                        {'detail': TRANSFER_NO_LONGER_VALID_ERROR}
+                    )
+
+                new_org_user = (
+                    OrganizationUser.objects.select_for_update(of=('self',))
+                    .select_related('user')
+                    .filter(
+                        organization_id=org_id,
+                        user=locked_transfer.recipient,
+                    )
+                    .first()
+                )
+                if (
+                    not new_org_user
+                    or not new_org_user.is_admin
+                    or not new_org_user.user.is_active
+                    or new_org_user.id == org_owner.organization_user_id
+                ):
+                    raise serializers.ValidationError(
+                        {'detail': TRANSFER_NO_LONGER_VALID_ERROR}
+                    )
+
+                outgoing_org_user = org_owner.organization_user
+                org_owner.organization_user = new_org_user
+                org_owner.save(update_fields=['organization_user'])
+
+                if not outgoing_org_user.is_admin:
+                    outgoing_org_user.is_admin = True
+                    outgoing_org_user.save(update_fields=['is_admin'])
+
+                locked_transfer.status = InviteStatusChoices.ACCEPTED
+                locked_transfer.save(update_fields=['status', 'date_modified'])
+                transaction.on_commit(
+                    lambda: transfer_organization_ownership.delay(locked_transfer.pk)
                 )
 
-            outgoing_org_user = org_owner.organization_user
-            org_owner.organization_user = new_org_user
-            org_owner.save(update_fields=['organization_user'])
-
-            if not outgoing_org_user.is_admin:
-                outgoing_org_user.is_admin = True
-                outgoing_org_user.save(update_fields=['is_admin'])
-
-            locked_transfer.status = InviteStatusChoices.ACCEPTED
-            locked_transfer.save(update_fields=['status', 'date_modified'])
-            transaction.on_commit(
-                lambda: transfer_organization_ownership.delay(locked_transfer.pk)
-            )
+        if expired:
+            raise serializers.ValidationError({'detail': TRANSFER_EXPIRED_ERROR})
 
         locked_transfer.send_acceptance_email()
         return Response(
@@ -1398,6 +1412,7 @@ class OrganizationOwnershipTransferViewSet(
     @action(detail=True, methods=['post'])
     def resend(self, request, *args, **kwargs):
         transfer = self.get_object()
+        expired = False
 
         with transaction.atomic():
             locked_transfer = (
@@ -1410,23 +1425,34 @@ class OrganizationOwnershipTransferViewSet(
                     {'detail': INVITE_CANNOT_BE_RESENT_ERROR}
                 )
 
-            retry_after = locked_transfer.date_modified + timedelta(
-                seconds=settings.ORG_INVITATION_RESENT_RESET_AFTER
-            )
             now = timezone.now()
-            if retry_after > now:
-                remaining_delta = retry_after - now
-                remaining_seconds = int(remaining_delta.total_seconds())
-                raise RetryAfterAPIException(
-                    replace_placeholders(
-                        INVITE_RESENT_TOO_QUICKLY_ERROR,
-                        minutes=str(math.ceil(remaining_seconds / 60)),
-                    ),
-                    retry_after=remaining_seconds,
+            expiry_threshold = now - timedelta(
+                days=config.OWNERSHIP_TRANSFER_INVITE_EXPIRY
+            )
+            if locked_transfer.date_created <= expiry_threshold:
+                locked_transfer.status = InviteStatusChoices.EXPIRED
+                locked_transfer.save(update_fields=['status', 'date_modified'])
+                expired = True
+            else:
+                retry_after = locked_transfer.date_modified + timedelta(
+                    seconds=settings.ORG_INVITATION_RESENT_RESET_AFTER
                 )
+                if retry_after > now:
+                    remaining_delta = retry_after - now
+                    remaining_seconds = int(remaining_delta.total_seconds())
+                    raise RetryAfterAPIException(
+                        replace_placeholders(
+                            INVITE_RESENT_TOO_QUICKLY_ERROR,
+                            minutes=str(math.ceil(remaining_seconds / 60)),
+                        ),
+                        retry_after=remaining_seconds,
+                    )
 
-            locked_transfer.date_modified = now
-            locked_transfer.save(update_fields=['date_modified'])
+                locked_transfer.date_modified = now
+                locked_transfer.save(update_fields=['date_modified'])
+
+        if expired:
+            raise serializers.ValidationError({'detail': TRANSFER_EXPIRED_ERROR})
 
         locked_transfer.send_invite_email()
         return Response(

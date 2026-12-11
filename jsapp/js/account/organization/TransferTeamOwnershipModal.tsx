@@ -1,8 +1,10 @@
-import { Checkbox, Group, Stack, Text } from '@mantine/core'
+import { Group, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
 import ButtonNew from '#/components/common/ButtonNew'
+import CheckboxNew from '#/components/common/CheckboxNew'
 import ModalNew from '#/components/common/ModalNew'
 import Alert from '#/components/common/alert'
+import envStore from '#/envStore'
 
 interface TransferTeamOwnershipModalProps {
   username: string
@@ -69,11 +71,13 @@ export default function TransferTeamOwnershipModal({
             </Text>
           </Alert>
 
-          <Checkbox
-            checked={showBillingDetails}
-            label={t('Display billing details for the new owner to review')}
-            onChange={(event) => setShowBillingDetails(event.currentTarget.checked)}
-          />
+          {envStore.data.stripe_public_key && (
+            <CheckboxNew
+              checked={showBillingDetails}
+              label={t('Display billing details for the new owner to review')}
+              onChange={(event) => setShowBillingDetails(event.currentTarget.checked)}
+            />
+          )}
         </Stack>
 
         <Group justify='flex-end'>

@@ -19,7 +19,7 @@ from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.models import DailyXFormSubmissionCounter, XForm
 from kobo.apps.organizations.constants import UsageType
 from kobo.apps.trackers.models import NLPUsageCounter
-from kobo.apps.user_reports.models import BillingAndUsageSnapshot
+from kobo.apps.user_reports.models import BillingAndUsageSnapshot, UserReports
 from kobo.apps.user_reports.tasks import refresh_user_report_snapshots
 from kobo.apps.user_reports.utils.billing_and_usage_calculator import (
     BillingAndUsageCalculator,
@@ -27,6 +27,7 @@ from kobo.apps.user_reports.utils.billing_and_usage_calculator import (
 from kobo.apps.user_reports.utils.tasks.refresh_user_report_snapshots import (
     refresh_user_reports_materialized_view,
 )
+from kobo.apps.user_reports.views import UserReportsViewSet
 from kpi.tests.base_test_case import BaseTestCase
 from kpi.urls.router_api_v2 import URL_NAMESPACE as ROUTER_URL_NAMESPACE
 
@@ -515,20 +516,19 @@ class UserReportsViewSetAPITestCase(BaseTestCase):
         self.assertEqual(sub_data['customer'], customer.id)
         self.assertEqual(sub_data['metadata'], {})
 
-    def test_offset_limit_set_by_constance(self):
+    def test_page_size_limit_set_by_constance(self):
         for i in range(20):
             User.objects.create(username=f'user_{i}')
         refresh_user_report_snapshots()
-        with override_config(USER_REPORTS_PAGE_SIZE_LIMIT=10):
-            response = self.client.get(f'{self.url}?limit=1')
-            results = response.data['results']
-            assert len(results) == 1
-            response = self.client.get(f'{self.url}')
-            results = response.data['results']
-            assert len(results) == 10
-            response = self.client.get(f'{self.url}?limit=100')
-            results = response.data['results']
-            assert len(results) == 10
+        # Cursor pagination, then offset pagination
+        for mode_params in ({}, {'start': 0}):
+            with override_config(USER_REPORTS_PAGE_SIZE_LIMIT=10):
+                response = self.client.get(self.url, {**mode_params, 'limit': 1})
+                assert len(response.data['results']) == 1
+                response = self.client.get(self.url, mode_params)
+                assert len(response.data['results']) == 10
+                response = self.client.get(self.url, {**mode_params, 'limit': 100})
+                assert len(response.data['results']) == 10
 
     def _get_someuser_data(self):
         response = self.client.get(self.url)
@@ -540,6 +540,99 @@ class UserReportsViewSetAPITestCase(BaseTestCase):
         )
         self.assertIsNotNone(someuser_data)
         return someuser_data
+
+
+class UserReportsPaginationTestCase(BaseTestCase):
+
+    fixtures = ['test_data']
+    URL_NAMESPACE = ROUTER_URL_NAMESPACE
+
+    OFFSET_PARAMS = {
+        'ordering': 'username',
+        'start': 0,
+        'offset': 0,
+        'page': 1,
+        'page_size': 5,
+    }
+
+    def setUp(self):
+        self.client.login(username='adminuser', password='pass')
+        self.url = reverse(self._get_endpoint('user-reports-list'))
+        for i in range(12):
+            User.objects.create(username=f'user_{i:02d}')
+        refresh_user_reports_materialized_view(concurrently=False)
+        self.usernames = list(
+            UserReports.objects.order_by('username', 'id').values_list(
+                'username', flat=True
+            )
+        )
+
+    def test_default_is_cursor_pagination(self):
+        response = self.client.get(self.url, {'limit': 5})
+        assert response.status_code == status.HTTP_200_OK
+        assert self._usernames(response) == self.usernames[:5]
+        assert 'cursor=' in response.data['next']
+        assert 'start=' not in response.data['next']
+
+    def test_empty_cursor_returns_first_page(self):
+        response = self.client.get(self.url, {'cursor': '', 'limit': 5})
+        assert response.status_code == status.HTTP_200_OK
+        assert self._usernames(response) == self.usernames[:5]
+        assert 'cursor=' in response.data['next']
+
+    def test_cursor_returns_every_row_once_in_username_order(self):
+        usernames = []
+        response = self.client.get(self.url, {'limit': 5})
+        while True:
+            assert response.status_code == status.HTTP_200_OK
+            usernames += self._usernames(response)
+            if not response.data['next']:
+                break
+            assert 'limit=5' in response.data['next']
+            response = self.client.get(response.data['next'])
+        assert usernames == self.usernames
+
+    def test_offset_params_switch_to_offset_pagination(self):
+        for param, value in {**self.OFFSET_PARAMS, 'ordering': ''}.items():
+            response = self.client.get(self.url, {param: value, 'limit': 5})
+            assert response.status_code == status.HTTP_200_OK, param
+            assert self._usernames(response) == self.usernames[:5], param
+            assert 'start=5' in response.data['next'], param
+            assert 'cursor=' not in response.data['next'], param
+
+    def test_offset_pagination_follows_ordering(self):
+        response = self.client.get(self.url, {'ordering': '-username', 'limit': 5})
+        assert response.status_code == status.HTTP_200_OK
+        assert self._usernames(response) == self.usernames[::-1][:5]
+
+    def test_offset_pagination_returns_page_at_start(self):
+        response = self.client.get(self.url, {'start': 5, 'limit': 5})
+        assert response.status_code == status.HTTP_200_OK
+        assert self._usernames(response) == self.usernames[5:10]
+        assert 'start=10' in response.data['next']
+
+    def test_cursor_with_offset_params_returns_400(self):
+        for param, value in self.OFFSET_PARAMS.items():
+            response = self.client.get(self.url, {'cursor': '', param: value})
+            assert response.status_code == status.HTTP_400_BAD_REQUEST, param
+            assert set(response.data) == {param}
+
+        response = self.client.get(self.url, {'cursor': '', **self.OFFSET_PARAMS})
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert set(response.data) == set(self.OFFSET_PARAMS)
+
+    def test_invalid_cursor_returns_404(self):
+        response = self.client.get(self.url, {'cursor': 'invalid'})
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_cursor_pagination_applies_search(self):
+        response = self.client.get(self.url, {'q': 'username__icontains:user_1'})
+        assert response.status_code == status.HTTP_200_OK
+        assert self._usernames(response) == ['user_10', 'user_11']
+
+    @staticmethod
+    def _usernames(response):
+        return [row['username'] for row in response.data['results']]
 
 
 class UserReportsFilterAndOrderingTestCase(BaseTestCase):
@@ -638,6 +731,26 @@ class UserReportsFilterAndOrderingTestCase(BaseTestCase):
                 {'q': 'service_usage__balances__submission__balance_value__lte:4999'}
             )
             self.assertTrue(any(r['username'] == 'someuser' for r in res['results']))
+
+    def test_ordering_by_every_ordering_field(self):
+        for field in UserReportsViewSet.ordering_fields:
+            for ordering in (field, f'-{field}'):
+                response = self.client.get(self.url, {'ordering': ordering})
+                assert response.status_code == status.HTTP_200_OK, ordering
+
+    def test_ordering_by_storage_bytes_is_numeric(self):
+        # Values that sort differently as numbers and as text
+        create_xform_with_storage(self.someuser, 9)
+        anotheruser = User.objects.get(username='anotheruser')
+        create_xform_with_storage(anotheruser, 100)
+        refresh_user_report_snapshots()
+
+        response = self.client.get(
+            self.url, {'ordering': '-service_usage__total_storage_bytes'}
+        )
+        assert response.status_code == status.HTTP_200_OK
+        usernames = [row['username'] for row in response.data['results'][:2]]
+        assert usernames == ['anotheruser', 'someuser']
 
     @pytest.mark.skipif(
         not settings.STRIPE_ENABLED, reason='Requires stripe functionality'

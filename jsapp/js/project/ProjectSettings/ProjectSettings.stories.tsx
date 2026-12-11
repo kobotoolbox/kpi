@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
+import type { CSSProperties } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { fn } from 'storybook/test'
 import { PROJECT_SETTINGS_CONTEXTS } from '#/constants'
@@ -42,7 +43,8 @@ const meta: Meta<typeof ProjectSettingsWrapper> = {
         <Story />
       </MemoryRouter>
     ),
-    withMinHeightWrapper(600),
+    // Steps bleed out by the modal's padding, which only a Mantine modal sets
+    withMinHeightWrapper(600, { '--mb-padding': 'var(--mantine-spacing-lg)' } as CSSProperties),
   ],
   argTypes: {
     context: {
@@ -177,6 +179,7 @@ export const ModalStep_UploadFile: StoryObj = {
       previousStep={STEPS.FORM_SOURCE}
       onBack={fn()}
       modalStyle={null}
+      importError={null}
     />
   ),
   parameters: {
@@ -204,6 +207,7 @@ export const ModalStep_ImportUrl: StoryObj = {
       onBack={fn()}
       isBackDisabled={false}
       modalStyle={null}
+      importError={null}
     />
   ),
   parameters: {

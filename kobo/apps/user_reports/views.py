@@ -7,9 +7,9 @@ from rest_framework.response import Response
 
 from kobo.apps.audit_log.permissions import SuperUserPermission
 from kobo.apps.user_reports.models import UserReports
+from kobo.apps.user_reports.paginators import UserReportsPagination
 from kobo.apps.user_reports.seralizers import UserReportsSerializer
 from kpi.filters import SearchFilter
-from kpi.paginators import NoCountPagination, use_constance_config_limit
 from kpi.permissions import IsAuthenticated
 from kpi.schema_extensions.v2.user_reports.serializers import UserReportsListResponse
 from kpi.utils.schema_extensions.markdown import read_md
@@ -25,7 +25,6 @@ from kpi.utils.schema_extensions.response import open_api_200_ok_response
         responses=open_api_200_ok_response(
             UserReportsListResponse,
             require_auth=False,
-            raise_not_found=False,
         ),
     ),
 )
@@ -40,7 +39,7 @@ class UserReportsViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
     queryset = UserReports.objects.all()
     serializer_class = UserReportsSerializer
-    pagination_class = use_constance_config_limit(NoCountPagination)
+    pagination_class = UserReportsPagination
     permission_classes = (IsAuthenticated, SuperUserPermission)
     filter_backends = [DjangoFilterBackend, OrderingFilter, SearchFilter]
 
@@ -51,15 +50,17 @@ class UserReportsViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         'email',
         'date_joined',
         'last_login',
-        'total_storage_bytes',
-        'total_submission_count_current_period',
-        'total_submission_count_all_time',
-        'total_nlp_usage_asr_seconds_all_time',
-        'total_nlp_usage_mt_characters_all_time',
+        'service_usage__total_storage_bytes',
+        'service_usage__total_submission_count__current_period',
+        'service_usage__total_submission_count__cumulative',
+        'service_usage__total_nlp_usage__asr_seconds_all_time',
+        'service_usage__total_nlp_usage__mt_characters_all_time',
         'asset_count',
         'active_project_count',
     ]
-    ordering = ['username']
+    # `id` breaks the ties between the rows of a user who has several
+    # organizations, and `idx_user_reports_mv_username_id` serves this order
+    ordering = ['username', 'id']
     search_fields = ['username', 'email', 'first_name', 'last_name']
 
     def list(self, request, *args, **kwargs):

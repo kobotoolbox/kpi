@@ -47,7 +47,7 @@ def schedule_auto_attachment_cleanup_for_users(**stripe_models):
         return
 
     ExceededLimitCounter = stripe_models['exceeded_limit_counter_model']
-    users_per_run = settings.AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN
+    users_per_run = config.AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN
 
     exceeded_counters = ExceededLimitCounter.objects.filter(
         limit_type=UsageType.STORAGE_BYTES,
@@ -146,11 +146,11 @@ def _trash_excess_attachments(user_id: int, exceeded_limit_counter_model):
         f'User `{user_id}` has exceeded storage limits by {exceeded_bytes} bytes.'
     )
 
-    max_per_user = settings.AUTO_DELETE_ATTACHMENTS_MAX_PER_USER
+    max_per_user = config.AUTO_DELETE_ATTACHMENTS_MAX_PER_USER
     attachments_to_trash = []
     submission_ids = set()
     trashed_bytes = 0
-    for att, asset_id in _iter_trashable_attachments(user_id):
+    for att, asset_id in _iter_trashable_attachments(user_id, max_per_user):
         attachments_to_trash.append(
             {
                 'pk': att['pk'],
@@ -198,7 +198,7 @@ def _trash_excess_attachments(user_id: int, exceeded_limit_counter_model):
         logging.info(f'No attachments to trash for user `{user_id}`.')
 
 
-def _iter_trashable_attachments(user_id: int):
+def _iter_trashable_attachments(user_id: int, page_size: int):
     """
     Yield the active attachments of `user_id` that can be moved to trash,
     oldest first, with the ID of their project
@@ -206,11 +206,10 @@ def _iter_trashable_attachments(user_id: int):
     An attachment without a project cannot be trashed: the trash logs it in
     the project history. Forms created before KPI have no project at all, the
     query leaves them out. The few left whose project cannot be found are
-    skipped, and reading goes on after them, page by page, so that they never
-    hold back the newer attachments.
+    skipped, and reading goes on after them, `page_size` at a time, so that
+    they never hold back the newer attachments.
     """
 
-    page_size = settings.AUTO_DELETE_ATTACHMENTS_MAX_PER_USER
     # Oldest first: `pk` follows the insertion order. Ordering by `pk` lets the
     # partial index `attachment_active_user_id_idx` return each page directly,
     # without sorting every attachment of the user (millions for the largest

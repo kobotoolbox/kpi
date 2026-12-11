@@ -2,6 +2,7 @@ import { Box } from '@mantine/core'
 import React, { Suspense } from 'react'
 import DocumentTitle from 'react-document-title'
 import { Outlet, matchPath, useLocation, useParams } from 'react-router-dom'
+import { useAssetQuery } from '#/api/useAssetQuery'
 import RESTServices from '#/components/RESTServices'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import FormMapWrapper from '#/components/map/formMapWrapper'
@@ -28,23 +29,15 @@ const FormGallery = React.lazy(
 
 const FormActivity = React.lazy(() => import(/* webpackPrefetch: true */ '#/components/activity/FormActivity'))
 
-interface FormSubScreensProps {
-  /** Asset uid for the cases where it doesn't come from the route. */
-  uid?: string
-  /** Asset loaded and authorized by `PermProtectedRoute`, which also keeps it current after every save. */
-  asset?: AssetResponse
-}
-
 /**
  * Renders one of the project sub-screens - the Data ones (Table, Gallery, Map, Downloads) and the Settings ones (form
  * media, sharing, REST Services, activity, etc.). All of those routes point at this single component, which then picks
  * the screen by matching the current pathname against `ROUTES`.
  */
-function FormSubScreens(props: FormSubScreensProps) {
+function FormSubScreens() {
   const params = useParams()
   const location = useLocation()
-  // TODO: Move asset loading and authorization to React Query so this prop can be replaced with a shared query cache.
-  const asset = props.asset
+  const { data: asset } = useAssetQuery(params.uid)
 
   const renderSettingsEditor = (loadedAsset: AssetResponse) => {
     const docTitle = loadedAsset.name || t('Untitled')
@@ -62,9 +55,6 @@ function FormSubScreens(props: FormSubScreensProps) {
   }
 
   const renderSharing = (loadedAsset: AssetResponse) => {
-    // The route uid rather than `asset.uid`, because right after navigating to a different project the state can
-    // still hold the previous asset for a moment.
-    const uid = params.assetid || params.uid
     const docTitle = loadedAsset.name || t('Untitled')
 
     return (
@@ -73,7 +63,7 @@ function FormSubScreens(props: FormSubScreensProps) {
         <Box className='form-view form-view--form-settings-sharing'>
           <LimitNotifications />
 
-          {uid && <SharingForm assetUid={uid} />}
+          <SharingForm assetUid={loadedAsset.uid} />
 
           <Box mt='xl'>
             <TransferProjects asset={loadedAsset} />

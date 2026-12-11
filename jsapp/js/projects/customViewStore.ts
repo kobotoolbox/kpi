@@ -8,7 +8,7 @@ import type { AssetResponse, FailResponse, PaginatedResponse, ProjectViewAsset }
 import profile from '#/stores/profile'
 import { DEFAULT_VISIBLE_FIELDS, PROJECT_FIELDS } from './projectViews/constants'
 import type { ProjectFieldName, ProjectsFilterDefinition } from './projectViews/constants'
-import { buildQueriesFromFilters } from './projectViews/utils'
+import { buildQueriesFromFilters, upgradeSavedFilter } from './projectViews/utils'
 import type { ProjectsTableOrder } from './projectsTable/projectsTable'
 
 const SAVE_DATA_NAME = 'project_views_settings'
@@ -377,7 +377,7 @@ class CustomViewStore {
     if ('email' in profile.currentAccount && profile.currentAccount.extra_details[SAVE_DATA_NAME]?.[this.viewUid]) {
       const savedViewData = profile.currentAccount.extra_details[SAVE_DATA_NAME][this.viewUid]
       if (savedViewData.filters) {
-        this.filters = savedViewData.filters
+        this.filters = savedViewData.filters.map(upgradeSavedFilter)
       }
       if (savedViewData.order?.direction && savedViewData.order?.fieldName) {
         this.order = savedViewData.order

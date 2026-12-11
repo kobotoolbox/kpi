@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
 import { toast } from 'react-hot-toast'
+import { withRouter } from 'storybook-addon-remix-react-router'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import type { Canvas } from '#/auth/authStoryHelpers'
 import { mePasswordChangeMock } from '#/endpoints/me.mocks'
@@ -29,6 +30,7 @@ const meta: Meta<typeof UpdatePasswordForm> = {
         <Story />
       </>
     ),
+    withRouter,
     queryClientDecorator,
   ],
 }
@@ -44,7 +46,7 @@ async function fillPasswords(canvas: Canvas) {
 
 const save = (canvas: Canvas) => userEvent.click(canvas.getByRole('button', { name: 'Save Password' }))
 
-/** With 2FA on, the backend wants a code as well as the current password; the flag shows the field upfront */
+/** With 2FA on, the backend wants a code as well as the current password, so the field shows upfront */
 export const WithMfaAsksForCode: Story = {
   parameters: {
     msw: { handlers: [mfaAuthenticatorsMock({ totp: MFA_ACTIVE }), mePasswordChangeMock({ isMfaActive: true })] },

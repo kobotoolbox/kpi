@@ -4,6 +4,7 @@ import DocumentTitle from 'react-document-title'
 import AuthAside, { shouldRenderAuthAside } from '#/auth/AuthContainer/AuthAside'
 import AuthCard from '#/auth/AuthContainer/AuthCard'
 import { useAuthEnvironment } from '#/auth/AuthContainer/useAuthEnvironment'
+import GoBackButton from '#/auth/GoBackButton'
 import emailEnvelopeIllustration from '../../../img/email-envelope-illustration.svg'
 import ResetPasswordForm from './ResetPasswordForm'
 
@@ -28,6 +29,8 @@ function EmailSentPanel() {
           "If you don't receive an email, your account might be registered under a different address, or you might have entered your address incorrectly",
         )}
       </Text>
+
+      <GoBackButton />
     </Stack>
   )
 }

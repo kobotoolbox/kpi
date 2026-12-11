@@ -18,8 +18,7 @@ export function openSharingModal(options: OpenSharingModalOptions) {
     ),
     size: 'lg',
     // Mantine listens for Escape on `window`, so a confirmation modal opened on top of this one would close both. We
-    // handle Escape inside `SharingForm` instead — nested modals render in their own portal, so their Escape presses
-    // never reach it.
+    // handle Escape inside `SharingForm` instead, where nested modals' presses can be told apart.
     closeOnEscape: false,
     children: <SharingForm assetUid={options.asset.uid} onRequestClose={() => modals.close(modalId)} />,
   })

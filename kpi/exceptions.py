@@ -1,3 +1,5 @@
+from smtplib import SMTPException
+
 from django.conf import settings
 from django.utils.translation import gettext_lazy as t
 from rest_framework import exceptions, status
@@ -244,6 +246,15 @@ class S3DeleteError(Exception):
             f"{error.get('Key')} ({error.get('Code')})" for error in errors[:5]
         )
         super().__init__(f'S3 failed to delete {len(errors)} objects: {shown}')
+
+
+class SMTPOAuthTokenError(SMTPException):
+    """
+    The identity provider did not issue an access token for SMTP XOAUTH2
+
+    Inherits from `SMTPException` so it is handled like any other failure
+    to authenticate with the SMTP server, e.g. by Django's `fail_silently`.
+    """
 
 
 class SearchQueryTooShortException(InvalidSearchException):

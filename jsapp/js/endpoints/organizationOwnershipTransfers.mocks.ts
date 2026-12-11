@@ -51,9 +51,9 @@ export const ownershipTransferRetrieveMock = (overrides: Partial<OrganizationOwn
 export const ownershipTransferRetrieveNotFoundMock = () =>
   http.get(TRANSFER_URL, () => HttpResponse.json({ detail: 'Not found.' }, { status: 404 }))
 
-export const ownershipTransferAcceptMock = () =>
+export const ownershipTransferAcceptMock = (overrides: Partial<OrganizationOwnershipTransfer> = {}) =>
   getOrganizationsOwnershipTransfersAcceptPartialUpdateMockHandler(
-    ownershipTransferMock({ status: OrganizationOwnershipTransferStatusEnum.accepted }),
+    ownershipTransferMock({ status: OrganizationOwnershipTransferStatusEnum.accepted, ...overrides }),
   )
 
 /** A server failure, with an error page rather than JSON. */

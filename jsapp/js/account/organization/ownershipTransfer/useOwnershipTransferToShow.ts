@@ -5,7 +5,7 @@ import {
   useOrganizationsOwnershipTransfersList,
 } from '#/api/react-query/user-team-organization-usage'
 import { useOrganizationAssumed } from '#/api/useOrganizationAssumed'
-import { useProfile } from '#/stores/useProfile'
+import { useAuthStatus } from '#/auth/useAuthStatus'
 import { type OwnershipTransferIds, getOwnershipTransferToShow } from './ownershipTransferToShow'
 import { useOwnershipTransferParams } from './useOwnershipTransferParams'
 
@@ -20,13 +20,14 @@ let isDismissed = false
  * Which ownership transfer to show the accept modal for: the one linked from the request email, or else a pending one
  * sent to the user, until they close it for this page load.
  *
- * `isOpen` follows that, but the ids stick around after closing, so the modal keeps its content while it fades out.
+ * Once open, it stays open until closed, even if the transfer stops being pending meanwhile: accepting it does that,
+ * and the modal may still have a step to show. The ids stick around after closing, so the modal keeps its content
+ * while it fades out.
  */
 export function useOwnershipTransferToShow() {
   const urlParams = useOwnershipTransferParams()
   const [organization] = useOrganizationAssumed()
-  // TODO: DEV-1868 read this from `useAuthStatus` once the auth redesign flag is gone - with it off, that query never runs
-  const profile = useProfile()
+  const { data: authStatus } = useAuthStatus()
   const [, rerender] = useReducer((count: number) => count + 1, 0)
 
   // Only an admin can be a recipient, and the organization already says whether a transfer is pending, so most users
@@ -49,7 +50,7 @@ export function useOwnershipTransferToShow() {
   const idsToShow = getOwnershipTransferToShow({
     urlIds: urlParams.ids,
     pendingTransfers: pendingTransfersQuery.data,
-    username: profile.currentLoggedAccount?.username,
+    username: authStatus?.user?.username,
     isDismissed,
   })
 
@@ -67,5 +68,5 @@ export function useOwnershipTransferToShow() {
     rerender()
   }
 
-  return { isOpen: idsToShow !== null, ids: lastIds, close }
+  return { isOpen: idsToShow !== null || (lastIds !== null && !isDismissed), ids: lastIds, close }
 }

@@ -6,6 +6,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { OrganizationOwnershipTransferStatusEnum } from '#/api/models/organizationOwnershipTransferStatusEnum'
 import { getOrganizationsOwnershipTransfersRetrieveQueryKey } from '#/api/react-query/user-team-organization-usage'
 import ButtonNew from '#/components/common/ButtonNew'
+import { sessionAuthenticatedMock } from '#/endpoints/allauth.mocks'
 import { meMockResponse } from '#/endpoints/me.mocks'
 import {
   OWNERSHIP_TRANSFER_ORG_ID,
@@ -17,6 +18,8 @@ import {
   ownershipTransferRetrieveNotFoundMock,
   ownershipTransferScenarioMocks,
 } from '#/endpoints/organizationOwnershipTransfers.mocks'
+import { stripeCustomerPortalMock, stripePlanSubscriptionsMock } from '#/endpoints/stripeBilling.mocks'
+import { seedEnvStore } from '#/envStore.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import OwnershipTransferModal from './OwnershipTransferModal'
 
@@ -34,6 +37,9 @@ const findPendingDialog = async () => {
   await dialog.findByRole('button', { name: 'Accept transfer' })
   return dialog
 }
+
+/** Signed in as the transfer mocks' user, so the modal can tell sender from recipient */
+const signedInAsMeMock = sessionAuthenticatedMock({ username: meMockResponse.username })
 
 const meta: Meta<typeof OwnershipTransferModal> = {
   title: 'Features/OwnershipTransferModal',
@@ -109,7 +115,7 @@ export const Default: StoryObj<DefaultStoryArgs> = {
     orgId: { table: { disable: true } },
     transferUid: { table: { disable: true } },
   },
-  parameters: { msw: { handlers: ownershipTransferScenarioMocks(() => currentScenario) } },
+  parameters: { msw: { handlers: [signedInAsMeMock, ...ownershipTransferScenarioMocks(() => currentScenario)] } },
   render: function Render({ loadResponse, transferStatus, openedBy, responseResult, ...args }) {
     const [, updateArgs] = useArgs<DefaultStoryArgs>()
     currentScenario = { load: loadResponse, status: transferStatus, openedBy, response: responseResult }
@@ -180,7 +186,12 @@ export const Pending: Story = {
 /** The sender opened their own request, which only the recipient can respond to. */
 export const SentByCurrentUser: Story = {
   parameters: {
-    msw: { handlers: [ownershipTransferRetrieveMock({ sender: meMockResponse.username, recipient: 'grace' })] },
+    msw: {
+      handlers: [
+        signedInAsMeMock,
+        ownershipTransferRetrieveMock({ sender: meMockResponse.username, recipient: 'grace' }),
+      ],
+    },
   },
   play: async () => {
     const dialog = await findDialog()
@@ -220,5 +231,29 @@ export const AcceptServerError: Story = {
     // The note that's always there, plus the error
     await waitFor(() => expect(dialog.getAllByRole('alert')).toHaveLength(2))
     expect(dialog.getByRole('button', { name: 'Accept transfer' })).toBeEnabled()
+  },
+}
+
+/** When the sender asked for it, accepting moves on to the team's billing details instead of closing. */
+export const AcceptWithBillingReview: Story = {
+  beforeEach: seedEnvStore({ stripe_public_key: 'pk_test_mock' }),
+  parameters: {
+    msw: {
+      handlers: [
+        ownershipTransferRetrieveMock({ billing_review_requested: true }),
+        ownershipTransferAcceptMock({ billing_review_requested: true }),
+        stripeCustomerPortalMock(),
+        stripePlanSubscriptionsMock(),
+      ],
+    },
+  },
+  play: async ({ args }) => {
+    const dialog = await findPendingDialog()
+    await userEvent.click(dialog.getByRole('button', { name: 'Accept transfer' }))
+
+    await dialog.findByRole('button', { name: 'Update details' })
+    expect(args.onClose).not.toHaveBeenCalled()
+    await userEvent.click(dialog.getByRole('button', { name: 'Done' }))
+    expect(args.onClose).toHaveBeenCalled()
   },
 }
