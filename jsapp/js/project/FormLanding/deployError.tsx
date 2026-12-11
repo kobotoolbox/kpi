@@ -1,7 +1,7 @@
-import { Code, Stack, Text } from '@mantine/core'
-import React from 'react'
+import { ScrollArea, Stack, Text } from '@mantine/core'
 import { ServerError } from '#/api/ServerError'
 import { replaceSupportEmail } from '#/textUtils'
+import styles from './deployError.module.scss'
 
 export type DeployError =
   // Form validation errors are actionable by the user.
@@ -30,11 +30,13 @@ export function getDeployError(err: unknown): DeployError {
 }
 
 /** Standalone so it can render in a modal now and inline in a prompt later. */
-export function DeployValidationError({ error, asCode = false }: { error: string; asCode?: boolean }) {
+export function DeployValidationError({ error }: { error: string }) {
   return (
     <Stack>
       <Text>{t('Your form cannot be deployed because it contains errors:')}</Text>
-      {asCode ? <Code>{error}</Code> : <Text>{error}</Text>}
+      <ScrollArea.Autosize mah={300} type='auto' offsetScrollbars>
+        <Text className={styles.validationError}>{error}</Text>
+      </ScrollArea.Autosize>
     </Stack>
   )
 }

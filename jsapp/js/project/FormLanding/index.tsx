@@ -173,7 +173,7 @@ export default function FormLanding() {
     // A global modal, so it still shows if the user has left this page.
     openKoboConfirmModal({
       title: t('Unable to deploy'),
-      children: <DeployValidationError error={deployError.error} asCode />,
+      children: <DeployValidationError error={deployError.error} />,
       labels: { confirm: t('Ok'), cancel: '' },
       cancelProps: { display: 'none' },
       confirmProps: { variant: 'filled' },
