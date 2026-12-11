@@ -94,8 +94,6 @@ import type { PatchedMemberPatchRequest } from '../../models/patchedMemberPatchR
 
 import type { PatchedOrganizationPatchPayload } from '../../models/patchedOrganizationPatchPayload'
 
-import type { PatchedUserAssetSettingsUpdate } from '../../models/patchedUserAssetSettingsUpdate'
-
 import type { ProjectViewExportCreateResponse } from '../../models/projectViewExportCreateResponse'
 
 import type { ProjectViewExportResponse } from '../../models/projectViewExportResponse'
@@ -1787,47 +1785,61 @@ export const getMePartialUpdateResponseMock = (
   ...overrideResponse,
 })
 
-export const getMeAssetSettingsCreateResponseMock = (
-  overrideResponse: Partial<Extract<UserAssetSettings, object>> = {},
-): UserAssetSettings => ({
-  id: faker.number.int(),
-  settings: {
-    [faker.string.alphanumeric(5)]: {},
-  },
-  asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
-  date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
-  display_type: faker.helpers.fromRegExp('^[A-Za-z0-9_-]+$'),
-  ...overrideResponse,
-})
-
 export const getMeAssetSettingsRetrieveResponseMock = (
   overrideResponse: Partial<Extract<UserAssetSettings, object>> = {},
-): UserAssetSettings => ({
-  id: faker.number.int(),
-  settings: {
-    [faker.string.alphanumeric(5)]: {},
-  },
-  asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
-  date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
-  display_type: faker.helpers.fromRegExp('^[A-Za-z0-9_-]+$'),
-  ...overrideResponse,
-})
+): UserAssetSettings =>
+  faker.helpers.arrayElement([
+    {
+      id: faker.number.int(),
+      settings: {
+        [faker.string.alphanumeric(5)]: {},
+      },
+      asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      display_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...overrideResponse,
+    },
+    {
+      id: faker.number.int(),
+      settings: {
+        [faker.string.alphanumeric(5)]: {},
+      },
+      asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      display_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...overrideResponse,
+    },
+  ])
 
-export const getMeAssetSettingsPartialUpdateResponseMock = (
+export const getMeAssetSettingsUpdateResponseMock = (
   overrideResponse: Partial<Extract<UserAssetSettings, object>> = {},
-): UserAssetSettings => ({
-  id: faker.number.int(),
-  settings: {
-    [faker.string.alphanumeric(5)]: {},
-  },
-  asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
-  date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
-  display_type: faker.helpers.fromRegExp('^[A-Za-z0-9_-]+$'),
-  ...overrideResponse,
-})
+): UserAssetSettings =>
+  faker.helpers.arrayElement([
+    {
+      id: faker.number.int(),
+      settings: {
+        [faker.string.alphanumeric(5)]: {},
+      },
+      asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      display_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...overrideResponse,
+    },
+    {
+      id: faker.number.int(),
+      settings: {
+        [faker.string.alphanumeric(5)]: {},
+      },
+      asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      display_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...overrideResponse,
+    },
+  ])
 
 export const getMeEmailsListResponseMock = (
   overrideResponse: Partial<Extract<PaginatedEmailAddressList, object>> = {},
@@ -2852,30 +2864,6 @@ export const getMeDestroyMockHandler = (
   )
 }
 
-export const getMeAssetSettingsCreateMockHandler = (
-  overrideResponse?:
-    | UserAssetSettings
-    | ((
-        info: Parameters<HttpResponseResolver<{ uidAsset: string }, UserAssetSettingsCreateRequest>>[0],
-      ) => Promise<UserAssetSettings> | UserAssetSettings),
-  options?: RequestHandlerOptions,
-) => {
-  return http.post<{ uidAsset: string }, UserAssetSettingsCreateRequest>(
-    '*/me/asset-settings/:uidAsset{/}?',
-    async (info: Parameters<HttpResponseResolver<{ uidAsset: string }, UserAssetSettingsCreateRequest>>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === 'function'
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getMeAssetSettingsCreateResponseMock(),
-        { status: 201 },
-      )
-    },
-    options,
-  )
-}
-
 export const getMeAssetSettingsRetrieveMockHandler = (
   overrideResponse?:
     | UserAssetSettings
@@ -2900,21 +2888,21 @@ export const getMeAssetSettingsRetrieveMockHandler = (
   )
 }
 
-export const getMeAssetSettingsPartialUpdateMockHandler = (
+export const getMeAssetSettingsUpdateMockHandler = (
   overrideResponse?:
     | UserAssetSettings
     | ((
         info: Parameters<
-          HttpResponseResolver<{ uidAsset: string; displayType: string }, PatchedUserAssetSettingsUpdate>
+          HttpResponseResolver<{ uidAsset: string; displayType: string }, UserAssetSettingsCreateRequest>
         >[0],
       ) => Promise<UserAssetSettings> | UserAssetSettings),
   options?: RequestHandlerOptions,
 ) => {
-  return http.patch<{ uidAsset: string; displayType: string }, PatchedUserAssetSettingsUpdate>(
+  return http.put<{ uidAsset: string; displayType: string }, UserAssetSettingsCreateRequest>(
     '*/me/asset-settings/:uidAsset/:displayType{/}?',
     async (
       info: Parameters<
-        HttpResponseResolver<{ uidAsset: string; displayType: string }, PatchedUserAssetSettingsUpdate>
+        HttpResponseResolver<{ uidAsset: string; displayType: string }, UserAssetSettingsCreateRequest>
       >[0],
     ) => {
       return HttpResponse.json(
@@ -2922,28 +2910,9 @@ export const getMeAssetSettingsPartialUpdateMockHandler = (
           ? typeof overrideResponse === 'function'
             ? await overrideResponse(info)
             : overrideResponse
-          : getMeAssetSettingsPartialUpdateResponseMock(),
+          : getMeAssetSettingsUpdateResponseMock(),
         { status: 200 },
       )
-    },
-    options,
-  )
-}
-
-export const getMeAssetSettingsDestroyMockHandler = (
-  overrideResponse?:
-    | void
-    | ((info: Parameters<HttpResponseResolver<{ uidAsset: string; displayType: string }>>[0]) => Promise<void> | void),
-  options?: RequestHandlerOptions,
-) => {
-  return http.delete<{ uidAsset: string; displayType: string }>(
-    '*/me/asset-settings/:uidAsset/:displayType{/}?',
-    async (info: Parameters<HttpResponseResolver<{ uidAsset: string; displayType: string }>>[0]) => {
-      if (typeof overrideResponse === 'function') {
-        await overrideResponse(info)
-      }
-
-      return new HttpResponse(null, { status: 204 })
     },
     options,
   )
@@ -3103,10 +3072,8 @@ export const getUserTeamOrganizationUsageMock = () => [
   getMeRetrieveMockHandler(),
   getMePartialUpdateMockHandler(),
   getMeDestroyMockHandler(),
-  getMeAssetSettingsCreateMockHandler(),
   getMeAssetSettingsRetrieveMockHandler(),
-  getMeAssetSettingsPartialUpdateMockHandler(),
-  getMeAssetSettingsDestroyMockHandler(),
+  getMeAssetSettingsUpdateMockHandler(),
   getMeEmailsListMockHandler(),
   getMeEmailsCreateMockHandler(),
   getMeSocialAccountsListMockHandler(),

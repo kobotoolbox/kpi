@@ -13474,12 +13474,17 @@ paths:
                     - Error message
                   summary: Bad request
           description: ''
-  /me/asset-settings/{uid_asset}/:
-    post:
-      operationId: me_asset_settings_create
+  /me/asset-settings/{uid_asset}/{display_type}/:
+    get:
+      operationId: me_asset_settings_retrieve
       description: |
-        ## Create new frontend settings for current user
+        ## Retrieve frontend settings for current user. Create if none present.
       parameters:
+      - in: path
+        name: display_type
+        schema:
+          type: string
+        required: true
       - in: path
         name: uid_asset
         schema:
@@ -13487,116 +13492,48 @@ paths:
         required: true
       tags:
       - User / team / organization / usage
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UserAssetSettingsCreateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/UserAssetSettingsCreateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/UserAssetSettingsCreateRequest'
-        required: true
       security:
       - BasicAuth: []
       - TokenAuth: []
       responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAssetSettings'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotAuthenticated:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: Not authenticated
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotFound:
+                  value:
+                    detail: Not found.
+                  summary: Not Found
+          description: ''
         '201':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserAssetSettings'
           description: ''
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDetail'
-              examples:
-                NotAuthenticated:
-                  value:
-                    detail: Authentication credentials were not provided.
-                  summary: Not authenticated
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDetail'
-              examples:
-                NotFound:
-                  value:
-                    detail: Not found.
-                  summary: Not Found
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidation'
-              examples:
-                BadRequest:
-                  value:
-                    field_name:
-                    - Error message
-                  summary: Bad request
-          description: ''
-  /me/asset-settings/{uid_asset}/{display_type}/:
-    get:
-      operationId: me_asset_settings_retrieve
+    put:
+      operationId: me_asset_settings_update
       description: |
-        ## Retrieve frontend settings for current user
-      parameters:
-      - in: path
-        name: display_type
-        schema:
-          type: string
-        required: true
-      - in: path
-        name: uid_asset
-        schema:
-          type: string
-        required: true
-      tags:
-      - User / team / organization / usage
-      security:
-      - BasicAuth: []
-      - TokenAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserAssetSettings'
-          description: ''
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDetail'
-              examples:
-                NotAuthenticated:
-                  value:
-                    detail: Authentication credentials were not provided.
-                  summary: Not authenticated
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDetail'
-              examples:
-                NotFound:
-                  value:
-                    detail: Not found.
-                  summary: Not Found
-          description: ''
-    patch:
-      operationId: me_asset_settings_partial_update
-      description: |
-        ## Update frontend settings for current user
+        ## Update frontend settings for current user. Create if none present.
       parameters:
       - in: path
         name: display_type
@@ -13614,13 +13551,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedUserAssetSettingsUpdate'
+              $ref: '#/components/schemas/UserAssetSettingsCreateRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedUserAssetSettingsUpdate'
+              $ref: '#/components/schemas/UserAssetSettingsCreateRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedUserAssetSettingsUpdate'
+              $ref: '#/components/schemas/UserAssetSettingsCreateRequest'
+        required: true
       security:
       - BasicAuth: []
       - TokenAuth: []
@@ -13653,62 +13591,11 @@ paths:
                     detail: Not found.
                   summary: Not Found
           description: ''
-        '400':
+        '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorValidation'
-              examples:
-                BadRequest:
-                  value:
-                    field_name:
-                    - Error message
-                  summary: Bad request
-          description: ''
-    delete:
-      operationId: me_asset_settings_destroy
-      description: |
-        ## Delete frontend settings for current user
-      parameters:
-      - in: path
-        name: display_type
-        schema:
-          type: string
-        required: true
-      - in: path
-        name: uid_asset
-        schema:
-          type: string
-        required: true
-      tags:
-      - User / team / organization / usage
-      security:
-      - BasicAuth: []
-      - TokenAuth: []
-      responses:
-        '204':
-          description: No response body
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDetail'
-              examples:
-                NotAuthenticated:
-                  value:
-                    detail: Authentication credentials were not provided.
-                  summary: Not authenticated
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDetail'
-              examples:
-                NotFound:
-                  value:
-                    detail: Not found.
-                  summary: Not Found
+                $ref: '#/components/schemas/UserAssetSettings'
           description: ''
   /me/emails/:
     get:
@@ -22996,29 +22883,6 @@ components:
           type: object
           additionalProperties: {}
           readOnly: true
-    PatchedUserAssetSettingsUpdate:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        settings:
-          type: object
-          additionalProperties: {}
-        asset_uid:
-          type: string
-          readOnly: true
-        date_created:
-          type: string
-          format: date-time
-          readOnly: true
-        date_modified:
-          type: string
-          format: date-time
-          readOnly: true
-        display_type:
-          type: string
-          readOnly: true
     PermissionAssignmentBulkRequest:
       type: object
       properties:
@@ -25507,8 +25371,7 @@ components:
           readOnly: true
         display_type:
           type: string
-          pattern: ^[A-Za-z0-9_-]+$
-          maxLength: 60
+          readOnly: true
       required:
       - asset_uid
       - date_created
@@ -25519,13 +25382,10 @@ components:
     UserAssetSettingsCreateRequest:
       type: object
       properties:
-        display_type:
-          type: string
         settings:
           type: object
           additionalProperties: {}
       required:
-      - display_type
       - settings
     UserListResponse:
       type: object

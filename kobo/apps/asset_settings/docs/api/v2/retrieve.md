@@ -1,1 +1,1 @@
-## Retrieve frontend settings for current user
+## Retrieve frontend settings for current user. Create if none present.

@@ -108,8 +108,6 @@ import type { PatchedMemberPatchRequest } from '../../models/patchedMemberPatchR
 
 import type { PatchedOrganizationPatchPayload } from '../../models/patchedOrganizationPatchPayload'
 
-import type { PatchedUserAssetSettingsUpdate } from '../../models/patchedUserAssetSettingsUpdate'
-
 import type { ProjectViewExportCreateResponse } from '../../models/projectViewExportCreateResponse'
 
 import type { ProjectViewExportResponse } from '../../models/projectViewExportResponse'
@@ -4697,135 +4695,14 @@ export const useMeDestroy = <TError = ErrorValidation | ErrorDetail, TContext = 
 }): UseMutationResult<Awaited<ReturnType<typeof meDestroy>>, TError, void, TContext> => {
   return useMutation(getMeDestroyMutationOptions(options))
 }
-export type meAssetSettingsCreateResponse201 = {
-  data: UserAssetSettings
-  status: 201
-}
-
-export type meAssetSettingsCreateResponse400 = {
-  data: ErrorValidation
-  status: 400
-}
-
-export type meAssetSettingsCreateResponse401 = {
-  data: ErrorDetail
-  status: 401
-}
-
-export type meAssetSettingsCreateResponse404 = {
-  data: ErrorDetail
-  status: 404
-}
-
-export type meAssetSettingsCreateResponseSuccess = meAssetSettingsCreateResponse201 & {
-  headers: Headers
-}
-export type meAssetSettingsCreateResponseError = (
-  | meAssetSettingsCreateResponse400
-  | meAssetSettingsCreateResponse401
-  | meAssetSettingsCreateResponse404
-) & {
-  headers: Headers
-}
-
-export type meAssetSettingsCreateResponse = meAssetSettingsCreateResponseSuccess | meAssetSettingsCreateResponseError
-
-export const getMeAssetSettingsCreateUrl = (uidAsset: string) => {
-  return `/me/asset-settings/${encodeURIComponent(String(uidAsset))}/`
-}
-
-/**
- * ## Create new frontend settings for current user
- */
-export const meAssetSettingsCreate = async (
-  uidAsset: string,
-  userAssetSettingsCreateRequest: UserAssetSettingsCreateRequest,
-  options?: Parameters<typeof fetchWithAuth>[1],
-): Promise<meAssetSettingsCreateResponse> => {
-  const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {}
-    if (h instanceof Headers) return Object.fromEntries(h.entries())
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      )
-    }
-    const headers: Record<string, string | readonly string[]> = {}
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value
-    }
-    return headers
-  }
-  return fetchWithAuth<meAssetSettingsCreateResponse>(getMeAssetSettingsCreateUrl(uidAsset), {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(userAssetSettingsCreateRequest),
-  })
-}
-
-export const getMeAssetSettingsCreateMutationKey = () => ['meAssetSettingsCreate'] as const
-
-export const getMeAssetSettingsCreateMutationOptions = <
-  TError = ErrorValidation | ErrorDetail,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof meAssetSettingsCreate>>,
-    TError,
-    MeAssetSettingsCreateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof meAssetSettingsCreate>>,
-  TError,
-  MeAssetSettingsCreateMutationVariables,
-  TContext
-> => {
-  const mutationKey = getMeAssetSettingsCreateMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof meAssetSettingsCreate>>,
-    MeAssetSettingsCreateMutationVariables
-  > = (props) => {
-    const { uidAsset, data } = props ?? {}
-
-    return meAssetSettingsCreate(uidAsset, data, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type MeAssetSettingsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof meAssetSettingsCreate>>>
-export type MeAssetSettingsCreateMutationBody = UserAssetSettingsCreateRequest
-export type MeAssetSettingsCreateMutationError = ErrorValidation | ErrorDetail
-export type MeAssetSettingsCreateMutationVariables = { uidAsset: string; data: UserAssetSettingsCreateRequest }
-
-export const useMeAssetSettingsCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof meAssetSettingsCreate>>,
-    TError,
-    MeAssetSettingsCreateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
-  Awaited<ReturnType<typeof meAssetSettingsCreate>>,
-  TError,
-  MeAssetSettingsCreateMutationVariables,
-  TContext
-> => {
-  return useMutation(getMeAssetSettingsCreateMutationOptions(options))
-}
 export type meAssetSettingsRetrieveResponse200 = {
   data: UserAssetSettings
   status: 200
+}
+
+export type meAssetSettingsRetrieveResponse201 = {
+  data: UserAssetSettings
+  status: 201
 }
 
 export type meAssetSettingsRetrieveResponse401 = {
@@ -4838,7 +4715,10 @@ export type meAssetSettingsRetrieveResponse404 = {
   status: 404
 }
 
-export type meAssetSettingsRetrieveResponseSuccess = meAssetSettingsRetrieveResponse200 & {
+export type meAssetSettingsRetrieveResponseSuccess = (
+  | meAssetSettingsRetrieveResponse200
+  | meAssetSettingsRetrieveResponse201
+) & {
   headers: Headers
 }
 export type meAssetSettingsRetrieveResponseError = (
@@ -4857,7 +4737,7 @@ export const getMeAssetSettingsRetrieveUrl = (uidAsset: string, displayType: str
 }
 
 /**
- * ## Retrieve frontend settings for current user
+ * ## Retrieve frontend settings for current user. Create if none present.
  */
 export const meAssetSettingsRetrieve = async (
   uidAsset: string,
@@ -4921,54 +4801,54 @@ export function useMeAssetSettingsRetrieve<
   return withQueryKey(query, queryOptions.queryKey)
 }
 
-export type meAssetSettingsPartialUpdateResponse200 = {
+export type meAssetSettingsUpdateResponse200 = {
   data: UserAssetSettings
   status: 200
 }
 
-export type meAssetSettingsPartialUpdateResponse400 = {
-  data: ErrorValidation
-  status: 400
+export type meAssetSettingsUpdateResponse201 = {
+  data: UserAssetSettings
+  status: 201
 }
 
-export type meAssetSettingsPartialUpdateResponse401 = {
+export type meAssetSettingsUpdateResponse401 = {
   data: ErrorDetail
   status: 401
 }
 
-export type meAssetSettingsPartialUpdateResponse404 = {
+export type meAssetSettingsUpdateResponse404 = {
   data: ErrorDetail
   status: 404
 }
 
-export type meAssetSettingsPartialUpdateResponseSuccess = meAssetSettingsPartialUpdateResponse200 & {
+export type meAssetSettingsUpdateResponseSuccess = (
+  | meAssetSettingsUpdateResponse200
+  | meAssetSettingsUpdateResponse201
+) & {
   headers: Headers
 }
-export type meAssetSettingsPartialUpdateResponseError = (
-  | meAssetSettingsPartialUpdateResponse400
-  | meAssetSettingsPartialUpdateResponse401
-  | meAssetSettingsPartialUpdateResponse404
+export type meAssetSettingsUpdateResponseError = (
+  | meAssetSettingsUpdateResponse401
+  | meAssetSettingsUpdateResponse404
 ) & {
   headers: Headers
 }
 
-export type meAssetSettingsPartialUpdateResponse =
-  | meAssetSettingsPartialUpdateResponseSuccess
-  | meAssetSettingsPartialUpdateResponseError
+export type meAssetSettingsUpdateResponse = meAssetSettingsUpdateResponseSuccess | meAssetSettingsUpdateResponseError
 
-export const getMeAssetSettingsPartialUpdateUrl = (uidAsset: string, displayType: string) => {
+export const getMeAssetSettingsUpdateUrl = (uidAsset: string, displayType: string) => {
   return `/me/asset-settings/${encodeURIComponent(String(uidAsset))}/${encodeURIComponent(String(displayType))}/`
 }
 
 /**
- * ## Update frontend settings for current user
+ * ## Update frontend settings for current user. Create if none present.
  */
-export const meAssetSettingsPartialUpdate = async (
+export const meAssetSettingsUpdate = async (
   uidAsset: string,
   displayType: string,
-  patchedUserAssetSettingsUpdate?: NonReadonly<PatchedUserAssetSettingsUpdate>,
+  userAssetSettingsCreateRequest: UserAssetSettingsCreateRequest,
   options?: Parameters<typeof fetchWithAuth>[1],
-): Promise<meAssetSettingsPartialUpdateResponse> => {
+): Promise<meAssetSettingsUpdateResponse> => {
   const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {}
     if (h instanceof Headers) return Object.fromEntries(h.entries())
@@ -4983,144 +4863,31 @@ export const meAssetSettingsPartialUpdate = async (
     }
     return headers
   }
-  return fetchWithAuth<meAssetSettingsPartialUpdateResponse>(
-    getMeAssetSettingsPartialUpdateUrl(uidAsset, displayType),
-    {
-      ...options,
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-      body: JSON.stringify(patchedUserAssetSettingsUpdate),
-    },
-  )
-}
-
-export const getMeAssetSettingsPartialUpdateMutationKey = () => ['meAssetSettingsPartialUpdate'] as const
-
-export const getMeAssetSettingsPartialUpdateMutationOptions = <
-  TError = ErrorValidation | ErrorDetail,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof meAssetSettingsPartialUpdate>>,
-    TError,
-    MeAssetSettingsPartialUpdateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof meAssetSettingsPartialUpdate>>,
-  TError,
-  MeAssetSettingsPartialUpdateMutationVariables,
-  TContext
-> => {
-  const mutationKey = getMeAssetSettingsPartialUpdateMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof meAssetSettingsPartialUpdate>>,
-    MeAssetSettingsPartialUpdateMutationVariables
-  > = (props) => {
-    const { uidAsset, displayType, data } = props ?? {}
-
-    return meAssetSettingsPartialUpdate(uidAsset, displayType, data, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type MeAssetSettingsPartialUpdateMutationResult = NonNullable<
-  Awaited<ReturnType<typeof meAssetSettingsPartialUpdate>>
->
-export type MeAssetSettingsPartialUpdateMutationBody = NonReadonly<PatchedUserAssetSettingsUpdate> | undefined
-export type MeAssetSettingsPartialUpdateMutationError = ErrorValidation | ErrorDetail
-export type MeAssetSettingsPartialUpdateMutationVariables = {
-  uidAsset: string
-  displayType: string
-  data?: NonReadonly<PatchedUserAssetSettingsUpdate>
-}
-
-export const useMeAssetSettingsPartialUpdate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof meAssetSettingsPartialUpdate>>,
-    TError,
-    MeAssetSettingsPartialUpdateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
-  Awaited<ReturnType<typeof meAssetSettingsPartialUpdate>>,
-  TError,
-  MeAssetSettingsPartialUpdateMutationVariables,
-  TContext
-> => {
-  return useMutation(getMeAssetSettingsPartialUpdateMutationOptions(options))
-}
-export type meAssetSettingsDestroyResponse204 = {
-  data: void
-  status: 204
-}
-
-export type meAssetSettingsDestroyResponse401 = {
-  data: ErrorDetail
-  status: 401
-}
-
-export type meAssetSettingsDestroyResponse404 = {
-  data: ErrorDetail
-  status: 404
-}
-
-export type meAssetSettingsDestroyResponseSuccess = meAssetSettingsDestroyResponse204 & {
-  headers: Headers
-}
-export type meAssetSettingsDestroyResponseError = (
-  | meAssetSettingsDestroyResponse401
-  | meAssetSettingsDestroyResponse404
-) & {
-  headers: Headers
-}
-
-export type meAssetSettingsDestroyResponse = meAssetSettingsDestroyResponseSuccess | meAssetSettingsDestroyResponseError
-
-export const getMeAssetSettingsDestroyUrl = (uidAsset: string, displayType: string) => {
-  return `/me/asset-settings/${encodeURIComponent(String(uidAsset))}/${encodeURIComponent(String(displayType))}/`
-}
-
-/**
- * ## Delete frontend settings for current user
- */
-export const meAssetSettingsDestroy = async (
-  uidAsset: string,
-  displayType: string,
-  options?: Parameters<typeof fetchWithAuth>[1],
-): Promise<meAssetSettingsDestroyResponse> => {
-  return fetchWithAuth<meAssetSettingsDestroyResponse>(getMeAssetSettingsDestroyUrl(uidAsset, displayType), {
+  return fetchWithAuth<meAssetSettingsUpdateResponse>(getMeAssetSettingsUpdateUrl(uidAsset, displayType), {
     ...options,
-    method: 'DELETE',
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(userAssetSettingsCreateRequest),
   })
 }
 
-export const getMeAssetSettingsDestroyMutationKey = () => ['meAssetSettingsDestroy'] as const
+export const getMeAssetSettingsUpdateMutationKey = () => ['meAssetSettingsUpdate'] as const
 
-export const getMeAssetSettingsDestroyMutationOptions = <TError = ErrorDetail, TContext = unknown>(options?: {
+export const getMeAssetSettingsUpdateMutationOptions = <TError = ErrorDetail, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof meAssetSettingsDestroy>>,
+    Awaited<ReturnType<typeof meAssetSettingsUpdate>>,
     TError,
-    MeAssetSettingsDestroyMutationVariables,
+    MeAssetSettingsUpdateMutationVariables,
     TContext
   >
   request?: SecondParameter<typeof fetchWithAuth>
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof meAssetSettingsDestroy>>,
+  Awaited<ReturnType<typeof meAssetSettingsUpdate>>,
   TError,
-  MeAssetSettingsDestroyMutationVariables,
+  MeAssetSettingsUpdateMutationVariables,
   TContext
 > => {
-  const mutationKey = getMeAssetSettingsDestroyMutationKey()
+  const mutationKey = getMeAssetSettingsUpdateMutationKey()
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
       ? options
@@ -5128,37 +4895,41 @@ export const getMeAssetSettingsDestroyMutationOptions = <TError = ErrorDetail, T
     : { mutation: { mutationKey }, request: undefined }
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof meAssetSettingsDestroy>>,
-    MeAssetSettingsDestroyMutationVariables
+    Awaited<ReturnType<typeof meAssetSettingsUpdate>>,
+    MeAssetSettingsUpdateMutationVariables
   > = (props) => {
-    const { uidAsset, displayType } = props ?? {}
+    const { uidAsset, displayType, data } = props ?? {}
 
-    return meAssetSettingsDestroy(uidAsset, displayType, requestOptions)
+    return meAssetSettingsUpdate(uidAsset, displayType, data, requestOptions)
   }
 
   return { mutationFn, ...mutationOptions }
 }
 
-export type MeAssetSettingsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof meAssetSettingsDestroy>>>
+export type MeAssetSettingsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof meAssetSettingsUpdate>>>
+export type MeAssetSettingsUpdateMutationBody = UserAssetSettingsCreateRequest
+export type MeAssetSettingsUpdateMutationError = ErrorDetail
+export type MeAssetSettingsUpdateMutationVariables = {
+  uidAsset: string
+  displayType: string
+  data: UserAssetSettingsCreateRequest
+}
 
-export type MeAssetSettingsDestroyMutationError = ErrorDetail
-export type MeAssetSettingsDestroyMutationVariables = { uidAsset: string; displayType: string }
-
-export const useMeAssetSettingsDestroy = <TError = ErrorDetail, TContext = unknown>(options?: {
+export const useMeAssetSettingsUpdate = <TError = ErrorDetail, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof meAssetSettingsDestroy>>,
+    Awaited<ReturnType<typeof meAssetSettingsUpdate>>,
     TError,
-    MeAssetSettingsDestroyMutationVariables,
+    MeAssetSettingsUpdateMutationVariables,
     TContext
   >
   request?: SecondParameter<typeof fetchWithAuth>
 }): UseMutationResult<
-  Awaited<ReturnType<typeof meAssetSettingsDestroy>>,
+  Awaited<ReturnType<typeof meAssetSettingsUpdate>>,
   TError,
-  MeAssetSettingsDestroyMutationVariables,
+  MeAssetSettingsUpdateMutationVariables,
   TContext
 > => {
-  return useMutation(getMeAssetSettingsDestroyMutationOptions(options))
+  return useMutation(getMeAssetSettingsUpdateMutationOptions(options))
 }
 export type meEmailsListResponse200 = {
   data: PaginatedEmailAddressList

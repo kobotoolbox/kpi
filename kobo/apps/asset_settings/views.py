@@ -1,22 +1,20 @@
+from django.db import IntegrityError
 from drf_spectacular.utils import extend_schema, extend_schema_view
-from rest_framework import mixins, permissions, viewsets
+from rest_framework import mixins, permissions, status, viewsets
 from rest_framework_extensions.mixins import NestedViewSetMixin
 
 from kobo.apps.asset_settings.models import UserAssetSettings
 from kobo.apps.asset_settings.schema_extensions.v2.serializers import (
-    UserAssetSettingsCreateRequest,
+    UserAssetSettingsUpdateRequest,
 )
 from kobo.apps.asset_settings.serializers import (
     UserAssetSettingsSerializer,
-    UserAssetSettingsUpdateSerializer,
 )
 from kpi.permissions import AssetViewerSettingsPermission
-from kpi.utils.object_permission import get_database_user
 from kpi.utils.schema_extensions.markdown import read_md
 from kpi.utils.schema_extensions.response import (
     open_api_200_ok_response,
     open_api_201_created_response,
-    open_api_204_empty_response,
 )
 from kpi.utils.viewset_mixins import AssetNestedObjectViewsetMixin
 from kpi.versioning import APIV2Versioning
@@ -24,41 +22,42 @@ from kpi.versioning import APIV2Versioning
 
 @extend_schema(tags=['User / team / organization / usage'])
 @extend_schema_view(
-    create=extend_schema(
-        description=read_md('asset_settings', 'create.md'),
-        request=UserAssetSettingsCreateRequest,
-        responses=open_api_201_created_response(
-            UserAssetSettingsSerializer, raise_access_forbidden=False
-        ),
-    ),
     retrieve=extend_schema(
         description=read_md('asset_settings', 'retrieve.md'),
-        responses=open_api_200_ok_response(
-            UserAssetSettingsSerializer,
-            validate_payload=False,
-            raise_access_forbidden=False,
-        ),
+        responses={
+            **open_api_200_ok_response(
+                UserAssetSettingsSerializer,
+                validate_payload=False,
+                raise_access_forbidden=False,
+            ),
+            **open_api_201_created_response(
+                UserAssetSettingsSerializer,
+                validate_payload=False,
+                raise_access_forbidden=False,
+            ),
+        },
     ),
-    partial_update=extend_schema(
+    update=extend_schema(
         description=read_md('asset_settings', 'update.md'),
-        request=UserAssetSettingsUpdateSerializer,
-        responses=open_api_200_ok_response(
-            UserAssetSettingsSerializer, raise_access_forbidden=False
-        ),
-    ),
-    destroy=extend_schema(
-        description=read_md('asset_settings', 'destroy.md'),
-        responses=open_api_204_empty_response(
-            validate_payload=False, raise_access_forbidden=False
-        ),
+        request=UserAssetSettingsUpdateRequest,
+        responses={
+            **open_api_200_ok_response(
+                UserAssetSettingsSerializer,
+                validate_payload=False,
+                raise_access_forbidden=False,
+            ),
+            **open_api_201_created_response(
+                UserAssetSettingsSerializer,
+                validate_payload=False,
+                raise_access_forbidden=False,
+            ),
+        },
     ),
 )
 class UserAssetSettingsView(
     mixins.RetrieveModelMixin,
     mixins.UpdateModelMixin,
     viewsets.GenericViewSet,
-    mixins.CreateModelMixin,
-    mixins.DestroyModelMixin,
     AssetNestedObjectViewsetMixin,
     NestedViewSetMixin,
 ):
@@ -66,16 +65,12 @@ class UserAssetSettingsView(
     Viewset for managing the current (authenticated) user's asset settings
 
     Available actions:
-    - create          → POST /me/asset-settings/
-    - retrieve        → GET /me/asset-settings/{uid_asset}/{display_type}/
-    - partial_update  → POST /me/asset-settings/{uid_asset}/{display_type}/
-    - delete          → DELETE /me/asset-settings/{uid_asset}/{display_type}/
+    - retrieve          → GET /me/asset-settings/{uid_asset}/{display_type}/
+    - update or create  → PUT /me/asset-settings/{uid_asset}/{display_type}/
 
 
     Documentation:
     - docs/api/v2/me/asset_settings/retrieve.md
-    - docs/api/v2/me/asset_settings/delete.md
-    - docs/api/v2/me/asset_settings/create.md
     - docs/api/v2/me/asset_settings/update.md
 
     """
@@ -90,12 +85,34 @@ class UserAssetSettingsView(
             user=self.request.user, asset=self.asset
         )
 
-    def get_serializer_class(self):
-        if self.action == 'partial_update':
-            return UserAssetSettingsUpdateSerializer
-        else:
-            return UserAssetSettingsSerializer
+    def get_object(self):
+        try:
+            obj, created = UserAssetSettings.objects.get_or_create(
+                user=self.request.user,
+                asset=self.asset,
+                display_type=self.kwargs['display_type'],
+                defaults={'settings': {}},
+            )
+        except IntegrityError:
+            return super().get_object()
+        self._created = created
+        return obj
 
-    def perform_create(self, serializer):
-        user = get_database_user(self.request.user)
-        serializer.save(user=user, asset=self.asset)
+    def retrieve(self, request, *args, **kwargs):
+        initial_response = super().retrieve(request, *args, **kwargs)
+        if getattr(self, '_created', False):
+            initial_response.status_code = status.HTTP_201_CREATED
+        return initial_response
+
+    def update(self, request, *args, **kwargs):
+        initial_response = super().update(request, *args, **kwargs)
+        if getattr(self, '_created', False):
+            initial_response.status_code = status.HTTP_201_CREATED
+        return initial_response
+
+    def perform_update(self, serializer):
+        return serializer.save(
+            user=self.request.user,
+            asset=self.asset,
+            display_type=self.kwargs['display_type'],
+        )

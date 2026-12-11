@@ -1,1 +1,1 @@
-## Update frontend settings for current user
+## Update frontend settings for current user. Create if none present.

@@ -12,6 +12,5 @@
 import type { UserAssetSettingsCreateRequestSettings } from './userAssetSettingsCreateRequestSettings'
 
 export interface UserAssetSettingsCreateRequest {
-  display_type: string
   settings: UserAssetSettingsCreateRequestSettings
 }

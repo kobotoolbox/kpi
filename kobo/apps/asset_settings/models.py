@@ -13,10 +13,10 @@ class UserAssetSettings(AbstractTimeStampedModel):
     display_type = models.CharField(
         max_length=60,
         db_index=True,
-        # since these are used in a url path, restrict to alphanumeric and dashes
+        # since these are used in a url path, no backslashes allowed
         validators=[
             RegexValidator(
-                regex=r'^[A-Za-z0-9_-]+$',
+                regex=r'^[^/]+$',
             )
         ],
     )

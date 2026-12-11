@@ -17,9 +17,5 @@ export interface UserAssetSettings {
   readonly asset_uid: string
   readonly date_created: string
   readonly date_modified: string
-  /**
-   * @maxLength 60
-   * @pattern ^[A-Za-z0-9_-]+$
-   */
-  display_type: string
+  readonly display_type: string
 }
