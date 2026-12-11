@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import cx from 'classnames'
-import { type ReactNode, useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { type ReactNode, useState } from 'react'
 import securityStyles from '#/account/security/securityRoute.module.scss'
 import type { ProviderAccount } from '#/api/models/providerAccount'
 import {
@@ -9,7 +8,8 @@ import {
   useAllauthBrowserV1AccountProvidersDelete,
   useAllauthBrowserV1AccountProvidersGet,
 } from '#/api/react-query/authentication-allauth-headless'
-import { getProviderRedirectId, readProviderRedirectError } from '#/auth/ProviderRoute/providerRedirect'
+import { getProviderRedirectId } from '#/auth/ProviderRoute/providerRedirect'
+import { useConsumedRedirectError } from '#/auth/ProviderRoute/useConsumedRedirectError'
 import { getFirstAllauthErrorCode } from '#/auth/allauthErrors'
 import ButtonNew from '#/components/common/ButtonNew'
 import Alert from '#/components/common/alert'
@@ -26,28 +26,6 @@ import {
   isSsoAvailable,
 } from './sso.utils'
 import styles from './ssoSection.module.scss'
-
-/**
- * The `?error=` a failed handshake came back with, read once and then cleared. `window.location.search` survives hash
- * navigation, so leaving it would re-announce the same failure on every later visit to this screen.
- */
-function useConsumedRedirectError(): string | null {
-  const { search } = useLocation()
-  const [code] = useState(() => readProviderRedirectError(window.location.search, search))
-
-  useEffect(() => {
-    if (!code) {
-      return
-    }
-    const url = new URL(window.location.href)
-    url.searchParams.delete('error')
-    // allauth writes this one alongside. Nothing reads it, and it would otherwise follow the user around.
-    url.searchParams.delete('error_process')
-    window.history.replaceState(window.history.state, '', url)
-  }, [code])
-
-  return code
-}
 
 /** The section's title bar, so each state below only has to say what goes under it. */
 function SsoSectionFrame({ children }: { children: ReactNode }) {

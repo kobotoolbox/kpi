@@ -11,7 +11,7 @@ import { AUTH_ROUTES } from '#/router/routerConstants'
 
 /**
  * The `?error=` codes worth their own wording. `cancelled` and `denied` come from the provider, the rest
- * from allauth's own checks once the handshake is back.
+ * from allauth's or KPI's own checks once the handshake is back.
  *
  * The copy lives on this side because only the code survives the redirect - allauth's own message goes to
  * the Django messages framework, which the SPA never sees.
@@ -25,6 +25,8 @@ export const PROVIDER_ERROR_CODES = {
   connectedOther: 'connected_other',
   /** allauth itself refused the connection, rather than the provider having done so. */
   permissionDenied: 'permission_denied',
+  /** KPI's own, for SCIM providers: the address belongs to an account not connected to the provider. */
+  emailTaken: 'email_taken',
 } as const
 
 /**
@@ -81,6 +83,11 @@ export function getProviderRedirectErrorMessage(code: string): string {
   }
   if (code === PROVIDER_ERROR_CODES.denied) {
     return t('Your login provider refused the request. Please contact your administrator if this continues.')
+  }
+  if (code === PROVIDER_ERROR_CODES.emailTaken) {
+    return t(
+      'An account already exists with this email address. Please log in to that account first, then connect your login provider to it.',
+    )
   }
   return t('We could not complete the login with your provider. Please try again.')
 }

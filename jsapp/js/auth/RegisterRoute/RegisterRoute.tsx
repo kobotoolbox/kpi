@@ -5,9 +5,9 @@ import AuthAside, { shouldRenderAuthAside } from '#/auth/AuthContainer/AuthAside
 import AuthCard from '#/auth/AuthContainer/AuthCard'
 import AuthServerBrand from '#/auth/AuthContainer/AuthServerBrand'
 import { useAuthEnvironment } from '#/auth/AuthContainer/useAuthEnvironment'
+import CheckInboxPanel from '#/auth/CheckInboxPanel'
 import ButtonNew from '#/components/common/ButtonNew'
 import { ROOT_URL } from '#/constants'
-import CheckInboxPanel from './CheckInboxPanel'
 import RegisterForm from './RegisterForm'
 
 function SignupClosedPanel() {
