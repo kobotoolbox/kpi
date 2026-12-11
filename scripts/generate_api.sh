@@ -36,6 +36,12 @@ echo "Setting KOBOFORM_URL for schema generation…"
 export KOBOFORM_URL="${SCHEMA_URL:-https://kf.kobotoolbox.org}"
 echo "KOBOFORM_URL: $KOBOFORM_URL"
 
+# Allow every host, like CI does: drf-spectacular inspects some views with a
+# mock request on `testserver`, which a restricted ALLOWED_HOSTS refuses, and
+# the schema then loses the details that come from their models
+echo "Allowing every host for schema generation…"
+export DJANGO_ALLOWED_HOSTS='*'
+
 echo "Generating v2 OpenAPI JSON schema with drf-spectacular…"
 run python manage.py generate_openapi_schema --file "$DESTINATION_FOLDER/schema_v2.json" --schema="api_v2" --format openapi-json
 echo "Generating v2 OpenAPI YAML schema with drf-spectacular…"
