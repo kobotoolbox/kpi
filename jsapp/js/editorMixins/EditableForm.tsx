@@ -767,7 +767,7 @@ export default function EditableForm(props: EditableFormProps) {
             </ModalNew>
           )}
 
-          {!state.enketopreviewOverlay && state.enketopreviewError && (
+          {state.enketopreviewError && (
             <ModalNew opened onClose={clearPreviewError} title={t('Error generating preview')}>
               {state.enketopreviewError}
             </ModalNew>
