@@ -1,5 +1,7 @@
+import re
 import time
 from unittest.mock import patch
+from urllib.parse import unquote
 
 from allauth.account.internal.flows.login import (
     clear_authentication_records,
@@ -13,11 +15,33 @@ from django.test import RequestFactory
 
 from kobo.apps.kobo_auth.shortcuts import User
 
+HEADLESS_AUTH_URL = '/api/v2/allauth/browser/v1/auth'
+HEADLESS_PASSWORD_REQUEST_URL = f'{HEADLESS_AUTH_URL}/password/request'
+HEADLESS_PASSWORD_RESET_URL = f'{HEADLESS_AUTH_URL}/password/reset'
+HEADLESS_SIGNUP_URL = f'{HEADLESS_AUTH_URL}/signup'
+HEADLESS_VERIFY_EMAIL_URL = f'{HEADLESS_AUTH_URL}/email/verify'
+
+# Frontend screens the links in allauth's emails open, up to the key
+CONFIRM_EMAIL_ROUTE = '/#/auth/confirm-email/'
+NEW_PASSWORD_ROUTE = '/#/auth/password/reset/key/'
+
 
 class MockProvider(Provider):
     id = 'mock_provider'
     uses_apps = False
     name = 'Mock Provider'
+
+
+def get_emailed_key(message, route):
+    """
+    Return the key carried by the link to `route` in an email's text body
+
+    Unquoted, as the frontend router decodes the path before reading the key,
+    so the result is what the screen sends to allauth.
+    """
+    match = re.search(rf'{re.escape(route)}([^\s"\'<>?]+)', message.body)
+    assert match, f'No link to {route} in the email: {message.body}'
+    return unquote(match.group(1))
 
 
 def record_authentication(client, methods=('password',), age=0, reauthenticated=True):

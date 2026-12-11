@@ -23,8 +23,8 @@ from .models import EmailContent
 # Shaped like a real confirmation link, so the button and the plain-text body
 # are as wide as they will be in production
 ACTIVATE_URL = (
-    'https://kf.example.org/accounts/confirm-email/'
-    'MjM6MXVOUlJNOkpXUV9yZEVIa0JmcVYxUm9/'
+    'https://kf.example.org/#/auth/confirm-email/'
+    'MjM6MXVOUlJNOkpXUV9yZEVIa0JmcVYxUm9'
 )
 
 PREVIEW_USERNAME = 'kobo_user'
