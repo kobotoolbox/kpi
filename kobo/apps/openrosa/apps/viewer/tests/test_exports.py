@@ -11,6 +11,7 @@ from django.conf import settings
 from django.urls import reverse
 from django.utils.dateparse import parse_datetime
 from openpyxl import load_workbook
+from rest_framework import status
 
 from kobo.apps.openrosa.apps.logger.models import Instance, XForm
 from kobo.apps.openrosa.apps.main.tests.test_base import TestBase
@@ -518,8 +519,11 @@ class TestExports(TestBase):
             },
         )
         response = self.client.get(export_list_url)
-        self.assertContains(response, '#delete-1234"')
-        self.assertNotContains(response, '#delete-1,234"')
+        assert response.status_code == status.HTTP_200_OK
+        content = response.content.decode()
+        assert 'id="delete-1234"' in content
+        assert 'data-dialog-open="delete-1234"' in content
+        assert 'delete-1,234' not in content
 
     def test_export_progress_updates(self):
         """
