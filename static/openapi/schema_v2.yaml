@@ -12230,7 +12230,18 @@ paths:
         {
             "ready": true,
             "expired": false,
-            "redirect_url": "/"
+            "redirect_url": "/",
+            "verification_email": null
+        }
+        ```
+
+        > Response 200 (Account Provisioned, Waiting on Email Verification)
+        ```json
+        {
+            "ready": true,
+            "expired": false,
+            "redirect_url": "/accounts/confirm-email/",
+            "verification_email": "user@example.com"
         }
         ```
 
@@ -24270,6 +24281,13 @@ components:
           - string
           - 'null'
           description: Destination URL to redirect to once logged in.
+        verification_email:
+          type:
+          - string
+          - 'null'
+          format: email
+          description: Address the verification link was sent to, when the login is
+            waiting on email verification.
       required:
       - expired
       - ready

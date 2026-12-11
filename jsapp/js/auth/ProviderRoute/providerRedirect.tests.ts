@@ -78,6 +78,14 @@ describe('getProviderRedirectErrorMessage', () => {
       .to.equal('Your login provider refused the request. Please contact your administrator if this continues.')
   })
 
+  it("has its own wording for KPI's `email_taken`", () => {
+    chai
+      .expect(getProviderRedirectErrorMessage('email_taken'))
+      .to.equal(
+        'An account already exists with this email address. Please log in to that account first, then connect your login provider to it.',
+      )
+  })
+
   it('falls back to the generic wording rather than showing an unknown code raw', () => {
     const generic = 'We could not complete the login with your provider. Please try again.'
 

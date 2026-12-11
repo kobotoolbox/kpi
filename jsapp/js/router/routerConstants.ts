@@ -75,6 +75,8 @@ export const AUTH_ROUTES: { readonly [key: string]: string } = {
   PROVIDER_LOGIN: ROUTES.AUTH_ROOT + '/provider/:providerId/login',
   /** Where an SSO sign-in lands when allauth still needs a username or an address */
   PROVIDER_SIGNUP: ROUTES.AUTH_ROOT + '/provider/signup',
+  /** Where a first SSO sign-in waits for the identity provider to create the account over SCIM */
+  PROVIDER_PROVISIONING: ROUTES.AUTH_ROOT + '/provider/provisioning',
 }
 
 export const PROJECTS_ROUTES: { readonly [key: string]: string } = {
