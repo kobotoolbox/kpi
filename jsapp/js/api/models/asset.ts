@@ -45,8 +45,8 @@ export interface Asset {
   asset_type: AssetTypeEnum
   readonly files: readonly AssetFilesItem[]
   readonly summary: AssetSummary
-  date_created?: string
-  date_modified?: string
+  readonly date_created: string
+  readonly date_modified: string
   /** @nullable */
   date_deployed?: string | null
   /** @nullable */

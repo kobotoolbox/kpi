@@ -10,7 +10,10 @@
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
 
-export type AssetSettingsCountryItem = {
-  label?: string
-  value?: string
-}
+export type AssetSettingsDataTableSortByValue =
+  (typeof AssetSettingsDataTableSortByValue)[keyof typeof AssetSettingsDataTableSortByValue]
+
+export const AssetSettingsDataTableSortByValue = {
+  ASCENDING: 'ASCENDING',
+  DESCENDING: 'DESCENDING',
+} as const

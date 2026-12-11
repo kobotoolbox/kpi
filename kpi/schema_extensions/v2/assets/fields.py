@@ -101,6 +101,10 @@ class ExportsURLField(serializers.URLField):
     pass
 
 
+class ExportSettingsField(serializers.JSONField):
+    pass
+
+
 class FileListField(serializers.ListField):
     pass
 

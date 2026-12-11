@@ -93,6 +93,10 @@ export const getAssetsListResponseMock = (
           null,
         ]),
         country: faker.helpers.arrayElement([
+          {
+            label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          },
           Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
             label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
             value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
@@ -121,21 +125,48 @@ export const getAssetsListResponseMock = (
           },
           null,
         ]),
+        'data-table': faker.helpers.arrayElement([
+          {
+            'selected-columns': faker.helpers.arrayElement([
+              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+              ),
+              null,
+            ]),
+            'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+            'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+            'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
+            'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+            'sort-by': faker.helpers.arrayElement([
+              {
+                fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
+              },
+              null,
+            ]),
+          },
+          undefined,
+        ]),
       },
       undefined,
     ]),
     asset_type: faker.helpers.arrayElement(Object.values(AssetTypeEnum)),
     files: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-      uid: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      asset: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      user: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      user__username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      file_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      description: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      date_created: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      content: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      metadata: faker.helpers.arrayElement([{}, undefined]),
+      uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asset: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      user: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      user__username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      content: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      metadata: {
+        hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        filename: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        mimetype: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        redirect_url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      },
     })),
     summary: {
       geo: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
@@ -208,8 +239,8 @@ export const getAssetsListResponseMock = (
         undefined,
       ]),
     },
-    date_created: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
-    date_modified: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
+    date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
     date_deployed: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
     version_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     version__content_hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -269,7 +300,53 @@ export const getAssetsListResponseMock = (
       },
       undefined,
     ]),
-    report_custom: faker.helpers.arrayElement([{}, undefined]),
+    report_custom: faker.helpers.arrayElement([
+      {
+        [faker.string.alphanumeric(5)]: {
+          crid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          questions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+          ),
+          reportStyle: {
+            groupDataBy: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            report_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            report_colors: faker.helpers.arrayElement([
+              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+              ),
+              undefined,
+            ]),
+            translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+            graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+          },
+          specified: faker.helpers.arrayElement([
+            {
+              [faker.string.alphanumeric(5)]: {
+                groupDataBy: faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  undefined,
+                ]),
+                report_type: faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  undefined,
+                ]),
+                report_colors: faker.helpers.arrayElement([
+                  Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  ),
+                  undefined,
+                ]),
+                translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+                graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+              },
+            },
+            undefined,
+          ]),
+        },
+      },
+      undefined,
+    ]),
     advanced_features: faker.helpers.arrayElement([
       {
         transcript: faker.helpers.arrayElement([
@@ -548,11 +625,23 @@ export const getAssetsListResponseMock = (
       permission: faker.string.alpha({ length: { min: 10, max: 20 } }),
       partial_permissions: faker.helpers.arrayElement([
         Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-          url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-          filters: faker.helpers.arrayElement([
-            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({})),
-            undefined,
-          ]),
+          url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          filters: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+            _submitted_by: faker.helpers.arrayElement([
+              faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                {
+                  $in: faker.helpers.arrayElement([
+                    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                      faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    ),
+                    undefined,
+                  ]),
+                },
+              ]),
+              undefined,
+            ]),
+          })),
         })),
         undefined,
       ]),
@@ -594,11 +683,41 @@ export const getAssetsListResponseMock = (
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
       export_settings: {
-        [faker.string.alphanumeric(5)]: {},
+        lang: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        type: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(['csv', 'geojson', 'kml', 'spss_labels', 'xls'] as const),
+          undefined,
+        ]),
+        fields: faker.helpers.arrayElement([
+          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+          ),
+          undefined,
+        ]),
+        group_sep: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        multiple_select: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(['both', 'details', 'summary'] as const),
+          undefined,
+        ]),
+        include_media_url: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        xls_types_as_text: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        hierarchy_in_labels: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        fields_from_all_versions: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        query: faker.helpers.arrayElement([
+          {
+            [faker.string.alphanumeric(5)]: {},
+          },
+          undefined,
+        ]),
+        flatten: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        submission_ids: faker.helpers.arrayElement([
+          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => faker.number.int()),
+          undefined,
+        ]),
       },
     })),
     data: faker.internet.url(),
-    children: { count: faker.helpers.arrayElement([faker.number.int(), undefined]) },
+    children: { count: faker.number.int() },
     subscribers_count: faker.number.int(),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     access_types: faker.helpers.arrayElement([
@@ -622,7 +741,19 @@ export const getAssetsListResponseMock = (
     paired_data: faker.internet.url(),
     project_ownership: faker.helpers.arrayElement([
       {
-        [faker.string.alphanumeric(5)]: {},
+        invite: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        sender: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        recipient: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        status: faker.helpers.arrayElement([
+          'accepted',
+          'cancelled',
+          'complete',
+          'declined',
+          'expired',
+          'failed',
+          'in_progress',
+          'pending',
+        ] as const),
       },
       null,
     ]),
@@ -648,6 +779,10 @@ export const getAssetsCreateResponseMock = (overrideResponse: Partial<Extract<As
         null,
       ]),
       country: faker.helpers.arrayElement([
+        {
+          label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        },
         Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
           label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
           value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
@@ -676,21 +811,48 @@ export const getAssetsCreateResponseMock = (overrideResponse: Partial<Extract<As
         },
         null,
       ]),
+      'data-table': faker.helpers.arrayElement([
+        {
+          'selected-columns': faker.helpers.arrayElement([
+            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+            ),
+            null,
+          ]),
+          'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+          'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+          'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
+          'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+          'sort-by': faker.helpers.arrayElement([
+            {
+              fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
+            },
+            null,
+          ]),
+        },
+        undefined,
+      ]),
     },
     undefined,
   ]),
   asset_type: faker.helpers.arrayElement(Object.values(AssetTypeEnum)),
   files: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-    uid: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    asset: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    user: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    user__username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    file_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    description: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    date_created: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    content: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    metadata: faker.helpers.arrayElement([{}, undefined]),
+    uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    asset: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    user: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    user__username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    file_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    content: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    metadata: {
+      hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      filename: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      mimetype: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      redirect_url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+    },
   })),
   summary: {
     geo: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
@@ -763,8 +925,8 @@ export const getAssetsCreateResponseMock = (overrideResponse: Partial<Extract<As
       undefined,
     ]),
   },
-  date_created: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
-  date_modified: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
+  date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
   date_deployed: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
   version_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   version__content_hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -824,7 +986,53 @@ export const getAssetsCreateResponseMock = (overrideResponse: Partial<Extract<As
     },
     undefined,
   ]),
-  report_custom: faker.helpers.arrayElement([{}, undefined]),
+  report_custom: faker.helpers.arrayElement([
+    {
+      [faker.string.alphanumeric(5)]: {
+        crid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        questions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+        ),
+        reportStyle: {
+          groupDataBy: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          report_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          report_colors: faker.helpers.arrayElement([
+            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+            ),
+            undefined,
+          ]),
+          translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+          graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+        },
+        specified: faker.helpers.arrayElement([
+          {
+            [faker.string.alphanumeric(5)]: {
+              groupDataBy: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                undefined,
+              ]),
+              report_type: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                undefined,
+              ]),
+              report_colors: faker.helpers.arrayElement([
+                Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                ),
+                undefined,
+              ]),
+              translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+              graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+            },
+          },
+          undefined,
+        ]),
+      },
+    },
+    undefined,
+  ]),
   advanced_features: faker.helpers.arrayElement([
     {
       transcript: faker.helpers.arrayElement([
@@ -1097,11 +1305,23 @@ export const getAssetsCreateResponseMock = (overrideResponse: Partial<Extract<As
     permission: faker.string.alpha({ length: { min: 10, max: 20 } }),
     partial_permissions: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-        url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        filters: faker.helpers.arrayElement([
-          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({})),
-          undefined,
-        ]),
+        url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        filters: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          _submitted_by: faker.helpers.arrayElement([
+            faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              {
+                $in: faker.helpers.arrayElement([
+                  Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  ),
+                  undefined,
+                ]),
+              },
+            ]),
+            undefined,
+          ]),
+        })),
       })),
       undefined,
     ]),
@@ -1143,11 +1363,41 @@ export const getAssetsCreateResponseMock = (overrideResponse: Partial<Extract<As
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
     export_settings: {
-      [faker.string.alphanumeric(5)]: {},
+      lang: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      type: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(['csv', 'geojson', 'kml', 'spss_labels', 'xls'] as const),
+        undefined,
+      ]),
+      fields: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+        ),
+        undefined,
+      ]),
+      group_sep: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      multiple_select: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(['both', 'details', 'summary'] as const),
+        undefined,
+      ]),
+      include_media_url: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      xls_types_as_text: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      hierarchy_in_labels: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      fields_from_all_versions: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      query: faker.helpers.arrayElement([
+        {
+          [faker.string.alphanumeric(5)]: {},
+        },
+        undefined,
+      ]),
+      flatten: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      submission_ids: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => faker.number.int()),
+        undefined,
+      ]),
     },
   })),
   data: faker.internet.url(),
-  children: { count: faker.helpers.arrayElement([faker.number.int(), undefined]) },
+  children: { count: faker.number.int() },
   subscribers_count: faker.number.int(),
   status: faker.string.alpha({ length: { min: 10, max: 20 } }),
   access_types: faker.helpers.arrayElement([
@@ -1171,7 +1421,19 @@ export const getAssetsCreateResponseMock = (overrideResponse: Partial<Extract<As
   paired_data: faker.internet.url(),
   project_ownership: faker.helpers.arrayElement([
     {
-      [faker.string.alphanumeric(5)]: {},
+      invite: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      sender: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      recipient: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      status: faker.helpers.arrayElement([
+        'accepted',
+        'cancelled',
+        'complete',
+        'declined',
+        'expired',
+        'failed',
+        'in_progress',
+        'pending',
+      ] as const),
     },
     null,
   ]),
@@ -1198,6 +1460,10 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
             null,
           ]),
           country: faker.helpers.arrayElement([
+            {
+              label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+              value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            },
             Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
               label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
               value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
@@ -1226,21 +1492,48 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
             },
             null,
           ]),
+          'data-table': faker.helpers.arrayElement([
+            {
+              'selected-columns': faker.helpers.arrayElement([
+                Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                ),
+                null,
+              ]),
+              'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+              'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+              'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
+              'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+              'sort-by': faker.helpers.arrayElement([
+                {
+                  fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
+                },
+                null,
+              ]),
+            },
+            undefined,
+          ]),
         },
         undefined,
       ]),
       asset_type: faker.helpers.arrayElement(Object.values(AssetTypeEnum)),
       files: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-        uid: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        asset: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        user: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        user__username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        file_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        description: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        date_created: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        content: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        metadata: faker.helpers.arrayElement([{}, undefined]),
+        uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asset: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        user: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        user__username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        file_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        content: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        metadata: {
+          hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          filename: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          mimetype: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          redirect_url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        },
       })),
       summary: {
         geo: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
@@ -1313,8 +1606,8 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
           undefined,
         ]),
       },
-      date_created: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
-      date_modified: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
       date_deployed: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
       version_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
       version__content_hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -1380,7 +1673,59 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
         },
         undefined,
       ]),
-      report_custom: faker.helpers.arrayElement([{}, undefined]),
+      report_custom: faker.helpers.arrayElement([
+        {
+          [faker.string.alphanumeric(5)]: {
+            crid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            questions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+            ),
+            reportStyle: {
+              groupDataBy: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                undefined,
+              ]),
+              report_type: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                undefined,
+              ]),
+              report_colors: faker.helpers.arrayElement([
+                Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                ),
+                undefined,
+              ]),
+              translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+              graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+            },
+            specified: faker.helpers.arrayElement([
+              {
+                [faker.string.alphanumeric(5)]: {
+                  groupDataBy: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    undefined,
+                  ]),
+                  report_type: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    undefined,
+                  ]),
+                  report_colors: faker.helpers.arrayElement([
+                    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                      faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    ),
+                    undefined,
+                  ]),
+                  translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+                  graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+                },
+              },
+              undefined,
+            ]),
+          },
+        },
+        undefined,
+      ]),
       advanced_features: faker.helpers.arrayElement([
         {
           transcript: faker.helpers.arrayElement([
@@ -1670,11 +2015,23 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
         permission: faker.string.alpha({ length: { min: 10, max: 20 } }),
         partial_permissions: faker.helpers.arrayElement([
           Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-            url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-            filters: faker.helpers.arrayElement([
-              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({})),
-              undefined,
-            ]),
+            url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            filters: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+              _submitted_by: faker.helpers.arrayElement([
+                faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  {
+                    $in: faker.helpers.arrayElement([
+                      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                        faker.string.alpha({ length: { min: 10, max: 20 } }),
+                      ),
+                      undefined,
+                    ]),
+                  },
+                ]),
+                undefined,
+              ]),
+            })),
           })),
           undefined,
         ]),
@@ -1716,11 +2073,43 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
         date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
         export_settings: {
-          [faker.string.alphanumeric(5)]: {},
+          lang: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          type: faker.helpers.arrayElement([
+            faker.helpers.arrayElement(['csv', 'geojson', 'kml', 'spss_labels', 'xls'] as const),
+            undefined,
+          ]),
+          fields: faker.helpers.arrayElement([
+            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+            ),
+            undefined,
+          ]),
+          group_sep: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          multiple_select: faker.helpers.arrayElement([
+            faker.helpers.arrayElement(['both', 'details', 'summary'] as const),
+            undefined,
+          ]),
+          include_media_url: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+          xls_types_as_text: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+          hierarchy_in_labels: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+          fields_from_all_versions: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+          query: faker.helpers.arrayElement([
+            {
+              [faker.string.alphanumeric(5)]: {},
+            },
+            undefined,
+          ]),
+          flatten: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+          submission_ids: faker.helpers.arrayElement([
+            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+              faker.number.int(),
+            ),
+            undefined,
+          ]),
         },
       })),
       data: faker.internet.url(),
-      children: { count: faker.helpers.arrayElement([faker.number.int(), undefined]) },
+      children: { count: faker.number.int() },
       subscribers_count: faker.number.int(),
       status: faker.string.alpha({ length: { min: 10, max: 20 } }),
       access_types: faker.helpers.arrayElement([
@@ -1744,7 +2133,19 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
       paired_data: faker.internet.url(),
       project_ownership: faker.helpers.arrayElement([
         {
-          [faker.string.alphanumeric(5)]: {},
+          invite: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          sender: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          recipient: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          status: faker.helpers.arrayElement([
+            'accepted',
+            'cancelled',
+            'complete',
+            'declined',
+            'expired',
+            'failed',
+            'in_progress',
+            'pending',
+          ] as const),
         },
         null,
       ]),
@@ -1768,6 +2169,10 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
             null,
           ]),
           country: faker.helpers.arrayElement([
+            {
+              label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+              value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            },
             Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
               label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
               value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
@@ -1796,21 +2201,48 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
             },
             null,
           ]),
+          'data-table': faker.helpers.arrayElement([
+            {
+              'selected-columns': faker.helpers.arrayElement([
+                Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                ),
+                null,
+              ]),
+              'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+              'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+              'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
+              'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+              'sort-by': faker.helpers.arrayElement([
+                {
+                  fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
+                },
+                null,
+              ]),
+            },
+            undefined,
+          ]),
         },
         undefined,
       ]),
       asset_type: faker.helpers.arrayElement(Object.values(AssetTypeEnum)),
       files: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-        uid: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        asset: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        user: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        user__username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        file_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        description: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        date_created: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        content: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        metadata: faker.helpers.arrayElement([{}, undefined]),
+        uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        asset: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        user: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        user__username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        file_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+        content: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        metadata: {
+          hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          filename: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          mimetype: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          redirect_url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        },
       })),
       summary: {
         geo: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
@@ -1883,8 +2315,8 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
           undefined,
         ]),
       },
-      date_created: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
-      date_modified: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
       date_deployed: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
       version_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
       version__content_hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -1950,7 +2382,59 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
         },
         undefined,
       ]),
-      report_custom: faker.helpers.arrayElement([{}, undefined]),
+      report_custom: faker.helpers.arrayElement([
+        {
+          [faker.string.alphanumeric(5)]: {
+            crid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            questions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+            ),
+            reportStyle: {
+              groupDataBy: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                undefined,
+              ]),
+              report_type: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                undefined,
+              ]),
+              report_colors: faker.helpers.arrayElement([
+                Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                ),
+                undefined,
+              ]),
+              translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+              graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+            },
+            specified: faker.helpers.arrayElement([
+              {
+                [faker.string.alphanumeric(5)]: {
+                  groupDataBy: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    undefined,
+                  ]),
+                  report_type: faker.helpers.arrayElement([
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    undefined,
+                  ]),
+                  report_colors: faker.helpers.arrayElement([
+                    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                      faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    ),
+                    undefined,
+                  ]),
+                  translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+                  graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+                },
+              },
+              undefined,
+            ]),
+          },
+        },
+        undefined,
+      ]),
       advanced_features: faker.helpers.arrayElement([
         {
           transcript: faker.helpers.arrayElement([
@@ -2240,11 +2724,23 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
         permission: faker.string.alpha({ length: { min: 10, max: 20 } }),
         partial_permissions: faker.helpers.arrayElement([
           Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-            url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-            filters: faker.helpers.arrayElement([
-              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({})),
-              undefined,
-            ]),
+            url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            filters: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+              _submitted_by: faker.helpers.arrayElement([
+                faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  {
+                    $in: faker.helpers.arrayElement([
+                      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                        faker.string.alpha({ length: { min: 10, max: 20 } }),
+                      ),
+                      undefined,
+                    ]),
+                  },
+                ]),
+                undefined,
+              ]),
+            })),
           })),
           undefined,
         ]),
@@ -2286,11 +2782,43 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
         date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
         export_settings: {
-          [faker.string.alphanumeric(5)]: {},
+          lang: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          type: faker.helpers.arrayElement([
+            faker.helpers.arrayElement(['csv', 'geojson', 'kml', 'spss_labels', 'xls'] as const),
+            undefined,
+          ]),
+          fields: faker.helpers.arrayElement([
+            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+            ),
+            undefined,
+          ]),
+          group_sep: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          multiple_select: faker.helpers.arrayElement([
+            faker.helpers.arrayElement(['both', 'details', 'summary'] as const),
+            undefined,
+          ]),
+          include_media_url: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+          xls_types_as_text: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+          hierarchy_in_labels: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+          fields_from_all_versions: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+          query: faker.helpers.arrayElement([
+            {
+              [faker.string.alphanumeric(5)]: {},
+            },
+            undefined,
+          ]),
+          flatten: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+          submission_ids: faker.helpers.arrayElement([
+            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+              faker.number.int(),
+            ),
+            undefined,
+          ]),
         },
       })),
       data: faker.internet.url(),
-      children: { count: faker.helpers.arrayElement([faker.number.int(), undefined]) },
+      children: { count: faker.number.int() },
       subscribers_count: faker.number.int(),
       status: faker.string.alpha({ length: { min: 10, max: 20 } }),
       access_types: faker.helpers.arrayElement([
@@ -2314,7 +2842,19 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
       paired_data: faker.internet.url(),
       project_ownership: faker.helpers.arrayElement([
         {
-          [faker.string.alphanumeric(5)]: {},
+          invite: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          sender: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          recipient: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          status: faker.helpers.arrayElement([
+            'accepted',
+            'cancelled',
+            'complete',
+            'declined',
+            'expired',
+            'failed',
+            'in_progress',
+            'pending',
+          ] as const),
         },
         null,
       ]),
@@ -2340,6 +2880,10 @@ export const getAssetsPartialUpdateResponseMock = (overrideResponse: Partial<Ext
         null,
       ]),
       country: faker.helpers.arrayElement([
+        {
+          label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        },
         Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
           label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
           value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
@@ -2368,21 +2912,48 @@ export const getAssetsPartialUpdateResponseMock = (overrideResponse: Partial<Ext
         },
         null,
       ]),
+      'data-table': faker.helpers.arrayElement([
+        {
+          'selected-columns': faker.helpers.arrayElement([
+            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+            ),
+            null,
+          ]),
+          'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+          'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+          'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
+          'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+          'sort-by': faker.helpers.arrayElement([
+            {
+              fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
+            },
+            null,
+          ]),
+        },
+        undefined,
+      ]),
     },
     undefined,
   ]),
   asset_type: faker.helpers.arrayElement(Object.values(AssetTypeEnum)),
   files: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-    uid: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    asset: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    user: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    user__username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    file_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    description: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    date_created: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    content: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    metadata: faker.helpers.arrayElement([{}, undefined]),
+    uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    asset: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    user: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    user__username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    file_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    content: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    metadata: {
+      hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      filename: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      mimetype: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      redirect_url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+    },
   })),
   summary: {
     geo: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
@@ -2455,8 +3026,8 @@ export const getAssetsPartialUpdateResponseMock = (overrideResponse: Partial<Ext
       undefined,
     ]),
   },
-  date_created: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
-  date_modified: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
+  date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
   date_deployed: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
   version_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   version__content_hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -2516,7 +3087,53 @@ export const getAssetsPartialUpdateResponseMock = (overrideResponse: Partial<Ext
     },
     undefined,
   ]),
-  report_custom: faker.helpers.arrayElement([{}, undefined]),
+  report_custom: faker.helpers.arrayElement([
+    {
+      [faker.string.alphanumeric(5)]: {
+        crid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        questions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+        ),
+        reportStyle: {
+          groupDataBy: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          report_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          report_colors: faker.helpers.arrayElement([
+            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+            ),
+            undefined,
+          ]),
+          translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+          graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+        },
+        specified: faker.helpers.arrayElement([
+          {
+            [faker.string.alphanumeric(5)]: {
+              groupDataBy: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                undefined,
+              ]),
+              report_type: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                undefined,
+              ]),
+              report_colors: faker.helpers.arrayElement([
+                Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                ),
+                undefined,
+              ]),
+              translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+              graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+            },
+          },
+          undefined,
+        ]),
+      },
+    },
+    undefined,
+  ]),
   advanced_features: faker.helpers.arrayElement([
     {
       transcript: faker.helpers.arrayElement([
@@ -2789,11 +3406,23 @@ export const getAssetsPartialUpdateResponseMock = (overrideResponse: Partial<Ext
     permission: faker.string.alpha({ length: { min: 10, max: 20 } }),
     partial_permissions: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-        url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        filters: faker.helpers.arrayElement([
-          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({})),
-          undefined,
-        ]),
+        url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        filters: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          _submitted_by: faker.helpers.arrayElement([
+            faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              {
+                $in: faker.helpers.arrayElement([
+                  Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  ),
+                  undefined,
+                ]),
+              },
+            ]),
+            undefined,
+          ]),
+        })),
       })),
       undefined,
     ]),
@@ -2835,11 +3464,41 @@ export const getAssetsPartialUpdateResponseMock = (overrideResponse: Partial<Ext
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
     export_settings: {
-      [faker.string.alphanumeric(5)]: {},
+      lang: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      type: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(['csv', 'geojson', 'kml', 'spss_labels', 'xls'] as const),
+        undefined,
+      ]),
+      fields: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+        ),
+        undefined,
+      ]),
+      group_sep: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      multiple_select: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(['both', 'details', 'summary'] as const),
+        undefined,
+      ]),
+      include_media_url: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      xls_types_as_text: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      hierarchy_in_labels: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      fields_from_all_versions: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      query: faker.helpers.arrayElement([
+        {
+          [faker.string.alphanumeric(5)]: {},
+        },
+        undefined,
+      ]),
+      flatten: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+      submission_ids: faker.helpers.arrayElement([
+        Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => faker.number.int()),
+        undefined,
+      ]),
     },
   })),
   data: faker.internet.url(),
-  children: { count: faker.helpers.arrayElement([faker.number.int(), undefined]) },
+  children: { count: faker.number.int() },
   subscribers_count: faker.number.int(),
   status: faker.string.alpha({ length: { min: 10, max: 20 } }),
   access_types: faker.helpers.arrayElement([
@@ -2863,7 +3522,19 @@ export const getAssetsPartialUpdateResponseMock = (overrideResponse: Partial<Ext
   paired_data: faker.internet.url(),
   project_ownership: faker.helpers.arrayElement([
     {
-      [faker.string.alphanumeric(5)]: {},
+      invite: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      sender: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      recipient: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      status: faker.helpers.arrayElement([
+        'accepted',
+        'cancelled',
+        'complete',
+        'declined',
+        'expired',
+        'failed',
+        'in_progress',
+        'pending',
+      ] as const),
     },
     null,
   ]),
@@ -2907,6 +3578,10 @@ export const getAssetsDeploymentRetrieveResponseMock = (
           null,
         ]),
         country: faker.helpers.arrayElement([
+          {
+            label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          },
           Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
             label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
             value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
@@ -2935,21 +3610,48 @@ export const getAssetsDeploymentRetrieveResponseMock = (
           },
           null,
         ]),
+        'data-table': faker.helpers.arrayElement([
+          {
+            'selected-columns': faker.helpers.arrayElement([
+              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+              ),
+              null,
+            ]),
+            'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+            'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+            'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
+            'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+            'sort-by': faker.helpers.arrayElement([
+              {
+                fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
+              },
+              null,
+            ]),
+          },
+          undefined,
+        ]),
       },
       undefined,
     ]),
     asset_type: faker.helpers.arrayElement(Object.values(AssetTypeEnum)),
     files: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-      uid: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      asset: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      user: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      user__username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      file_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      description: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      date_created: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      content: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      metadata: faker.helpers.arrayElement([{}, undefined]),
+      uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asset: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      user: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      user__username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      content: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      metadata: {
+        hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        filename: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        mimetype: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        redirect_url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      },
     })),
     summary: {
       geo: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
@@ -3022,8 +3724,8 @@ export const getAssetsDeploymentRetrieveResponseMock = (
         undefined,
       ]),
     },
-    date_created: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
-    date_modified: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
+    date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
     date_deployed: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
     version_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     version__content_hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -3083,7 +3785,53 @@ export const getAssetsDeploymentRetrieveResponseMock = (
       },
       undefined,
     ]),
-    report_custom: faker.helpers.arrayElement([{}, undefined]),
+    report_custom: faker.helpers.arrayElement([
+      {
+        [faker.string.alphanumeric(5)]: {
+          crid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          questions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+          ),
+          reportStyle: {
+            groupDataBy: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            report_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            report_colors: faker.helpers.arrayElement([
+              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+              ),
+              undefined,
+            ]),
+            translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+            graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+          },
+          specified: faker.helpers.arrayElement([
+            {
+              [faker.string.alphanumeric(5)]: {
+                groupDataBy: faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  undefined,
+                ]),
+                report_type: faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  undefined,
+                ]),
+                report_colors: faker.helpers.arrayElement([
+                  Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  ),
+                  undefined,
+                ]),
+                translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+                graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+              },
+            },
+            undefined,
+          ]),
+        },
+      },
+      undefined,
+    ]),
     advanced_features: faker.helpers.arrayElement([
       {
         transcript: faker.helpers.arrayElement([
@@ -3362,11 +4110,23 @@ export const getAssetsDeploymentRetrieveResponseMock = (
       permission: faker.string.alpha({ length: { min: 10, max: 20 } }),
       partial_permissions: faker.helpers.arrayElement([
         Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-          url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-          filters: faker.helpers.arrayElement([
-            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({})),
-            undefined,
-          ]),
+          url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          filters: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+            _submitted_by: faker.helpers.arrayElement([
+              faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                {
+                  $in: faker.helpers.arrayElement([
+                    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                      faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    ),
+                    undefined,
+                  ]),
+                },
+              ]),
+              undefined,
+            ]),
+          })),
         })),
         undefined,
       ]),
@@ -3408,11 +4168,41 @@ export const getAssetsDeploymentRetrieveResponseMock = (
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
       export_settings: {
-        [faker.string.alphanumeric(5)]: {},
+        lang: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        type: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(['csv', 'geojson', 'kml', 'spss_labels', 'xls'] as const),
+          undefined,
+        ]),
+        fields: faker.helpers.arrayElement([
+          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+          ),
+          undefined,
+        ]),
+        group_sep: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        multiple_select: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(['both', 'details', 'summary'] as const),
+          undefined,
+        ]),
+        include_media_url: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        xls_types_as_text: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        hierarchy_in_labels: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        fields_from_all_versions: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        query: faker.helpers.arrayElement([
+          {
+            [faker.string.alphanumeric(5)]: {},
+          },
+          undefined,
+        ]),
+        flatten: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        submission_ids: faker.helpers.arrayElement([
+          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => faker.number.int()),
+          undefined,
+        ]),
       },
     })),
     data: faker.internet.url(),
-    children: { count: faker.helpers.arrayElement([faker.number.int(), undefined]) },
+    children: { count: faker.number.int() },
     subscribers_count: faker.number.int(),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     access_types: faker.helpers.arrayElement([
@@ -3436,7 +4226,19 @@ export const getAssetsDeploymentRetrieveResponseMock = (
     paired_data: faker.internet.url(),
     project_ownership: faker.helpers.arrayElement([
       {
-        [faker.string.alphanumeric(5)]: {},
+        invite: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        sender: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        recipient: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        status: faker.helpers.arrayElement([
+          'accepted',
+          'cancelled',
+          'complete',
+          'declined',
+          'expired',
+          'failed',
+          'in_progress',
+          'pending',
+        ] as const),
       },
       null,
     ]),
@@ -3468,6 +4270,10 @@ export const getAssetsDeploymentCreateResponseMock = (
           null,
         ]),
         country: faker.helpers.arrayElement([
+          {
+            label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          },
           Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
             label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
             value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
@@ -3496,21 +4302,48 @@ export const getAssetsDeploymentCreateResponseMock = (
           },
           null,
         ]),
+        'data-table': faker.helpers.arrayElement([
+          {
+            'selected-columns': faker.helpers.arrayElement([
+              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+              ),
+              null,
+            ]),
+            'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+            'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+            'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
+            'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+            'sort-by': faker.helpers.arrayElement([
+              {
+                fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
+              },
+              null,
+            ]),
+          },
+          undefined,
+        ]),
       },
       undefined,
     ]),
     asset_type: faker.helpers.arrayElement(Object.values(AssetTypeEnum)),
     files: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-      uid: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      asset: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      user: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      user__username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      file_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      description: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      date_created: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      content: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      metadata: faker.helpers.arrayElement([{}, undefined]),
+      uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asset: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      user: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      user__username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      content: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      metadata: {
+        hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        filename: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        mimetype: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        redirect_url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      },
     })),
     summary: {
       geo: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
@@ -3583,8 +4416,8 @@ export const getAssetsDeploymentCreateResponseMock = (
         undefined,
       ]),
     },
-    date_created: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
-    date_modified: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
+    date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
     date_deployed: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
     version_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     version__content_hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -3644,7 +4477,53 @@ export const getAssetsDeploymentCreateResponseMock = (
       },
       undefined,
     ]),
-    report_custom: faker.helpers.arrayElement([{}, undefined]),
+    report_custom: faker.helpers.arrayElement([
+      {
+        [faker.string.alphanumeric(5)]: {
+          crid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          questions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+          ),
+          reportStyle: {
+            groupDataBy: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            report_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            report_colors: faker.helpers.arrayElement([
+              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+              ),
+              undefined,
+            ]),
+            translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+            graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+          },
+          specified: faker.helpers.arrayElement([
+            {
+              [faker.string.alphanumeric(5)]: {
+                groupDataBy: faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  undefined,
+                ]),
+                report_type: faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  undefined,
+                ]),
+                report_colors: faker.helpers.arrayElement([
+                  Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  ),
+                  undefined,
+                ]),
+                translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+                graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+              },
+            },
+            undefined,
+          ]),
+        },
+      },
+      undefined,
+    ]),
     advanced_features: faker.helpers.arrayElement([
       {
         transcript: faker.helpers.arrayElement([
@@ -3923,11 +4802,23 @@ export const getAssetsDeploymentCreateResponseMock = (
       permission: faker.string.alpha({ length: { min: 10, max: 20 } }),
       partial_permissions: faker.helpers.arrayElement([
         Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-          url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-          filters: faker.helpers.arrayElement([
-            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({})),
-            undefined,
-          ]),
+          url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          filters: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+            _submitted_by: faker.helpers.arrayElement([
+              faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                {
+                  $in: faker.helpers.arrayElement([
+                    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                      faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    ),
+                    undefined,
+                  ]),
+                },
+              ]),
+              undefined,
+            ]),
+          })),
         })),
         undefined,
       ]),
@@ -3969,11 +4860,41 @@ export const getAssetsDeploymentCreateResponseMock = (
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
       export_settings: {
-        [faker.string.alphanumeric(5)]: {},
+        lang: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        type: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(['csv', 'geojson', 'kml', 'spss_labels', 'xls'] as const),
+          undefined,
+        ]),
+        fields: faker.helpers.arrayElement([
+          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+          ),
+          undefined,
+        ]),
+        group_sep: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        multiple_select: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(['both', 'details', 'summary'] as const),
+          undefined,
+        ]),
+        include_media_url: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        xls_types_as_text: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        hierarchy_in_labels: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        fields_from_all_versions: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        query: faker.helpers.arrayElement([
+          {
+            [faker.string.alphanumeric(5)]: {},
+          },
+          undefined,
+        ]),
+        flatten: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        submission_ids: faker.helpers.arrayElement([
+          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => faker.number.int()),
+          undefined,
+        ]),
       },
     })),
     data: faker.internet.url(),
-    children: { count: faker.helpers.arrayElement([faker.number.int(), undefined]) },
+    children: { count: faker.number.int() },
     subscribers_count: faker.number.int(),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     access_types: faker.helpers.arrayElement([
@@ -3997,7 +4918,19 @@ export const getAssetsDeploymentCreateResponseMock = (
     paired_data: faker.internet.url(),
     project_ownership: faker.helpers.arrayElement([
       {
-        [faker.string.alphanumeric(5)]: {},
+        invite: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        sender: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        recipient: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        status: faker.helpers.arrayElement([
+          'accepted',
+          'cancelled',
+          'complete',
+          'declined',
+          'expired',
+          'failed',
+          'in_progress',
+          'pending',
+        ] as const),
       },
       null,
     ]),
@@ -4029,6 +4962,10 @@ export const getAssetsDeploymentPartialUpdateResponseMock = (
           null,
         ]),
         country: faker.helpers.arrayElement([
+          {
+            label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          },
           Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
             label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
             value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
@@ -4057,21 +4994,48 @@ export const getAssetsDeploymentPartialUpdateResponseMock = (
           },
           null,
         ]),
+        'data-table': faker.helpers.arrayElement([
+          {
+            'selected-columns': faker.helpers.arrayElement([
+              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+              ),
+              null,
+            ]),
+            'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+            'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+            'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
+            'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
+            'sort-by': faker.helpers.arrayElement([
+              {
+                fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
+              },
+              null,
+            ]),
+          },
+          undefined,
+        ]),
       },
       undefined,
     ]),
     asset_type: faker.helpers.arrayElement(Object.values(AssetTypeEnum)),
     files: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-      uid: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      asset: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      user: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      user__username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      file_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      description: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      date_created: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      content: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      metadata: faker.helpers.arrayElement([{}, undefined]),
+      uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asset: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      user: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      user__username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      content: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      metadata: {
+        hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        filename: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        mimetype: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        redirect_url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      },
     })),
     summary: {
       geo: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
@@ -4144,8 +5108,8 @@ export const getAssetsDeploymentPartialUpdateResponseMock = (
         undefined,
       ]),
     },
-    date_created: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
-    date_modified: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
+    date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
     date_deployed: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
     version_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     version__content_hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -4205,7 +5169,53 @@ export const getAssetsDeploymentPartialUpdateResponseMock = (
       },
       undefined,
     ]),
-    report_custom: faker.helpers.arrayElement([{}, undefined]),
+    report_custom: faker.helpers.arrayElement([
+      {
+        [faker.string.alphanumeric(5)]: {
+          crid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          questions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+          ),
+          reportStyle: {
+            groupDataBy: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            report_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            report_colors: faker.helpers.arrayElement([
+              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+              ),
+              undefined,
+            ]),
+            translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+            graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+          },
+          specified: faker.helpers.arrayElement([
+            {
+              [faker.string.alphanumeric(5)]: {
+                groupDataBy: faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  undefined,
+                ]),
+                report_type: faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  undefined,
+                ]),
+                report_colors: faker.helpers.arrayElement([
+                  Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  ),
+                  undefined,
+                ]),
+                translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+                graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+              },
+            },
+            undefined,
+          ]),
+        },
+      },
+      undefined,
+    ]),
     advanced_features: faker.helpers.arrayElement([
       {
         transcript: faker.helpers.arrayElement([
@@ -4484,11 +5494,23 @@ export const getAssetsDeploymentPartialUpdateResponseMock = (
       permission: faker.string.alpha({ length: { min: 10, max: 20 } }),
       partial_permissions: faker.helpers.arrayElement([
         Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-          url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-          filters: faker.helpers.arrayElement([
-            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({})),
-            undefined,
-          ]),
+          url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          filters: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+            _submitted_by: faker.helpers.arrayElement([
+              faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                {
+                  $in: faker.helpers.arrayElement([
+                    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                      faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    ),
+                    undefined,
+                  ]),
+                },
+              ]),
+              undefined,
+            ]),
+          })),
         })),
         undefined,
       ]),
@@ -4530,11 +5552,41 @@ export const getAssetsDeploymentPartialUpdateResponseMock = (
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
       export_settings: {
-        [faker.string.alphanumeric(5)]: {},
+        lang: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        type: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(['csv', 'geojson', 'kml', 'spss_labels', 'xls'] as const),
+          undefined,
+        ]),
+        fields: faker.helpers.arrayElement([
+          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+          ),
+          undefined,
+        ]),
+        group_sep: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        multiple_select: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(['both', 'details', 'summary'] as const),
+          undefined,
+        ]),
+        include_media_url: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        xls_types_as_text: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        hierarchy_in_labels: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        fields_from_all_versions: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        query: faker.helpers.arrayElement([
+          {
+            [faker.string.alphanumeric(5)]: {},
+          },
+          undefined,
+        ]),
+        flatten: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        submission_ids: faker.helpers.arrayElement([
+          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => faker.number.int()),
+          undefined,
+        ]),
       },
     })),
     data: faker.internet.url(),
-    children: { count: faker.helpers.arrayElement([faker.number.int(), undefined]) },
+    children: { count: faker.number.int() },
     subscribers_count: faker.number.int(),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     access_types: faker.helpers.arrayElement([
@@ -4558,7 +5610,19 @@ export const getAssetsDeploymentPartialUpdateResponseMock = (
     paired_data: faker.internet.url(),
     project_ownership: faker.helpers.arrayElement([
       {
-        [faker.string.alphanumeric(5)]: {},
+        invite: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        sender: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        recipient: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        status: faker.helpers.arrayElement([
+          'accepted',
+          'cancelled',
+          'complete',
+          'declined',
+          'expired',
+          'failed',
+          'in_progress',
+          'pending',
+        ] as const),
       },
       null,
     ]),

@@ -12,14 +12,14 @@
 import type { AssetFilesItemMetadata } from './assetFilesItemMetadata'
 
 export type AssetFilesItem = {
-  uid?: string
-  url?: string
-  asset?: string
-  user?: string
-  user__username?: string
-  file_type?: string
-  description?: string
-  date_created?: string
-  content?: string
-  metadata?: AssetFilesItemMetadata
+  uid: string
+  url: string
+  asset: string
+  user: string
+  user__username: string
+  file_type: string
+  description: string
+  date_created: string
+  content: string
+  metadata: AssetFilesItemMetadata
 }

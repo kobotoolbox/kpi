@@ -34,6 +34,7 @@ import type {
   ExportMultiOptionName,
   ExportStatusName,
   ExportTypeName,
+  ModernExportTypeName,
 } from './components/projectDownloads/exportsConstants'
 import { COMMON_QUERIES, ROOT_URL } from './constants'
 import type { ProjectViewsSettings } from './projects/customViewStore'
@@ -412,7 +413,7 @@ export interface ExportSettingRequest {
 
 export interface ExportSettingSettings {
   lang: ExportDataLang
-  type: ExportTypeName
+  type: ModernExportTypeName
   fields: string[]
   group_sep: string
   multiple_select: ExportMultiOptionName
@@ -687,16 +688,12 @@ export interface AssetResponse extends AssetRequestObject {
   owner: string
   owner__username: string
   owner_label: string
-  // Always present in GET responses (Django auto-populates on creation)
-  // OpenAPI marks optional because POST/PATCH don't require it (has default value)
-  date_created?: string
+  date_created: string
   last_modified_by: string | null
   created_by: string | null
   settings: AssetSettings
   summary: AssetSummary
-  // Always present in GET responses (Django auto-updates on save)
-  // OpenAPI marks optional because POST/PATCH don't require it (has default value)
-  date_modified?: string
+  date_modified: string
   date_deployed?: string | null
   version_id: string | null
   version__content_hash: string | null

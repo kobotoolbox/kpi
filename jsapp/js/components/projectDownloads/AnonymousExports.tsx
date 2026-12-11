@@ -94,6 +94,10 @@ export default function AnonymousExports(props: AnonymousExportsProps) {
   }, [props.selectedExportType.value])
 
   async function onSubmit() {
+    if (props.selectedExportType.isLegacy) {
+      return
+    }
+
     if (exportUrl) {
       // we remember the current type download to not make multiple calls
       downloadUrl(exportUrl)
