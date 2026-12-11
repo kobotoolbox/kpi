@@ -559,6 +559,20 @@ CONSTANCE_CONFIG = {
         'Enable automatic deletion of attachments for users who have exceeded '
         'their storage limits.'
     ),
+    'AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN': (
+        1,
+        'Number of users over their storage limit whose attachments are moved '
+        'to trash on each run, every minute. Users take turns: the next run '
+        'continues with the following ones.\n'
+        'Turn off `AUTO_DELETE_ATTACHMENTS` to pause the deletion.',
+        'natural_int',
+    ),
+    'AUTO_DELETE_ATTACHMENTS_MAX_PER_USER': (
+        100,
+        'Maximum number of attachments moved to trash per user and per run. A '
+        'user still over their limit gets the next ones on a later run.',
+        'natural_int',
+    ),
     'EXPORT_RETENTION': (
         30,
         (
@@ -883,6 +897,8 @@ CONSTANCE_CONFIG_FIELDSETS = {
         'PROJECT_TRASH_RETENTION',
         'OVER_LIMIT_ATTACHMENT_RETENTION',
         'AUTO_DELETE_ATTACHMENTS',
+        'AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN',
+        'AUTO_DELETE_ATTACHMENTS_MAX_PER_USER',
         'ALLOW_SELF_ACCOUNT_DELETION',
     ),
     'Regular maintenance settings': (
@@ -1778,10 +1794,11 @@ if STRIPE_ENABLED:
 
     # Small and frequent runs: each one queues at most
     # `AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN` users, and each user gets at most
-    # `AUTO_DELETE_ATTACHMENTS_MAX_PER_USER` attachments trashed per run
+    # `AUTO_DELETE_ATTACHMENTS_MAX_PER_USER` attachments trashed per run.
+    # Running every minute keeps few tasks at once on KoboCAT
     CELERY_BEAT_SCHEDULE['attachment-cleanup-for-users-exceeding-limits'] = {
         'task': 'kobo.apps.trash_bin.tasks.attachment.schedule_auto_attachment_cleanup_for_users',  # noqa
-        'schedule': crontab(minute='*/5'),
+        'schedule': crontab(minute='*'),
         'options': {'queue': 'kpi_low_priority_queue'},
     }
 
@@ -2478,17 +2495,6 @@ MAX_RESTARTED_TRANSFERS = 20
 MAX_RESTARTED_ACCOUNT_DELETIONS = env.int('MAX_RESTARTED_ACCOUNT_DELETIONS', 50)
 MAX_RESTARTED_PROJECT_DELETIONS = env.int('MAX_RESTARTED_PROJECT_DELETIONS', 100)
 MAX_RESTARTED_ATTACHMENT_DELETIONS = env.int('MAX_RESTARTED_ATTACHMENT_DELETIONS', 1000)
-
-# Number of attachments `auto_delete_excess_attachments` moves to trash per user
-# and per run. A user still over their limit gets the next ones on a later run
-AUTO_DELETE_ATTACHMENTS_MAX_PER_USER = env.int(
-    'AUTO_DELETE_ATTACHMENTS_MAX_PER_USER', 100
-)
-# Number of users `schedule_auto_attachment_cleanup_for_users` queues per run.
-# Users take turns, the next run continues with the following ones.
-AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN = env.int(
-    'AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN', 5
-)
 
 # Number of times a trash bin task that failed on a transient (infrastructure)
 # error is automatically restarted before it requires manual intervention
