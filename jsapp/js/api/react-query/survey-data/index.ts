@@ -176,18 +176,10 @@ export type assetsAdvancedFeaturesListResponse404 = {
   status: 404
 }
 
-export type assetsAdvancedFeaturesListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsAdvancedFeaturesListResponseSuccess = assetsAdvancedFeaturesListResponse200 & {
   headers: Headers
 }
-export type assetsAdvancedFeaturesListResponseError = (
-  | assetsAdvancedFeaturesListResponse404
-  | assetsAdvancedFeaturesListResponse429
-) & {
+export type assetsAdvancedFeaturesListResponseError = assetsAdvancedFeaturesListResponse404 & {
   headers: Headers
 }
 
@@ -278,18 +270,12 @@ export type assetsAdvancedFeaturesCreateResponse404 = {
   status: 404
 }
 
-export type assetsAdvancedFeaturesCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsAdvancedFeaturesCreateResponseSuccess = assetsAdvancedFeaturesCreateResponse201 & {
   headers: Headers
 }
 export type assetsAdvancedFeaturesCreateResponseError = (
   | assetsAdvancedFeaturesCreateResponse400
   | assetsAdvancedFeaturesCreateResponse404
-  | assetsAdvancedFeaturesCreateResponse429
 ) & {
   headers: Headers
 }
@@ -414,18 +400,10 @@ export type assetsAdvancedFeaturesRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsAdvancedFeaturesRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsAdvancedFeaturesRetrieveResponseSuccess = assetsAdvancedFeaturesRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsAdvancedFeaturesRetrieveResponseError = (
-  | assetsAdvancedFeaturesRetrieveResponse404
-  | assetsAdvancedFeaturesRetrieveResponse429
-) & {
+export type assetsAdvancedFeaturesRetrieveResponseError = assetsAdvancedFeaturesRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -527,18 +505,12 @@ export type assetsAdvancedFeaturesPartialUpdateResponse404 = {
   status: 404
 }
 
-export type assetsAdvancedFeaturesPartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsAdvancedFeaturesPartialUpdateResponseSuccess = assetsAdvancedFeaturesPartialUpdateResponse200 & {
   headers: Headers
 }
 export type assetsAdvancedFeaturesPartialUpdateResponseError = (
   | assetsAdvancedFeaturesPartialUpdateResponse400
   | assetsAdvancedFeaturesPartialUpdateResponse404
-  | assetsAdvancedFeaturesPartialUpdateResponse429
 ) & {
   headers: Headers
 }
@@ -675,18 +647,10 @@ export type assetsAdvancedFeaturesBulkActionsListResponse404 = {
   status: 404
 }
 
-export type assetsAdvancedFeaturesBulkActionsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsAdvancedFeaturesBulkActionsListResponseSuccess = assetsAdvancedFeaturesBulkActionsListResponse200 & {
   headers: Headers
 }
-export type assetsAdvancedFeaturesBulkActionsListResponseError = (
-  | assetsAdvancedFeaturesBulkActionsListResponse404
-  | assetsAdvancedFeaturesBulkActionsListResponse429
-) & {
+export type assetsAdvancedFeaturesBulkActionsListResponseError = assetsAdvancedFeaturesBulkActionsListResponse404 & {
   headers: Headers
 }
 
@@ -833,11 +797,6 @@ export type assetsAdvancedFeaturesBulkActionsCreateResponse404 = {
   status: 404
 }
 
-export type assetsAdvancedFeaturesBulkActionsCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsAdvancedFeaturesBulkActionsCreateResponseSuccess =
   assetsAdvancedFeaturesBulkActionsCreateResponse201 & {
     headers: Headers
@@ -845,7 +804,6 @@ export type assetsAdvancedFeaturesBulkActionsCreateResponseSuccess =
 export type assetsAdvancedFeaturesBulkActionsCreateResponseError = (
   | assetsAdvancedFeaturesBulkActionsCreateResponse400
   | assetsAdvancedFeaturesBulkActionsCreateResponse404
-  | assetsAdvancedFeaturesBulkActionsCreateResponse429
 ) & {
   headers: Headers
 }
@@ -993,21 +951,14 @@ export type assetsAdvancedFeaturesBulkActionsRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsAdvancedFeaturesBulkActionsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsAdvancedFeaturesBulkActionsRetrieveResponseSuccess =
   assetsAdvancedFeaturesBulkActionsRetrieveResponse200 & {
     headers: Headers
   }
-export type assetsAdvancedFeaturesBulkActionsRetrieveResponseError = (
-  | assetsAdvancedFeaturesBulkActionsRetrieveResponse404
-  | assetsAdvancedFeaturesBulkActionsRetrieveResponse429
-) & {
-  headers: Headers
-}
+export type assetsAdvancedFeaturesBulkActionsRetrieveResponseError =
+  assetsAdvancedFeaturesBulkActionsRetrieveResponse404 & {
+    headers: Headers
+  }
 
 export type assetsAdvancedFeaturesBulkActionsRetrieveResponse =
   | assetsAdvancedFeaturesBulkActionsRetrieveResponseSuccess
@@ -1106,21 +1057,14 @@ export type assetsAdvancedFeaturesBulkActionsPartialUpdateResponse404 = {
   status: 404
 }
 
-export type assetsAdvancedFeaturesBulkActionsPartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsAdvancedFeaturesBulkActionsPartialUpdateResponseSuccess =
   assetsAdvancedFeaturesBulkActionsPartialUpdateResponse200 & {
     headers: Headers
   }
-export type assetsAdvancedFeaturesBulkActionsPartialUpdateResponseError = (
-  | assetsAdvancedFeaturesBulkActionsPartialUpdateResponse404
-  | assetsAdvancedFeaturesBulkActionsPartialUpdateResponse429
-) & {
-  headers: Headers
-}
+export type assetsAdvancedFeaturesBulkActionsPartialUpdateResponseError =
+  assetsAdvancedFeaturesBulkActionsPartialUpdateResponse404 & {
+    headers: Headers
+  }
 
 export type assetsAdvancedFeaturesBulkActionsPartialUpdateResponse =
   | assetsAdvancedFeaturesBulkActionsPartialUpdateResponseSuccess
@@ -1263,18 +1207,12 @@ export type assetsAttachmentsDestroyResponse404 = {
   status: 404
 }
 
-export type assetsAttachmentsDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsAttachmentsDestroyResponseSuccess = assetsAttachmentsDestroyResponse204 & {
   headers: Headers
 }
 export type assetsAttachmentsDestroyResponseError = (
   | assetsAttachmentsDestroyResponse400
   | assetsAttachmentsDestroyResponse404
-  | assetsAttachmentsDestroyResponse429
 ) & {
   headers: Headers
 }
@@ -1529,18 +1467,12 @@ export type assetsAttachmentsBulkDestroyResponse404 = {
   status: 404
 }
 
-export type assetsAttachmentsBulkDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsAttachmentsBulkDestroyResponseSuccess = assetsAttachmentsBulkDestroyResponse202 & {
   headers: Headers
 }
 export type assetsAttachmentsBulkDestroyResponseError = (
   | assetsAttachmentsBulkDestroyResponse400
   | assetsAttachmentsBulkDestroyResponse404
-  | assetsAttachmentsBulkDestroyResponse429
 ) & {
   headers: Headers
 }
@@ -1665,15 +1597,10 @@ export type assetsDataListResponse404 = {
   status: 404
 }
 
-export type assetsDataListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataListResponseSuccess = assetsDataListResponse200 & {
   headers: Headers
 }
-export type assetsDataListResponseError = (assetsDataListResponse404 | assetsDataListResponse429) & {
+export type assetsDataListResponseError = assetsDataListResponse404 & {
   headers: Headers
 }
 
@@ -1863,15 +1790,10 @@ export type assetsDataRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsDataRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataRetrieveResponseSuccess = assetsDataRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsDataRetrieveResponseError = (assetsDataRetrieveResponse404 | assetsDataRetrieveResponse429) & {
+export type assetsDataRetrieveResponseError = assetsDataRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -2001,15 +1923,10 @@ export type assetsDataDestroyResponse404 = {
   status: 404
 }
 
-export type assetsDataDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataDestroyResponseSuccess = assetsDataDestroyResponse204 & {
   headers: Headers
 }
-export type assetsDataDestroyResponseError = (assetsDataDestroyResponse404 | assetsDataDestroyResponse429) & {
+export type assetsDataDestroyResponseError = assetsDataDestroyResponse404 & {
   headers: Headers
 }
 
@@ -2099,18 +2016,10 @@ export type assetsDataDuplicateCreateResponse404 = {
   status: 404
 }
 
-export type assetsDataDuplicateCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataDuplicateCreateResponseSuccess = assetsDataDuplicateCreateResponse200 & {
   headers: Headers
 }
-export type assetsDataDuplicateCreateResponseError = (
-  | assetsDataDuplicateCreateResponse404
-  | assetsDataDuplicateCreateResponse429
-) & {
+export type assetsDataDuplicateCreateResponseError = assetsDataDuplicateCreateResponse404 & {
   headers: Headers
 }
 
@@ -2235,18 +2144,12 @@ export type assetsDataEditRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsDataEditRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataEditRetrieveResponseSuccess = assetsDataEditRetrieveResponse200 & {
   headers: Headers
 }
 export type assetsDataEditRetrieveResponseError = (
   | assetsDataEditRetrieveResponse403
   | assetsDataEditRetrieveResponse404
-  | assetsDataEditRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -2354,18 +2257,12 @@ export type assetsDataEnketoEditRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsDataEnketoEditRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataEnketoEditRetrieveResponseSuccess = assetsDataEnketoEditRetrieveResponse200 & {
   headers: Headers
 }
 export type assetsDataEnketoEditRetrieveResponseError = (
   | assetsDataEnketoEditRetrieveResponse403
   | assetsDataEnketoEditRetrieveResponse404
-  | assetsDataEnketoEditRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -2477,18 +2374,12 @@ export type assetsDataEnketoRedirectEditRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsDataEnketoRedirectEditRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataEnketoRedirectEditRetrieveResponseSuccess = assetsDataEnketoRedirectEditRetrieveResponse200 & {
   headers: Headers
 }
 export type assetsDataEnketoRedirectEditRetrieveResponseError = (
   | assetsDataEnketoRedirectEditRetrieveResponse403
   | assetsDataEnketoRedirectEditRetrieveResponse404
-  | assetsDataEnketoRedirectEditRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -2605,18 +2496,12 @@ export type assetsDataEnketoRedirectViewRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsDataEnketoRedirectViewRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataEnketoRedirectViewRetrieveResponseSuccess = assetsDataEnketoRedirectViewRetrieveResponse200 & {
   headers: Headers
 }
 export type assetsDataEnketoRedirectViewRetrieveResponseError = (
   | assetsDataEnketoRedirectViewRetrieveResponse403
   | assetsDataEnketoRedirectViewRetrieveResponse404
-  | assetsDataEnketoRedirectViewRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -2731,18 +2616,12 @@ export type assetsDataEnketoViewRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsDataEnketoViewRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataEnketoViewRetrieveResponseSuccess = assetsDataEnketoViewRetrieveResponse200 & {
   headers: Headers
 }
 export type assetsDataEnketoViewRetrieveResponseError = (
   | assetsDataEnketoViewRetrieveResponse403
   | assetsDataEnketoViewRetrieveResponse404
-  | assetsDataEnketoViewRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -2847,18 +2726,10 @@ export type assetsDataValidationStatusRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsDataValidationStatusRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataValidationStatusRetrieveResponseSuccess = assetsDataValidationStatusRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsDataValidationStatusRetrieveResponseError = (
-  | assetsDataValidationStatusRetrieveResponse404
-  | assetsDataValidationStatusRetrieveResponse429
-) & {
+export type assetsDataValidationStatusRetrieveResponseError = assetsDataValidationStatusRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -2953,21 +2824,14 @@ export type assetsDataValidationStatusPartialUpdateResponse404 = {
   status: 404
 }
 
-export type assetsDataValidationStatusPartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataValidationStatusPartialUpdateResponseSuccess =
   assetsDataValidationStatusPartialUpdateResponse200 & {
     headers: Headers
   }
-export type assetsDataValidationStatusPartialUpdateResponseError = (
-  | assetsDataValidationStatusPartialUpdateResponse404
-  | assetsDataValidationStatusPartialUpdateResponse429
-) & {
-  headers: Headers
-}
+export type assetsDataValidationStatusPartialUpdateResponseError =
+  assetsDataValidationStatusPartialUpdateResponse404 & {
+    headers: Headers
+  }
 
 export type assetsDataValidationStatusPartialUpdateResponse =
   | assetsDataValidationStatusPartialUpdateResponseSuccess
@@ -3093,18 +2957,10 @@ export type assetsDataValidationStatusDestroyResponse404 = {
   status: 404
 }
 
-export type assetsDataValidationStatusDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataValidationStatusDestroyResponseSuccess = assetsDataValidationStatusDestroyResponse204 & {
   headers: Headers
 }
-export type assetsDataValidationStatusDestroyResponseError = (
-  | assetsDataValidationStatusDestroyResponse404
-  | assetsDataValidationStatusDestroyResponse429
-) & {
+export type assetsDataValidationStatusDestroyResponseError = assetsDataValidationStatusDestroyResponse404 & {
   headers: Headers
 }
 
@@ -3219,11 +3075,6 @@ export type assetsDataSupplementRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsDataSupplementRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataSupplementRetrieveResponseSuccess = assetsDataSupplementRetrieveResponse200 & {
   headers: Headers
 }
@@ -3232,7 +3083,6 @@ export type assetsDataSupplementRetrieveResponseError = (
   | assetsDataSupplementRetrieveResponse401
   | assetsDataSupplementRetrieveResponse403
   | assetsDataSupplementRetrieveResponse404
-  | assetsDataSupplementRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -3360,11 +3210,6 @@ export type assetsDataSupplementPartialUpdateResponse404 = {
   status: 404
 }
 
-export type assetsDataSupplementPartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataSupplementPartialUpdateResponseSuccess = assetsDataSupplementPartialUpdateResponse200 & {
   headers: Headers
 }
@@ -3373,7 +3218,6 @@ export type assetsDataSupplementPartialUpdateResponseError = (
   | assetsDataSupplementPartialUpdateResponse401
   | assetsDataSupplementPartialUpdateResponse403
   | assetsDataSupplementPartialUpdateResponse404
-  | assetsDataSupplementPartialUpdateResponse429
 ) & {
   headers: Headers
 }
@@ -3526,18 +3370,12 @@ export type assetsDataAttachmentsListResponse404 = {
   status: 404
 }
 
-export type assetsDataAttachmentsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataAttachmentsListResponseSuccess = assetsDataAttachmentsListResponse200 & {
   headers: Headers
 }
 export type assetsDataAttachmentsListResponseError = (
   | assetsDataAttachmentsListResponse400
   | assetsDataAttachmentsListResponse404
-  | assetsDataAttachmentsListResponse429
 ) & {
   headers: Headers
 }
@@ -3670,19 +3508,10 @@ export type attachmentRetrieveResponse404 = {
   status: 404
 }
 
-export type attachmentRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type attachmentRetrieveResponseSuccess = attachmentRetrieveResponse200 & {
   headers: Headers
 }
-export type attachmentRetrieveResponseError = (
-  | attachmentRetrieveResponse400
-  | attachmentRetrieveResponse404
-  | attachmentRetrieveResponse429
-) & {
+export type attachmentRetrieveResponseError = (attachmentRetrieveResponse400 | attachmentRetrieveResponse404) & {
   headers: Headers
 }
 
@@ -3823,15 +3652,10 @@ export type attachmentThumbnailResponse404 = {
   status: 404
 }
 
-export type attachmentThumbnailResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type attachmentThumbnailResponseSuccess = attachmentThumbnailResponse200 & {
   headers: Headers
 }
-export type attachmentThumbnailResponseError = (attachmentThumbnailResponse404 | attachmentThumbnailResponse429) & {
+export type attachmentThumbnailResponseError = attachmentThumbnailResponse404 & {
   headers: Headers
 }
 
@@ -3943,18 +3767,10 @@ export type assetsDataBulkPartialUpdateResponse404 = {
   status: 404
 }
 
-export type assetsDataBulkPartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataBulkPartialUpdateResponseSuccess = assetsDataBulkPartialUpdateResponse200 & {
   headers: Headers
 }
-export type assetsDataBulkPartialUpdateResponseError = (
-  | assetsDataBulkPartialUpdateResponse404
-  | assetsDataBulkPartialUpdateResponse429
-) & {
+export type assetsDataBulkPartialUpdateResponseError = assetsDataBulkPartialUpdateResponse404 & {
   headers: Headers
 }
 
@@ -4078,18 +3894,10 @@ export type assetsDataBulkDestroyResponse404 = {
   status: 404
 }
 
-export type assetsDataBulkDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataBulkDestroyResponseSuccess = assetsDataBulkDestroyResponse200 & {
   headers: Headers
 }
-export type assetsDataBulkDestroyResponseError = (
-  | assetsDataBulkDestroyResponse404
-  | assetsDataBulkDestroyResponse429
-) & {
+export type assetsDataBulkDestroyResponseError = assetsDataBulkDestroyResponse404 & {
   headers: Headers
 }
 
@@ -4211,18 +4019,12 @@ export type assetsDataSupplementsBulkCreateResponse404 = {
   status: 404
 }
 
-export type assetsDataSupplementsBulkCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataSupplementsBulkCreateResponseSuccess = assetsDataSupplementsBulkCreateResponse200 & {
   headers: Headers
 }
 export type assetsDataSupplementsBulkCreateResponseError = (
   | assetsDataSupplementsBulkCreateResponse400
   | assetsDataSupplementsBulkCreateResponse404
-  | assetsDataSupplementsBulkCreateResponse429
 ) & {
   headers: Headers
 }
@@ -4384,21 +4186,14 @@ export type assetsDataValidationStatusesPartialUpdateResponse404 = {
   status: 404
 }
 
-export type assetsDataValidationStatusesPartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataValidationStatusesPartialUpdateResponseSuccess =
   assetsDataValidationStatusesPartialUpdateResponse200 & {
     headers: Headers
   }
-export type assetsDataValidationStatusesPartialUpdateResponseError = (
-  | assetsDataValidationStatusesPartialUpdateResponse404
-  | assetsDataValidationStatusesPartialUpdateResponse429
-) & {
-  headers: Headers
-}
+export type assetsDataValidationStatusesPartialUpdateResponseError =
+  assetsDataValidationStatusesPartialUpdateResponse404 & {
+    headers: Headers
+  }
 
 export type assetsDataValidationStatusesPartialUpdateResponse =
   | assetsDataValidationStatusesPartialUpdateResponseSuccess
@@ -4532,18 +4327,10 @@ export type assetsDataValidationStatusesDestroyResponse404 = {
   status: 404
 }
 
-export type assetsDataValidationStatusesDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsDataValidationStatusesDestroyResponseSuccess = assetsDataValidationStatusesDestroyResponse204 & {
   headers: Headers
 }
-export type assetsDataValidationStatusesDestroyResponseError = (
-  | assetsDataValidationStatusesDestroyResponse404
-  | assetsDataValidationStatusesDestroyResponse429
-) & {
+export type assetsDataValidationStatusesDestroyResponseError = assetsDataValidationStatusesDestroyResponse404 & {
   headers: Headers
 }
 
@@ -4675,18 +4462,10 @@ export type assetsExportSettingsListResponse404 = {
   status: 404
 }
 
-export type assetsExportSettingsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsExportSettingsListResponseSuccess = assetsExportSettingsListResponse200 & {
   headers: Headers
 }
-export type assetsExportSettingsListResponseError = (
-  | assetsExportSettingsListResponse404
-  | assetsExportSettingsListResponse429
-) & {
+export type assetsExportSettingsListResponseError = assetsExportSettingsListResponse404 & {
   headers: Headers
 }
 
@@ -4792,18 +4571,12 @@ export type assetsExportSettingsCreateResponse404 = {
   status: 404
 }
 
-export type assetsExportSettingsCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsExportSettingsCreateResponseSuccess = assetsExportSettingsCreateResponse201 & {
   headers: Headers
 }
 export type assetsExportSettingsCreateResponseError = (
   | assetsExportSettingsCreateResponse400
   | assetsExportSettingsCreateResponse404
-  | assetsExportSettingsCreateResponse429
 ) & {
   headers: Headers
 }
@@ -4956,18 +4729,10 @@ export type assetsExportSettingsRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsExportSettingsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsExportSettingsRetrieveResponseSuccess = assetsExportSettingsRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsExportSettingsRetrieveResponseError = (
-  | assetsExportSettingsRetrieveResponse404
-  | assetsExportSettingsRetrieveResponse429
-) & {
+export type assetsExportSettingsRetrieveResponseError = assetsExportSettingsRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -5066,18 +4831,12 @@ export type assetsExportSettingsPartialUpdateResponse404 = {
   status: 404
 }
 
-export type assetsExportSettingsPartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsExportSettingsPartialUpdateResponseSuccess = assetsExportSettingsPartialUpdateResponse200 & {
   headers: Headers
 }
 export type assetsExportSettingsPartialUpdateResponseError = (
   | assetsExportSettingsPartialUpdateResponse400
   | assetsExportSettingsPartialUpdateResponse404
-  | assetsExportSettingsPartialUpdateResponse429
 ) & {
   headers: Headers
 }
@@ -5204,18 +4963,10 @@ export type assetsExportSettingsDestroyResponse404 = {
   status: 404
 }
 
-export type assetsExportSettingsDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsExportSettingsDestroyResponseSuccess = assetsExportSettingsDestroyResponse204 & {
   headers: Headers
 }
-export type assetsExportSettingsDestroyResponseError = (
-  | assetsExportSettingsDestroyResponse404
-  | assetsExportSettingsDestroyResponse429
-) & {
+export type assetsExportSettingsDestroyResponseError = assetsExportSettingsDestroyResponse404 & {
   headers: Headers
 }
 
@@ -5319,18 +5070,12 @@ export type assetsExportSettingsDataRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsExportSettingsDataRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsExportSettingsDataRetrieveResponseSuccess = assetsExportSettingsDataRetrieveResponse200 & {
   headers: Headers
 }
 export type assetsExportSettingsDataRetrieveResponseError = (
   | assetsExportSettingsDataRetrieveResponse400
   | assetsExportSettingsDataRetrieveResponse404
-  | assetsExportSettingsDataRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -5469,19 +5214,10 @@ export type assetsExportsListResponse404 = {
   status: 404
 }
 
-export type assetsExportsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsExportsListResponseSuccess = assetsExportsListResponse200 & {
   headers: Headers
 }
-export type assetsExportsListResponseError = (
-  | assetsExportsListResponse403
-  | assetsExportsListResponse404
-  | assetsExportsListResponse429
-) & {
+export type assetsExportsListResponseError = (assetsExportsListResponse403 | assetsExportsListResponse404) & {
   headers: Headers
 }
 
@@ -5597,11 +5333,6 @@ export type assetsExportsCreateResponse404 = {
   status: 404
 }
 
-export type assetsExportsCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsExportsCreateResponseSuccess = assetsExportsCreateResponse201 & {
   headers: Headers
 }
@@ -5609,7 +5340,6 @@ export type assetsExportsCreateResponseError = (
   | assetsExportsCreateResponse400
   | assetsExportsCreateResponse403
   | assetsExportsCreateResponse404
-  | assetsExportsCreateResponse429
 ) & {
   headers: Headers
 }
@@ -5755,18 +5485,12 @@ export type assetsExportsRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsExportsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsExportsRetrieveResponseSuccess = assetsExportsRetrieveResponse200 & {
   headers: Headers
 }
 export type assetsExportsRetrieveResponseError = (
   | assetsExportsRetrieveResponse403
   | assetsExportsRetrieveResponse404
-  | assetsExportsRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -5857,19 +5581,10 @@ export type assetsExportsDestroyResponse404 = {
   status: 404
 }
 
-export type assetsExportsDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsExportsDestroyResponseSuccess = assetsExportsDestroyResponse204 & {
   headers: Headers
 }
-export type assetsExportsDestroyResponseError = (
-  | assetsExportsDestroyResponse403
-  | assetsExportsDestroyResponse404
-  | assetsExportsDestroyResponse429
-) & {
+export type assetsExportsDestroyResponseError = (assetsExportsDestroyResponse403 | assetsExportsDestroyResponse404) & {
   headers: Headers
 }
 
@@ -5959,15 +5674,10 @@ export type assetsFilesListResponse404 = {
   status: 404
 }
 
-export type assetsFilesListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsFilesListResponseSuccess = assetsFilesListResponse200 & {
   headers: Headers
 }
-export type assetsFilesListResponseError = (assetsFilesListResponse404 | assetsFilesListResponse429) & {
+export type assetsFilesListResponseError = assetsFilesListResponse404 & {
   headers: Headers
 }
 
@@ -6071,19 +5781,10 @@ export type assetsFilesCreateResponse404 = {
   status: 404
 }
 
-export type assetsFilesCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsFilesCreateResponseSuccess = assetsFilesCreateResponse201 & {
   headers: Headers
 }
-export type assetsFilesCreateResponseError = (
-  | assetsFilesCreateResponse400
-  | assetsFilesCreateResponse404
-  | assetsFilesCreateResponse429
-) & {
+export type assetsFilesCreateResponseError = (assetsFilesCreateResponse400 | assetsFilesCreateResponse404) & {
   headers: Headers
 }
 
@@ -6216,15 +5917,10 @@ export type assetsFilesRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsFilesRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsFilesRetrieveResponseSuccess = assetsFilesRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsFilesRetrieveResponseError = (assetsFilesRetrieveResponse404 | assetsFilesRetrieveResponse429) & {
+export type assetsFilesRetrieveResponseError = assetsFilesRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -6306,15 +6002,10 @@ export type assetsFilesDestroyResponse404 = {
   status: 404
 }
 
-export type assetsFilesDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsFilesDestroyResponseSuccess = assetsFilesDestroyResponse204 & {
   headers: Headers
 }
-export type assetsFilesDestroyResponseError = (assetsFilesDestroyResponse404 | assetsFilesDestroyResponse429) & {
+export type assetsFilesDestroyResponseError = assetsFilesDestroyResponse404 & {
   headers: Headers
 }
 
@@ -6404,18 +6095,10 @@ export type assetsFilesContentRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsFilesContentRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsFilesContentRetrieveResponseSuccess = assetsFilesContentRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsFilesContentRetrieveResponseError = (
-  | assetsFilesContentRetrieveResponse404
-  | assetsFilesContentRetrieveResponse429
-) & {
+export type assetsFilesContentRetrieveResponseError = assetsFilesContentRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -6502,15 +6185,10 @@ export type assetsPairedDataListResponse404 = {
   status: 404
 }
 
-export type assetsPairedDataListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsPairedDataListResponseSuccess = assetsPairedDataListResponse200 & {
   headers: Headers
 }
-export type assetsPairedDataListResponseError = (assetsPairedDataListResponse404 | assetsPairedDataListResponse429) & {
+export type assetsPairedDataListResponseError = assetsPairedDataListResponse404 & {
   headers: Headers
 }
 
@@ -6613,18 +6291,12 @@ export type assetsPairedDataCreateResponse404 = {
   status: 404
 }
 
-export type assetsPairedDataCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsPairedDataCreateResponseSuccess = assetsPairedDataCreateResponse201 & {
   headers: Headers
 }
 export type assetsPairedDataCreateResponseError = (
   | assetsPairedDataCreateResponse400
   | assetsPairedDataCreateResponse404
-  | assetsPairedDataCreateResponse429
 ) & {
   headers: Headers
 }
@@ -6740,18 +6412,10 @@ export type assetsPairedDataRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsPairedDataRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsPairedDataRetrieveResponseSuccess = assetsPairedDataRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsPairedDataRetrieveResponseError = (
-  | assetsPairedDataRetrieveResponse404
-  | assetsPairedDataRetrieveResponse429
-) & {
+export type assetsPairedDataRetrieveResponseError = assetsPairedDataRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -6843,18 +6507,12 @@ export type assetsPairedDataPartialUpdateResponse404 = {
   status: 404
 }
 
-export type assetsPairedDataPartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsPairedDataPartialUpdateResponseSuccess = assetsPairedDataPartialUpdateResponse200 & {
   headers: Headers
 }
 export type assetsPairedDataPartialUpdateResponseError = (
   | assetsPairedDataPartialUpdateResponse400
   | assetsPairedDataPartialUpdateResponse404
-  | assetsPairedDataPartialUpdateResponse429
 ) & {
   headers: Headers
 }
@@ -6978,18 +6636,10 @@ export type assetsPairedDataDestroyResponse404 = {
   status: 404
 }
 
-export type assetsPairedDataDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsPairedDataDestroyResponseSuccess = assetsPairedDataDestroyResponse204 & {
   headers: Headers
 }
-export type assetsPairedDataDestroyResponseError = (
-  | assetsPairedDataDestroyResponse404
-  | assetsPairedDataDestroyResponse429
-) & {
+export type assetsPairedDataDestroyResponseError = assetsPairedDataDestroyResponse404 & {
   headers: Headers
 }
 
@@ -7081,18 +6731,10 @@ export type assetsPairedDataExternalRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsPairedDataExternalRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsPairedDataExternalRetrieveResponseSuccess = assetsPairedDataExternalRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsPairedDataExternalRetrieveResponseError = (
-  | assetsPairedDataExternalRetrieveResponse404
-  | assetsPairedDataExternalRetrieveResponse429
-) & {
+export type assetsPairedDataExternalRetrieveResponseError = assetsPairedDataExternalRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -7277,18 +6919,10 @@ export type assetsReportsRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsReportsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsReportsRetrieveResponseSuccess = assetsReportsRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsReportsRetrieveResponseError = (
-  | assetsReportsRetrieveResponse404
-  | assetsReportsRetrieveResponse429
-) & {
+export type assetsReportsRetrieveResponseError = assetsReportsRetrieveResponse404 & {
   headers: Headers
 }
 

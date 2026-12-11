@@ -69,15 +69,10 @@ export type assetSnapshotsListResponse401 = {
   status: 401
 }
 
-export type assetSnapshotsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetSnapshotsListResponseSuccess = assetSnapshotsListResponse200 & {
   headers: Headers
 }
-export type assetSnapshotsListResponseError = (assetSnapshotsListResponse401 | assetSnapshotsListResponse429) & {
+export type assetSnapshotsListResponseError = assetSnapshotsListResponse401 & {
   headers: Headers
 }
 
@@ -170,19 +165,10 @@ export type assetSnapshotsCreateResponse401 = {
   status: 401
 }
 
-export type assetSnapshotsCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetSnapshotsCreateResponseSuccess = assetSnapshotsCreateResponse201 & {
   headers: Headers
 }
-export type assetSnapshotsCreateResponseError = (
-  | assetSnapshotsCreateResponse400
-  | assetSnapshotsCreateResponse401
-  | assetSnapshotsCreateResponse429
-) & {
+export type assetSnapshotsCreateResponseError = (assetSnapshotsCreateResponse400 | assetSnapshotsCreateResponse401) & {
   headers: Headers
 }
 
@@ -302,18 +288,12 @@ export type assetSnapshotsRetrieveResponse404 = {
   status: 404
 }
 
-export type assetSnapshotsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetSnapshotsRetrieveResponseSuccess = assetSnapshotsRetrieveResponse200 & {
   headers: Headers
 }
 export type assetSnapshotsRetrieveResponseError = (
   | assetSnapshotsRetrieveResponse401
   | assetSnapshotsRetrieveResponse404
-  | assetSnapshotsRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -420,18 +400,12 @@ export type assetSnapshotsDestroyResponse404 = {
   status: 404
 }
 
-export type assetSnapshotsDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetSnapshotsDestroyResponseSuccess = assetSnapshotsDestroyResponse204 & {
   headers: Headers
 }
 export type assetSnapshotsDestroyResponseError = (
   | assetSnapshotsDestroyResponse401
   | assetSnapshotsDestroyResponse404
-  | assetSnapshotsDestroyResponse429
 ) & {
   headers: Headers
 }
@@ -520,15 +494,9 @@ export type assetSnapshotsPreviewRetrieveResponse404 = {
   data: ErrorDetail
   status: 404
 }
-
-export type assetSnapshotsPreviewRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
 export type assetSnapshotsPreviewRetrieveResponseError = (
   | assetSnapshotsPreviewRetrieveResponse302
   | assetSnapshotsPreviewRetrieveResponse404
-  | assetSnapshotsPreviewRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -617,18 +585,10 @@ export type assetSnapshotsXformRetrieveResponse404 = {
   status: 404
 }
 
-export type assetSnapshotsXformRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetSnapshotsXformRetrieveResponseSuccess = assetSnapshotsXformRetrieveResponse200 & {
   headers: Headers
 }
-export type assetSnapshotsXformRetrieveResponseError = (
-  | assetSnapshotsXformRetrieveResponse404
-  | assetSnapshotsXformRetrieveResponse429
-) & {
+export type assetSnapshotsXformRetrieveResponseError = assetSnapshotsXformRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -661,7 +621,7 @@ export const getAssetSnapshotsXformRetrieveQueryKey = (uidAssetSnapshot: string)
 
 export const getAssetSnapshotsXformRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetSnapshotsXformRetrieve>>,
-  TError = void | ErrorDetail,
+  TError = void,
 >(
   uidAssetSnapshot: string,
   options?: {
@@ -687,11 +647,11 @@ export const getAssetSnapshotsXformRetrieveQueryOptions = <
 export type AssetSnapshotsXformRetrieveQueryResult = NonNullable<
   Awaited<ReturnType<typeof assetSnapshotsXformRetrieve>>
 >
-export type AssetSnapshotsXformRetrieveQueryError = void | ErrorDetail
+export type AssetSnapshotsXformRetrieveQueryError = void
 
 export function useAssetSnapshotsXformRetrieve<
   TData = Awaited<ReturnType<typeof assetSnapshotsXformRetrieve>>,
-  TError = void | ErrorDetail,
+  TError = void,
 >(
   uidAssetSnapshot: string,
   options?: {
@@ -716,21 +676,14 @@ export type assetSnapshotsXmlWithDisclaimerRetrieveResponse404 = {
   status: 404
 }
 
-export type assetSnapshotsXmlWithDisclaimerRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetSnapshotsXmlWithDisclaimerRetrieveResponseSuccess =
   assetSnapshotsXmlWithDisclaimerRetrieveResponse200 & {
     headers: Headers
   }
-export type assetSnapshotsXmlWithDisclaimerRetrieveResponseError = (
-  | assetSnapshotsXmlWithDisclaimerRetrieveResponse404
-  | assetSnapshotsXmlWithDisclaimerRetrieveResponse429
-) & {
-  headers: Headers
-}
+export type assetSnapshotsXmlWithDisclaimerRetrieveResponseError =
+  assetSnapshotsXmlWithDisclaimerRetrieveResponse404 & {
+    headers: Headers
+  }
 
 export type assetSnapshotsXmlWithDisclaimerRetrieveResponse =
   | assetSnapshotsXmlWithDisclaimerRetrieveResponseSuccess
@@ -823,18 +776,10 @@ export type assetsContentRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsContentRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsContentRetrieveResponseSuccess = assetsContentRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsContentRetrieveResponseError = (
-  | assetsContentRetrieveResponse404
-  | assetsContentRetrieveResponse429
-) & {
+export type assetsContentRetrieveResponseError = assetsContentRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -916,18 +861,10 @@ export type assetsTableViewRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsTableViewRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsTableViewRetrieveResponseSuccess = assetsTableViewRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsTableViewRetrieveResponseError = (
-  | assetsTableViewRetrieveResponse404
-  | assetsTableViewRetrieveResponse429
-) & {
+export type assetsTableViewRetrieveResponseError = assetsTableViewRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -958,7 +895,7 @@ export const getAssetsTableViewRetrieveQueryKey = (uidAsset: string) => {
 
 export const getAssetsTableViewRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsTableViewRetrieve>>,
-  TError = void | ErrorDetail,
+  TError = void,
 >(
   uidAsset: string,
   options?: {
@@ -982,12 +919,9 @@ export const getAssetsTableViewRetrieveQueryOptions = <
 }
 
 export type AssetsTableViewRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof assetsTableViewRetrieve>>>
-export type AssetsTableViewRetrieveQueryError = void | ErrorDetail
+export type AssetsTableViewRetrieveQueryError = void
 
-export function useAssetsTableViewRetrieve<
-  TData = Awaited<ReturnType<typeof assetsTableViewRetrieve>>,
-  TError = void | ErrorDetail,
->(
+export function useAssetsTableViewRetrieve<TData = Awaited<ReturnType<typeof assetsTableViewRetrieve>>, TError = void>(
   uidAsset: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsTableViewRetrieve>>, TError, TData>
@@ -1011,18 +945,10 @@ export type assetsValidContentRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsValidContentRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsValidContentRetrieveResponseSuccess = assetsValidContentRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsValidContentRetrieveResponseError = (
-  | assetsValidContentRetrieveResponse404
-  | assetsValidContentRetrieveResponse429
-) & {
+export type assetsValidContentRetrieveResponseError = assetsValidContentRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -1106,15 +1032,10 @@ export type assetsXlsRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsXlsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsXlsRetrieveResponseSuccess = assetsXlsRetrieveResponse200 & {
   headers: Headers
 }
-export type assetsXlsRetrieveResponseError = (assetsXlsRetrieveResponse404 | assetsXlsRetrieveResponse429) & {
+export type assetsXlsRetrieveResponseError = assetsXlsRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -1141,10 +1062,7 @@ export const getAssetsXlsRetrieveQueryKey = (uidAsset: string) => {
   return ['api', 'v2', 'assets', uidAsset, 'xls'] as const
 }
 
-export const getAssetsXlsRetrieveQueryOptions = <
-  TData = Awaited<ReturnType<typeof assetsXlsRetrieve>>,
-  TError = void | ErrorDetail,
->(
+export const getAssetsXlsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof assetsXlsRetrieve>>, TError = void>(
   uidAsset: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsXlsRetrieve>>, TError, TData>
@@ -1167,12 +1085,9 @@ export const getAssetsXlsRetrieveQueryOptions = <
 }
 
 export type AssetsXlsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof assetsXlsRetrieve>>>
-export type AssetsXlsRetrieveQueryError = void | ErrorDetail
+export type AssetsXlsRetrieveQueryError = void
 
-export function useAssetsXlsRetrieve<
-  TData = Awaited<ReturnType<typeof assetsXlsRetrieve>>,
-  TError = void | ErrorDetail,
->(
+export function useAssetsXlsRetrieve<TData = Awaited<ReturnType<typeof assetsXlsRetrieve>>, TError = void>(
   uidAsset: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsXlsRetrieve>>, TError, TData>

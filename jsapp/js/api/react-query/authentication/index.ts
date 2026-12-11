@@ -12,8 +12,6 @@
 import { useMutation } from '@tanstack/react-query'
 import type { MutationFunction, UseMutationOptions, UseMutationResult } from '@tanstack/react-query'
 
-import type { ErrorDetail } from '../../models/errorDetail'
-
 import type { SocialAccountProvisioningResponse } from '../../models/socialAccountProvisioningResponse'
 
 import { fetchWithAuth } from '../../orval.mutator'
@@ -25,21 +23,11 @@ export type socialAccountsProvisioningCreateResponse200 = {
   status: 200
 }
 
-export type socialAccountsProvisioningCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type socialAccountsProvisioningCreateResponseSuccess = socialAccountsProvisioningCreateResponse200 & {
   headers: Headers
 }
-export type socialAccountsProvisioningCreateResponseError = socialAccountsProvisioningCreateResponse429 & {
-  headers: Headers
-}
 
-export type socialAccountsProvisioningCreateResponse =
-  | socialAccountsProvisioningCreateResponseSuccess
-  | socialAccountsProvisioningCreateResponseError
+export type socialAccountsProvisioningCreateResponse = socialAccountsProvisioningCreateResponseSuccess
 
 export const getSocialAccountsProvisioningCreateUrl = () => {
   return `/api/v2/social-accounts/provisioning/`
@@ -103,7 +91,7 @@ export const socialAccountsProvisioningCreate = async (
 
 export const getSocialAccountsProvisioningCreateMutationKey = () => ['socialAccountsProvisioningCreate'] as const
 
-export const getSocialAccountsProvisioningCreateMutationOptions = <TError = ErrorDetail, TContext = unknown>(options?: {
+export const getSocialAccountsProvisioningCreateMutationOptions = <TError = unknown, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<Awaited<ReturnType<typeof socialAccountsProvisioningCreate>>, TError, void, TContext>
   request?: SecondParameter<typeof fetchWithAuth>
 }): UseMutationOptions<Awaited<ReturnType<typeof socialAccountsProvisioningCreate>>, TError, void, TContext> => {
@@ -125,9 +113,9 @@ export type SocialAccountsProvisioningCreateMutationResult = NonNullable<
   Awaited<ReturnType<typeof socialAccountsProvisioningCreate>>
 >
 
-export type SocialAccountsProvisioningCreateMutationError = ErrorDetail
+export type SocialAccountsProvisioningCreateMutationError = unknown
 
-export const useSocialAccountsProvisioningCreate = <TError = ErrorDetail, TContext = unknown>(options?: {
+export const useSocialAccountsProvisioningCreate = <TError = unknown, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<Awaited<ReturnType<typeof socialAccountsProvisioningCreate>>, TError, void, TContext>
   request?: SecondParameter<typeof fetchWithAuth>
 }): UseMutationResult<Awaited<ReturnType<typeof socialAccountsProvisioningCreate>>, TError, void, TContext> => {

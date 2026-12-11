@@ -126,10 +126,6 @@ import type { ServiceUsageResponse } from '../../models/serviceUsageResponse'
 
 import type { SocialAccount } from '../../models/socialAccount'
 
-import type { UserAssetSettings } from '../../models/userAssetSettings'
-
-import type { UserAssetSettingsCreateRequest } from '../../models/userAssetSettingsCreateRequest'
-
 import type { UserRetrieveResponse } from '../../models/userRetrieveResponse'
 
 import type { UsersListParams } from '../../models/usersListParams'
@@ -180,15 +176,10 @@ export type assetUsageListResponse401 = {
   status: 401
 }
 
-export type assetUsageListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetUsageListResponseSuccess = assetUsageListResponse200 & {
   headers: Headers
 }
-export type assetUsageListResponseError = (assetUsageListResponse401 | assetUsageListResponse429) & {
+export type assetUsageListResponseError = assetUsageListResponse401 & {
   headers: Headers
 }
 
@@ -447,15 +438,10 @@ export type organizationsListResponse404 = {
   status: 404
 }
 
-export type organizationsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsListResponseSuccess = organizationsListResponse200 & {
   headers: Headers
 }
-export type organizationsListResponseError = (organizationsListResponse404 | organizationsListResponse429) & {
+export type organizationsListResponseError = organizationsListResponse404 & {
   headers: Headers
 }
 
@@ -543,18 +529,10 @@ export type organizationsRetrieveResponse404 = {
   status: 404
 }
 
-export type organizationsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsRetrieveResponseSuccess = organizationsRetrieveResponse200 & {
   headers: Headers
 }
-export type organizationsRetrieveResponseError = (
-  | organizationsRetrieveResponse404
-  | organizationsRetrieveResponse429
-) & {
+export type organizationsRetrieveResponseError = organizationsRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -641,18 +619,12 @@ export type organizationsPartialUpdateResponse404 = {
   status: 404
 }
 
-export type organizationsPartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsPartialUpdateResponseSuccess = organizationsPartialUpdateResponse200 & {
   headers: Headers
 }
 export type organizationsPartialUpdateResponseError = (
   | organizationsPartialUpdateResponse400
   | organizationsPartialUpdateResponse404
-  | organizationsPartialUpdateResponse429
 ) & {
   headers: Headers
 }
@@ -769,18 +741,10 @@ export type organizationsAssetUsageListResponse404 = {
   status: 404
 }
 
-export type organizationsAssetUsageListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsAssetUsageListResponseSuccess = organizationsAssetUsageListResponse200 & {
   headers: Headers
 }
-export type organizationsAssetUsageListResponseError = (
-  | organizationsAssetUsageListResponse404
-  | organizationsAssetUsageListResponse429
-) & {
+export type organizationsAssetUsageListResponseError = organizationsAssetUsageListResponse404 & {
   headers: Headers
 }
 
@@ -894,18 +858,10 @@ export type organizationsAssetsRetrieveResponse404 = {
   status: 404
 }
 
-export type organizationsAssetsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsAssetsRetrieveResponseSuccess = organizationsAssetsRetrieveResponse200 & {
   headers: Headers
 }
-export type organizationsAssetsRetrieveResponseError = (
-  | organizationsAssetsRetrieveResponse404
-  | organizationsAssetsRetrieveResponse429
-) & {
+export type organizationsAssetsRetrieveResponseError = organizationsAssetsRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -1000,18 +956,10 @@ export type organizationsAssetsCountsRetrieveResponse404 = {
   status: 404
 }
 
-export type organizationsAssetsCountsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsAssetsCountsRetrieveResponseSuccess = organizationsAssetsCountsRetrieveResponse200 & {
   headers: Headers
 }
-export type organizationsAssetsCountsRetrieveResponseError = (
-  | organizationsAssetsCountsRetrieveResponse404
-  | organizationsAssetsCountsRetrieveResponse429
-) & {
+export type organizationsAssetsCountsRetrieveResponseError = organizationsAssetsCountsRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -1102,19 +1050,11 @@ export type organizationsAssetsMinimalListRetrieveResponse404 = {
   status: 404
 }
 
-export type organizationsAssetsMinimalListRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsAssetsMinimalListRetrieveResponseSuccess =
   organizationsAssetsMinimalListRetrieveResponse200 & {
     headers: Headers
   }
-export type organizationsAssetsMinimalListRetrieveResponseError = (
-  | organizationsAssetsMinimalListRetrieveResponse404
-  | organizationsAssetsMinimalListRetrieveResponse429
-) & {
+export type organizationsAssetsMinimalListRetrieveResponseError = organizationsAssetsMinimalListRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -1232,18 +1172,10 @@ export type organizationsInvitesListResponse404 = {
   status: 404
 }
 
-export type organizationsInvitesListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsInvitesListResponseSuccess = organizationsInvitesListResponse200 & {
   headers: Headers
 }
-export type organizationsInvitesListResponseError = (
-  | organizationsInvitesListResponse404
-  | organizationsInvitesListResponse429
-) & {
+export type organizationsInvitesListResponseError = organizationsInvitesListResponse404 & {
   headers: Headers
 }
 
@@ -1350,18 +1282,12 @@ export type organizationsInvitesCreateResponse404 = {
   status: 404
 }
 
-export type organizationsInvitesCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsInvitesCreateResponseSuccess = organizationsInvitesCreateResponse201 & {
   headers: Headers
 }
 export type organizationsInvitesCreateResponseError = (
   | organizationsInvitesCreateResponse400
   | organizationsInvitesCreateResponse404
-  | organizationsInvitesCreateResponse429
 ) & {
   headers: Headers
 }
@@ -1479,18 +1405,10 @@ export type organizationsInvitesRetrieveResponse404 = {
   status: 404
 }
 
-export type organizationsInvitesRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsInvitesRetrieveResponseSuccess = organizationsInvitesRetrieveResponse200 & {
   headers: Headers
 }
-export type organizationsInvitesRetrieveResponseError = (
-  | organizationsInvitesRetrieveResponse404
-  | organizationsInvitesRetrieveResponse429
-) & {
+export type organizationsInvitesRetrieveResponseError = organizationsInvitesRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -1592,11 +1510,6 @@ export type organizationsInvitesPartialUpdateResponse404 = {
   status: 404
 }
 
-export type organizationsInvitesPartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsInvitesPartialUpdateResponseSuccess = organizationsInvitesPartialUpdateResponse200 & {
   headers: Headers
 }
@@ -1604,7 +1517,6 @@ export type organizationsInvitesPartialUpdateResponseError = (
   | organizationsInvitesPartialUpdateResponse400
   | organizationsInvitesPartialUpdateResponse403
   | organizationsInvitesPartialUpdateResponse404
-  | organizationsInvitesPartialUpdateResponse429
 ) & {
   headers: Headers
 }
@@ -1737,18 +1649,12 @@ export type organizationsInvitesDestroyResponse404 = {
   status: 404
 }
 
-export type organizationsInvitesDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsInvitesDestroyResponseSuccess = organizationsInvitesDestroyResponse204 & {
   headers: Headers
 }
 export type organizationsInvitesDestroyResponseError = (
   | organizationsInvitesDestroyResponse403
   | organizationsInvitesDestroyResponse404
-  | organizationsInvitesDestroyResponse429
 ) & {
   headers: Headers
 }
@@ -1845,18 +1751,10 @@ export type organizationsMembersListResponse404 = {
   status: 404
 }
 
-export type organizationsMembersListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsMembersListResponseSuccess = organizationsMembersListResponse200 & {
   headers: Headers
 }
-export type organizationsMembersListResponseError = (
-  | organizationsMembersListResponse404
-  | organizationsMembersListResponse429
-) & {
+export type organizationsMembersListResponseError = organizationsMembersListResponse404 & {
   headers: Headers
 }
 
@@ -1991,18 +1889,10 @@ export type organizationsMembersRetrieveResponse404 = {
   status: 404
 }
 
-export type organizationsMembersRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsMembersRetrieveResponseSuccess = organizationsMembersRetrieveResponse200 & {
   headers: Headers
 }
-export type organizationsMembersRetrieveResponseError = (
-  | organizationsMembersRetrieveResponse404
-  | organizationsMembersRetrieveResponse429
-) & {
+export type organizationsMembersRetrieveResponseError = organizationsMembersRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -2106,11 +1996,6 @@ export type organizationsMembersPartialUpdateResponse404 = {
   status: 404
 }
 
-export type organizationsMembersPartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsMembersPartialUpdateResponseSuccess = organizationsMembersPartialUpdateResponse200 & {
   headers: Headers
 }
@@ -2118,7 +2003,6 @@ export type organizationsMembersPartialUpdateResponseError = (
   | organizationsMembersPartialUpdateResponse400
   | organizationsMembersPartialUpdateResponse403
   | organizationsMembersPartialUpdateResponse404
-  | organizationsMembersPartialUpdateResponse429
 ) & {
   headers: Headers
 }
@@ -2259,11 +2143,6 @@ export type organizationsMembersDestroyResponse404 = {
   status: 404
 }
 
-export type organizationsMembersDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsMembersDestroyResponseSuccess = organizationsMembersDestroyResponse204 & {
   headers: Headers
 }
@@ -2271,7 +2150,6 @@ export type organizationsMembersDestroyResponseError = (
   | organizationsMembersDestroyResponse400
   | organizationsMembersDestroyResponse403
   | organizationsMembersDestroyResponse404
-  | organizationsMembersDestroyResponse429
 ) & {
   headers: Headers
 }
@@ -2371,18 +2249,10 @@ export type organizationsOwnershipTransfersListResponse404 = {
   status: 404
 }
 
-export type organizationsOwnershipTransfersListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsOwnershipTransfersListResponseSuccess = organizationsOwnershipTransfersListResponse200 & {
   headers: Headers
 }
-export type organizationsOwnershipTransfersListResponseError = (
-  | organizationsOwnershipTransfersListResponse404
-  | organizationsOwnershipTransfersListResponse429
-) & {
+export type organizationsOwnershipTransfersListResponseError = organizationsOwnershipTransfersListResponse404 & {
   headers: Headers
 }
 
@@ -2503,18 +2373,12 @@ export type organizationsOwnershipTransfersCreateResponse404 = {
   status: 404
 }
 
-export type organizationsOwnershipTransfersCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsOwnershipTransfersCreateResponseSuccess = organizationsOwnershipTransfersCreateResponse201 & {
   headers: Headers
 }
 export type organizationsOwnershipTransfersCreateResponseError = (
   | organizationsOwnershipTransfersCreateResponse400
   | organizationsOwnershipTransfersCreateResponse404
-  | organizationsOwnershipTransfersCreateResponse429
 ) & {
   headers: Headers
 }
@@ -2643,21 +2507,14 @@ export type organizationsOwnershipTransfersRetrieveResponse404 = {
   status: 404
 }
 
-export type organizationsOwnershipTransfersRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsOwnershipTransfersRetrieveResponseSuccess =
   organizationsOwnershipTransfersRetrieveResponse200 & {
     headers: Headers
   }
-export type organizationsOwnershipTransfersRetrieveResponseError = (
-  | organizationsOwnershipTransfersRetrieveResponse404
-  | organizationsOwnershipTransfersRetrieveResponse429
-) & {
-  headers: Headers
-}
+export type organizationsOwnershipTransfersRetrieveResponseError =
+  organizationsOwnershipTransfersRetrieveResponse404 & {
+    headers: Headers
+  }
 
 export type organizationsOwnershipTransfersRetrieveResponse =
   | organizationsOwnershipTransfersRetrieveResponseSuccess
@@ -2767,11 +2624,6 @@ export type organizationsOwnershipTransfersAcceptPartialUpdateResponse404 = {
   status: 404
 }
 
-export type organizationsOwnershipTransfersAcceptPartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsOwnershipTransfersAcceptPartialUpdateResponseSuccess =
   organizationsOwnershipTransfersAcceptPartialUpdateResponse200 & {
     headers: Headers
@@ -2781,7 +2633,6 @@ export type organizationsOwnershipTransfersAcceptPartialUpdateResponseError = (
   | organizationsOwnershipTransfersAcceptPartialUpdateResponse401
   | organizationsOwnershipTransfersAcceptPartialUpdateResponse403
   | organizationsOwnershipTransfersAcceptPartialUpdateResponse404
-  | organizationsOwnershipTransfersAcceptPartialUpdateResponse429
 ) & {
   headers: Headers
 }
@@ -2909,11 +2760,6 @@ export type organizationsOwnershipTransfersCancelPartialUpdateResponse404 = {
   status: 404
 }
 
-export type organizationsOwnershipTransfersCancelPartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsOwnershipTransfersCancelPartialUpdateResponseSuccess =
   organizationsOwnershipTransfersCancelPartialUpdateResponse200 & {
     headers: Headers
@@ -2923,7 +2769,6 @@ export type organizationsOwnershipTransfersCancelPartialUpdateResponseError = (
   | organizationsOwnershipTransfersCancelPartialUpdateResponse401
   | organizationsOwnershipTransfersCancelPartialUpdateResponse403
   | organizationsOwnershipTransfersCancelPartialUpdateResponse404
-  | organizationsOwnershipTransfersCancelPartialUpdateResponse429
 ) & {
   headers: Headers
 }
@@ -3049,11 +2894,6 @@ export type organizationsOwnershipTransfersDeclinePartialUpdateResponse404 = {
   status: 404
 }
 
-export type organizationsOwnershipTransfersDeclinePartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsOwnershipTransfersDeclinePartialUpdateResponseSuccess =
   organizationsOwnershipTransfersDeclinePartialUpdateResponse200 & {
     headers: Headers
@@ -3063,7 +2903,6 @@ export type organizationsOwnershipTransfersDeclinePartialUpdateResponseError = (
   | organizationsOwnershipTransfersDeclinePartialUpdateResponse401
   | organizationsOwnershipTransfersDeclinePartialUpdateResponse403
   | organizationsOwnershipTransfersDeclinePartialUpdateResponse404
-  | organizationsOwnershipTransfersDeclinePartialUpdateResponse429
 ) & {
   headers: Headers
 }
@@ -3309,18 +3148,10 @@ export type organizationsServiceUsageRetrieveResponse404 = {
   status: 404
 }
 
-export type organizationsServiceUsageRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type organizationsServiceUsageRetrieveResponseSuccess = organizationsServiceUsageRetrieveResponse200 & {
   headers: Headers
 }
-export type organizationsServiceUsageRetrieveResponseError = (
-  | organizationsServiceUsageRetrieveResponse404
-  | organizationsServiceUsageRetrieveResponse429
-) & {
+export type organizationsServiceUsageRetrieveResponseError = organizationsServiceUsageRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -3419,15 +3250,10 @@ export type projectViewsListResponse403 = {
   status: 403
 }
 
-export type projectViewsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type projectViewsListResponseSuccess = projectViewsListResponse200 & {
   headers: Headers
 }
-export type projectViewsListResponseError = (projectViewsListResponse403 | projectViewsListResponse429) & {
+export type projectViewsListResponseError = projectViewsListResponse403 & {
   headers: Headers
 }
 
@@ -3520,19 +3346,10 @@ export type projectViewsRetrieveResponse404 = {
   status: 404
 }
 
-export type projectViewsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type projectViewsRetrieveResponseSuccess = projectViewsRetrieveResponse200 & {
   headers: Headers
 }
-export type projectViewsRetrieveResponseError = (
-  | projectViewsRetrieveResponse403
-  | projectViewsRetrieveResponse404
-  | projectViewsRetrieveResponse429
-) & {
+export type projectViewsRetrieveResponseError = (projectViewsRetrieveResponse403 | projectViewsRetrieveResponse404) & {
   headers: Headers
 }
 
@@ -3626,11 +3443,6 @@ export type projectViewsExportRetrieveResponse404 = {
   status: 404
 }
 
-export type projectViewsExportRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type projectViewsExportRetrieveResponseSuccess = projectViewsExportRetrieveResponse200 & {
   headers: Headers
 }
@@ -3639,7 +3451,6 @@ export type projectViewsExportRetrieveResponseError = (
   | projectViewsExportRetrieveResponse401
   | projectViewsExportRetrieveResponse403
   | projectViewsExportRetrieveResponse404
-  | projectViewsExportRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -3744,11 +3555,6 @@ export type projectViewsExportCreateResponse404 = {
   status: 404
 }
 
-export type projectViewsExportCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type projectViewsExportCreateResponseSuccess = projectViewsExportCreateResponse200 & {
   headers: Headers
 }
@@ -3757,7 +3563,6 @@ export type projectViewsExportCreateResponseError = (
   | projectViewsExportCreateResponse401
   | projectViewsExportCreateResponse403
   | projectViewsExportCreateResponse404
-  | projectViewsExportCreateResponse429
 ) & {
   headers: Headers
 }
@@ -3865,11 +3670,6 @@ export type projectViewsAssetsRetrieveResponse404 = {
   status: 404
 }
 
-export type projectViewsAssetsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type projectViewsAssetsRetrieveResponseSuccess = projectViewsAssetsRetrieveResponse200 & {
   headers: Headers
 }
@@ -3877,7 +3677,6 @@ export type projectViewsAssetsRetrieveResponseError = (
   | projectViewsAssetsRetrieveResponse400
   | projectViewsAssetsRetrieveResponse401
   | projectViewsAssetsRetrieveResponse404
-  | projectViewsAssetsRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -3982,18 +3781,10 @@ export type projectViewsAssetsCountsRetrieveResponse404 = {
   status: 404
 }
 
-export type projectViewsAssetsCountsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type projectViewsAssetsCountsRetrieveResponseSuccess = projectViewsAssetsCountsRetrieveResponse200 & {
   headers: Headers
 }
-export type projectViewsAssetsCountsRetrieveResponseError = (
-  | projectViewsAssetsCountsRetrieveResponse404
-  | projectViewsAssetsCountsRetrieveResponse429
-) & {
+export type projectViewsAssetsCountsRetrieveResponseError = projectViewsAssetsCountsRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -4084,18 +3875,10 @@ export type projectViewsAssetsMinimalListRetrieveResponse404 = {
   status: 404
 }
 
-export type projectViewsAssetsMinimalListRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type projectViewsAssetsMinimalListRetrieveResponseSuccess = projectViewsAssetsMinimalListRetrieveResponse200 & {
   headers: Headers
 }
-export type projectViewsAssetsMinimalListRetrieveResponseError = (
-  | projectViewsAssetsMinimalListRetrieveResponse404
-  | projectViewsAssetsMinimalListRetrieveResponse429
-) & {
+export type projectViewsAssetsMinimalListRetrieveResponseError = projectViewsAssetsMinimalListRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -4218,18 +4001,12 @@ export type projectViewsUsersRetrieveResponse404 = {
   status: 404
 }
 
-export type projectViewsUsersRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type projectViewsUsersRetrieveResponseSuccess = projectViewsUsersRetrieveResponse200 & {
   headers: Headers
 }
 export type projectViewsUsersRetrieveResponseError = (
   | projectViewsUsersRetrieveResponse403
   | projectViewsUsersRetrieveResponse404
-  | projectViewsUsersRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -4332,15 +4109,10 @@ export type serviceUsageListResponse401 = {
   status: 401
 }
 
-export type serviceUsageListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type serviceUsageListResponseSuccess = serviceUsageListResponse200 & {
   headers: Headers
 }
-export type serviceUsageListResponseError = (serviceUsageListResponse401 | serviceUsageListResponse429) & {
+export type serviceUsageListResponseError = serviceUsageListResponse401 & {
   headers: Headers
 }
 
@@ -4421,15 +4193,10 @@ export type usersListResponse403 = {
   status: 403
 }
 
-export type usersListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type usersListResponseSuccess = usersListResponse200 & {
   headers: Headers
 }
-export type usersListResponseError = (usersListResponse403 | usersListResponse429) & {
+export type usersListResponseError = usersListResponse403 & {
   headers: Headers
 }
 
@@ -4527,15 +4294,10 @@ export type usersRetrieveResponse404 = {
   status: 404
 }
 
-export type usersRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type usersRetrieveResponseSuccess = usersRetrieveResponse200 & {
   headers: Headers
 }
-export type usersRetrieveResponseError = (usersRetrieveResponse404 | usersRetrieveResponse429) & {
+export type usersRetrieveResponseError = usersRetrieveResponse404 & {
   headers: Headers
 }
 
@@ -4608,19 +4370,11 @@ export type logoutCreateResponse200 = {
   status: 200
 }
 
-export type logoutCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type logoutCreateResponseSuccess = logoutCreateResponse200 & {
   headers: Headers
 }
-export type logoutCreateResponseError = logoutCreateResponse429 & {
-  headers: Headers
-}
 
-export type logoutCreateResponse = logoutCreateResponseSuccess | logoutCreateResponseError
+export type logoutCreateResponse = logoutCreateResponseSuccess
 
 export const getLogoutCreateUrl = () => {
   return `/logout/`
@@ -4640,7 +4394,7 @@ export const logoutCreate = async (options?: Parameters<typeof fetchWithAuth>[1]
 
 export const getLogoutCreateMutationKey = () => ['logoutCreate'] as const
 
-export const getLogoutCreateMutationOptions = <TError = ErrorDetail, TContext = unknown>(options?: {
+export const getLogoutCreateMutationOptions = <TError = unknown, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<Awaited<ReturnType<typeof logoutCreate>>, TError, void, TContext>
   request?: SecondParameter<typeof fetchWithAuth>
 }): UseMutationOptions<Awaited<ReturnType<typeof logoutCreate>>, TError, void, TContext> => {
@@ -4660,9 +4414,9 @@ export const getLogoutCreateMutationOptions = <TError = ErrorDetail, TContext = 
 
 export type LogoutCreateMutationResult = NonNullable<Awaited<ReturnType<typeof logoutCreate>>>
 
-export type LogoutCreateMutationError = ErrorDetail
+export type LogoutCreateMutationError = unknown
 
-export const useLogoutCreate = <TError = ErrorDetail, TContext = unknown>(options?: {
+export const useLogoutCreate = <TError = unknown, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<Awaited<ReturnType<typeof logoutCreate>>, TError, void, TContext>
   request?: SecondParameter<typeof fetchWithAuth>
 }): UseMutationResult<Awaited<ReturnType<typeof logoutCreate>>, TError, void, TContext> => {
@@ -4678,15 +4432,10 @@ export type meRetrieveResponse401 = {
   status: 401
 }
 
-export type meRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type meRetrieveResponseSuccess = meRetrieveResponse200 & {
   headers: Headers
 }
-export type meRetrieveResponseError = (meRetrieveResponse401 | meRetrieveResponse429) & {
+export type meRetrieveResponseError = meRetrieveResponse401 & {
   headers: Headers
 }
 
@@ -4760,19 +4509,10 @@ export type mePartialUpdateResponse401 = {
   status: 401
 }
 
-export type mePartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type mePartialUpdateResponseSuccess = mePartialUpdateResponse200 & {
   headers: Headers
 }
-export type mePartialUpdateResponseError = (
-  | mePartialUpdateResponse400
-  | mePartialUpdateResponse401
-  | mePartialUpdateResponse429
-) & {
+export type mePartialUpdateResponseError = (mePartialUpdateResponse400 | mePartialUpdateResponse401) & {
   headers: Headers
 }
 
@@ -4889,20 +4629,10 @@ export type meDestroyResponse403 = {
   status: 403
 }
 
-export type meDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type meDestroyResponseSuccess = meDestroyResponse204 & {
   headers: Headers
 }
-export type meDestroyResponseError = (
-  | meDestroyResponse400
-  | meDestroyResponse401
-  | meDestroyResponse403
-  | meDestroyResponse429
-) & {
+export type meDestroyResponseError = (meDestroyResponse400 | meDestroyResponse401 | meDestroyResponse403) & {
   headers: Headers
 }
 
@@ -4961,257 +4691,6 @@ export const useMeDestroy = <TError = ErrorValidation | ErrorDetail, TContext = 
 }): UseMutationResult<Awaited<ReturnType<typeof meDestroy>>, TError, void, TContext> => {
   return useMutation(getMeDestroyMutationOptions(options))
 }
-export type meAssetSettingsRetrieveResponse200 = {
-  data: UserAssetSettings
-  status: 200
-}
-
-export type meAssetSettingsRetrieveResponse201 = {
-  data: UserAssetSettings
-  status: 201
-}
-
-export type meAssetSettingsRetrieveResponse400 = {
-  data: ErrorValidation
-  status: 400
-}
-
-export type meAssetSettingsRetrieveResponse401 = {
-  data: ErrorDetail
-  status: 401
-}
-
-export type meAssetSettingsRetrieveResponse404 = {
-  data: ErrorDetail
-  status: 404
-}
-
-export type meAssetSettingsRetrieveResponseSuccess = (
-  | meAssetSettingsRetrieveResponse200
-  | meAssetSettingsRetrieveResponse201
-) & {
-  headers: Headers
-}
-export type meAssetSettingsRetrieveResponseError = (
-  | meAssetSettingsRetrieveResponse400
-  | meAssetSettingsRetrieveResponse401
-  | meAssetSettingsRetrieveResponse404
-) & {
-  headers: Headers
-}
-
-export type meAssetSettingsRetrieveResponse =
-  | meAssetSettingsRetrieveResponseSuccess
-  | meAssetSettingsRetrieveResponseError
-
-export const getMeAssetSettingsRetrieveUrl = (uidAsset: string, displayType: string) => {
-  return `/me/asset-settings/${encodeURIComponent(String(uidAsset))}/${encodeURIComponent(String(displayType))}/`
-}
-
-/**
- * ## Retrieve frontend settings for current user. Create if none present.
- */
-export const meAssetSettingsRetrieve = async (
-  uidAsset: string,
-  displayType: string,
-  options?: Parameters<typeof fetchWithAuth>[1],
-): Promise<meAssetSettingsRetrieveResponse> => {
-  return fetchWithAuth<meAssetSettingsRetrieveResponse>(getMeAssetSettingsRetrieveUrl(uidAsset, displayType), {
-    ...options,
-    method: 'GET',
-  })
-}
-
-export const getMeAssetSettingsRetrieveQueryKey = (uidAsset: string, displayType: string) => {
-  return ['me', 'asset-settings', uidAsset, displayType] as const
-}
-
-export const getMeAssetSettingsRetrieveQueryOptions = <
-  TData = Awaited<ReturnType<typeof meAssetSettingsRetrieve>>,
-  TError = ErrorValidation | ErrorDetail,
->(
-  uidAsset: string,
-  displayType: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof meAssetSettingsRetrieve>>, TError, TData>
-    request?: SecondParameter<typeof fetchWithAuth>
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {}
-
-  const queryKey = queryOptions?.queryKey ?? getMeAssetSettingsRetrieveQueryKey(uidAsset, displayType)
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof meAssetSettingsRetrieve>>> = ({ signal }) =>
-    meAssetSettingsRetrieve(uidAsset, displayType, { signal, ...requestOptions })
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: uidAsset !== null && uidAsset !== undefined && displayType !== null && displayType !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof meAssetSettingsRetrieve>>, TError, TData> & { queryKey: QueryKey }
-}
-
-export type MeAssetSettingsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof meAssetSettingsRetrieve>>>
-export type MeAssetSettingsRetrieveQueryError = ErrorValidation | ErrorDetail
-
-export function useMeAssetSettingsRetrieve<
-  TData = Awaited<ReturnType<typeof meAssetSettingsRetrieve>>,
-  TError = ErrorValidation | ErrorDetail,
->(
-  uidAsset: string,
-  displayType: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof meAssetSettingsRetrieve>>, TError, TData>
-    request?: SecondParameter<typeof fetchWithAuth>
-  },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getMeAssetSettingsRetrieveQueryOptions(uidAsset, displayType, options)
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
-
-  return withQueryKey(query, queryOptions.queryKey)
-}
-
-export type meAssetSettingsUpdateResponse200 = {
-  data: UserAssetSettings
-  status: 200
-}
-
-export type meAssetSettingsUpdateResponse201 = {
-  data: UserAssetSettings
-  status: 201
-}
-
-export type meAssetSettingsUpdateResponse400 = {
-  data: ErrorValidation
-  status: 400
-}
-
-export type meAssetSettingsUpdateResponse401 = {
-  data: ErrorDetail
-  status: 401
-}
-
-export type meAssetSettingsUpdateResponse404 = {
-  data: ErrorDetail
-  status: 404
-}
-
-export type meAssetSettingsUpdateResponseSuccess = (
-  | meAssetSettingsUpdateResponse200
-  | meAssetSettingsUpdateResponse201
-) & {
-  headers: Headers
-}
-export type meAssetSettingsUpdateResponseError = (
-  | meAssetSettingsUpdateResponse400
-  | meAssetSettingsUpdateResponse401
-  | meAssetSettingsUpdateResponse404
-) & {
-  headers: Headers
-}
-
-export type meAssetSettingsUpdateResponse = meAssetSettingsUpdateResponseSuccess | meAssetSettingsUpdateResponseError
-
-export const getMeAssetSettingsUpdateUrl = (uidAsset: string, displayType: string) => {
-  return `/me/asset-settings/${encodeURIComponent(String(uidAsset))}/${encodeURIComponent(String(displayType))}/`
-}
-
-/**
- * ## Update frontend settings for current user. Create if none present.
- */
-export const meAssetSettingsUpdate = async (
-  uidAsset: string,
-  displayType: string,
-  userAssetSettingsCreateRequest: UserAssetSettingsCreateRequest,
-  options?: Parameters<typeof fetchWithAuth>[1],
-): Promise<meAssetSettingsUpdateResponse> => {
-  const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {}
-    if (h instanceof Headers) return Object.fromEntries(h.entries())
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      )
-    }
-    const headers: Record<string, string | readonly string[]> = {}
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value
-    }
-    return headers
-  }
-  return fetchWithAuth<meAssetSettingsUpdateResponse>(getMeAssetSettingsUpdateUrl(uidAsset, displayType), {
-    ...options,
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(userAssetSettingsCreateRequest),
-  })
-}
-
-export const getMeAssetSettingsUpdateMutationKey = () => ['meAssetSettingsUpdate'] as const
-
-export const getMeAssetSettingsUpdateMutationOptions = <
-  TError = ErrorValidation | ErrorDetail,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof meAssetSettingsUpdate>>,
-    TError,
-    MeAssetSettingsUpdateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof meAssetSettingsUpdate>>,
-  TError,
-  MeAssetSettingsUpdateMutationVariables,
-  TContext
-> => {
-  const mutationKey = getMeAssetSettingsUpdateMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof meAssetSettingsUpdate>>,
-    MeAssetSettingsUpdateMutationVariables
-  > = (props) => {
-    const { uidAsset, displayType, data } = props ?? {}
-
-    return meAssetSettingsUpdate(uidAsset, displayType, data, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type MeAssetSettingsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof meAssetSettingsUpdate>>>
-export type MeAssetSettingsUpdateMutationBody = UserAssetSettingsCreateRequest
-export type MeAssetSettingsUpdateMutationError = ErrorValidation | ErrorDetail
-export type MeAssetSettingsUpdateMutationVariables = {
-  uidAsset: string
-  displayType: string
-  data: UserAssetSettingsCreateRequest
-}
-
-export const useMeAssetSettingsUpdate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof meAssetSettingsUpdate>>,
-    TError,
-    MeAssetSettingsUpdateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
-  Awaited<ReturnType<typeof meAssetSettingsUpdate>>,
-  TError,
-  MeAssetSettingsUpdateMutationVariables,
-  TContext
-> => {
-  return useMutation(getMeAssetSettingsUpdateMutationOptions(options))
-}
 export type meEmailsListResponse200 = {
   data: PaginatedEmailAddressList
   status: 200
@@ -5222,15 +4701,10 @@ export type meEmailsListResponse401 = {
   status: 401
 }
 
-export type meEmailsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type meEmailsListResponseSuccess = meEmailsListResponse200 & {
   headers: Headers
 }
-export type meEmailsListResponseError = (meEmailsListResponse401 | meEmailsListResponse429) & {
+export type meEmailsListResponseError = meEmailsListResponse401 & {
   headers: Headers
 }
 
@@ -5523,15 +4997,10 @@ export type meSocialAccountsListResponse401 = {
   status: 401
 }
 
-export type meSocialAccountsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type meSocialAccountsListResponseSuccess = meSocialAccountsListResponse200 & {
   headers: Headers
 }
-export type meSocialAccountsListResponseError = (meSocialAccountsListResponse401 | meSocialAccountsListResponse429) & {
+export type meSocialAccountsListResponseError = meSocialAccountsListResponse401 & {
   headers: Headers
 }
 
@@ -5624,18 +5093,12 @@ export type meSocialAccountsRetrieveResponse404 = {
   status: 404
 }
 
-export type meSocialAccountsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type meSocialAccountsRetrieveResponseSuccess = meSocialAccountsRetrieveResponse200 & {
   headers: Headers
 }
 export type meSocialAccountsRetrieveResponseError = (
   | meSocialAccountsRetrieveResponse401
   | meSocialAccountsRetrieveResponse404
-  | meSocialAccountsRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -5733,11 +5196,6 @@ export type meSocialAccountsDestroyResponse404 = {
   status: 404
 }
 
-export type meSocialAccountsDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type meSocialAccountsDestroyResponseSuccess = meSocialAccountsDestroyResponse204 & {
   headers: Headers
 }
@@ -5745,7 +5203,6 @@ export type meSocialAccountsDestroyResponseError = (
   | meSocialAccountsDestroyResponse401
   | meSocialAccountsDestroyResponse403
   | meSocialAccountsDestroyResponse404
-  | meSocialAccountsDestroyResponse429
 ) & {
   headers: Headers
 }

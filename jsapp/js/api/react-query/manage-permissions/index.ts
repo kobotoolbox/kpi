@@ -66,18 +66,12 @@ export type assetsPermissionAssignmentsListResponse404 = {
   status: 404
 }
 
-export type assetsPermissionAssignmentsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsPermissionAssignmentsListResponseSuccess = assetsPermissionAssignmentsListResponse200 & {
   headers: Headers
 }
 export type assetsPermissionAssignmentsListResponseError = (
   | assetsPermissionAssignmentsListResponse403
   | assetsPermissionAssignmentsListResponse404
-  | assetsPermissionAssignmentsListResponse429
 ) & {
   headers: Headers
 }
@@ -176,11 +170,6 @@ export type assetsPermissionAssignmentsCreateResponse404 = {
   status: 404
 }
 
-export type assetsPermissionAssignmentsCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsPermissionAssignmentsCreateResponseSuccess = assetsPermissionAssignmentsCreateResponse200 & {
   headers: Headers
 }
@@ -188,7 +177,6 @@ export type assetsPermissionAssignmentsCreateResponseError = (
   | assetsPermissionAssignmentsCreateResponse400
   | assetsPermissionAssignmentsCreateResponse403
   | assetsPermissionAssignmentsCreateResponse404
-  | assetsPermissionAssignmentsCreateResponse429
 ) & {
   headers: Headers
 }
@@ -318,18 +306,12 @@ export type assetsPermissionAssignmentsRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsPermissionAssignmentsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsPermissionAssignmentsRetrieveResponseSuccess = assetsPermissionAssignmentsRetrieveResponse200 & {
   headers: Headers
 }
 export type assetsPermissionAssignmentsRetrieveResponseError = (
   | assetsPermissionAssignmentsRetrieveResponse403
   | assetsPermissionAssignmentsRetrieveResponse404
-  | assetsPermissionAssignmentsRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -434,18 +416,12 @@ export type assetsPermissionAssignmentsDestroyResponse404 = {
   status: 404
 }
 
-export type assetsPermissionAssignmentsDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsPermissionAssignmentsDestroyResponseSuccess = assetsPermissionAssignmentsDestroyResponse204 & {
   headers: Headers
 }
 export type assetsPermissionAssignmentsDestroyResponseError = (
   | assetsPermissionAssignmentsDestroyResponse403
   | assetsPermissionAssignmentsDestroyResponse404
-  | assetsPermissionAssignmentsDestroyResponse429
 ) & {
   headers: Headers
 }
@@ -556,11 +532,6 @@ export type assetsPermissionAssignmentsBulkCreateResponse404 = {
   status: 404
 }
 
-export type assetsPermissionAssignmentsBulkCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsPermissionAssignmentsBulkCreateResponseSuccess = assetsPermissionAssignmentsBulkCreateResponse200 & {
   headers: Headers
 }
@@ -568,7 +539,6 @@ export type assetsPermissionAssignmentsBulkCreateResponseError = (
   | assetsPermissionAssignmentsBulkCreateResponse400
   | assetsPermissionAssignmentsBulkCreateResponse403
   | assetsPermissionAssignmentsBulkCreateResponse404
-  | assetsPermissionAssignmentsBulkCreateResponse429
 ) & {
   headers: Headers
 }
@@ -704,11 +674,6 @@ export type assetsPermissionAssignmentsBulkDestroyResponse404 = {
   status: 404
 }
 
-export type assetsPermissionAssignmentsBulkDestroyResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsPermissionAssignmentsBulkDestroyResponseSuccess =
   assetsPermissionAssignmentsBulkDestroyResponse204 & {
     headers: Headers
@@ -717,7 +682,6 @@ export type assetsPermissionAssignmentsBulkDestroyResponseError = (
   | assetsPermissionAssignmentsBulkDestroyResponse400
   | assetsPermissionAssignmentsBulkDestroyResponse403
   | assetsPermissionAssignmentsBulkDestroyResponse404
-  | assetsPermissionAssignmentsBulkDestroyResponse429
 ) & {
   headers: Headers
 }
@@ -844,11 +808,6 @@ export type assetsPermissionAssignmentsClonePartialUpdateResponse404 = {
   status: 404
 }
 
-export type assetsPermissionAssignmentsClonePartialUpdateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsPermissionAssignmentsClonePartialUpdateResponseSuccess =
   assetsPermissionAssignmentsClonePartialUpdateResponse200 & {
     headers: Headers
@@ -857,7 +816,6 @@ export type assetsPermissionAssignmentsClonePartialUpdateResponseError = (
   | assetsPermissionAssignmentsClonePartialUpdateResponse400
   | assetsPermissionAssignmentsClonePartialUpdateResponse403
   | assetsPermissionAssignmentsClonePartialUpdateResponse404
-  | assetsPermissionAssignmentsClonePartialUpdateResponse429
 ) & {
   headers: Headers
 }

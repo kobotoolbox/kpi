@@ -42,19 +42,11 @@ export type environmentRetrieveResponse200 = {
   status: 200
 }
 
-export type environmentRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type environmentRetrieveResponseSuccess = environmentRetrieveResponse200 & {
   headers: Headers
 }
-export type environmentRetrieveResponseError = environmentRetrieveResponse429 & {
-  headers: Headers
-}
 
-export type environmentRetrieveResponse = environmentRetrieveResponseSuccess | environmentRetrieveResponseError
+export type environmentRetrieveResponse = environmentRetrieveResponseSuccess
 
 export const getEnvironmentRetrieveUrl = () => {
   return `/api/v2/environment/`
@@ -88,7 +80,7 @@ export const getEnvironmentRetrieveQueryKey = () => {
 
 export const getEnvironmentRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof environmentRetrieve>>,
-  TError = ErrorDetail,
+  TError = unknown,
 >(options?: {
   query?: UseQueryOptions<Awaited<ReturnType<typeof environmentRetrieve>>, TError, TData>
   request?: SecondParameter<typeof fetchWithAuth>
@@ -108,11 +100,11 @@ export const getEnvironmentRetrieveQueryOptions = <
 }
 
 export type EnvironmentRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof environmentRetrieve>>>
-export type EnvironmentRetrieveQueryError = ErrorDetail
+export type EnvironmentRetrieveQueryError = unknown
 
 export function useEnvironmentRetrieve<
   TData = Awaited<ReturnType<typeof environmentRetrieve>>,
-  TError = ErrorDetail,
+  TError = unknown,
 >(options?: {
   query?: UseQueryOptions<Awaited<ReturnType<typeof environmentRetrieve>>, TError, TData>
   request?: SecondParameter<typeof fetchWithAuth>
@@ -134,15 +126,10 @@ export type socialAppsRetrieveResponse404 = {
   status: 404
 }
 
-export type socialAppsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type socialAppsRetrieveResponseSuccess = socialAppsRetrieveResponse200 & {
   headers: Headers
 }
-export type socialAppsRetrieveResponseError = (socialAppsRetrieveResponse404 | socialAppsRetrieveResponse429) & {
+export type socialAppsRetrieveResponseError = socialAppsRetrieveResponse404 & {
   headers: Headers
 }
 

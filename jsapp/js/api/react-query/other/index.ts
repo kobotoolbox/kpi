@@ -107,15 +107,10 @@ export type languagesListResponse401 = {
   status: 401
 }
 
-export type languagesListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type languagesListResponseSuccess = languagesListResponse200 & {
   headers: Headers
 }
-export type languagesListResponseError = (languagesListResponse401 | languagesListResponse429) & {
+export type languagesListResponseError = languagesListResponse401 & {
   headers: Headers
 }
 
@@ -223,19 +218,10 @@ export type languagesRetrieveResponse404 = {
   status: 404
 }
 
-export type languagesRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type languagesRetrieveResponseSuccess = languagesRetrieveResponse200 & {
   headers: Headers
 }
-export type languagesRetrieveResponseError = (
-  | languagesRetrieveResponse401
-  | languagesRetrieveResponse404
-  | languagesRetrieveResponse429
-) & {
+export type languagesRetrieveResponseError = (languagesRetrieveResponse401 | languagesRetrieveResponse404) & {
   headers: Headers
 }
 
@@ -312,19 +298,11 @@ export type permissionsListResponse200 = {
   status: 200
 }
 
-export type permissionsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type permissionsListResponseSuccess = permissionsListResponse200 & {
   headers: Headers
 }
-export type permissionsListResponseError = permissionsListResponse429 & {
-  headers: Headers
-}
 
-export type permissionsListResponse = permissionsListResponseSuccess | permissionsListResponseError
+export type permissionsListResponse = permissionsListResponseSuccess
 
 export const getPermissionsListUrl = (params?: PermissionsListParams) => {
   const normalizedParams = new URLSearchParams()
@@ -364,10 +342,7 @@ export const getPermissionsListQueryKey = (params?: PermissionsListParams) => {
   return ['api', 'v2', 'permissions', ...(params ? [params] : [])] as const
 }
 
-export const getPermissionsListQueryOptions = <
-  TData = Awaited<ReturnType<typeof permissionsList>>,
-  TError = ErrorDetail,
->(
+export const getPermissionsListQueryOptions = <TData = Awaited<ReturnType<typeof permissionsList>>, TError = unknown>(
   params?: PermissionsListParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof permissionsList>>, TError, TData>
@@ -389,9 +364,9 @@ export const getPermissionsListQueryOptions = <
 }
 
 export type PermissionsListQueryResult = NonNullable<Awaited<ReturnType<typeof permissionsList>>>
-export type PermissionsListQueryError = ErrorDetail
+export type PermissionsListQueryError = unknown
 
-export function usePermissionsList<TData = Awaited<ReturnType<typeof permissionsList>>, TError = ErrorDetail>(
+export function usePermissionsList<TData = Awaited<ReturnType<typeof permissionsList>>, TError = unknown>(
   params?: PermissionsListParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof permissionsList>>, TError, TData>
@@ -410,19 +385,11 @@ export type permissionsRetrieveResponse200 = {
   status: 200
 }
 
-export type permissionsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type permissionsRetrieveResponseSuccess = permissionsRetrieveResponse200 & {
   headers: Headers
 }
-export type permissionsRetrieveResponseError = permissionsRetrieveResponse429 & {
-  headers: Headers
-}
 
-export type permissionsRetrieveResponse = permissionsRetrieveResponseSuccess | permissionsRetrieveResponseError
+export type permissionsRetrieveResponse = permissionsRetrieveResponseSuccess
 
 export const getPermissionsRetrieveUrl = (codename: string) => {
   return `/api/v2/permissions/${encodeURIComponent(String(codename))}/`
@@ -447,7 +414,7 @@ export const getPermissionsRetrieveQueryKey = (codename: string) => {
 
 export const getPermissionsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof permissionsRetrieve>>,
-  TError = ErrorDetail,
+  TError = unknown,
 >(
   codename: string,
   options?: {
@@ -471,9 +438,9 @@ export const getPermissionsRetrieveQueryOptions = <
 }
 
 export type PermissionsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof permissionsRetrieve>>>
-export type PermissionsRetrieveQueryError = ErrorDetail
+export type PermissionsRetrieveQueryError = unknown
 
-export function usePermissionsRetrieve<TData = Awaited<ReturnType<typeof permissionsRetrieve>>, TError = ErrorDetail>(
+export function usePermissionsRetrieve<TData = Awaited<ReturnType<typeof permissionsRetrieve>>, TError = unknown>(
   codename: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData>
@@ -856,11 +823,6 @@ export type stripeCustomerPortalRetrieveResponse404 = {
   status: 404
 }
 
-export type stripeCustomerPortalRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type stripeCustomerPortalRetrieveResponseSuccess = stripeCustomerPortalRetrieveResponse200 & {
   headers: Headers
 }
@@ -869,7 +831,6 @@ export type stripeCustomerPortalRetrieveResponseError = (
   | stripeCustomerPortalRetrieveResponse401
   | stripeCustomerPortalRetrieveResponse403
   | stripeCustomerPortalRetrieveResponse404
-  | stripeCustomerPortalRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -969,18 +930,12 @@ export type stripeCustomerPortalCreateResponse401 = {
   status: 401
 }
 
-export type stripeCustomerPortalCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type stripeCustomerPortalCreateResponseSuccess = stripeCustomerPortalCreateResponse200 & {
   headers: Headers
 }
 export type stripeCustomerPortalCreateResponseError = (
   | stripeCustomerPortalCreateResponse400
   | stripeCustomerPortalCreateResponse401
-  | stripeCustomerPortalCreateResponse429
 ) & {
   headers: Headers
 }
@@ -1226,18 +1181,10 @@ export type stripeSubscriptionsListResponse401 = {
   status: 401
 }
 
-export type stripeSubscriptionsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type stripeSubscriptionsListResponseSuccess = stripeSubscriptionsListResponse200 & {
   headers: Headers
 }
-export type stripeSubscriptionsListResponseError = (
-  | stripeSubscriptionsListResponse401
-  | stripeSubscriptionsListResponse429
-) & {
+export type stripeSubscriptionsListResponseError = stripeSubscriptionsListResponse401 & {
   headers: Headers
 }
 
@@ -1404,15 +1351,10 @@ export type termsOfServiceListResponse401 = {
   status: 401
 }
 
-export type termsOfServiceListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type termsOfServiceListResponseSuccess = termsOfServiceListResponse200 & {
   headers: Headers
 }
-export type termsOfServiceListResponseError = (termsOfServiceListResponse401 | termsOfServiceListResponse429) & {
+export type termsOfServiceListResponseError = termsOfServiceListResponse401 & {
   headers: Headers
 }
 
@@ -1491,18 +1433,12 @@ export type termsOfServiceRetrieveResponse404 = {
   status: 404
 }
 
-export type termsOfServiceRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type termsOfServiceRetrieveResponseSuccess = termsOfServiceRetrieveResponse200 & {
   headers: Headers
 }
 export type termsOfServiceRetrieveResponseError = (
   | termsOfServiceRetrieveResponse401
   | termsOfServiceRetrieveResponse404
-  | termsOfServiceRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -1584,18 +1520,10 @@ export type transcriptionServicesListResponse401 = {
   status: 401
 }
 
-export type transcriptionServicesListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type transcriptionServicesListResponseSuccess = transcriptionServicesListResponse200 & {
   headers: Headers
 }
-export type transcriptionServicesListResponseError = (
-  | transcriptionServicesListResponse401
-  | transcriptionServicesListResponse429
-) & {
+export type transcriptionServicesListResponseError = transcriptionServicesListResponse401 & {
   headers: Headers
 }
 
@@ -1701,18 +1629,12 @@ export type transcriptionServicesRetrieveResponse404 = {
   status: 404
 }
 
-export type transcriptionServicesRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type transcriptionServicesRetrieveResponseSuccess = transcriptionServicesRetrieveResponse200 & {
   headers: Headers
 }
 export type transcriptionServicesRetrieveResponseError = (
   | transcriptionServicesRetrieveResponse401
   | transcriptionServicesRetrieveResponse404
-  | transcriptionServicesRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -1805,18 +1727,12 @@ export type translationServicesListResponse401 = {
   status: 401
 }
 
-export type translationServicesListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type translationServicesListResponseSuccess = translationServicesListResponse200 & {
   headers: Headers
 }
 export type translationServicesListResponseError = (
   | translationServicesListResponse400
   | translationServicesListResponse401
-  | translationServicesListResponse429
 ) & {
   headers: Headers
 }
@@ -1923,18 +1839,12 @@ export type translationServicesRetrieveResponse404 = {
   status: 404
 }
 
-export type translationServicesRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type translationServicesRetrieveResponseSuccess = translationServicesRetrieveResponse200 & {
   headers: Headers
 }
 export type translationServicesRetrieveResponseError = (
   | translationServicesRetrieveResponse401
   | translationServicesRetrieveResponse404
-  | translationServicesRetrieveResponse429
 ) & {
   headers: Headers
 }

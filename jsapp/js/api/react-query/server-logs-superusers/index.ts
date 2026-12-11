@@ -75,15 +75,10 @@ export type accessLogsListResponse403 = {
   status: 403
 }
 
-export type accessLogsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type accessLogsListResponseSuccess = accessLogsListResponse200 & {
   headers: Headers
 }
-export type accessLogsListResponseError = (accessLogsListResponse403 | accessLogsListResponse429) & {
+export type accessLogsListResponseError = accessLogsListResponse403 & {
   headers: Headers
 }
 
@@ -192,15 +187,10 @@ export type accessLogsExportListResponse403 = {
   status: 403
 }
 
-export type accessLogsExportListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type accessLogsExportListResponseSuccess = accessLogsExportListResponse200 & {
   headers: Headers
 }
-export type accessLogsExportListResponseError = (accessLogsExportListResponse403 | accessLogsExportListResponse429) & {
+export type accessLogsExportListResponseError = accessLogsExportListResponse403 & {
   headers: Headers
 }
 
@@ -281,18 +271,12 @@ export type accessLogsExportCreateResponse403 = {
   status: 403
 }
 
-export type accessLogsExportCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type accessLogsExportCreateResponseSuccess = accessLogsExportCreateResponse202 & {
   headers: Headers
 }
 export type accessLogsExportCreateResponseError = (
   | accessLogsExportCreateResponse401
   | accessLogsExportCreateResponse403
-  | accessLogsExportCreateResponse429
 ) & {
   headers: Headers
 }
@@ -362,19 +346,10 @@ export type auditLogsListResponse404 = {
   status: 404
 }
 
-export type auditLogsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type auditLogsListResponseSuccess = auditLogsListResponse200 & {
   headers: Headers
 }
-export type auditLogsListResponseError = (
-  | auditLogsListResponse403
-  | auditLogsListResponse404
-  | auditLogsListResponse429
-) & {
+export type auditLogsListResponseError = (auditLogsListResponse403 | auditLogsListResponse404) & {
   headers: Headers
 }
 
@@ -517,18 +492,12 @@ export type projectHistoryLogsListResponse404 = {
   status: 404
 }
 
-export type projectHistoryLogsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type projectHistoryLogsListResponseSuccess = projectHistoryLogsListResponse200 & {
   headers: Headers
 }
 export type projectHistoryLogsListResponseError = (
   | projectHistoryLogsListResponse403
   | projectHistoryLogsListResponse404
-  | projectHistoryLogsListResponse429
 ) & {
   headers: Headers
 }
@@ -812,18 +781,12 @@ export type projectHistoryLogsExportRetrieveResponse404 = {
   status: 404
 }
 
-export type projectHistoryLogsExportRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type projectHistoryLogsExportRetrieveResponseSuccess = projectHistoryLogsExportRetrieveResponse202 & {
   headers: Headers
 }
 export type projectHistoryLogsExportRetrieveResponseError = (
   | projectHistoryLogsExportRetrieveResponse403
   | projectHistoryLogsExportRetrieveResponse404
-  | projectHistoryLogsExportRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -909,18 +872,12 @@ export type projectHistoryLogsExportCreateResponse404 = {
   status: 404
 }
 
-export type projectHistoryLogsExportCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type projectHistoryLogsExportCreateResponseSuccess = projectHistoryLogsExportCreateResponse202 & {
   headers: Headers
 }
 export type projectHistoryLogsExportCreateResponseError = (
   | projectHistoryLogsExportCreateResponse403
   | projectHistoryLogsExportCreateResponse404
-  | projectHistoryLogsExportCreateResponse429
 ) & {
   headers: Headers
 }
@@ -1001,11 +958,6 @@ export type userReportsListResponse404 = {
   status: 404
 }
 
-export type userReportsListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type userReportsListResponseSuccess = userReportsListResponse200 & {
   headers: Headers
 }
@@ -1013,7 +965,6 @@ export type userReportsListResponseError = (
   | userReportsListResponse400
   | userReportsListResponse403
   | userReportsListResponse404
-  | userReportsListResponse429
 ) & {
   headers: Headers
 }

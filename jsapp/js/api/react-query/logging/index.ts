@@ -67,15 +67,10 @@ export type accessLogsMeListResponse401 = {
   status: 401
 }
 
-export type accessLogsMeListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type accessLogsMeListResponseSuccess = accessLogsMeListResponse200 & {
   headers: Headers
 }
-export type accessLogsMeListResponseError = (accessLogsMeListResponse401 | accessLogsMeListResponse429) & {
+export type accessLogsMeListResponseError = accessLogsMeListResponse401 & {
   headers: Headers
 }
 
@@ -184,18 +179,10 @@ export type accessLogsMeExportListResponse401 = {
   status: 401
 }
 
-export type accessLogsMeExportListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type accessLogsMeExportListResponseSuccess = accessLogsMeExportListResponse200 & {
   headers: Headers
 }
-export type accessLogsMeExportListResponseError = (
-  | accessLogsMeExportListResponse401
-  | accessLogsMeExportListResponse429
-) & {
+export type accessLogsMeExportListResponseError = accessLogsMeExportListResponse401 & {
   headers: Headers
 }
 
@@ -269,18 +256,10 @@ export type accessLogsMeExportCreateResponse401 = {
   status: 401
 }
 
-export type accessLogsMeExportCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type accessLogsMeExportCreateResponseSuccess = accessLogsMeExportCreateResponse202 & {
   headers: Headers
 }
-export type accessLogsMeExportCreateResponseError = (
-  | accessLogsMeExportCreateResponse401
-  | accessLogsMeExportCreateResponse429
-) & {
+export type accessLogsMeExportCreateResponseError = accessLogsMeExportCreateResponse401 & {
   headers: Headers
 }
 
@@ -349,19 +328,10 @@ export type assetsHistoryListResponse404 = {
   status: 404
 }
 
-export type assetsHistoryListResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsHistoryListResponseSuccess = assetsHistoryListResponse200 & {
   headers: Headers
 }
-export type assetsHistoryListResponseError = (
-  | assetsHistoryListResponse403
-  | assetsHistoryListResponse404
-  | assetsHistoryListResponse429
-) & {
+export type assetsHistoryListResponseError = (assetsHistoryListResponse403 | assetsHistoryListResponse404) & {
   headers: Headers
 }
 
@@ -603,18 +573,12 @@ export type assetsHistoryActionsRetrieveResponse404 = {
   status: 404
 }
 
-export type assetsHistoryActionsRetrieveResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsHistoryActionsRetrieveResponseSuccess = assetsHistoryActionsRetrieveResponse200 & {
   headers: Headers
 }
 export type assetsHistoryActionsRetrieveResponseError = (
   | assetsHistoryActionsRetrieveResponse403
   | assetsHistoryActionsRetrieveResponse404
-  | assetsHistoryActionsRetrieveResponse429
 ) & {
   headers: Headers
 }
@@ -706,18 +670,12 @@ export type assetsHistoryExportCreateResponse404 = {
   status: 404
 }
 
-export type assetsHistoryExportCreateResponse429 = {
-  data: ErrorDetail
-  status: 429
-}
-
 export type assetsHistoryExportCreateResponseSuccess = assetsHistoryExportCreateResponse202 & {
   headers: Headers
 }
 export type assetsHistoryExportCreateResponseError = (
   | assetsHistoryExportCreateResponse403
   | assetsHistoryExportCreateResponse404
-  | assetsHistoryExportCreateResponse429
 ) & {
   headers: Headers
 }
