@@ -767,7 +767,7 @@ export default function EditableForm(props: EditableFormProps) {
             </ModalNew>
           )}
 
-          {state.enketopreviewError && (
+          {!state.enketopreviewOverlay && state.enketopreviewError && (
             <ModalNew opened onClose={clearPreviewError} title={t('Error generating preview')}>
               <ScrollArea.Autosize mah={300} type='auto' offsetScrollbars>
                 <Text>{state.enketopreviewError}</Text>
