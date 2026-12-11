@@ -2,6 +2,7 @@ from django.conf import settings
 from django.urls import include, path, re_path
 from django.views.decorators.cache import never_cache
 from django.views.i18n import JavaScriptCatalog
+from oauth2_provider.urls import urlpatterns as oauth2_patterns
 from private_storage.views import PrivateStorageView
 
 from hub.models import ConfigurationFile
@@ -13,15 +14,17 @@ from kpi.utils.log import logging
 from kpi.views import home, modern_browsers
 from kpi.views.current_user import CurrentUserViewSet
 from kpi.views.error_pages import dev_error_page_preview
-from kpi.views.token import TokenView
+from kpi.views.token import OauthTokenView, TokenView
 from kpi.views.v2.authorized_application_user import AuthorizedApplicationUserViewSet
 from kpi.views.v2.logout import LogoutView, logout_from_all_devices
+from ..utils.urls import replace_route_views
 from .router_api_v2 import URL_NAMESPACE
 from .router_api_v2 import urls_patterns as router_api_v2_urls
 
 # TODO: Give other apps their own `urls.py` files instead of importing their
 # views directly! See
 # https://docs.djangoproject.com/en/1.8/intro/tutorial03/#namespacing-url-names
+OAUTH_URLPATTERNS = replace_route_views(oauth2_patterns, {'token': OauthTokenView})
 
 
 # Apps whose translations should be available in the client code.
@@ -35,7 +38,10 @@ urlpatterns = [
     path('api/v2/', include((router_api_v2_urls, URL_NAMESPACE))),
     path('', include('kobo.apps.accounts.urls')),
     path('', include('kobo.apps.service_health.urls')),
-    path('o/', include('oauth2_provider.urls', namespace='oauth2_provider')),
+    path(
+        'o/',
+        include((OAUTH_URLPATTERNS, 'oauth2_provider'), namespace='oauth2_provider'),
+    ),
     path(
         'api/v2/authorized_application/authenticate_user/',
         AuthorizedApplicationUserViewSet.as_view({'post': 'authenticate_user'}),

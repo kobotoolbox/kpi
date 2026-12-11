@@ -1,9 +1,10 @@
 from unittest import mock
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from ddt import data, ddt, unpack
 from django.http import HttpResponse
 from django.urls import reverse
+from django_digest.test import Client as DigestClient
 from rest_framework.authtoken.models import Token
 
 from kobo.apps.audit_log.audit_actions import AuditAction
@@ -121,7 +122,9 @@ class TestOneTimeAuthentication(BaseTestCase):
             request.user = TestOneTimeAuthentication.user
             return mock.DEFAULT
 
-        header = {'HTTP_AUTHORIZATION': 'Digest stuff'}
+        mock_submission = Mock()
+        mock_submission.xml = ''
+
         with patch(
             'kpi.authentication.HttpDigestAuthenticator.authenticate',
             return_value=True,
@@ -129,17 +132,20 @@ class TestOneTimeAuthentication(BaseTestCase):
         ):
             # assume the submission works, we don't actually care
             with patch(
-                'kobo.apps.openrosa.apps.api.viewsets.xform_submission_api.XFormSubmissionApi.create',  # noqa: E501
-                return_value=HttpResponse(status=200),
+                'kobo.apps.openrosa.libs.utils.logger_tools.create_instance',  # noqa: E501
+                return_value=mock_submission,
             ):
                 # try OpenRosa endpoint
-                self.client.post(reverse('submissions'), **header)
+                client = DigestClient()
+                client.set_authorization('test', 'test', method='Digest')
+                client.post(reverse('submissions'), content_type='application/json')
 
         log_exists = AuditLog.objects.filter(
             user_uid=TestOneTimeAuthentication.user.extra_details.uid,
             action=AuditAction.AUTH,
             metadata__auth_type='submission',
-        ).exists()
+        )
+        log_exists = log_exists.exists()
         self.assertTrue(log_exists)
         self.assertEqual(AuditLog.objects.count(), 1)
 

@@ -32,7 +32,6 @@ from drf_spectacular.utils import (
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from kpi.permissions import IsAuthenticated
@@ -169,18 +168,9 @@ class EmailAddressViewSet(
     serializer_class = EmailAddressSerializer
     permission_classes = (IsAuthenticated,)
     versioning_class = APIV2Versioning
-    throttle_scope = 'email_change'
 
     def get_queryset(self):
         return super().get_queryset().filter(user=self.request.user)
-
-    def get_throttles(self):
-        # The create action accepts `current_password`, so it must be throttled
-        # to prevent unbounded password-guessing attempts when account-level
-        # rate limiting is disabled and DRF has no global throttle configured
-        if self.action == 'create':
-            return [ScopedRateThrottle()]
-        return super().get_throttles()
 
     def create(self, request, *args, **kwargs):
         # Validate the email before re-authenticating: verifying a 2FA code spends

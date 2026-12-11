@@ -1,7 +1,9 @@
 from allauth.mfa.base.internal.flows import check_rate_limit
+from django.core.exceptions import ValidationError
 from rest_framework import serializers
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import NotFound, Throttled
 
+from ..throttling import get_login_failed_retry_after
 from .utils import MFA_METHOD_NAME, user_has_active_mfa, validate_mfa_code
 
 
@@ -47,10 +49,12 @@ class MfaCodeSerializer(serializers.Serializer):
             raise NotFound
 
     def validate_code(self, code):
-        clear_rl = check_rate_limit(self.user)
+        try:
+            clear_rl = check_rate_limit(self.user)
+        except ValidationError:
+            raise Throttled(wait=get_login_failed_retry_after())
         if authenticator := validate_mfa_code(self.user, code):
             self.authenticator = authenticator
             clear_rl()
             return code
-
         raise ValidationError('Invalid code')
