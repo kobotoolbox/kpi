@@ -8742,6 +8742,8 @@ paths:
         ```
 
         Results are order by `featured` first (descending order), then by their name.
+
+        The services of a language are ordered by `priority` (lower values first), then by name.
       parameters:
       - name: limit
         required: false
@@ -8797,6 +8799,8 @@ paths:
         ## Retrieve one language
 
         * `code` - is the unique identifier of a specific language
+
+        The services of a language are ordered by `priority` (lower values first), then by name.
       parameters:
       - in: path
         name: code
@@ -13157,7 +13161,48 @@ paths:
         Active subscriptions
 
         `?q=subscriptions[]__status:active`
+
+        ## Ordering
+
+        `?ordering=<field>`, or `?ordering=-<field>` for descending order. Default: `username`.
+
+        - username
+        - email
+        - date_joined
+        - last_login
+        - service_usage__total_storage_bytes
+        - service_usage__total_submission_count__current_period
+        - service_usage__total_submission_count__cumulative
+        - service_usage__total_nlp_usage__asr_seconds_all_time
+        - service_usage__total_nlp_usage__mt_characters_all_time
+        - asset_count
+        - active_project_count
+
+        ## Pagination
+
+        **Cursor (default)**
+
+        Use the cursor to export every row: each page costs the same, however deep it is, and a refresh of the data in the middle of an export does not duplicate or skip rows.
+
+        1. Request the first page: `?limit=<page size>`
+        2. Follow the `next` URL of each response until it is `null`.
+
+        Rows come in `username` order. `cursor` cannot be used with `ordering`, `start`, `offset`, `page` or `page_size`: the response is then `400 Bad Request`. An invalid `cursor` returns `404 Not Found`. Filters (`q`) still apply.
+
+        **Offset**
+
+        `?start=<index>&limit=<page size>`
+
+        Any of `ordering`, `start`, `offset`, `page` or `page_size` switches to offset pagination. A deep `start` gets slower, since every row before it is read again.
       parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: 'Position of the page in cursor pagination, the default mode,
+          in `username` order: follow `next` instead of setting it. Cannot be used
+          with `ordering`, `start`, `offset`, `page` or `page_size`.'
+        schema:
+          type: string
       - name: limit
         required: false
         in: query
@@ -13205,6 +13250,17 @@ paths:
                   value:
                     detail: You do not have permission to perform this action.
                   summary: Access Denied
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotFound:
+                  value:
+                    detail: Not found.
+                  summary: Not Found
           description: ''
         '400':
           content:
@@ -13316,6 +13372,26 @@ paths:
                   value:
                     detail: Not found.
                   summary: Not Found
+          description: ''
+  /logout/:
+    post:
+      operationId: logout_create
+      description: |
+        ## Log out current user session
+
+        Log out the current user session and return a redirect URL if any was configured for the IdP used to log in.
+      tags:
+      - User / team / organization / usage
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
           description: ''
   /me/:
     get:
@@ -15688,6 +15764,7 @@ components:
     ActionEnum:
       enum:
       - automatic_google_transcription
+      - automatic_gemini_transcription
       - automatic_google_translation
       - manual_transcription
       - manual_translation
@@ -15696,6 +15773,7 @@ components:
       type: string
       description: |-
         * `automatic_google_transcription` - automatic_google_transcription
+        * `automatic_gemini_transcription` - automatic_gemini_transcription
         * `automatic_google_translation` - automatic_google_translation
         * `manual_transcription` - manual_transcription
         * `manual_translation` - manual_translation
@@ -15704,10 +15782,12 @@ components:
     ActionIdEnum:
       enum:
       - automatic_google_transcription
+      - automatic_gemini_transcription
       - automatic_google_translation
       type: string
       description: |-
         * `automatic_google_transcription` - automatic_google_transcription
+        * `automatic_gemini_transcription` - automatic_gemini_transcription
         * `automatic_google_translation` - automatic_google_translation
     AdvancedFeatureCreateResponse:
       type: object
@@ -18309,6 +18389,15 @@ components:
               required:
               - automatic_google_transcription
           - type: object
+            description: Automatic transcription supplemental details
+            additionalProperties:
+              type: object
+              properties:
+                automatic_gemini_transcription:
+                  $ref: '#/components/schemas/SupplementalDataAutomaticTranscription'
+              required:
+              - automatic_gemini_transcription
+          - type: object
             description: Automatic translation supplemental details
             additionalProperties:
               type: object
@@ -18833,6 +18922,8 @@ components:
           type: boolean
         project_history_log_lifespan:
           type: integer
+        audit_log_lifespan:
+          type: integer
         sector_choices:
           type: array
           items:
@@ -18928,6 +19019,7 @@ components:
       - academy_url
       - allow_self_account_deletion
       - asr_mt_features_enabled
+      - audit_log_lifespan
       - auth_configuration
       - community_url
       - country_choices
@@ -20025,6 +20117,14 @@ components:
       required:
       - code
       - name
+    LogoutResponse:
+      type: object
+      properties:
+        redirect_url:
+          type: string
+          description: URL to redirect to after logout
+      required:
+      - redirect_url
     LogsRetryResponse:
       type: object
       properties:
@@ -22390,6 +22490,22 @@ components:
           additionalProperties: false
           required:
           - language
+        automatic_gemini_transcription:
+          type: object
+          properties:
+            language:
+              type: string
+            locale:
+              type: string
+            accepted:
+              type: boolean
+            value:
+              enum:
+              - null
+              nullable: true
+          additionalProperties: false
+          required:
+          - language
         automatic_google_translation:
           type: object
           properties:
@@ -22428,6 +22544,8 @@ components:
         - manual_translation
       - required:
         - automatic_google_transcription
+      - required:
+        - automatic_gemini_transcription
       - required:
         - automatic_google_translation
       - required:
@@ -24243,7 +24361,9 @@ components:
           items:
             $ref: '#/components/schemas/SubscriptionItem'
         schedule:
-          $ref: '#/components/schemas/SubscriptionSchedule'
+          oneOf:
+          - $ref: '#/components/schemas/SubscriptionSchedule'
+          - type: 'null'
         application_fee_percent:
           type:
           - string
@@ -24536,8 +24656,29 @@ components:
       type: object
       properties:
         phases:
-          type: object
-          additionalProperties: {}
+          type:
+          - array
+          - 'null'
+          items:
+            type: object
+            properties:
+              start_date:
+                type: integer
+              end_date:
+                type: integer
+              items:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    price:
+                      type: string
+                  required:
+                  - price
+            required:
+            - end_date
+            - items
+            - start_date
           readOnly: true
         status:
           allOf:
@@ -24896,6 +25037,8 @@ components:
           $ref: '#/components/schemas/SupplementalDataManualTranslation'
         automatic_google_transcription:
           $ref: '#/components/schemas/SupplementalDataAutomaticTranscription'
+        automatic_gemini_transcription:
+          $ref: '#/components/schemas/SupplementalDataAutomaticTranscription'
         automatic_google_translation:
           $ref: '#/components/schemas/SupplementalDataAutomaticTranslation'
         manual_qual:
@@ -24910,6 +25053,8 @@ components:
         - manual_translation
       - required:
         - automatic_google_transcription
+      - required:
+        - automatic_gemini_transcription
       - required:
         - automatic_google_translation
       - required:

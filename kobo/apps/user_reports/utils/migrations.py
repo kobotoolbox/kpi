@@ -582,8 +582,10 @@ DROP_MV_SQL = """
 CREATE_INDEXES_SQL = """
         CREATE UNIQUE INDEX IF NOT EXISTS idx_user_reports_mv_id ON user_reports_userreportsmv (id);
         CREATE UNIQUE INDEX IF NOT EXISTS idx_user_reports_mv_user_org ON user_reports_userreportsmv (user_id, organization_id);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_user_reports_mv_username_id ON user_reports_userreportsmv (username, id);
     """
 DROP_INDEXES_SQL = """
+        DROP INDEX IF EXISTS idx_user_reports_mv_username_id;
         DROP INDEX IF EXISTS idx_user_reports_mv_user_org;
         DROP INDEX IF EXISTS idx_user_reports_mv_id;
     """

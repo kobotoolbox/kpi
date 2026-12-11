@@ -9,13 +9,13 @@
  * **General note**: All projects (whether deployed or draft), as well as all library content (questions, blocks, templates, and collections) in the user-facing application are represented in the API as "assets".
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
-import type { SupplementalDataAutomaticTranslation } from './supplementalDataAutomaticTranslation'
+import type { SupplementalDataAutomaticTranscription } from './supplementalDataAutomaticTranscription'
 
 /**
- * Automatic translation supplemental details
+ * Automatic transcription supplemental details
  */
 export type _DataResponseSupplementalDetailsOneOfFour = {
   [key: string]: {
-    automatic_google_translation: SupplementalDataAutomaticTranslation
+    automatic_gemini_transcription: SupplementalDataAutomaticTranscription
   }
 }

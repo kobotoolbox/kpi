@@ -1,5 +1,6 @@
 import './tableBulkCheckbox.scss'
 import React from 'react'
+import { type LimitedCount, formatCount } from '#/api/limitedCount'
 import Menu from '#/components/common/Menu'
 import Checkbox from '#/components/common/checkbox'
 import Icon from '#/components/common/icon'
@@ -7,7 +8,7 @@ import Icon from '#/components/common/icon'
 interface TableBulkCheckboxProps {
   visibleRowsCount: number
   selectedRowsCount: number
-  totalRowsCount: number
+  totalRowsCount: LimitedCount
   onSelectAllPages: () => void
   onSelectCurrentPage: () => void
   onClearSelection: () => void
@@ -46,7 +47,7 @@ export default function TableBulkCheckbox(props: TableBulkCheckboxProps) {
         </Menu.Target>
         <Menu.Dropdown>
           <Menu.Item onClick={onSelectAllPages}>
-            {t('Select all results (##count##)').replace('##count##', String(props.totalRowsCount))}
+            {t('Select all results (##count##)').replace('##count##', formatCount(props.totalRowsCount))}
           </Menu.Item>
 
           <Menu.Item onClick={onSelectCurrentPage}>

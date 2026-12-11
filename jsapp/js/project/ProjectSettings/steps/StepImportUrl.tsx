@@ -1,6 +1,8 @@
+import { Stack } from '@mantine/core'
 import React from 'react'
+import Button from '#/components/common/ButtonNew'
 import TextInput from '#/components/common/TextInput'
-import Button from '#/components/common/button'
+import Alert from '#/components/common/alert'
 import envStore from '#/envStore'
 import styles from '../ProjectSettings.module.scss'
 import BackButton from '../components/BackButton'
@@ -18,6 +20,7 @@ interface StepImportUrlProps {
   onBack: () => void
   isBackDisabled: boolean
   modalStyle: string | null
+  importError: React.ReactNode
 }
 
 export default function StepImportUrl({
@@ -30,6 +33,7 @@ export default function StepImportUrl({
   onBack,
   isBackDisabled,
   modalStyle,
+  importError,
 }: StepImportUrlProps) {
   return (
     <form className={modalStyle || undefined}>
@@ -44,27 +48,30 @@ export default function StepImportUrl({
         )}
       </div>
 
-      <div className={styles.input}>
-        <TextInput
-          type='url'
-          label={t('URL')}
-          placeholder='https://'
-          value={importUrl}
-          onChange={(evt) => onImportUrlChange(evt.currentTarget.value)}
-        />
-      </div>
+      <Stack gap='md'>
+        {importError && (
+          <Alert iconName='alert' type='error'>
+            {importError}
+          </Alert>
+        )}
+
+        <div className={styles.input}>
+          <TextInput
+            type='url'
+            label={t('URL')}
+            placeholder='https://'
+            value={importUrl}
+            onChange={(evt) => onImportUrlChange(evt.currentTarget.value)}
+          />
+        </div>
+      </Stack>
 
       <footer className={styles.modalFooter}>
         <BackButton previousStep={previousStep} isDisabled={isBackDisabled} onClick={onBack} />
 
-        <Button
-          type='primary'
-          size='l'
-          isSubmit
-          onClick={onImportFromURL}
-          isDisabled={!importUrlButtonEnabled}
-          label={importUrlButton}
-        />
+        <Button type='submit' size='lg' onClick={onImportFromURL} disabled={!importUrlButtonEnabled}>
+          {importUrlButton}
+        </Button>
       </footer>
     </form>
   )

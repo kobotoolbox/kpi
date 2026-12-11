@@ -2,7 +2,11 @@ import React from 'react'
 
 import Button from '#/components/common/button'
 import type { LanguageCode } from '#/components/languages/languagesStore'
-import { hasTranscriptServicesAvailable, hasTranslationServicesAvailable } from '#/components/languages/languagesUtils'
+import {
+  type AutomaticServiceType,
+  hasTranscriptServicesAvailable,
+  hasTranslationServicesAvailable,
+} from '#/components/languages/languagesUtils'
 import envStore from '#/envStore'
 
 interface TransxAutomaticButtonProps {
@@ -11,8 +15,10 @@ interface TransxAutomaticButtonProps {
   /** The language a text response is translated from, which the service must support too. */
   sourceLanguage?: LanguageCode | null
   /** Which type of service the button should check availability for. */
-  type: 'transcript' | 'translation'
+  type: AutomaticServiceType
   disabled?: boolean
+  /** Shows the button as pending on top of its own availability check */
+  isPending?: boolean
 }
 
 interface TransxAutomaticButtonState {
@@ -104,7 +110,7 @@ export default class TransxAutomaticButton extends React.Component<
           label={t('automatic')}
           onClick={this.props.onClick}
           isDisabled={this.props.disabled || !this.state.isAvailable}
-          isPending={this.state.isLoading}
+          isPending={this.state.isLoading || this.props.isPending}
         />
       )
     } else {

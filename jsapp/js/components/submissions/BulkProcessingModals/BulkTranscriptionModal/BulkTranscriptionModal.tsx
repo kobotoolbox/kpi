@@ -283,6 +283,7 @@ export function BulkTranscriptionModal(props: BulkTranscriptionModalProps) {
               value={selectedLanguage}
               required
               suggestedLanguages={suggestedLanguages}
+              automaticServiceType='transcript'
               // Smaller message to fit in the modal
               nothingFoundMessage={t('I cannot find my language')}
             />

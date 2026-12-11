@@ -11711,7 +11711,7 @@
         "/api/v2/languages/": {
             "get": {
                 "operationId": "api_v2_languages_list",
-                "description": "## List the languages accessible to requesting (authenticated) user.\n\nSearch can be made with `q` parameter. By default, search for the term in language names or language codes.\n\nExamples:\n```shell\n  curl -X GET https://kf.kobotoolbox.org/api/v2/languages/?q=fr\n```\n\nComplex searches can be done on other fields, such as `transcription_services` and `translation_services`.\n\nExamples:\n```shell\n  curl -X GET https://kf.kobotoolbox.org/api/v2/languages/?q=transcription_services__code:goog AND translation_services__code:goog\n```\n\nResults are order by `featured` first (descending order), then by their name.\n",
+                "description": "## List the languages accessible to requesting (authenticated) user.\n\nSearch can be made with `q` parameter. By default, search for the term in language names or language codes.\n\nExamples:\n```shell\n  curl -X GET https://kf.kobotoolbox.org/api/v2/languages/?q=fr\n```\n\nComplex searches can be done on other fields, such as `transcription_services` and `translation_services`.\n\nExamples:\n```shell\n  curl -X GET https://kf.kobotoolbox.org/api/v2/languages/?q=transcription_services__code:goog AND translation_services__code:goog\n```\n\nResults are order by `featured` first (descending order), then by their name.\n\nThe services of a language are ordered by `priority` (lower values first), then by name.\n",
                 "parameters": [
                     {
                         "name": "limit",
@@ -11795,7 +11795,7 @@
         "/api/v2/languages/{code}/": {
             "get": {
                 "operationId": "api_v2_languages_retrieve",
-                "description": "## Retrieve one language\n\n* `code` - is the unique identifier of a specific language\n",
+                "description": "## Retrieve one language\n\n* `code` - is the unique identifier of a specific language\n\nThe services of a language are ordered by `priority` (lower values first), then by name.\n",
                 "parameters": [
                     {
                         "in": "path",
@@ -17947,8 +17947,17 @@
         "/api/v2/user-reports/": {
             "get": {
                 "operationId": "api_v2_user_reports_list",
-                "description": "# List user reports\n\n⚠️ _Only available to superusers_\n\n## Filterable fields by string:\n\nSupports partial filtering\n- username\n- first_name\n- last_name\n- email\n- user_uid\n- organization__name\n- organization__role (e.g., admin, member, owner)\n- organization__website\n- extra_details__data__organization_type\n- `extra_details__data__<field>` (other string fields, e.g., name, sector, country...)\n\n## Filterable fields by int:\n\nSupports exact matching and range operators (e.g., gte, lte)\n\n**Total NLP Usage**\n- service_usage__total_nlp_usage__asr_seconds_all_time\n- service_usage__total_nlp_usage__mt_characters_all_time\n- service_usage__total_nlp_usage__llm_requests_all_time\n- service_usage__total_nlp_usage__asr_seconds_current_period\n- service_usage__total_nlp_usage__mt_characters_current_period\n- service_usage__total_nlp_usage__llm_requests_current_period\n\n**Total Storage/Submissions**\n- service_usage__total_storage_bytes\n- service_usage__total_submission_count__cumulative\n- service_usage__total_submission_count__current_period\n\n**Service Usage Balances**\n\nPrefix: `service_usage__balances__<metric>__<value>`\n\nMetric:\n- submission\n- asr_seconds\n- mt_characters\n- storage_bytes\n- llm_requests\n\nValue:\n- balance_value\n- balance_percent\n- effective_limit\n\nEx: `service_usage__balances__submission__balance_value`\n\n**Asset Count**\n- asset_count\n- active_project_count\n\n## Filterable fields by date:\nSupports exact matching and range operators (e.g., gte, lte)\n\n- date_joined\n- last_login\n- last_updated (Represents the last modified timestamp of the materialized view)\n- extra_details__date_removal_requested\n- extra_details__date_removed\n- extra_details_password_date_changed\n\n## Filterable fields by boolean:\n\n- is_superuser\n- is_staff\n- is_active\n- validated_email\n- extra_details__validated_password\n- mfa_is_active\n- sso_is_active\n- accepted_tos\n- extra_details__data__newsletter_subscription\n- service_usage__balances__*metric*__exceeded (metric: submission, asr_seconds, mt_characters, storage_bytes, llm_requests)\n- account_restricted\n\n## Filterable fields by list:\n\nSubscription filtering:\n\nHas subscriptions\n\n`?q=subscriptions__0__id__isnull:False`\n\nNo subscriptions\n\n`?q=subscriptions__0__id__isnull:True`\n\nSubscription id\n\n`?q=subscriptions[]__id:sub_1QwPItAR39rDI89stzLJ040p`\n\nActive subscriptions\n\n`?q=subscriptions[]__status:active`\n",
+                "description": "# List user reports\n\n⚠️ _Only available to superusers_\n\n## Filterable fields by string:\n\nSupports partial filtering\n- username\n- first_name\n- last_name\n- email\n- user_uid\n- organization__name\n- organization__role (e.g., admin, member, owner)\n- organization__website\n- extra_details__data__organization_type\n- `extra_details__data__<field>` (other string fields, e.g., name, sector, country...)\n\n## Filterable fields by int:\n\nSupports exact matching and range operators (e.g., gte, lte)\n\n**Total NLP Usage**\n- service_usage__total_nlp_usage__asr_seconds_all_time\n- service_usage__total_nlp_usage__mt_characters_all_time\n- service_usage__total_nlp_usage__llm_requests_all_time\n- service_usage__total_nlp_usage__asr_seconds_current_period\n- service_usage__total_nlp_usage__mt_characters_current_period\n- service_usage__total_nlp_usage__llm_requests_current_period\n\n**Total Storage/Submissions**\n- service_usage__total_storage_bytes\n- service_usage__total_submission_count__cumulative\n- service_usage__total_submission_count__current_period\n\n**Service Usage Balances**\n\nPrefix: `service_usage__balances__<metric>__<value>`\n\nMetric:\n- submission\n- asr_seconds\n- mt_characters\n- storage_bytes\n- llm_requests\n\nValue:\n- balance_value\n- balance_percent\n- effective_limit\n\nEx: `service_usage__balances__submission__balance_value`\n\n**Asset Count**\n- asset_count\n- active_project_count\n\n## Filterable fields by date:\nSupports exact matching and range operators (e.g., gte, lte)\n\n- date_joined\n- last_login\n- last_updated (Represents the last modified timestamp of the materialized view)\n- extra_details__date_removal_requested\n- extra_details__date_removed\n- extra_details_password_date_changed\n\n## Filterable fields by boolean:\n\n- is_superuser\n- is_staff\n- is_active\n- validated_email\n- extra_details__validated_password\n- mfa_is_active\n- sso_is_active\n- accepted_tos\n- extra_details__data__newsletter_subscription\n- service_usage__balances__*metric*__exceeded (metric: submission, asr_seconds, mt_characters, storage_bytes, llm_requests)\n- account_restricted\n\n## Filterable fields by list:\n\nSubscription filtering:\n\nHas subscriptions\n\n`?q=subscriptions__0__id__isnull:False`\n\nNo subscriptions\n\n`?q=subscriptions__0__id__isnull:True`\n\nSubscription id\n\n`?q=subscriptions[]__id:sub_1QwPItAR39rDI89stzLJ040p`\n\nActive subscriptions\n\n`?q=subscriptions[]__status:active`\n\n## Ordering\n\n`?ordering=<field>`, or `?ordering=-<field>` for descending order. Default: `username`.\n\n- username\n- email\n- date_joined\n- last_login\n- service_usage__total_storage_bytes\n- service_usage__total_submission_count__current_period\n- service_usage__total_submission_count__cumulative\n- service_usage__total_nlp_usage__asr_seconds_all_time\n- service_usage__total_nlp_usage__mt_characters_all_time\n- asset_count\n- active_project_count\n\n## Pagination\n\n**Cursor (default)**\n\nUse the cursor to export every row: each page costs the same, however deep it is, and a refresh of the data in the middle of an export does not duplicate or skip rows.\n\n1. Request the first page: `?limit=<page size>`\n2. Follow the `next` URL of each response until it is `null`.\n\nRows come in `username` order. `cursor` cannot be used with `ordering`, `start`, `offset`, `page` or `page_size`: the response is then `400 Bad Request`. An invalid `cursor` returns `404 Not Found`. Filters (`q`) still apply.\n\n**Offset**\n\n`?start=<index>&limit=<page size>`\n\nAny of `ordering`, `start`, `offset`, `page` or `page_size` switches to offset pagination. A deep `start` gets slower, since every row before it is read again.\n",
                 "parameters": [
+                    {
+                        "name": "cursor",
+                        "required": false,
+                        "in": "query",
+                        "description": "Position of the page in cursor pagination, the default mode, in `username` order: follow `next` instead of setting it. Cannot be used with `ordering`, `start`, `offset`, `page` or `page_size`.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
                     {
                         "name": "limit",
                         "required": false,
@@ -18020,6 +18029,24 @@
                                             "detail": "You do not have permission to perform this action."
                                         },
                                         "summary": "Access Denied"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "NotFound": {
+                                        "value": {
+                                            "detail": "Not found."
+                                        },
+                                        "summary": "Not Found"
                                     }
                                 }
                             }
@@ -18175,6 +18202,36 @@
                                         },
                                         "summary": "Not Found"
                                     }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/logout/": {
+            "post": {
+                "operationId": "logout_create",
+                "description": "## Log out current user session\n\nLog out the current user session and return a redirect URL if any was configured for the IdP used to log in.\n",
+                "tags": [
+                    "User / team / organization / usage"
+                ],
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "TokenAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LogoutResponse"
                                 }
                             }
                         },
@@ -21401,6 +21458,7 @@
             "ActionEnum": {
                 "enum": [
                     "automatic_google_transcription",
+                    "automatic_gemini_transcription",
                     "automatic_google_translation",
                     "manual_transcription",
                     "manual_translation",
@@ -21408,15 +21466,16 @@
                     "automatic_bedrock_qual"
                 ],
                 "type": "string",
-                "description": "* `automatic_google_transcription` - automatic_google_transcription\n* `automatic_google_translation` - automatic_google_translation\n* `manual_transcription` - manual_transcription\n* `manual_translation` - manual_translation\n* `manual_qual` - manual_qual\n* `automatic_bedrock_qual` - automatic_bedrock_qual"
+                "description": "* `automatic_google_transcription` - automatic_google_transcription\n* `automatic_gemini_transcription` - automatic_gemini_transcription\n* `automatic_google_translation` - automatic_google_translation\n* `manual_transcription` - manual_transcription\n* `manual_translation` - manual_translation\n* `manual_qual` - manual_qual\n* `automatic_bedrock_qual` - automatic_bedrock_qual"
             },
             "ActionIdEnum": {
                 "enum": [
                     "automatic_google_transcription",
+                    "automatic_gemini_transcription",
                     "automatic_google_translation"
                 ],
                 "type": "string",
-                "description": "* `automatic_google_transcription` - automatic_google_transcription\n* `automatic_google_translation` - automatic_google_translation"
+                "description": "* `automatic_google_transcription` - automatic_google_transcription\n* `automatic_gemini_transcription` - automatic_gemini_transcription\n* `automatic_google_translation` - automatic_google_translation"
             },
             "AdvancedFeatureCreateResponse": {
                 "type": "object",
@@ -25170,6 +25229,21 @@
                             },
                             {
                                 "type": "object",
+                                "description": "Automatic transcription supplemental details",
+                                "additionalProperties": {
+                                    "type": "object",
+                                    "properties": {
+                                        "automatic_gemini_transcription": {
+                                            "$ref": "#/components/schemas/SupplementalDataAutomaticTranscription"
+                                        }
+                                    },
+                                    "required": [
+                                        "automatic_gemini_transcription"
+                                    ]
+                                }
+                            },
+                            {
+                                "type": "object",
                                 "description": "Automatic translation supplemental details",
                                 "additionalProperties": {
                                     "type": "object",
@@ -25935,6 +26009,9 @@
                     "project_history_log_lifespan": {
                         "type": "integer"
                     },
+                    "audit_log_lifespan": {
+                        "type": "integer"
+                    },
                     "sector_choices": {
                         "type": "array",
                         "items": {
@@ -26065,6 +26142,7 @@
                     "academy_url",
                     "allow_self_account_deletion",
                     "asr_mt_features_enabled",
+                    "audit_log_lifespan",
                     "auth_configuration",
                     "community_url",
                     "country_choices",
@@ -27603,6 +27681,18 @@
                 "required": [
                     "code",
                     "name"
+                ]
+            },
+            "LogoutResponse": {
+                "type": "object",
+                "properties": {
+                    "redirect_url": {
+                        "type": "string",
+                        "description": "URL to redirect to after logout"
+                    }
+                },
+                "required": [
+                    "redirect_url"
                 ]
             },
             "LogsRetryResponse": {
@@ -30941,6 +31031,30 @@
                             "language"
                         ]
                     },
+                    "automatic_gemini_transcription": {
+                        "type": "object",
+                        "properties": {
+                            "language": {
+                                "type": "string"
+                            },
+                            "locale": {
+                                "type": "string"
+                            },
+                            "accepted": {
+                                "type": "boolean"
+                            },
+                            "value": {
+                                "enum": [
+                                    null
+                                ],
+                                "nullable": true
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "language"
+                        ]
+                    },
                     "automatic_google_translation": {
                         "type": "object",
                         "properties": {
@@ -31016,6 +31130,11 @@
                     {
                         "required": [
                             "automatic_google_transcription"
+                        ]
+                    },
+                    {
+                        "required": [
+                            "automatic_gemini_transcription"
                         ]
                     },
                     {
@@ -33602,7 +33721,14 @@
                         }
                     },
                     "schedule": {
-                        "$ref": "#/components/schemas/SubscriptionSchedule"
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/SubscriptionSchedule"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     },
                     "application_fee_percent": {
                         "type": [
@@ -33933,8 +34059,40 @@
                 "type": "object",
                 "properties": {
                     "phases": {
-                        "type": "object",
-                        "additionalProperties": {},
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "start_date": {
+                                    "type": "integer"
+                                },
+                                "end_date": {
+                                    "type": "integer"
+                                },
+                                "items": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "price": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "price"
+                                        ]
+                                    }
+                                }
+                            },
+                            "required": [
+                                "end_date",
+                                "items",
+                                "start_date"
+                            ]
+                        },
                         "readOnly": true
                     },
                     "status": {
@@ -34435,6 +34593,9 @@
                     "automatic_google_transcription": {
                         "$ref": "#/components/schemas/SupplementalDataAutomaticTranscription"
                     },
+                    "automatic_gemini_transcription": {
+                        "$ref": "#/components/schemas/SupplementalDataAutomaticTranscription"
+                    },
                     "automatic_google_translation": {
                         "$ref": "#/components/schemas/SupplementalDataAutomaticTranslation"
                     },
@@ -34460,6 +34621,11 @@
                     {
                         "required": [
                             "automatic_google_transcription"
+                        ]
+                    },
+                    {
+                        "required": [
+                            "automatic_gemini_transcription"
                         ]
                     },
                     {

@@ -14,8 +14,8 @@ from ...kobo_auth.shortcuts import User
 from ...organizations.constants import UsageType
 from ..actions.automatic_google_translation import AutomaticGoogleTranslationAction
 from ..exceptions import (
-    GoogleQuotaExceededError,
     InvalidSourceLanguage,
+    ServiceQuotaExceededError,
     SourceLanguageNotFound,
     TranscriptionNotFound,
 )
@@ -372,6 +372,8 @@ def test_run_external_process_passes_bulk_action_uid_to_service():
         xpath,
         action_data,
         bulk_action_uid='bulk-action-uid',
+        version_uuid=None,
+        is_launch=False,
     )
     assert result == {
         'value': 'Bonjour',
@@ -716,6 +718,9 @@ def test_async_translation_timeout_schedules_background_polling():
         assert kwargs['kwargs']['action_id'] == action.ID
         assert kwargs['kwargs']['question_xpath'] == action.source_question_xpath
         assert kwargs['kwargs']['submission'] == submission
+        # The translation's `in_progress` version is saved after this call, so
+        # its poll cannot be told which run it is
+        assert kwargs['kwargs']['version_uuid'] is None
 
         data = result['fr']['_versions'][0]['_data']
         assert data['status'] == 'in_progress'
@@ -737,7 +742,7 @@ def test_google_quota_error_schedules_background_polling_for_async_translation()
         'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
         return_value=mock_service,
     ):
-        mock_service.process_data.side_effect = GoogleQuotaExceededError(
+        mock_service.process_data.side_effect = ServiceQuotaExceededError(
             retry_after=123
         )
         with patch(

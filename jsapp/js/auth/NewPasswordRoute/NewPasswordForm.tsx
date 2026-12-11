@@ -1,7 +1,8 @@
-import { Stack, Text, Title } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useState } from 'react'
 import { useAllauthBrowserV1AuthPasswordResetPost } from '#/api/react-query/authentication-allauth-headless'
+import AuthTitle from '#/auth/AuthContainer/AuthTitle'
 import { withAuthFieldError } from '#/auth/AuthFieldError'
 import { getGenericAllauthErrorMessage, splitAllauthErrors } from '#/auth/allauthErrors'
 import { validatePassword, validatePasswordConfirm } from '#/auth/authValidation'
@@ -78,9 +79,7 @@ export default function NewPasswordForm({ resetKey, onOutcome }: NewPasswordForm
   return (
     <Stack gap='xl'>
       <Stack gap='md'>
-        <Title order={1} size='h3' ta='center'>
-          {t('Create new password')}
-        </Title>
+        <AuthTitle>{t('Create new password')}</AuthTitle>
         <Text>{t("Your password can't be too similar to your other personal information.")}</Text>
       </Stack>
 

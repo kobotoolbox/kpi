@@ -17,12 +17,19 @@ class AnalysisQuestionIncorrectlyConfigured(Exception):
     pass
 
 
-class AudioTooLongError(Exception):
+class ChunkStorageError(Exception):
     """
-    Audio file is too long for the specified speech service
+    Raised by a transcription engine when a chunk file cannot be stored, for
+    a reason that may pass (storage unreachable, timeout, etc.)
     """
 
-    pass
+
+class ChunkStorageRefusedError(Exception):
+    """
+    Raised by a transcription engine when storage refuses a chunk file, for a
+    reason that trying again will not change (permissions, missing bucket,
+    etc.)
+    """
 
 
 class GoogleCloudStorageBucketNotFound(Exception):
@@ -38,15 +45,29 @@ class GoogleTranscriptionServiceNotConfigured(Exception):
     pass
 
 
-class GoogleQuotaExceededError(Exception):
+class ServiceQuotaExceededError(Exception):
     """
-    Raised when Google rejects or would reject a request due to project quota
+    Raised when an NLP service rejects or would reject a request due to quota
     """
 
     def __init__(self, retry_after: int = 100):
         self.retry_after = retry_after
+        super().__init__(f'Service quota exceeded. Retry after {retry_after} seconds.')
+
+
+class PolledRunNotInProgressError(Exception):
+    """
+    Raised to a poll whose run is no longer the action's latest version still
+    `in_progress`
+
+    `run_ended` tells that the latest version is the run's own result, as
+    opposed to a later run or anything else that replaced it
+    """
+
+    def __init__(self, run_ended: bool):
+        self.run_ended = run_ended
         super().__init__(
-            f'Google project quota exceeded. Retry after {retry_after} seconds.'
+            'The run has ended' if run_ended else 'The run is no longer the latest'
         )
 
 

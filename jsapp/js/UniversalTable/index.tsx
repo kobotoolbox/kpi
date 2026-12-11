@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 
 import type { UseQueryResult } from '@tanstack/react-query'
+import { type LimitedCount, getPageCount } from '#/api/limitedCount'
 import type { ErrorDetail } from '#/api/models/errorDetail'
 import UniversalTableCore from './UniversalTableCore'
 import type { UniversalTableColumn } from './UniversalTableCore'
@@ -13,7 +14,7 @@ export interface Pagination {
 }
 
 export interface PaginatedListResponseData<Datum = never> {
-  count: number | 'many' | 'unknown'
+  count: LimitedCount
   /** @nullable */
   next?: string | null
   /** @nullable */
@@ -116,8 +117,8 @@ export default function UniversalTable<Datum, TError = Error>({
 }: UniversalTableProps<Datum, TError>) {
   const availablePages = useMemo(() => {
     const count = queryResult.data?.status === 200 ? queryResult.data?.data?.count : undefined
-    // 'many'/'unknown' counts get a page count in DEV-2630
-    return typeof count === 'number' ? Math.ceil(count / pagination.limit) : 0
+    // Capped counts have no page count, so pagination stays hidden for now
+    return getPageCount(count, pagination.limit) ?? 0
   }, [pagination.limit, queryResult.data?.status, (queryResult.data?.data as PaginatedListResponseData<Datum>)?.count])
 
   const currentPageIndex = useMemo(() => Math.ceil(pagination.start / pagination.limit), [pagination])

@@ -98,10 +98,8 @@ bem.Modal__body = makeBem(bem.Modal, 'body')
 bem.Modal__content = makeBem(bem.Modal, 'content')
 bem.Modal__header = makeBem(bem.Modal, 'header', 'header')
 bem.Modal__title = makeBem(bem.Modal, 'title', 'h4')
-bem.Modal__subheader = makeBem(bem.Modal, 'subheader', 'header')
 bem.Modal__footer = makeBem(bem.Modal, 'footer', 'footer')
 bem.Modal__tabs = makeBem(bem.Modal, 'tabs')
-bem.Modal__hr = makeBem(bem.Modal, 'hr', 'hr')
 
 bem.LoginBox = makeBem(null, 'login-box')
 

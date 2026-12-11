@@ -2,12 +2,13 @@ import React from 'react'
 
 import cx from 'classnames'
 
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { ACCOUNT_ROUTES } from '#/account/routes.constants'
 import securityStyles from '#/account/security/securityRoute.module.scss'
+import { getAuthRouteWithNext } from '#/auth/nextUrl'
 import Button from '#/components/common/button'
 import envStore from '#/envStore'
-import { PATHS } from '#/router/routerConstants'
+import { AUTH_ROUTES } from '#/router/routerConstants'
 import { useProfile } from '#/stores/useProfile'
 import { getConnectedApp } from '../sso/sso.utils'
 import styles from './passwordSection.module.scss'
@@ -17,6 +18,9 @@ const HIDDEN_TOKEN_VALUE = '● '.repeat(10)
 export default function PasswordSection() {
   const { currentLoggedAccount } = useProfile()
   const connectedApp = getConnectedApp(envStore.data, currentLoggedAccount)
+  const { pathname, search } = useLocation()
+  // As `next`, so the reset screen's "Go back" returns here
+  const resetPasswordRoute = getAuthRouteWithNext(AUTH_ROUTES.RESET_PASSWORD, pathname + search)
 
   return (
     <section className={securityStyles.securitySection}>
@@ -35,9 +39,9 @@ export default function PasswordSection() {
           </div>
 
           <div className={styles.options}>
-            <a href={PATHS.RESET}>
+            <Link to={resetPasswordRoute}>
               <Button label={t('Forgot password')} size='m' type='text' />
-            </a>
+            </Link>
 
             <NavLink to={`${ACCOUNT_ROUTES.CHANGE_PASSWORD}`}>
               <Button

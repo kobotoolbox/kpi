@@ -25,6 +25,7 @@ import type { AnyRowTypeName, AssetFileType, AssetTypeName, FormStyleName } from
 import type { UserResponse } from '#/users/userExistence.store'
 import type { AccountFieldsValues } from './account/account.constants'
 import { endpoints } from './api.endpoints'
+import type { LimitedCount } from './api/limitedCount'
 import type { ResponseManualQualActionParams } from './api/models/responseManualQualActionParams'
 import type { HookAuthLevelName, HookExportTypeName } from './components/RESTServices/RESTServicesForm'
 import type { Json } from './components/common/common.interfaces'
@@ -599,7 +600,7 @@ export interface TableSortBySetting {
  */
 export interface AssetTableSettings {
   'hidden-columns'?: string[] | null
-  /** Old settings keep a single column id as a string, see `tableStore.getFrozenColumns`. */
+  /** Old settings keep a single column id as a string, see `getFrozenColumns`. */
   'frozen-column'?: string[] | string | null
   'show-group-name'?: boolean | null
   'translation-index'?: number | null
@@ -858,6 +859,11 @@ export interface PaginatedResponse<T> {
   next: string | null
   previous: string | null
   results: T[]
+}
+
+/** Submission lists cap their count */
+export interface PaginatedSubmissionsResponse extends Omit<PaginatedResponse<SubmissionResponse>, 'count'> {
+  count: LimitedCount
 }
 
 export interface PermissionDefinition {
@@ -1133,7 +1139,7 @@ export interface ExportDataResponse {
   result: string | null
   data: {
     lang: ExportDataLang
-    name: null
+    name: string | null
     type: ExportTypeName
     /** List of form row names. */
     fields: string[]
@@ -1891,7 +1897,7 @@ export const dataInterface: DataInterface = {
     sort: SubmissionsSort = [],
     fields: string[] = [],
     filter = '',
-  ): JQuery.jqXHR<PaginatedResponse<SubmissionResponse>> {
+  ): JQuery.jqXHR<PaginatedSubmissionsResponse> {
     const query = `limit=${pageSize}&start=${page}`
     let s = '&sort={"_id":-1}' // default sort
     let f = ''

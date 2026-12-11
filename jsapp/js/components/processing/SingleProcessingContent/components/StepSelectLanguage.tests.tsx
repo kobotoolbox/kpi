@@ -16,9 +16,21 @@ jest.mock('./transxAutomaticButton', () => ({
 }))
 jest.mock('#/components/languages/LanguageSelector', () => ({
   __esModule: true,
-  default: (props: { titleOverride: string; value: string | null }) => (
-    <output aria-label={props.titleOverride}>{props.value ?? ''}</output>
+  default: (props: { titleOverride: string; value: string | null; automaticServiceType?: string }) => (
+    <output aria-label={props.titleOverride} data-automatic={props.automaticServiceType ?? ''}>
+      {props.value ?? ''}
+    </output>
   ),
+}))
+// Every language supports MT except Indo-Portuguese (idb)
+jest.mock('#/api/react-query/other', () => ({
+  getLanguagesRetrieveQueryKey: (code: string) => ['languages', code],
+  useLanguagesRetrieve: (code: string) => ({
+    data: {
+      status: 200,
+      data: { transcription_services: {}, translation_services: code === 'idb' ? {} : { goog: {} } },
+    },
+  }),
 }))
 jest.mock('#/account/usage/useOrganizationsServiceUsageSummary', () => ({
   useOrganizationsServiceUsageSummary: () => ({ data: undefined }),
@@ -73,6 +85,7 @@ beforeEach(() => {
 })
 
 const isManualButtonDisabled = () => (getManualButton() as HTMLButtonElement).disabled
+const getTargetHighlight = () => screen.getByLabelText(TARGET_TITLE).getAttribute('data-automatic')
 
 describe('StepSelectLanguage', () => {
   describe('for a transcript', () => {
@@ -120,6 +133,16 @@ describe('StepSelectLanguage', () => {
         sourceLanguage: 'es',
         disabled: false,
       })
+    })
+
+    it('highlights target languages when the source language supports MT', () => {
+      renderStep({ sourceLanguage: 'es' })
+      chai.expect(getTargetHighlight()).to.equal('translation')
+    })
+
+    it('stops highlighting target languages when the source language has no MT', () => {
+      renderStep({ sourceLanguage: 'idb' })
+      chai.expect(getTargetHighlight()).to.equal('')
     })
 
     it('clears only the target language on "back", keeping the source language', () => {

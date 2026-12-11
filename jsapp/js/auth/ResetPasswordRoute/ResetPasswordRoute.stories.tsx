@@ -5,6 +5,7 @@ import { reactRouterOutlet, reactRouterParameters, withRouter } from 'storybook-
 import { expect, userEvent, within } from 'storybook/test'
 import AuthContainer from '#/auth/AuthContainer/AuthContainer'
 import { type Canvas, field } from '#/auth/authStoryHelpers'
+import { getLoginRouteWithNext } from '#/auth/nextUrl'
 import { PASSWORD_REQUEST_URL, passwordRequestErrorsMock } from '#/endpoints/allauth.mocks'
 import { makeEnvironmentMock } from '#/endpoints/environment.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
@@ -61,7 +62,35 @@ type Story = StoryObj<typeof AuthContainer>
 
 const submit = (canvas: Canvas) => userEvent.click(canvas.getByRole('button', { name: 'Reset password' }))
 
-export const Default: Story = {}
+/** The form, with a way back to the login screen */
+export const Default: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    expect(await canvas.findByRole('link', { name: 'Go back' })).toHaveAttribute('href', AUTH_ROUTES.LOGIN)
+  },
+}
+
+/** Reached from a login that had somewhere to go: "Go back" keeps it. */
+export const GoBackKeepsNext: Story = {
+  parameters: {
+    reactRouter: reactRouterParameters({
+      location: { path: AUTH_ROUTES.RESET_PASSWORD, searchParams: { next: '/#/forms/aXyZ/summary' } },
+      routing: reactRouterOutlet(
+        { path: ROUTES.AUTH_ROOT },
+        { path: 'password/reset', element: <ResetPasswordRoute /> },
+      ),
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    expect(await canvas.findByRole('link', { name: 'Go back' })).toHaveAttribute(
+      'href',
+      getLoginRouteWithNext('/forms/aXyZ/summary'),
+    )
+  },
+}
 
 /** A taken request. The panel never names the address, so this form cannot be used to find who has an account. */
 export const EmailSent: Story = {
