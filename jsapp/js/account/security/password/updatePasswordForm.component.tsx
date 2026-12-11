@@ -1,16 +1,19 @@
 import React, { useState, useEffect } from 'react'
 
 import classnames from 'classnames'
+import { omit } from 'lodash-es'
 import { when } from 'mobx'
 import { Link, useLocation } from 'react-router-dom'
 import { useMfaStatus } from '#/account/security/mfa/mfa.api'
 import { fetchPatch } from '#/api'
 import { endpoints } from '#/api.endpoints'
+import { flattenErrorBody } from '#/api/flattenErrorBody'
 import MfaCodeInput from '#/auth/MfaCodeInput'
 import { getAuthRouteWithNext } from '#/auth/nextUrl'
 import LazyPasswordStrength from '#/components/LazyPasswordStrength'
 import ButtonNew from '#/components/common/ButtonNew'
 import PasswordInput from '#/components/common/PasswordInput'
+import Alert from '#/components/common/alert'
 import type { FailResponse } from '#/dataInterface'
 import envStore from '#/envStore'
 import { AUTH_ROUTES } from '#/router/routerConstants'
@@ -23,6 +26,12 @@ const FIELD_REQUIRED_ERROR = t('This field is required.')
 /** The backend sends either one message or a list */
 function toErrorList(error: string[] | string | undefined) {
   return typeof error === 'string' ? [error] : error
+}
+
+/** Messages no input shows, e.g. a rate limit `detail` */
+function getFormError(body: FailResponse['responseJSON']) {
+  // An SSO-managed account gets a bare list, which `omit` would turn into an object
+  return flattenErrorBody(Array.isArray(body) ? body : omit(body, ['current_password', 'new_password', 'mfa_code']))
 }
 
 interface UpdatePasswordFormProps {
@@ -48,6 +57,7 @@ export default function UpdatePasswordForm(props: UpdatePasswordFormProps) {
   const [mfaCodeError, setMfaCodeError] = useState<string[] | undefined>()
   /** The backend asked for a code, so the field shows even with no 2FA status */
   const [wasCodeAsked, setWasCodeAsked] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
 
   const { data: mfaStatus } = useMfaStatus()
   const isCodeNeeded = Boolean(mfaStatus?.isActive) || wasCodeAsked
@@ -66,6 +76,7 @@ export default function UpdatePasswordForm(props: UpdatePasswordFormProps) {
     setNewPasswordError(undefined)
     setVerifyPasswordError(undefined)
     setMfaCodeError(undefined)
+    setFormError(null)
 
     // None of the inputs can be empty
     if (!currentPassword) {
@@ -122,9 +133,14 @@ export default function UpdatePasswordForm(props: UpdatePasswordFormProps) {
         if (errorObj.responseJSON?.mfa_code) {
           setWasCodeAsked(true)
         }
+        const message = getFormError(errorObj.responseJSON)
+        setFormError(message)
 
         setIsPending(false)
-        notify(t('failed to change password'), 'error')
+        // The alert already says what went wrong
+        if (!message) {
+          notify(t('failed to change password'), 'error')
+        }
       }
     }
   }
@@ -140,6 +156,14 @@ export default function UpdatePasswordForm(props: UpdatePasswordFormProps) {
 
   return (
     <form className={styles.root} onSubmit={submitPasswordForm}>
+      {formError && (
+        <div className={styles.row}>
+          <Alert type='error' iconName='alert'>
+            {formError}
+          </Alert>
+        </div>
+      )}
+
       {envStore.data.enable_custom_password_guidance_text && (
         <div
           className={classnames([styles.row, styles.guidanceText])}
