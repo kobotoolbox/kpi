@@ -7,6 +7,7 @@ interface FormLandingInfoProps {
   asset: AssetResponse
   canEdit: boolean
   isCurrentVersionDeployed: boolean
+  isPending: boolean
   /** Prevents redeploying with an outdated version while the asset refreshes. */
   isRedeployDisabled: boolean
   onDeploy: () => void
@@ -17,6 +18,7 @@ export default function FormLandingInfo({
   asset,
   canEdit,
   isCurrentVersionDeployed,
+  isPending,
   isRedeployDisabled,
   onDeploy,
   onUnarchive,
@@ -50,12 +52,19 @@ export default function FormLandingInfo({
       </Box>
       <Box className='form-view__cell form-view__cell--buttons'>
         {canEdit && asset.deployment_status === 'deployed' && (
-          <ButtonNew variant='filled' size='lg' tt='uppercase' disabled={isRedeployDisabled} onClick={onDeploy}>
+          <ButtonNew
+            loading={isPending}
+            variant='filled'
+            size='lg'
+            tt='uppercase'
+            disabled={isRedeployDisabled}
+            onClick={onDeploy}
+          >
             {t('redeploy')}
           </ButtonNew>
         )}
         {canEdit && asset.deployment_status === 'draft' && (
-          <ButtonNew variant='filled' size='lg' tt='uppercase' onClick={onDeploy}>
+          <ButtonNew loading={isPending} variant='filled' size='lg' tt='uppercase' onClick={onDeploy}>
             {t('deploy')}
           </ButtonNew>
         )}
