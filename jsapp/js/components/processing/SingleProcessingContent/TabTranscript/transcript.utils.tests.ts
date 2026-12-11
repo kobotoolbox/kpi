@@ -1,7 +1,12 @@
 import type { DataSupplementResponse } from '#/api/models/dataSupplementResponse'
 import { getEstimatedTranscriptionDurationSeconds } from '#/utils'
+import { MAX_AUTOMATIC_TRANSCRIPTION_AUDIO_MINUTES } from '../../common/constants'
 import { buildAutomaticTranscriptSupplement, buildAutomaticTranscriptVersion } from './transcript.mocks'
-import { getTranscriptionProgress, secondsToTranscriptionEstimate } from './transcript.utils'
+import {
+  getTranscriptionProgress,
+  isAudioTooLongForAutomaticTranscription,
+  secondsToTranscriptionEstimate,
+} from './transcript.utils'
 
 // Both stores send a request on import. It fails in jsdom soon after and breaks the suite if a test is still running.
 jest.mock('#/envStore', () => ({ __esModule: true, default: { data: {} } }))
@@ -11,6 +16,7 @@ const XPATH = 'audio_question'
 // Transcribing these is estimated at 53 s and 449 s.
 const TEN_MINUTES = 600
 const TWO_HOURS = 7200
+const LIMIT_SECONDS = MAX_AUTOMATIC_TRANSCRIPTION_AUDIO_MINUTES * 60
 
 describe('secondsToTranscriptionEstimate', () => {
   const cases = [
@@ -77,5 +83,24 @@ describe('getTranscriptionProgress', () => {
     chai.expect(
       getTranscriptionProgress({ _version: '1' } as DataSupplementResponse, XPATH, TEN_MINUTES, at('10:00:30')),
     ).to.be.undefined
+  })
+})
+
+describe('isAudioTooLongForAutomaticTranscription', () => {
+  it('passes audio shorter than the limit', () => {
+    chai.expect(isAudioTooLongForAutomaticTranscription(LIMIT_SECONDS - 1)).to.equal(false)
+  })
+
+  it('passes audio exactly at the limit', () => {
+    chai.expect(isAudioTooLongForAutomaticTranscription(LIMIT_SECONDS)).to.equal(false)
+  })
+
+  it('rejects audio over the limit', () => {
+    chai.expect(isAudioTooLongForAutomaticTranscription(LIMIT_SECONDS + 1)).to.equal(true)
+    chai.expect(isAudioTooLongForAutomaticTranscription(60 * 61)).to.equal(true)
+  })
+
+  it('passes a length of zero, so an audio we could not measure does not block anyone', () => {
+    chai.expect(isAudioTooLongForAutomaticTranscription(0)).to.equal(false)
   })
 })
