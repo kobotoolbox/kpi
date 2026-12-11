@@ -763,7 +763,7 @@ export default function EditableForm(props: EditableFormProps) {
 
           {state.enketopreviewOverlay && (
             <ModalNew opened size='min(80vw, 1240px)' onClose={hidePreview} title={t('Form Preview')}>
-              <Box component='iframe' h='70vh' w='100%' src={state.enketopreviewOverlay} />
+              <Box component='iframe' h='70vh' w='100%' src={state.enketopreviewOverlay} title={t('Form Preview')} />
             </ModalNew>
           )}
 
