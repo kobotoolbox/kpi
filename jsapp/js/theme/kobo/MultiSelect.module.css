@@ -1,5 +1,5 @@
 .pill {
-  background-color: var(--mantine-color-gray-7);
+  background-color: var(--mantine-color-gray-1);
 
   /* Make pill sizes smaller in multi select */
   --pill-fz-md: var(--pill-fz-sm);

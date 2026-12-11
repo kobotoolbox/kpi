@@ -55,7 +55,7 @@ export default function InfiniteScrollTrigger(props: InfiniteScrollTriggerProps)
         </ButtonNew>
       )}
       {!props.hasNextPage && !props.isFetchingNextPage && !props.isError && showEndMessage && (
-        <Text size='sm' c='var(--mantine-color-gray-2)'>
+        <Text size='sm' c='var(--mantine-color-gray-7)'>
           {t("You've reached the end of the list")}
         </Text>
       )}

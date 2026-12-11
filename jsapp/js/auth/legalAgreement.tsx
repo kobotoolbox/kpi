@@ -14,7 +14,8 @@ function withLegalLinks(sentence: string, urls: Array<string | null | undefined>
     }
     const url = urls[Math.floor(index / 2)]
     return url ? (
-      <Anchor key={part} href={url} target='_blank' rel='noopener noreferrer' inherit>
+      // Underlined, because primary blue on the gray label text fails contrast by color alone.
+      <Anchor key={part} href={url} target='_blank' rel='noopener noreferrer' inherit underline='always'>
         {part}
       </Anchor>
     ) : (

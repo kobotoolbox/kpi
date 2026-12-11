@@ -26,7 +26,7 @@ export default function SsoProviderButtonList({ socialApps, dividerPosition }: S
     return null
   }
 
-  const divider = <Divider label={t('or')} labelPosition='center' color='gray.5' />
+  const divider = <Divider label={t('or')} labelPosition='center' color='gray.3' />
 
   // `lg` around the divider, the same gap parents put next to the form
   return (

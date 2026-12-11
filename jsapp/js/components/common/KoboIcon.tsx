@@ -13,11 +13,11 @@ const MantineSizeToPixelsMap: Record<MantineSize, number> = {
 }
 
 const IconColorToCssColorMap: Record<IconColor, string> = {
-  'mid-red': 'var(--mantine-color-red-6)',
-  storm: 'var(--mantine-color-gray-2)',
+  'mid-red': 'var(--mantine-color-error)',
+  storm: 'var(--mantine-color-gray-7)',
   teal: 'var(--mantine-color-teal-4)',
-  amber: 'var(--mantine-color-amber-5)',
-  blue: 'var(--mantine-color-blue-5)',
+  amber: 'var(--mantine-color-amber-4)',
+  blue: 'var(--mantine-color-blue-6)',
 }
 
 function resolveIconSize(size: KoboIconProps['size']): number | string {

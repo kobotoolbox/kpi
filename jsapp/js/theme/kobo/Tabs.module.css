@@ -1,11 +1,11 @@
 /* Selector for the non-labelled line */
 .list {
-  --tab-border-color: var(--mantine-color-gray-6);
+  --tab-border-color: var(--mantine-color-gray-2);
 }
 
 .tab {
   /* Global text color of the non active tabs */
-  color: var(--mantine-color-gray-2);
+  color: var(--mantine-color-gray-7);
   font-size: var(--mantine-font-size-md);
   font-weight: 500;
 }
@@ -13,16 +13,16 @@
 /* default variant — underline indicator */
 .root[data-variant='default'] .tab {
   /* Color of the non-active unline */
-  border-color: var(--mantine-color-gray-6);
+  border-color: var(--mantine-color-gray-2);
 
   &:hover {
-    color: var(--mantine-color-gray-1);
-    background-color: var(--mantine-color-gray-8);
+    color: var(--mantine-color-gray-8);
+    background-color: var(--mantine-color-gray-0);
   }
 
   &[data-active] {
-    color: var(--mantine-color-blue-5);
-    border-color: var(--mantine-color-blue-5);
+    color: var(--mantine-color-blue-6);
+    border-color: var(--mantine-color-blue-6);
   }
 }
 
@@ -31,12 +31,12 @@
   border-radius: var(--mantine-radius-sm);
 
   &:hover {
-    background-color: var(--mantine-color-gray-8);
+    background-color: var(--mantine-color-gray-0);
   }
 
   &[data-active] {
-    color: var(--mantine-color-gray-9);
-    background-color: var(--mantine-color-blue-6);
+    color: var(--mantine-color-white);
+    background-color: var(--mantine-color-blue-5);
   }
 }
 
@@ -45,11 +45,11 @@
   .tab {
     position: relative;
     border-radius: var(--mantine-radius-sm);
-    color: var(--mantine-color-teal-2);
+    color: var(--mantine-color-teal-7);
   }
 
   .tab[data-active='true'] {
-    background: var(--mantine-color-teal-6);
+    background: var(--mantine-color-teal-1);
   }
 
   /* Speech bubble triangle */
@@ -63,7 +63,7 @@
     height: 0;
     border-left: 9px solid transparent;
     border-right: 9px solid transparent;
-    border-top: 10px solid var(--mantine-color-teal-6);
+    border-top: 10px solid var(--mantine-color-teal-1);
   }
 }
 
@@ -78,8 +78,8 @@
   }
 
   .tab:hover {
-    color: var(--mantine-color-gray-1);
-    background-color: var(--mantine-color-gray-8);
+    color: var(--mantine-color-gray-8);
+    background-color: var(--mantine-color-gray-0);
   }
 
   .tab:active:not([data-active]) {
@@ -87,7 +87,7 @@
   }
 
   .tab[data-active] {
-    color: var(--mantine-color-gray-1);
+    color: var(--mantine-color-gray-8);
     background-color: var(--mantine-color-white);
   }
 

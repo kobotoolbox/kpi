@@ -166,7 +166,7 @@ export default function ResponseForm({
         <Text
           style={{ wordBreak: 'break-all' }}
           span
-          c={'gray.2'}
+          c={'gray.7'}
           fw={600}
           fz={'lg'}
           flex={1}
@@ -200,7 +200,7 @@ export default function ResponseForm({
       </Group>
 
       {showHints && hintValue && (
-        <Text pl='40px' m='0' ta='left' c='var(--mantine-color-gray-2)' mt='calc(-1 * var(--stack-gap))'>
+        <Text pl='40px' m='0' ta='left' c='var(--mantine-color-gray-7)' mt='calc(-1 * var(--stack-gap))'>
           {hintValue}
         </Text>
       )}
@@ -218,7 +218,7 @@ export default function ResponseForm({
               size='md'
               p={0}
               disabled={disabledAnswer}
-              c='var(--mantine-color-blue-5)'
+              c='var(--mantine-color-blue-6)'
               leftIcon='sparkles'
               onClick={handleGenerateWithAI}
               loading={isGenerating}
@@ -236,7 +236,7 @@ export default function ResponseForm({
               size='md'
               p={0}
               disabled={disabledAnswer}
-              c='var(--mantine-color-red-5)'
+              c='var(--mantine-color-error)'
               leftIcon='close'
               onClick={handleClear}
               loaderProps={{ type: 'dots' }}
@@ -247,7 +247,7 @@ export default function ResponseForm({
 
           <Group ml='auto' gap='xs'>
             {shouldDisplayAIGeneratedBadge && (
-              <Group c='var(--mantine-color-blue-5)' gap='xs'>
+              <Group c='var(--mantine-color-blue-6)' gap='xs'>
                 <Icon name='sparkles' size='m' />
                 <Text>{t('AI generated')}</Text>
               </Group>

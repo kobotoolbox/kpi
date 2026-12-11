@@ -226,7 +226,7 @@ export default function CopyTeamPermissions({ asset }: CopyTeamPermissionsProps)
         <Stack gap='sm'>
           <Text>{t('This will overwrite any existing sharing settings defined in this project.')}</Text>
 
-          <Group p='md' bg='gray.7' bdrs='sm'>
+          <Group p='md' bg='gray.1' bdrs='sm'>
             <Select
               size='md'
               searchable

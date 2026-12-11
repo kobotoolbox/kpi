@@ -111,7 +111,7 @@ export default function RESTServicesList({ assetUid }: RESTServicesListProps) {
         <Anchor
           component={Link}
           to={ROUTES.FORM_REST_HOOK.replace(':uid', assetUid).replace(':hookUid', hook.uid)}
-          c={hook.active ? 'gray.2' : 'gray.4'}
+          c={hook.active ? 'gray.7' : 'gray.4'}
           underline='not-hover'
         >
           {hook.name}

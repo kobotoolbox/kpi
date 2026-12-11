@@ -15,24 +15,24 @@ export const AlertThemeKobo = Alert.extend({
     return {
       root: {
         ...(props.type === 'default' && {
-          '--alert-bg': theme.colors.gray[7],
+          '--alert-bg': theme.colors.gray[1],
           '--alert-color': theme.colors.gray[4],
         }),
         ...(props.type === 'error' && {
-          '--alert-bg': theme.colors.red[9],
+          '--alert-bg': theme.colors.red[0],
           '--alert-color': theme.colors.red[7],
         }),
         ...(props.type === 'info' && {
-          '--alert-bg': theme.colors.blue[9],
-          '--alert-color': theme.colors.blue[6],
+          '--alert-bg': theme.colors.blue[0],
+          '--alert-color': theme.colors.blue[5],
         }),
         ...(props.type === 'success' && {
-          '--alert-bg': theme.colors.teal[6],
+          '--alert-bg': theme.colors.teal[1],
           '--alert-color': theme.colors.teal[4],
         }),
         ...(props.type === 'warning' && {
-          '--alert-bg': theme.colors.amber[8],
-          '--alert-color': theme.colors.amber[5],
+          '--alert-bg': theme.colors.amber[1],
+          '--alert-color': theme.colors.amber[4],
         }),
       },
     }

@@ -4,5 +4,5 @@
 
 .message {
   font-size: var(--mantine-font-size-md);
-  color: var(--mantine-color-gray-1);
+  color: var(--mantine-color-gray-8);
 }

@@ -240,7 +240,7 @@ export default class SharingForm extends React.Component<SharingFormProps, Shari
           )}
 
           {this.state.isAddUserEditorVisible && (
-            <Box p='md' bg='gray.7' bdrs='sm'>
+            <Box p='md' bg='gray.1' bdrs='sm'>
               <Group gap='xs' align='top'>
                 <Box flex={1}>
                   <UserAssetPermsEditor
