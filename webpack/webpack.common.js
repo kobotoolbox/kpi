@@ -1,7 +1,7 @@
 const BundleTracker = require('webpack-bundle-tracker')
 const ExtractTranslationKeysPlugin = require('webpack-extract-translation-keys-plugin')
 const fs = require('fs')
-const lodash = require('lodash')
+const { mergeWith } = require('lodash-es')
 const MiniCssExtractPlugin = require('mini-css-extract-plugin')
 const path = require('path')
 const webpack = require('webpack')
@@ -10,11 +10,15 @@ const outputPath = path.resolve(__dirname, '../jsapp/compiled/')
 // ExtractTranslationKeysPlugin, for one, just fails if this directory doesn't exist
 fs.mkdirSync(outputPath, { recursive: true })
 
+// css-loader 7 defaults to named exports. This keeps `import styles from` and class names as written.
+// `auto: true` applies CSS Modules to `*.module.*` files only.
+const cssModulesOptions = { auto: true, namedExport: false, exportLocalsConvention: 'as-is' }
+
 // Production extracts CSS into its own files; dev keeps `style-loader` for hot reloading.
 // `sourceMap` is set explicitly because loaders otherwise follow the JS source maps, which production keeps.
 const getStyleLoaders = (isProduction, { sass = false, modules } = {}) => [
   isProduction ? MiniCssExtractPlugin.loader : 'style-loader',
-  { loader: 'css-loader', options: { sourceMap: !isProduction, ...(modules && { modules }) } },
+  { loader: 'css-loader', options: { sourceMap: !isProduction, modules: { ...cssModulesOptions, ...modules } } },
   // HACK: we needed to define this postcss-loader because of a problem with
   // including CSS files from node_modules directory, i.e. this build error:
   // `Error: No PostCSS Config found in: /srv/node_modules/…`
@@ -154,8 +158,8 @@ const getCommonOptions = (isProduction) => ({
 
 module.exports = (options) => {
   const commonOptions = getCommonOptions(options?.mode === 'production')
-  options = lodash.mergeWith(commonOptions, options || {}, (objValue, srcValue) => {
-    if (lodash.isArray(objValue)) {
+  options = mergeWith(commonOptions, options || {}, (objValue, srcValue) => {
+    if (Array.isArray(objValue)) {
       return objValue.concat(srcValue)
     }
   })

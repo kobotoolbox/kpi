@@ -5,6 +5,9 @@ import React, { useState, useEffect } from 'react'
 import Dropzone from 'react-dropzone'
 import OrgInviteAcceptedBanner from '#/account/organization/invites/OrgInviteAcceptedBanner'
 import OrgInviteModalWrapper from '#/account/organization/invites/OrgInviteModalWrapper'
+import OwnershipTransferInProgressBanner from '#/account/organization/ownershipTransfer/OwnershipTransferInProgressBanner'
+import OwnershipTransferModal from '#/account/organization/ownershipTransfer/OwnershipTransferModal'
+import { useOwnershipTransferToShow } from '#/account/organization/ownershipTransfer/useOwnershipTransferToShow'
 import { fetchPostUrl, handleApiFail } from '#/api'
 import { useOrganizationAssumed } from '#/api/useOrganizationAssumed'
 import Button from '#/components/common/button'
@@ -54,6 +57,7 @@ function UniversalProjectsRoute(props: UniversalProjectsRouteProps) {
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const profile = useProfile()
   const [organization] = useOrganizationAssumed()
+  const ownershipTransferToShow = useOwnershipTransferToShow()
 
   useEffect(() => {
     customView.setUp(props.viewUid, props.baseUrl, props.defaultVisibleFields, props.includeTypeFilter)
@@ -127,8 +131,21 @@ function UniversalProjectsRoute(props: UniversalProjectsRouteProps) {
 
             <OrgInviteModalWrapper />
 
+            {ownershipTransferToShow.ids && (
+              <OwnershipTransferModal
+                orgId={ownershipTransferToShow.ids.orgId}
+                transferUid={ownershipTransferToShow.ids.transferUid}
+                opened={ownershipTransferToShow.isOpen}
+                onClose={ownershipTransferToShow.close}
+              />
+            )}
+
             {profile.currentLoggedAccount && (
               <OrgInviteAcceptedBanner username={profile.currentLoggedAccount.username} organization={organization} />
+            )}
+
+            {profile.currentLoggedAccount && (
+              <OwnershipTransferInProgressBanner username={profile.currentLoggedAccount.username} />
             )}
 
             <LimitNotifications pageCanShowModal />

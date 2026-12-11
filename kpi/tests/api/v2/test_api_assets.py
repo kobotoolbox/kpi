@@ -1,3 +1,4 @@
+import base64
 import copy
 import json
 import os
@@ -2482,6 +2483,40 @@ class AssetDetailApiTests(PermissionsTestMixin, BaseAssetDetailTestCase):
         self.assertIn('someuser', usernames)
         self.assertIn(self.thirduser.username, usernames)
 
+    def test_detail_access_types_org_admin_ends_when_mmo_lapses(self):
+        """
+        Catches the `org-admin` label surviving the MMO plan for an admin who
+        still has an explicit share
+        """
+        anotheruser = User.objects.get(username='anotheruser')
+        # `access_types` is only computed for collections
+        collection = Asset.objects.create(
+            asset_type=ASSET_TYPE_COLLECTION,
+            owner=self.asset.owner,
+            name='org collection',
+        )
+        collection.assign_perm(anotheruser, PERM_VIEW_ASSET)
+        collection_url = reverse(
+            self._get_endpoint('asset-detail'), args=(collection.uid,)
+        )
+        organization = self.asset.owner.organization
+        organization.mmo_override = True
+        organization.save(update_fields=['mmo_override'])
+        organization.add_user(anotheruser, is_admin=True)
+        self.client.force_login(anotheruser)
+
+        response = self.client.get(collection_url)
+        assert response.status_code == status.HTTP_200_OK
+        assert {'shared', 'org-admin'} <= set(response.data['access_types'])
+
+        organization.mmo_override = False
+        organization.save(update_fields=['mmo_override'])
+
+        response = self.client.get(collection_url)
+        assert response.status_code == status.HTTP_200_OK
+        assert 'shared' in response.data['access_types']
+        assert 'org-admin' not in response.data['access_types']
+
     def test_detail_access_types_reuses_permission_fetch(self):
         """
         On the detail endpoint, get_access_types reuses the per-request
@@ -2917,6 +2952,18 @@ class AssetFileTest(AssetFileTestCaseMixin, BaseTestCase):
                          'MIME types are allowed']
         }
         assert json_response == expected_response
+
+    def test_upload_form_media_base64_above_10_mb(self):
+        # The UI sends media files as base64 in JSON
+        content = base64.b64encode(os.urandom(8 * 1024 * 1024)).decode()
+        payload = {
+            'file_type': AssetFile.FORM_MEDIA,
+            'description': 'A long video',
+            'metadata': json.dumps({'filename': 'video.mp4'}),
+            'base64Encoded': f'data:video/mp4;base64,{content}',
+        }
+        response = self.client.post(self.list_url, payload, format='json')
+        assert response.status_code == status.HTTP_201_CREATED
 
     def test_upload_form_media_base64_encoded(self):
         payload = {
@@ -3449,6 +3496,22 @@ class TestCreatedByAndLastModifiedByAsset(BaseAssetTestCase):
         asset.refresh_from_db()
         self.assertEqual(asset.created_by, self.some_user.username)
         self.assertEqual(asset.last_modified_by, another_user.username)
+
+    def test_filter_by_created_by_keeps_quoted_values(self):
+        uids = {}
+        for created_by in ['null', '00123', 'x123']:
+            asset, _ = self.create_and_fetch_asset()
+            # The API always sets the logged-in user, so override it here
+            Asset.objects.filter(pk=asset.pk).update(created_by=created_by)
+            uids[created_by] = asset.uid
+
+        for query, expected in [
+            ('created_by__iexact:"null"', 'null'),
+            ('created_by__icontains:"00123"', '00123'),
+        ]:
+            response = self.client.get(self.url, {'q': query})
+            found = [a['uid'] for a in response.data['results']]
+            assert found == [uids[expected]]
 
 
 class TestAssetMetadataViewSet(BaseAssetTestCase):

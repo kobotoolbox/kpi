@@ -201,6 +201,7 @@ export function BulkTranslationModal(props: BulkTranslationModalProps) {
               required
               suggestedLanguages={suggestedLanguages}
               hiddenLanguages={hiddenLanguages}
+              automaticServiceType='translation'
               // Smaller message to fit in the modal
               nothingFoundMessage={t('I cannot find my language')}
             />

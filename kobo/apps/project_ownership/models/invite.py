@@ -1,10 +1,17 @@
 from __future__ import annotations
 
+import math
+from datetime import timedelta
+
 import jsonschema
 from constance import config
+from django.apps import apps
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
+from django.utils.functional import cached_property
 from django.utils.translation import gettext as t
+from django.utils.translation import override
 
 from kobo.apps.organizations.utils import get_real_owner
 from kpi.exceptions import MailerError
@@ -39,6 +46,8 @@ class InviteManager(models.Manager):
 
 
 class Invite(AbstractTimeStampedModel):
+
+    Status = InviteStatusChoices
 
     uid = KpiUidField(uid_prefix='poi')
     sender = models.ForeignKey(
@@ -148,7 +157,7 @@ class Invite(AbstractTimeStampedModel):
                 for transfer in self.transfers.all()
             ],
             'base_url': settings.KOBOFORM_URL,
-            'invite_expiry': config.PROJECT_OWNERSHIP_INVITE_EXPIRY,
+            'invite_expiry': config.OWNERSHIP_TRANSFER_INVITE_EXPIRY,
             'invite_uid': self.uid,
         }
 
@@ -241,10 +250,14 @@ class OrgMembershipAutoInvite(Invite):
 class OrgOwnershipTransferInviteManager(models.Manager):
 
     def create(self, **kwargs):
+        organization = kwargs.pop('organization', None)
         billing_review_requested = kwargs.pop('billing_review_requested', False)
+
         metadata = kwargs.setdefault('metadata', {})
-        if 'billing_review_requested' not in metadata:
-            metadata['billing_review_requested'] = billing_review_requested
+        metadata.setdefault('billing_review_requested', billing_review_requested)
+        if organization:
+            metadata['organization_id'] = str(getattr(organization, 'id', organization))
+
         return super().create(invite_type=InviteType.ORG_OWNERSHIP_TRANSFER, **kwargs)
 
     def get_queryset(self):
@@ -254,9 +267,19 @@ class OrgOwnershipTransferInviteManager(models.Manager):
 
 
 class OrgOwnershipTransferInvite(Invite):
+    ACTIVE_STATUSES = (
+        InviteStatusChoices.PENDING,
+        InviteStatusChoices.ACCEPTED,
+        InviteStatusChoices.IN_PROGRESS,
+    )
     METADATA_SCHEMA = {
         'type': 'object',
-        'properties': {'billing_review_requested': {'type': 'boolean'}},
+        'properties': {
+            'batches_dispatched': {'type': 'boolean'},
+            'billing_review_requested': {'type': 'boolean'},
+            'organization_id': {'type': 'string'},
+            'restart_count': {'type': 'integer', 'minimum': 0},
+        },
         'required': ['billing_review_requested'],
         'additionalProperties': False,
     }
@@ -276,8 +299,11 @@ class OrgOwnershipTransferInvite(Invite):
             f'({self.status})'
         )
 
-    @property
+    @cached_property
     def organization(self):
+        if org_id := self.metadata.get('organization_id'):
+            Organization = apps.get_model('organizations', 'Organization')
+            return Organization.objects.filter(id=org_id).first()
         return getattr(self.sender, 'organization', None)
 
     @property
@@ -288,12 +314,15 @@ class OrgOwnershipTransferInvite(Invite):
     def billing_review_requested(self, value: bool):
         self.metadata['billing_review_requested'] = bool(value)
 
-    def send_invite_email(self):
-        recipient_language = settings.LANGUAGE_CODE
-        if hasattr(self.recipient, 'extra_details') and self.recipient.extra_details:
-            recipient_language = self.recipient.extra_details.data.get(
+    def _get_user_language(self, user):
+        if hasattr(user, 'extra_details') and user.extra_details:
+            return user.extra_details.data.get(
                 'last_ui_language', settings.LANGUAGE_CODE
             )
+        return settings.LANGUAGE_CODE
+
+    def send_invite_email(self):
+        recipient_language = self._get_user_language(self.recipient)
 
         org = self.organization
         accept_url = (
@@ -302,6 +331,17 @@ class OrgOwnershipTransferInvite(Invite):
             f'&organization_id={org.id}'
         )
 
+        expiry_days = config.OWNERSHIP_TRANSFER_INVITE_EXPIRY
+        if self.date_created is not None and expiry_days > 0:
+            expires_at = self.date_created + timedelta(days=expiry_days)
+            remaining = expires_at - timezone.now()
+            remaining_days = min(
+                expiry_days,
+                max(0, math.ceil(remaining / timedelta(days=1))),
+            )
+        else:
+            remaining_days = expiry_days
+
         template_variables = {
             'new_owner_username': self.recipient.username,
             'current_owner_username': self.sender.username,
@@ -309,12 +349,15 @@ class OrgOwnershipTransferInvite(Invite):
             'team_name': org.name,
             'accept_url': accept_url,
             'billing_review_requested': self.billing_review_requested,
-            'invite_expiry': config.PROJECT_OWNERSHIP_INVITE_EXPIRY,
+            'invite_expiry': remaining_days,
         }
+
+        with override(recipient_language):
+            subject = t('Action required: KoboToolbox team ownership transfer request')
 
         email_message = EmailMessage(
             to=self.recipient.email,
-            subject=t('Action required: KoboToolbox team ownership transfer request'),
+            subject=subject,
             plain_text_content_or_template=(
                 'emails/organization_ownership_transfer_request.txt'
             ),
@@ -335,5 +378,113 @@ class OrgOwnershipTransferInvite(Invite):
     def send_acceptance_email(self):
         pass
 
-    def send_refusal_email(self):
+    def send_completion_email(self):
+        org = self.organization
+        team_name = org.name if org and hasattr(org, 'name') else ''
+        sender_language = self._get_user_language(self.sender)
+        recipient_language = self._get_user_language(self.recipient)
+
+        with override(sender_language):
+            previous_owner_subject = t('KoboToolbox team ownership transfer complete')
+        with override(recipient_language):
+            new_owner_subject = t('You are now the owner of the %(team_name)s team') % {
+                'team_name': team_name
+            }
+
+        previous_owner_email = EmailMessage(
+            to=self.sender.email,
+            subject=previous_owner_subject,
+            plain_text_content_or_template=(
+                'emails/organization_ownership_transfer_completed_previous_owner.txt'
+            ),
+            template_variables={
+                'previous_owner_username': self.sender.username,
+                'new_owner_username': self.recipient.username,
+                'team_name': team_name,
+            },
+            html_content_or_template=(
+                'emails/organization_ownership_transfer_completed_previous_owner.html'
+            ),
+            language=sender_language,
+        )
+
+        new_owner_email = EmailMessage(
+            to=self.recipient.email,
+            subject=new_owner_subject,
+            plain_text_content_or_template=(
+                'emails/organization_ownership_transfer_completed_new_owner.txt'
+            ),
+            template_variables={
+                'new_owner_username': self.recipient.username,
+                'old_owner_username': self.sender.username,
+                'team_name': team_name,
+            },
+            html_content_or_template=(
+                'emails/organization_ownership_transfer_completed_new_owner.html'
+            ),
+            language=recipient_language,
+        )
+
+        try:
+            Mailer.send([previous_owner_email, new_owner_email])
+        except MailerError as e:
+            logging.warning(
+                f'Failed to send organization ownership transfer completion email: {e}'
+            )
+
+    def send_cancellation_email(self):
         pass
+
+    def send_refusal_email(self):
+        org = self.organization
+        team_name = org.name if org and hasattr(org, 'name') else ''
+        sender_language = self._get_user_language(self.sender)
+        recipient_language = self._get_user_language(self.recipient)
+
+        with override(sender_language):
+            previous_owner_subject = t('KoboToolbox team ownership transfer incomplete')
+        with override(recipient_language):
+            new_owner_subject = t('You have declined ownership of %(team_name)s.') % {
+                'team_name': team_name
+            }
+
+        previous_owner_email = EmailMessage(
+            to=self.sender.email,
+            subject=previous_owner_subject,
+            plain_text_content_or_template=(
+                'emails/organization_ownership_transfer_declined_previous_owner.txt'
+            ),
+            template_variables={
+                'current_owner_username': self.sender.username,
+                'desired_new_owner_username': self.recipient.username,
+                'team_name': team_name,
+            },
+            html_content_or_template=(
+                'emails/organization_ownership_transfer_declined_previous_owner.html'
+            ),
+            language=sender_language,
+        )
+
+        new_owner_email = EmailMessage(
+            to=self.recipient.email,
+            subject=new_owner_subject,
+            plain_text_content_or_template=(
+                'emails/organization_ownership_transfer_declined_new_owner.txt'
+            ),
+            template_variables={
+                'new_owner_username': self.recipient.username,
+                'old_owner_username': self.sender.username,
+                'team_name': team_name,
+            },
+            html_content_or_template=(
+                'emails/organization_ownership_transfer_declined_new_owner.html'
+            ),
+            language=recipient_language,
+        )
+
+        try:
+            Mailer.send([previous_owner_email, new_owner_email])
+        except MailerError as e:
+            logging.warning(
+                f'Failed to send organization ownership transfer declined email: {e}'
+            )

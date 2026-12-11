@@ -15,11 +15,7 @@ from django.utils.translation import get_language_info
 from django.utils.translation import gettext_lazy as t
 from pymongo import MongoClient
 
-from kpi.constants import (
-    AUTH_SERVER_TAG_CHOICES,
-    PERM_DELETE_ASSET,
-    PERM_MANAGE_ASSET,
-)
+from kpi.constants import AUTH_SERVER_TAG_CHOICES, PERM_DELETE_ASSET, PERM_MANAGE_ASSET
 from ..static_lists import EXTRA_LANG_INFO, SECTOR_CHOICE_DEFAULTS
 from .utils import constance_env, dj_stripe_request_callback_method, get_git_rev
 
@@ -169,6 +165,7 @@ MIDDLEWARE = [
     'django_dont_vary_on.middleware.RemoveUnneededVaryHeadersMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'hub.middleware.NeverCacheJSONMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'hub.middleware.LocaleMiddleware',
     'allauth.account.middleware.AccountMiddleware',
@@ -571,6 +568,20 @@ CONSTANCE_CONFIG = {
         'Enable automatic deletion of attachments for users who have exceeded '
         'their storage limits.'
     ),
+    'AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN': (
+        1,
+        'Number of users over their storage limit whose attachments are moved '
+        'to trash on each run, every minute. Users take turns: the next run '
+        'continues with the following ones.\n'
+        'Turn off `AUTO_DELETE_ATTACHMENTS` to pause the deletion.',
+        'natural_int',
+    ),
+    'AUTO_DELETE_ATTACHMENTS_MAX_PER_USER': (
+        100,
+        'Maximum number of attachments moved to trash per user and per run. A '
+        'user still over their limit gets the next ones on a later run.',
+        'natural_int',
+    ),
     'EXPORT_RETENTION': (
         30,
         (
@@ -704,9 +715,9 @@ CONSTANCE_CONFIG = {
         ),
         'positive_int',
     ),
-    'PROJECT_OWNERSHIP_INVITE_EXPIRY': (
+    'OWNERSHIP_TRANSFER_INVITE_EXPIRY': (
         14,
-        'Number of days before invites expire.',
+        'Number of days before ownership transfer invites expire.',
         'positive_int',
     ),
     'PROJECT_OWNERSHIP_INVITE_HISTORY_RETENTION': (
@@ -848,7 +859,7 @@ CONSTANCE_CONFIG_FIELDSETS = OrderedDict(
             'PROJECT_OWNERSHIP_RESUME_THRESHOLD',
             'PROJECT_OWNERSHIP_STUCK_THRESHOLD',
             'PROJECT_OWNERSHIP_INVITE_HISTORY_RETENTION',
-            'PROJECT_OWNERSHIP_INVITE_EXPIRY',
+            'OWNERSHIP_TRANSFER_INVITE_EXPIRY',
             'PROJECT_OWNERSHIP_IN_APP_MESSAGES_EXPIRY',
             'PROJECT_OWNERSHIP_ADMIN_EMAIL',
             'PROJECT_OWNERSHIP_ADMIN_EMAIL_SUBJECT',
@@ -880,6 +891,8 @@ CONSTANCE_CONFIG_FIELDSETS = OrderedDict(
             'USAGE_LIMIT_ENFORCEMENT',
             'OVER_LIMIT_ATTACHMENT_RETENTION',
             'AUTO_DELETE_ATTACHMENTS',
+            'AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN',
+            'AUTO_DELETE_ATTACHMENTS_MAX_PER_USER',
         ),
         'Trash bin': (
             'ACCOUNT_TRASH_RETENTION',
@@ -1401,6 +1414,9 @@ STRIPE_ENABLED = env.bool('STRIPE_ENABLED', False)
 
 
 BULK_ACTION_RATE_LIMITS = {
+    'automatic_gemini_transcription': {
+        'max_jobs_per_minute': 60,
+    },
     'automatic_google_transcription': {
         'max_jobs_per_minute': 120,
     },
@@ -1409,11 +1425,28 @@ BULK_ACTION_RATE_LIMITS = {
     },
 }
 
-# These limits restrict the maximum number of Google Cloud requests per minute
-# across the entire platform. They are intentionally set lower than Google
-# project quotas to leave headroom for window skew, manual retries, and services
-# that share the same Google project outside this process.
-GOOGLE_SERVICE_RATE_LIMITS = {
+# Model called for automatic transcription with Gemini. Deliberately not in
+# Constance: changing the model must go through a release
+GEMINI_MODEL = 'gemini-3.5-transcribe'
+
+# Longest a transcription request to Gemini may take, in seconds. A request
+# blocks its Celery worker, and a bulk item is restarted as stuck after
+# `BULK_ACTION_STUCK_THRESHOLD`: keep it under that threshold
+GEMINI_REQUEST_TIMEOUT = env.int('GEMINI_REQUEST_TIMEOUT', 240)
+
+# These limits restrict the maximum number of requests per minute sent to each
+# NLP service across the entire platform. They are intentionally set lower than
+# the provider quotas to leave headroom for window skew, manual retries, and
+# services that share the same provider project outside this process.
+# Quota names are prefixed by provider API, so the dict stays flat.
+NLP_SERVICE_RATE_LIMITS = {
+    'gemini_transcribe': {
+        'max_requests': env.int(
+            'GEMINI_TRANSCRIBE_MAX_REQUESTS_PER_MINUTE',
+            60,
+        ),
+        'period_seconds': 60,
+    },
     'speech_v2_batch_recognize': {
         'max_requests': env.int(
             'GOOGLE_SPEECH_V2_BATCH_RECOGNIZE_MAX_REQUESTS_PER_MINUTE',
@@ -1463,13 +1496,33 @@ TRANSCRIPTION_SILENCE_MIN_DURATION = env.float(
 # threshold finds the pauses in all of them
 TRANSCRIPTION_SILENCE_THRESHOLDS_DB = (-30, -25, -20)
 
-# Longest a single silence detection pass may run. It streams the whole
-# recording out of storage, so allow for a slow download, but never let a web
-# request hang on it for ever
+# Longest a single ffmpeg run over a recording to be chunked may take, in the
+# Celery worker. The first run downloads, decodes and converts the whole
+# recording, so allow for a slow download. Every later run reads the local
+# copy: one more pause detection per further entry in
+# `TRANSCRIPTION_SILENCE_THRESHOLDS_DB` for a loud file, then one cut per
+# chunk, each a few seconds in practice.
+#
+# This bounds each run, not the preparation as a whole: that also includes
+# the uploads, each retried by the storage client for up to 120 s. When the
+# whole of it outlasts `CELERY_TASK_SOFT_TIME_LIMIT`, the poll ends the run as
+# failed rather than leaving it running
 TRANSCRIPTION_SILENCE_DETECT_TIMEOUT = env.int(
     'TRANSCRIPTION_SILENCE_DETECT_TIMEOUT',
     300,
 )
+
+# Each chunk of a long recording is sent once, then again up to
+# `TRANSCRIPTION_CHUNK_MAX_RETRIES` times when it fails or is still not
+# transcribed `TRANSCRIPTION_CHUNK_TIMEOUT` seconds after it was sent. Chunks go
+# one after another, so in the worst case a run takes
+#   chunks × (retries + 1) × timeout + preparation
+# which must stay within the 8 h its poll lasts (`GOOGLE_CACHE_TIMEOUT`).
+# Google transcribes a 55 min chunk in about 5 min (p90), so 900 s leaves room
+# for a slow day, and with 2 retries the worst case still covers 10 chunks,
+# about 9 h of audio
+TRANSCRIPTION_CHUNK_MAX_RETRIES = env.int('TRANSCRIPTION_CHUNK_MAX_RETRIES', 2)
+TRANSCRIPTION_CHUNK_TIMEOUT = env.int('TRANSCRIPTION_CHUNK_TIMEOUT', 900)
 
 DJSTRIPE_SUBSCRIBER_MODEL = 'organizations.Organization'
 DJSTRIPE_SUBSCRIBER_MODEL_REQUEST_CALLBACK = dj_stripe_request_callback_method
@@ -1636,19 +1689,10 @@ CELERY_BEAT_SCHEDULE = {
         'schedule': crontab(hour=0, minute=0),
         'options': {'queue': 'kpi_low_priority_queue'},
     },
-    # Schedule every 30 minutes
-    'trash-bin-garbage-collector': {
-        'task': 'kobo.apps.trash_bin.tasks.garbage_collector',
-        'schedule': crontab(minute='*/30'),
-        # On `kpi_queue`, not `kpi_low_priority_queue`: this task orchestrates
-        # the long deletions and transfers running there, and must not end up
-        # stuck behind the very backlog it exists to clear
-        'options': {'queue': 'kpi_queue'},
-    },
-    # Schedule every 30 minutes
+    # Schedule every 15 minutes
     'trash-bin-task-restarter': {
         'task': 'kobo.apps.trash_bin.tasks.task_restarter',
-        'schedule': crontab(minute='*/30'),
+        'schedule': crontab(minute='*/15'),
         # On `kpi_queue`, not `kpi_low_priority_queue`: this task orchestrates
         # the long deletions and transfers running there, and must not end up
         # stuck behind the very backlog it exists to clear
@@ -1679,6 +1723,14 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'kobo.apps.organizations.tasks.mark_organization_invite_as_expired',
         'schedule': crontab(minute='*/30'),
         'options': {'queue': 'kpi_low_priority_queue'},
+    },
+    # Schedule every 30 minutes
+    'organization-ownership-transfer-task-restarter': {
+        'task': 'kobo.apps.organizations.tasks.restart_stuck_org_ownership_transfers',
+        'schedule': crontab(minute='*/30'),
+        # On `kpi_queue`, not `kpi_low_priority_queue`: this task orchestrates
+        # long-running transfers on that queue and must not get stuck behind them
+        'options': {'queue': 'kpi_queue'},
     },
     # Schedule every 10 minutes
     'project-ownership-task-restarter': {
@@ -1752,13 +1804,7 @@ CELERY_BEAT_SCHEDULE = {
     },
     # Schedule every day at midnight UTC
     'delete-expired-logs': {
-        'task': 'kobo.apps.audit_log.tasks.spawn_logs_cleaning_tasks',
-        'schedule': crontab(minute=0, hour=0),
-        'options': {'queue': 'kpi_low_priority_queue'}
-    },
-    # Schedule every day at midnight UTC
-    'delete-expired-access-logs': {
-        'task': 'kobo.apps.audit_log.tasks.spawn_access_log_cleaning_tasks',
+        'task': 'kobo.apps.audit_log.tasks.enqueue_logs_for_deletion',
         'schedule': crontab(minute=0, hour=0),
         'options': {'queue': 'kpi_low_priority_queue'}
     },
@@ -1843,10 +1889,11 @@ if STRIPE_ENABLED:
 
     # Small and frequent runs: each one queues at most
     # `AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN` users, and each user gets at most
-    # `AUTO_DELETE_ATTACHMENTS_MAX_PER_USER` attachments trashed per run
+    # `AUTO_DELETE_ATTACHMENTS_MAX_PER_USER` attachments trashed per run.
+    # Running every minute keeps few tasks at once on KoboCAT
     CELERY_BEAT_SCHEDULE['attachment-cleanup-for-users-exceeding-limits'] = {
         'task': 'kobo.apps.trash_bin.tasks.attachment.schedule_auto_attachment_cleanup_for_users',  # noqa
-        'schedule': crontab(minute='*/5'),
+        'schedule': crontab(minute='*'),
         'options': {'queue': 'kpi_low_priority_queue'},
     }
 
@@ -2031,6 +2078,20 @@ if os.environ.get('EMAIL_PORT'):
 
 if os.environ.get('EMAIL_USE_TLS'):
     EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS')
+
+# OAuth 2.0 (XOAUTH2) SMTP authentication, for providers that no longer accept
+# passwords, e.g. Microsoft 365
+EMAIL_OAUTH_TOKEN_URL = env.str('EMAIL_OAUTH_TOKEN_URL', None)
+EMAIL_OAUTH_CLIENT_ID = env.str('EMAIL_OAUTH_CLIENT_ID', None)
+EMAIL_OAUTH_CLIENT_SECRET = env.str('EMAIL_OAUTH_CLIENT_SECRET', None)
+EMAIL_OAUTH_SCOPE = env.str(
+    'EMAIL_OAUTH_SCOPE', 'https://outlook.office365.com/.default'
+)
+# Seconds before an access token expires when a new one gets requested, so
+# that a connection never authenticates with a token about to lapse
+EMAIL_OAUTH_TOKEN_EXPIRY_MARGIN = env.int('EMAIL_OAUTH_TOKEN_EXPIRY_MARGIN', 300)
+# Seconds to wait for the identity provider to issue an access token
+EMAIL_OAUTH_TOKEN_REQUEST_TIMEOUT = env.int('EMAIL_OAUTH_TOKEN_REQUEST_TIMEOUT', 30)
 
 # Size these to the SMTP provider actually configured for this deployment
 # (one provider at a time).
@@ -2344,8 +2405,9 @@ ENDPOINT_CACHE_DURATION = env.int('ENDPOINT_CACHE_DURATION', 60 * 15)  # 15 minu
 ENV = None
 
 # The maximum size in bytes that a request body may be before a
-# SuspiciousOperation (RequestDataTooBig) is raised
-DATA_UPLOAD_MAX_MEMORY_SIZE = 10485760
+# SuspiciousOperation (RequestDataTooBig) is raised. DRF applies it to JSON too,
+# where the UI sends media files as base64
+DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600
 
 # The maximum size (in bytes) that an upload will be before it gets streamed
 # to the file system
@@ -2555,24 +2617,11 @@ USAGE_QUERY_USER_ID_BATCH_SIZE = 20000
 MAX_RESTARTED_TASKS = 100
 MAX_RESTARTED_TRANSFERS = 20
 
-# Number of stuck trash bin deletions `task_restarter` re-enqueues per run per type
+# Number of trash bin deletions, due or stuck, that `task_restarter` sends per
+# run and per type. It runs every 15 minutes.
 MAX_RESTARTED_ACCOUNT_DELETIONS = env.int('MAX_RESTARTED_ACCOUNT_DELETIONS', 50)
 MAX_RESTARTED_PROJECT_DELETIONS = env.int('MAX_RESTARTED_PROJECT_DELETIONS', 100)
-MAX_RESTARTED_ATTACHMENT_DELETIONS = env.int('MAX_RESTARTED_ATTACHMENT_DELETIONS', 300)
-
-# Number of attachments `auto_delete_excess_attachments` moves to trash per user
-# and per run. A user still over their limit gets the next ones on a later run
-AUTO_DELETE_ATTACHMENTS_MAX_PER_USER = env.int(
-    'AUTO_DELETE_ATTACHMENTS_MAX_PER_USER', 100
-)
-# Number of users `schedule_auto_attachment_cleanup_for_users` queues per run.
-# Users take turns, the next run continues with the following ones.
-# Each trashed attachment keeps its own PeriodicTask until it is hard-deleted
-# (`ATTACHMENT_TRASH_RETENTION` days later), and Celery Beat scans all of them
-# on every schedule reload, so raising this grows Beat's work too.
-AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN = env.int(
-    'AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN', 5
-)
+MAX_RESTARTED_ATTACHMENT_DELETIONS = env.int('MAX_RESTARTED_ATTACHMENT_DELETIONS', 1000)
 
 # Number of times a trash bin task that failed on a transient (infrastructure)
 # error is automatically restarted before it requires manual intervention
@@ -2588,6 +2637,11 @@ PROJECT_OWNERSHIP_MAX_DISPLAYED_LOGS = 100
 # Maximum timeout (in minutes) for hook processing
 HOOK_STALLED_PENDING_TIMEOUT = 120
 HOOK_STALLED_RETRY_TIMEOUT = 1440
+
+# Exponential backoff (in seconds) between automatic hook retries.
+# Retries wait 5, 10, 20, 20, ... minutes.
+HOOK_RETRY_BACKOFF = 300
+HOOK_RETRY_BACKOFF_MAX = 1200
 
 # Cache time-to-live (in seconds) for attachment XPaths
 ATTACHMENT_XPATHS_CACHE_TTL = 86400
@@ -2619,9 +2673,22 @@ AUTOQA_GEMMA_MODEL_AIP_ARN = env.str(
     'AUTOQA_GEMMA_MODEL_AIP_ARN', default='google.gemma-3-27b-it'
 )
 
+if env.int('PROJECT_HISTORY_LOG_LIFESPAN', default=False) or env.int(
+    'ACCESS_LOG_LIFESPAN', default=False
+):
+    logging.warning(
+        'PROJECT_HISTORY_LOG_LIFESPAN and ACCESS_LOG_LIFESPAN have been deprecated. '
+        'Use the single configuration AUDIT_LOG_LIFESPAN instead.'
+    )
 # 24 months x 31 days/month = 744 default
-PROJECT_HISTORY_LOG_LIFESPAN = env.int('PROJECT_HISTORY_LOG_LIFESPAN', 744)
-ACCESS_LOG_LIFESPAN = env.int('ACCESS_LOG_LIFESPAN', 744)
+# Prefer AUDIT_LOG_LIFESPAN; fall back to the max of the two legacy vars.
+AUDIT_LOG_LIFESPAN = env.int(
+    'AUDIT_LOG_LIFESPAN',
+    default=max(
+        env.int('PROJECT_HISTORY_LOG_LIFESPAN', default=744),
+        env.int('ACCESS_LOG_LIFESPAN', default=744),
+    ),
+)
 
 # Minimum gap between two ExtraUserDetail.last_project_activity writes for the same
 # user. Prevents write storms when a user submits many forms in a short window.

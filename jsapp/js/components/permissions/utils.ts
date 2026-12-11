@@ -1,4 +1,4 @@
-import clonedeep from 'lodash.clonedeep'
+import { cloneDeep } from 'lodash-es'
 import type { DataResponse } from '#/api/models/dataResponse'
 import { isSelfOwned } from '#/assetUtils'
 import { AssetTypeName } from '#/constants'
@@ -64,9 +64,6 @@ function _doesPermMatch(
   )
 }
 
-// NOTE: be aware of the fact that some of non-TypeScript code is passing
-// things that are not AssetResponse (probably due to how dmix mixin is used
-// - merging asset response directly into component state object)
 export function userCan(
   permName: PermissionCodename,
   asset?: AssetResponse | ProjectViewAsset,
@@ -220,7 +217,7 @@ export function getPartialByResponsesFilter(
   })
 
   if (found) {
-    const foundClone = clonedeep(found)
+    const foundClone = cloneDeep(found)
     // Remove `_submitted_by`, leave "by responses" stuff (at current point
     // in time we leave everything else)
     delete foundClone._submitted_by

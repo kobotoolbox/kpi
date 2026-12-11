@@ -1,11 +1,16 @@
+import math
+from datetime import timedelta
 from operator import attrgetter
 
 from allauth.socialaccount.models import SocialAccount
+from constance import config
+from django.conf import settings
 from django.core.exceptions import FieldError
 from django.db import transaction
 from django.db.models import Case, CharField, F, OuterRef, Q, QuerySet, Value, When
 from django.db.models.expressions import Exists
 from django.db.models.functions import Coalesce, Lower
+from django.utils import timezone
 from django.utils.http import http_date
 from django.utils.translation import gettext_lazy as t
 from drf_spectacular.utils import (
@@ -15,17 +20,21 @@ from drf_spectacular.utils import (
     extend_schema,
     extend_schema_view,
 )
-from rest_framework import mixins, status, viewsets
+from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from kobo.apps.project_ownership.models import OrgOwnershipTransferInvite
+from kobo.apps.project_ownership.models import (
+    InviteStatusChoices,
+    OrgOwnershipTransferInvite,
+)
 from kpi import filters
 from kpi.constants import ASSET_TYPE_SURVEY
 from kpi.exceptions import (
     QueryParserBadSyntax,
     QueryParserNotSupportedFieldLookup,
+    RetryAfterAPIException,
     SearchQueryTooShortException,
 )
 from kpi.filters import AssetOrderingFilter, SearchFilter
@@ -59,6 +68,7 @@ from kpi.serializers.v2.service_usage import (
     ServiceUsageSerializer,
 )
 from kpi.utils.object_permission import get_database_user
+from kpi.utils.placeholders import replace_placeholders
 from kpi.utils.query_parser import ParseError, parse
 from kpi.utils.schema_extensions.examples import generate_example_from_schema
 from kpi.utils.schema_extensions.markdown import read_md
@@ -70,7 +80,16 @@ from kpi.utils.schema_extensions.response import (
 )
 from kpi.views.v2.asset import AssetViewSet
 from ..accounts.mfa.utils import mfa_is_active_expression
-from .constants import OWNER_REMOVAL_ERROR
+from .constants import (
+    INVITE_ALREADY_ACCEPTED_ERROR,
+    INVITE_CANNOT_BE_RESENT_ERROR,
+    INVITE_RESENT_TOO_QUICKLY_ERROR,
+    OWNER_REMOVAL_ERROR,
+    OWNERSHIP_TRANSFER_IN_PROGRESS_MEMBER_REMOVAL_ERROR,
+    TRANSFER_EXPIRED_ERROR,
+    TRANSFER_NO_LONGER_VALID_ERROR,
+    TRANSFER_NOT_PENDING_ERROR,
+)
 from .exceptions import InvalidMembershipRequest
 from .models import (
     Organization,
@@ -82,8 +101,9 @@ from .models import (
 from .permissions import (
     HasOrgRolePermission,
     IsOrgAdminPermission,
-    IsOrgOwnerPermission,
     OrganizationNestedHasOrgRolePermission,
+    OrganizationOwnershipTransferPermission,
+    OrgAssetAccessPermission,
     OrgMembershipCreateOrDeleteInvitePermission,
     OrgMembershipInvitePermission,
 )
@@ -94,6 +114,7 @@ from .serializers import (
     OrganizationUserSerializer,
     OrgMembershipInviteSerializer,
 )
+from .tasks import transfer_organization_ownership
 from .utils import revoke_org_asset_perms
 
 ROLE_RANKS = {'member': 1, 'admin': 2, 'owner': 3}
@@ -320,7 +341,7 @@ class OrganizationViewSet(viewsets.ModelViewSet):
     @action(
         detail=True,
         methods=['GET'],
-        permission_classes=[IsOrgAdminPermission],
+        permission_classes=[OrgAssetAccessPermission],
         pagination_class=AssetPagination,
     )
     def assets(self, request: Request, *args, **kwargs):
@@ -339,7 +360,7 @@ class OrganizationViewSet(viewsets.ModelViewSet):
     @action(
         detail=True,
         methods=['GET'],
-        permission_classes=[IsOrgAdminPermission],
+        permission_classes=[OrgAssetAccessPermission],
         url_path='assets/counts',
     )
     def asset_counts(self, request: Request, *args, **kwargs):
@@ -353,7 +374,7 @@ class OrganizationViewSet(viewsets.ModelViewSet):
     @action(
         detail=True,
         methods=['GET'],
-        permission_classes=[IsOrgAdminPermission],
+        permission_classes=[OrgAssetAccessPermission],
         url_path='assets/minimal-list',
     )
     def asset_minimal_list(self, request: Request, *args, **kwargs):
@@ -595,6 +616,11 @@ class OrganizationMemberViewSet(viewsets.ModelViewSet):
             invitee_id__in=members_user_ids,
             organization_id=organization_id,
         ).order_by('invitee_id', 'created')
+        self._pending_transfers_queryset = OrgOwnershipTransferInvite.objects.filter(
+            metadata__organization_id=str(organization_id),
+            status__in=OrgOwnershipTransferInvite.ACTIVE_STATUSES,
+            recipient_id__in=members_user_ids,
+        ).select_related('sender__extra_details', 'recipient')
         return page
 
     def get_queryset(self):
@@ -797,19 +823,73 @@ class OrganizationMemberViewSet(viewsets.ModelViewSet):
                 invites_per_member[invite.invitee_id] = invite
             context['invites_per_member'] = invites_per_member
 
+        if hasattr(self, '_pending_transfers_queryset'):
+            pending_transfers_per_member = {}
+            for transfer in self._pending_transfers_queryset:
+                pending_transfers_per_member[transfer.recipient_id] = transfer
+            context['pending_transfers_per_member'] = pending_transfers_per_member
+
         return context
 
     def perform_destroy(self, instance):
         """
         Revoke asset permissions before deleting the user from the organization
         """
-        member = instance
-        if member.organization.is_owner(member.user):
-            raise InvalidMembershipRequest(OWNER_REMOVAL_ERROR)
-
         with transaction.atomic():
+            # Lock in strict order: OrganizationOwner -> OrgOwnershipTransferInvite
+            # -> OrganizationUser, matching transfer creation and the ownership
+            # transfer worker to serialize concurrent creation/removal and prevent
+            # PostgreSQL deadlocks.
+            OrganizationOwner.objects.select_for_update().filter(
+                organization_id=instance.organization_id
+            ).first()
+
+            active_transfers = list(
+                OrgOwnershipTransferInvite.objects.select_for_update()
+                .filter(
+                    Q(sender_id=instance.user_id) | Q(recipient_id=instance.user_id),
+                    metadata__organization_id=str(instance.organization_id),
+                    status__in=OrgOwnershipTransferInvite.ACTIVE_STATUSES,
+                )
+                .order_by('id')
+            )
+
+            try:
+                member = (
+                    OrganizationUser.objects.select_for_update()
+                    .select_related('organization', 'user')
+                    .get(pk=instance.pk)
+                )
+            except OrganizationUser.DoesNotExist:
+                return
+
+            if member.organization.is_owner(member.user):
+                raise InvalidMembershipRequest(OWNER_REMOVAL_ERROR)
+
+            if any(
+                transfer.status
+                in (InviteStatusChoices.ACCEPTED, InviteStatusChoices.IN_PROGRESS)
+                for transfer in active_transfers
+            ):
+                raise InvalidMembershipRequest(
+                    OWNERSHIP_TRANSFER_IN_PROGRESS_MEMBER_REMOVAL_ERROR
+                )
+
+            pending_transfers = [
+                transfer
+                for transfer in active_transfers
+                if transfer.status == InviteStatusChoices.PENDING
+                and transfer.recipient_id == member.user_id
+            ]
+            for transfer in pending_transfers:
+                transfer.status = InviteStatusChoices.CANCELLED
+                transfer.save(update_fields=['status', 'date_modified'])
+
             revoke_org_asset_perms(member.organization, [member.user_id])
             super().perform_destroy(member)
+
+        for transfer in pending_transfers:
+            transfer.send_cancellation_email()
 
 
 @extend_schema(
@@ -984,19 +1064,397 @@ class OrgMembershipInviteViewSet(viewsets.ModelViewSet):
             raise_access_forbidden=False,
         ),
     ),
+    retrieve=extend_schema(
+        description=read_md('organizations', 'ownership_transfers/retrieve.md'),
+        responses=open_api_200_ok_response(
+            OrganizationOwnershipTransferSerializer,
+            require_auth=False,
+            raise_access_forbidden=False,
+            validate_payload=False,
+        ),
+        parameters=[
+            OpenApiParameter(
+                name='uid',
+                type=str,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description='UID of the ownership transfer',
+            )
+        ],
+    ),
+    list=extend_schema(
+        description=read_md('organizations', 'ownership_transfers/list.md'),
+        responses=open_api_200_ok_response(
+            OrganizationOwnershipTransferSerializer(many=True),
+            require_auth=False,
+            raise_access_forbidden=False,
+            validate_payload=False,
+        ),
+        parameters=[
+            OpenApiParameter(
+                name='status',
+                type=str,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description=(
+                    'Filter ownership transfers by status (e.g. pending, accepted).'
+                ),
+            )
+        ],
+    ),
+    accept=extend_schema(
+        description=read_md('organizations', 'ownership_transfers/accept.md'),
+        request=None,
+        responses={
+            **open_api_200_ok_response(
+                OrganizationOwnershipTransferSerializer,
+                validate_payload=False,
+            ),
+            (status.HTTP_400_BAD_REQUEST, 'application/json'): OpenApiResponse(
+                response=ErrorDetailSerializer,
+                examples=[
+                    OpenApiExample(
+                        name='Bad Request',
+                        value={'detail': 'Transfer is not pending.'},
+                        response_only=True,
+                    )
+                ],
+            ),
+        },
+        parameters=[
+            OpenApiParameter(
+                name='uid',
+                type=str,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description='UID of the ownership transfer',
+            ),
+        ],
+    ),
+    decline=extend_schema(
+        description=read_md('organizations', 'ownership_transfers/decline.md'),
+        request=None,
+        responses={
+            **open_api_200_ok_response(
+                OrganizationOwnershipTransferSerializer,
+                validate_payload=False,
+            ),
+            (status.HTTP_400_BAD_REQUEST, 'application/json'): OpenApiResponse(
+                response=ErrorDetailSerializer,
+                examples=[
+                    OpenApiExample(
+                        name='Bad Request',
+                        value={'detail': 'Transfer is not pending.'},
+                        response_only=True,
+                    )
+                ],
+            ),
+        },
+        parameters=[
+            OpenApiParameter(
+                name='uid',
+                type=str,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description='UID of the ownership transfer',
+            ),
+        ],
+    ),
+    cancel=extend_schema(
+        description=read_md('organizations', 'ownership_transfers/cancel.md'),
+        request=None,
+        responses={
+            **open_api_200_ok_response(
+                OrganizationOwnershipTransferSerializer,
+                validate_payload=False,
+            ),
+            (status.HTTP_400_BAD_REQUEST, 'application/json'): OpenApiResponse(
+                response=ErrorDetailSerializer,
+                examples=[
+                    OpenApiExample(
+                        name='Bad Request',
+                        value={'detail': 'Transfer is not pending.'},
+                        response_only=True,
+                    )
+                ],
+            ),
+        },
+        parameters=[
+            OpenApiParameter(
+                name='uid',
+                type=str,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description='UID of the ownership transfer',
+            ),
+        ],
+    ),
+    resend=extend_schema(
+        description=read_md('organizations', 'ownership_transfers/resend.md'),
+        request=None,
+        responses={
+            **open_api_200_ok_response(
+                OrganizationOwnershipTransferSerializer,
+                validate_payload=False,
+                raise_throttled=True,
+            ),
+            (status.HTTP_400_BAD_REQUEST, 'application/json'): OpenApiResponse(
+                response=ErrorDetailSerializer,
+                examples=[
+                    OpenApiExample(
+                        name='Bad Request',
+                        value={'detail': 'Invitation cannot be resent.'},
+                        response_only=True,
+                    )
+                ],
+            ),
+        },
+        parameters=[
+            OpenApiParameter(
+                name='uid',
+                type=str,
+                location=OpenApiParameter.PATH,
+                required=True,
+                description='UID of the ownership transfer',
+            ),
+        ],
+    ),
 )
 class OrganizationOwnershipTransferViewSet(
-    mixins.CreateModelMixin, viewsets.GenericViewSet
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
 ):
     """
-    ViewSet for initiating organization ownership transfers.
+    Viewset for managing organization ownership transfers.
 
     Available actions:
-    - create → POST /api/v2/organizations/{uid_organization}/ownership-transfers/
+    - create   → POST      /api/v2/organizations/{uid_organization}/ownership-transfers/  # noqa
+    - list     → GET       /api/v2/organizations/{uid_organization}/ownership-transfers/  # noqa
+    - retrieve → GET       /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/  # noqa
+    - accept   → PATCH     /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/accept/  # noqa
+    - decline  → PATCH     /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/decline/  # noqa
+    - cancel   → PATCH     /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/cancel/  # noqa
+    - resend   → POST      /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/resend/  # noqa
+
+    Documentation:
+    - docs/api/v2/ownership_transfers/create.md
+    - docs/api/v2/ownership_transfers/list.md
+    - docs/api/v2/ownership_transfers/retrieve.md
+    - docs/api/v2/ownership_transfers/accept.md
+    - docs/api/v2/ownership_transfers/decline.md
+    - docs/api/v2/ownership_transfers/cancel.md
+    - docs/api/v2/ownership_transfers/resend.md
     """
 
     queryset = OrgOwnershipTransferInvite.objects.none()
     serializer_class = OrganizationOwnershipTransferSerializer
-    permission_classes = [IsOrgOwnerPermission]
-    http_method_names = ['post']
+    permission_classes = [OrganizationOwnershipTransferPermission]
+    http_method_names = ['get', 'post', 'patch']
     parent_lookup_field = 'uid_organization'
+    lookup_field = 'uid'
+
+    def get_queryset(self):
+        organization_id = self.kwargs.get(self.parent_lookup_field)
+        user = get_database_user(self.request.user)
+
+        if not organization_id:
+            return OrgOwnershipTransferInvite.objects.none()
+
+        queryset = OrgOwnershipTransferInvite.objects.filter(
+            metadata__organization_id=str(organization_id)
+        ).select_related('sender__extra_details', 'recipient')
+
+        if self.action == 'list':
+            queryset = queryset.filter(Q(sender=user) | Q(recipient=user))
+            status_param = self.request.query_params.get('status')
+            if status_param:
+                queryset = queryset.filter(status=status_param.lower())
+
+        return queryset
+
+    @action(detail=True, methods=['patch'])
+    def accept(self, request, *args, **kwargs):
+        transfer = self.get_object()
+        expired = False
+        org_id = transfer.metadata.get('organization_id')
+
+        with transaction.atomic():
+            # Lock in strict order: OrganizationOwner -> OrgOwnershipTransferInvite
+            # -> OrganizationUser, matching transfer creation and member removal.
+            org_owner = (
+                OrganizationOwner.objects.select_for_update()
+                .select_related('organization_user')
+                .filter(organization_id=org_id)
+                .first()
+                if org_id
+                else None
+            )
+
+            locked_transfer = (
+                OrgOwnershipTransferInvite.objects.select_for_update(of=('self',))
+                .select_related('sender__extra_details', 'recipient')
+                .get(pk=transfer.pk)
+            )
+            if locked_transfer.status != InviteStatusChoices.PENDING:
+                if locked_transfer.status == InviteStatusChoices.ACCEPTED:
+                    raise serializers.ValidationError(
+                        {'detail': INVITE_ALREADY_ACCEPTED_ERROR}
+                    )
+                raise serializers.ValidationError(
+                    {'detail': TRANSFER_NOT_PENDING_ERROR}
+                )
+
+            expiry_threshold = timezone.now() - timedelta(
+                days=config.OWNERSHIP_TRANSFER_INVITE_EXPIRY
+            )
+            if locked_transfer.date_created <= expiry_threshold:
+                locked_transfer.status = InviteStatusChoices.EXPIRED
+                locked_transfer.save(update_fields=['status', 'date_modified'])
+                expired = True
+            else:
+                if (
+                    not org_owner
+                    or org_owner.organization_user.user_id != locked_transfer.sender_id
+                ):
+                    raise serializers.ValidationError(
+                        {'detail': TRANSFER_NO_LONGER_VALID_ERROR}
+                    )
+
+                new_org_user = (
+                    OrganizationUser.objects.select_for_update(of=('self',))
+                    .select_related('user')
+                    .filter(
+                        organization_id=org_id,
+                        user=locked_transfer.recipient,
+                    )
+                    .first()
+                )
+                if (
+                    not new_org_user
+                    or not new_org_user.is_admin
+                    or not new_org_user.user.is_active
+                    or new_org_user.id == org_owner.organization_user_id
+                ):
+                    raise serializers.ValidationError(
+                        {'detail': TRANSFER_NO_LONGER_VALID_ERROR}
+                    )
+
+                outgoing_org_user = org_owner.organization_user
+                org_owner.organization_user = new_org_user
+                org_owner.save(update_fields=['organization_user'])
+
+                if not outgoing_org_user.is_admin:
+                    outgoing_org_user.is_admin = True
+                    outgoing_org_user.save(update_fields=['is_admin'])
+
+                locked_transfer.status = InviteStatusChoices.ACCEPTED
+                locked_transfer.save(update_fields=['status', 'date_modified'])
+                transaction.on_commit(
+                    lambda: transfer_organization_ownership.delay(locked_transfer.pk)
+                )
+
+        if expired:
+            raise serializers.ValidationError({'detail': TRANSFER_EXPIRED_ERROR})
+
+        locked_transfer.send_acceptance_email()
+        return Response(
+            self.get_serializer(locked_transfer).data, status=status.HTTP_200_OK
+        )
+
+    @action(detail=True, methods=['patch'])
+    def decline(self, request, *args, **kwargs):
+        transfer = self.get_object()
+
+        with transaction.atomic():
+            locked_transfer = (
+                OrgOwnershipTransferInvite.objects.select_for_update(of=('self',))
+                .select_related('sender__extra_details', 'recipient')
+                .get(pk=transfer.pk)
+            )
+            if locked_transfer.status != InviteStatusChoices.PENDING:
+                raise serializers.ValidationError(
+                    {'detail': TRANSFER_NOT_PENDING_ERROR}
+                )
+
+            locked_transfer.status = InviteStatusChoices.DECLINED
+            locked_transfer.save(update_fields=['status', 'date_modified'])
+
+        locked_transfer.send_refusal_email()
+        return Response(
+            self.get_serializer(locked_transfer).data, status=status.HTTP_200_OK
+        )
+
+    @action(detail=True, methods=['patch'])
+    def cancel(self, request, *args, **kwargs):
+        transfer = self.get_object()
+
+        with transaction.atomic():
+            locked_transfer = (
+                OrgOwnershipTransferInvite.objects.select_for_update(of=('self',))
+                .select_related('sender__extra_details', 'recipient')
+                .get(pk=transfer.pk)
+            )
+            if locked_transfer.status != InviteStatusChoices.PENDING:
+                raise serializers.ValidationError(
+                    {'detail': TRANSFER_NOT_PENDING_ERROR}
+                )
+
+            locked_transfer.status = InviteStatusChoices.CANCELLED
+            locked_transfer.save(update_fields=['status', 'date_modified'])
+
+        locked_transfer.send_cancellation_email()
+        return Response(
+            self.get_serializer(locked_transfer).data, status=status.HTTP_200_OK
+        )
+
+    @action(detail=True, methods=['post'])
+    def resend(self, request, *args, **kwargs):
+        transfer = self.get_object()
+        expired = False
+
+        with transaction.atomic():
+            locked_transfer = (
+                OrgOwnershipTransferInvite.objects.select_for_update(of=('self',))
+                .select_related('sender__extra_details', 'recipient')
+                .get(pk=transfer.pk)
+            )
+            if locked_transfer.status != InviteStatusChoices.PENDING:
+                raise serializers.ValidationError(
+                    {'detail': INVITE_CANNOT_BE_RESENT_ERROR}
+                )
+
+            now = timezone.now()
+            expiry_threshold = now - timedelta(
+                days=config.OWNERSHIP_TRANSFER_INVITE_EXPIRY
+            )
+            if locked_transfer.date_created <= expiry_threshold:
+                locked_transfer.status = InviteStatusChoices.EXPIRED
+                locked_transfer.save(update_fields=['status', 'date_modified'])
+                expired = True
+            else:
+                retry_after = locked_transfer.date_modified + timedelta(
+                    seconds=settings.ORG_INVITATION_RESENT_RESET_AFTER
+                )
+                if retry_after > now:
+                    remaining_delta = retry_after - now
+                    remaining_seconds = int(remaining_delta.total_seconds())
+                    raise RetryAfterAPIException(
+                        replace_placeholders(
+                            INVITE_RESENT_TOO_QUICKLY_ERROR,
+                            minutes=str(math.ceil(remaining_seconds / 60)),
+                        ),
+                        retry_after=remaining_seconds,
+                    )
+
+                locked_transfer.date_modified = now
+                locked_transfer.save(update_fields=['date_modified'])
+
+        if expired:
+            raise serializers.ValidationError({'detail': TRANSFER_EXPIRED_ERROR})
+
+        locked_transfer.send_invite_email()
+        return Response(
+            self.get_serializer(locked_transfer).data, status=status.HTTP_200_OK
+        )

@@ -66,6 +66,8 @@ import { StripeUsageType } from '../../models/stripeUsageType'
 
 import type { Subscription } from '../../models/subscription'
 
+import type { SubscriptionSchedule } from '../../models/subscriptionSchedule'
+
 import { SubscriptionScheduleStatusEnum } from '../../models/subscriptionScheduleStatusEnum'
 
 import { SubscriptionStatusEnum } from '../../models/subscriptionStatusEnum'
@@ -89,10 +91,14 @@ export const getLanguagesListResponseMock = (
     transcription_services: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       code: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
       name: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      priority: faker.helpers.arrayElement([faker.number.int(), undefined]),
+      action_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     })),
     translation_services: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
       code: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
       name: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      priority: faker.helpers.arrayElement([faker.number.int(), undefined]),
+      action_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     })),
     url: faker.internet.url(),
   })),
@@ -319,6 +325,25 @@ export const getApiV2StripeSubscriptionsListResponseRecurringMock = (
   ...overrideResponse,
 })
 
+export const getApiV2StripeSubscriptionsListResponseSubscriptionScheduleMock = (
+  overrideResponse: Partial<SubscriptionSchedule> = {},
+): SubscriptionSchedule => ({
+  ...{
+    phases: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        start_date: faker.number.int(),
+        end_date: faker.number.int(),
+        items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          price: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+      })),
+      null,
+    ]),
+    status: faker.helpers.arrayElement(Object.values(SubscriptionScheduleStatusEnum)),
+  },
+  ...overrideResponse,
+})
+
 export const getStripeSubscriptionsListResponseMock = (
   overrideResponse: Partial<Extract<PaginatedSubscriptionList, object>> = {},
 ): PaginatedSubscriptionList => ({
@@ -354,12 +379,10 @@ export const getStripeSubscriptionsListResponseMock = (
       },
       quantity: faker.helpers.arrayElement([faker.number.int({ min: 0, max: 2147483647 }), null]),
     })),
-    schedule: {
-      phases: {
-        [faker.string.alphanumeric(5)]: {},
-      },
-      status: faker.helpers.arrayElement(Object.values(SubscriptionScheduleStatusEnum)),
-    },
+    schedule: faker.helpers.arrayElement([
+      { ...getApiV2StripeSubscriptionsListResponseSubscriptionScheduleMock() },
+      null,
+    ]),
     application_fee_percent: faker.helpers.arrayElement([
       faker.helpers.fromRegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$'),
       null,
@@ -430,6 +453,25 @@ export const getApiV2StripeSubscriptionsRetrieveResponseRecurringMock = (
   ...overrideResponse,
 })
 
+export const getApiV2StripeSubscriptionsRetrieveResponseSubscriptionScheduleMock = (
+  overrideResponse: Partial<SubscriptionSchedule> = {},
+): SubscriptionSchedule => ({
+  ...{
+    phases: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        start_date: faker.number.int(),
+        end_date: faker.number.int(),
+        items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+          price: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+      })),
+      null,
+    ]),
+    status: faker.helpers.arrayElement(Object.values(SubscriptionScheduleStatusEnum)),
+  },
+  ...overrideResponse,
+})
+
 export const getStripeSubscriptionsRetrieveResponseMock = (
   overrideResponse: Partial<Extract<Subscription, object>> = {},
 ): Subscription => ({
@@ -461,12 +503,10 @@ export const getStripeSubscriptionsRetrieveResponseMock = (
     },
     quantity: faker.helpers.arrayElement([faker.number.int({ min: 0, max: 2147483647 }), null]),
   })),
-  schedule: {
-    phases: {
-      [faker.string.alphanumeric(5)]: {},
-    },
-    status: faker.helpers.arrayElement(Object.values(SubscriptionScheduleStatusEnum)),
-  },
+  schedule: faker.helpers.arrayElement([
+    { ...getApiV2StripeSubscriptionsRetrieveResponseSubscriptionScheduleMock() },
+    null,
+  ]),
   application_fee_percent: faker.helpers.arrayElement([faker.helpers.fromRegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$'), null]),
   djstripe_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
   djstripe_updated: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -546,6 +586,8 @@ export const getTranscriptionServicesListResponseMock = (
   results: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     name: faker.string.alpha({ length: { min: 10, max: 100 } }),
     code: faker.string.alpha({ length: { min: 10, max: 10 } }),
+    priority: faker.helpers.arrayElement([faker.number.int({ min: 0, max: 32767 }), undefined]),
+    action_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   })),
   ...overrideResponse,
 })
@@ -555,6 +597,8 @@ export const getTranscriptionServicesRetrieveResponseMock = (
 ): TranscriptionService => ({
   name: faker.string.alpha({ length: { min: 10, max: 100 } }),
   code: faker.string.alpha({ length: { min: 10, max: 10 } }),
+  priority: faker.helpers.arrayElement([faker.number.int({ min: 0, max: 32767 }), undefined]),
+  action_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   ...overrideResponse,
 })
 
@@ -567,6 +611,8 @@ export const getTranslationServicesListResponseMock = (
   results: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     name: faker.string.alpha({ length: { min: 10, max: 100 } }),
     code: faker.string.alpha({ length: { min: 10, max: 10 } }),
+    priority: faker.helpers.arrayElement([faker.number.int({ min: 0, max: 32767 }), undefined]),
+    action_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   })),
   ...overrideResponse,
 })
@@ -576,6 +622,8 @@ export const getTranslationServicesRetrieveResponseMock = (
 ): TranslationService => ({
   name: faker.string.alpha({ length: { min: 10, max: 100 } }),
   code: faker.string.alpha({ length: { min: 10, max: 10 } }),
+  priority: faker.helpers.arrayElement([faker.number.int({ min: 0, max: 32767 }), undefined]),
+  action_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   ...overrideResponse,
 })
 

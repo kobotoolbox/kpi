@@ -1,11 +1,9 @@
 import { Box } from '@mantine/core'
 import alertify from 'alertifyjs'
-import clonedeep from 'lodash.clonedeep'
-import debounce from 'lodash.debounce'
-import last from 'lodash.last'
+import { cloneDeep, debounce, last } from 'lodash-es'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import DocumentTitle from 'react-document-title'
-import { useBeforeUnload, useBlocker } from 'react-router-dom'
+import { useBeforeUnload, useBlocker, useLocation, useNavigate } from 'react-router-dom'
 import type { AssetSnapshotResponse } from '#/api/models/assetSnapshotResponse'
 import { invalidateItem } from '#/api/mutation-defaults/common'
 import { getAssetsRetrieveQueryKey, useAssetsRetrieve } from '#/api/react-query/manage-projects-and-library-content'
@@ -28,7 +26,6 @@ import {
   type UpdateStatesValue,
   update_states,
 } from '#/constants'
-import type { RouterProp } from '#/router/legacy'
 import { ROUTES } from '#/router/routerConstants'
 import { isAnyLibraryRoute } from '#/router/routerUtils'
 import dkobo_xlform from '../../xlform/src/_xlform.init'
@@ -72,7 +69,6 @@ interface EditableFormProps {
   isNewAsset?: boolean
   backRoute: string | null
   parentAssetUid?: string
-  router: RouterProp
 }
 
 interface EditableFormState extends SurveyStateStoreData {
@@ -119,6 +115,8 @@ export default function EditableForm(props: EditableFormProps) {
     multioptionsExpanded: true,
   })
 
+  const navigate = useNavigate()
+  const location = useLocation()
   const formWrapRef = useRef<HTMLDivElement>(null)
   const appRef = useRef<SurveyApp | undefined>(undefined)
 
@@ -159,7 +157,7 @@ export default function EditableForm(props: EditableFormProps) {
           // from corrupting the cache. Form Builder code mutates asset properties during initialization.
           // TODO: storing asset that we already have in `assetQuery` is not nice. I left it like this to avoid requiring
           // too much refactor in here.
-          asset: clonedeep(assetDataCast),
+          asset: cloneDeep(assetDataCast),
         }
       })
     }
@@ -408,8 +406,8 @@ export default function EditableForm(props: EditableFormProps) {
         params.parent = assetUtils.buildAssetUrl(props.parentAssetUid)
       }
       actions.resources.createResource.triggerAsync(params).then(() => {
-        if (props.router && state.backRoute) {
-          props.router.navigate(state.backRoute)
+        if (state.backRoute) {
+          navigate(state.backRoute)
         }
       })
     } else if (assetUid !== '') {
@@ -518,7 +516,7 @@ export default function EditableForm(props: EditableFormProps) {
 
     // asset content is being mutated somewhere during form builder initialisation
     // so we need to make sure this stays untouched
-    const rawAssetContent = Object.freeze(clonedeep(assetContent))
+    const rawAssetContent = Object.freeze(cloneDeep(assetContent))
 
     const isEmptySurvey =
       assetContent &&
@@ -530,7 +528,7 @@ export default function EditableForm(props: EditableFormProps) {
 
     try {
       if (assetContent) {
-        survey = dkobo_xlform.model.Survey.loadDict(clonedeep(assetContent))
+        survey = dkobo_xlform.model.Survey.loadDict(cloneDeep(assetContent))
         if (newState.files && newState.files.length > 0) {
           survey.availableFiles = newState.files
         }
@@ -594,11 +592,11 @@ export default function EditableForm(props: EditableFormProps) {
 
   function safeNavigateToList() {
     if (state.backRoute) {
-      props.router.navigate(state.backRoute)
-    } else if (props.router.location.pathname.startsWith(ROUTES.LIBRARY)) {
-      props.router.navigate(ROUTES.LIBRARY)
+      navigate(state.backRoute)
+    } else if (location.pathname.startsWith(ROUTES.LIBRARY)) {
+      navigate(ROUTES.LIBRARY)
     } else {
-      props.router.navigate(ROUTES.FORMS)
+      navigate(ROUTES.FORMS)
     }
   }
 
@@ -621,7 +619,7 @@ export default function EditableForm(props: EditableFormProps) {
       }
     }
 
-    props.router.navigate(targetRoute)
+    navigate(targetRoute)
   }
 
   /**
@@ -638,7 +636,7 @@ export default function EditableForm(props: EditableFormProps) {
 
     // Read at click time rather than from `state.backRoute`, which is captured when the Form Builder is built
     const route = isAnyLibraryRoute() ? ROUTES.LIBRARY_ITEM : ROUTES.FORM
-    props.router.navigate(route.replace(':uid', assetUid))
+    navigate(route.replace(':uid', assetUid))
   }
 
   // For the next four functions, FormbuilderHeader can't touch `app` directly, so these helpers are passed down as props

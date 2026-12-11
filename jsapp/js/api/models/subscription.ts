@@ -18,12 +18,12 @@ import type { SubscriptionPauseCollection } from './subscriptionPauseCollection'
 import type { SubscriptionPendingInvoiceItemInterval } from './subscriptionPendingInvoiceItemInterval'
 import type { SubscriptionPendingUpdate } from './subscriptionPendingUpdate'
 import type { SubscriptionProrationBehavior } from './subscriptionProrationBehavior'
-import type { SubscriptionSchedule } from './subscriptionSchedule'
+import type { SubscriptionScheduleProperty } from './subscriptionScheduleProperty'
 import type { SubscriptionStatusEnum } from './subscriptionStatusEnum'
 
 export interface Subscription {
   items: SubscriptionItem[]
-  schedule: SubscriptionSchedule
+  schedule: SubscriptionScheduleProperty
   /**
    * @nullable
    * @pattern ^-?\d{0,3}(?:\.\d{0,2})?$
