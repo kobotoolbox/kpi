@@ -8,8 +8,8 @@ import type { AssetSnapshotResponse } from '#/api/models/assetSnapshotResponse'
 import { invalidateItem } from '#/api/mutation-defaults/common'
 import { getAssetsRetrieveQueryKey, useAssetsRetrieve } from '#/api/react-query/manage-projects-and-library-content'
 import assetUtils from '#/assetUtils'
+import ModalNew from '#/components/common/ModalNew'
 import LoadingSpinner from '#/components/common/loadingSpinner'
-import Modal from '#/components/common/modal'
 import {
   type KoboMatrixParserParams,
   getFormBuilderAssetType,
@@ -762,21 +762,15 @@ export default function EditableForm(props: EditableFormProps) {
           </Box>
 
           {state.enketopreviewOverlay && (
-            <Modal open large onClose={hidePreview} title={t('Form Preview')}>
-              <Modal.Body>
-                <div className='enketo-holder'>
-                  <iframe src={state.enketopreviewOverlay} />
-                </div>
-              </Modal.Body>
-            </Modal>
+            <ModalNew opened size='min(80vw, 1240px)' onClose={hidePreview} title={t('Form Preview')}>
+              <Box component='iframe' h='70vh' w='100%' src={state.enketopreviewOverlay} />
+            </ModalNew>
           )}
 
           {!state.enketopreviewOverlay && state.enketopreviewError && (
-            // This used to have `error` prop, but `modal.tsx` no longer has the prop. I am leaving this comment here
-            // as I am not sure how to test this, and maybe the popup should appear differently?
-            <Modal open onClose={clearPreviewError} title={t('Error generating preview')}>
-              <Modal.Body>{state.enketopreviewError}</Modal.Body>
-            </Modal>
+            <ModalNew opened onClose={clearPreviewError} title={t('Error generating preview')}>
+              {state.enketopreviewError}
+            </ModalNew>
           )}
         </div>
       </>
