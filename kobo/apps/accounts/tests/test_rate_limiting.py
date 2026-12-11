@@ -2,11 +2,9 @@ import datetime
 import itertools
 
 from allauth.account.models import EmailAddress
-from ddt import data, ddt, unpack
-from django.conf import settings
+from ddt import data, ddt
 from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
-from django.urls import reverse
 from django.utils import timezone
 from freezegun import freeze_time
 
@@ -41,59 +39,39 @@ class RateLimitTestCase(TestCase):
             user=self.u2, email=self.u2.email, primary=True, verified=True
         )
 
-    def _full_login_process_no_mfa(self, headless, username, password, ip):
-        login_url = HEADLESS_LOGIN_URL if headless else reverse('kobo_login')
-        username_key = 'username' if headless else 'login'
-        request_data = {username_key: username, 'password': password}
-        extra_args = {'content_type': 'application/json'} if headless else {}
+    def _full_login_process_no_mfa(self, username, password, ip):
         return self.client.post(
-            login_url, data=request_data, REMOTE_ADDR=ip, **extra_args
+            HEADLESS_LOGIN_URL,
+            data={'username': username, 'password': password},
+            REMOTE_ADDR=ip,
+            content_type='application/json',
         )
 
-    def _full_login_process_with_mfa(self, headless, username, password, ip, mfa_code):
-        self._full_login_process_no_mfa(headless, username, password, ip)
-        extra_args = {'content_type': 'application/json'} if headless else {}
-        mfa_authenticate_url = (
-            HEADLESS_MFA_URL if headless else reverse('mfa_authenticate')
-        )
+    def _full_login_process_with_mfa(self, username, password, ip, mfa_code):
+        self._full_login_process_no_mfa(username, password, ip)
         return self.client.post(
-            mfa_authenticate_url, data={'code': mfa_code}, REMOTE_ADDR=ip, **extra_args
+            HEADLESS_MFA_URL,
+            data={'code': mfa_code},
+            REMOTE_ADDR=ip,
+            content_type='application/json',
         )
 
-    def _full_login_process(self, headless, username, password, ip, mfa_code=None):
+    def _full_login_process(self, username, password, ip, mfa_code=None):
         if mfa_code:
-            return self._full_login_process_with_mfa(
-                headless, username, password, ip, mfa_code
-            )
-        return self._full_login_process_no_mfa(headless, username, password, ip)
+            return self._full_login_process_with_mfa(username, password, ip, mfa_code)
+        return self._full_login_process_no_mfa(username, password, ip)
 
-    def _assert_login_failed(self, response, headless, expected_allauth_error_code):
-        if headless:
-            assert response.status_code == 400
-            if expected_allauth_error_code:
-                assert (
-                    response.json()['errors'][0]['code'] == expected_allauth_error_code
-                )
-        else:
-            form = response.context_data['form']
-            assert not form.is_valid()
+    def _assert_login_failed(self, response, expected_allauth_error_code):
+        assert response.status_code == 400
+        if expected_allauth_error_code:
+            assert response.json()['errors'][0]['code'] == expected_allauth_error_code
 
-    def _assert_login_succeeded(self, response, headless):
-        if headless:
-            assert response.status_code == 200
-        else:
-            self.assertRedirects(response, reverse(settings.LOGIN_REDIRECT_URL))
+    def _assert_login_succeeded(self, response):
+        assert response.status_code == 200
 
     @override_settings(ACCOUNT_RATE_LIMITS={'login_failed': '1/2m/ip,1/2m/key'})
-    @data(
-        # headless?, use mfa?
-        (True, True),
-        (True, False),
-        (False, True),
-        (False, False),
-    )
-    @unpack
-    def test_login_restricted_after_too_many_failures(self, headless, use_mfa):
+    @data(True, False)
+    def test_login_restricted_after_too_many_failures(self, use_mfa):
         now = timezone.now()
         one_second_later = now + datetime.timedelta(seconds=1)
         three_minutes_later = now + datetime.timedelta(minutes=3)
@@ -108,14 +86,13 @@ class RateLimitTestCase(TestCase):
                 code = int(code) + 1
                 code = str(code)
             response = self._full_login_process(
-                headless=headless,
                 username=self.u1.username,
                 password=password,
                 ip='1.2.3.4',
                 mfa_code=code,
             )
             expected_error_code = None if use_mfa else 'username_password_mismatch'
-            self._assert_login_failed(response, headless, expected_error_code)
+            self._assert_login_failed(response, expected_error_code)
 
         with freeze_time(one_second_later):
             # different user, same ip, correct identifier, should still be blocked
@@ -124,14 +101,13 @@ class RateLimitTestCase(TestCase):
                 code = int(code) + 1
                 code = str(code)
             response = self._full_login_process(
-                headless=headless,
                 username=self.u2.username,
                 password=PASSWORD,
                 ip='1.2.3.4',
                 mfa_code=code,
             )
             expected_error_code = None if use_mfa else 'too_many_login_attempts'
-            self._assert_login_failed(response, headless, expected_error_code)
+            self._assert_login_failed(response, expected_error_code)
 
             # same user, different ip, correct identifier, still blocked
             code = get_mfa_code_for_user(self.u1) if use_mfa else None
@@ -139,14 +115,13 @@ class RateLimitTestCase(TestCase):
                 code = int(code) + 1
                 code = str(code)
             response = self._full_login_process(
-                headless=headless,
                 username=self.u1.username,
                 password=PASSWORD,
                 ip='5.6.7.8',
                 mfa_code=code,
             )
             expected_error_code = None if use_mfa else 'too_many_login_attempts'
-            self._assert_login_failed(response, headless, expected_error_code)
+            self._assert_login_failed(response, expected_error_code)
 
         # time travel to after the limit has expired
         with freeze_time(three_minutes_later):
@@ -157,12 +132,11 @@ class RateLimitTestCase(TestCase):
                 self.client.logout()
                 code = get_mfa_code_for_user(user) if use_mfa else None
                 response = self._full_login_process(
-                    headless=headless,
                     username=user.username,
                     password=PASSWORD,
                     ip=ip,
                     mfa_code=code,
                 )
-                self._assert_login_succeeded(response, headless)
+                self._assert_login_succeeded(response)
                 # clear the cache so we can re-use mfa tokens
                 cache.clear()

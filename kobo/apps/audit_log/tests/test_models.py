@@ -99,7 +99,7 @@ class AccessLogModelTestCase(BaseAuditLogTestCase):
 
     def test_basic_create_auth_log_from_request(self):
         request = self._create_request(
-            reverse('kobo_login'),
+            '/api/v2/allauth/browser/v1/auth/login',
             AnonymousUser(),
             AccessLogModelTestCase.super_user,
         )

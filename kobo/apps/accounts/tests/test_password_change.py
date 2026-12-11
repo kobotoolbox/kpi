@@ -195,7 +195,8 @@ class BlockedPasswordChangeEndpointsTestCase(TestCase):
         )
 
         assert response.status_code == status.HTTP_302_FOUND
-        assert response['Location'] == '/#/account/security'
+        # A GET carries its query string over, as every redirected page does
+        assert response['Location'].partition('?')[0] == '/#/account/security'
         self._assert_password_unchanged()
 
     def test_account_change_password_still_reverses_to_the_redirect(self):

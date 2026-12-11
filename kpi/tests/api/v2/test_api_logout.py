@@ -15,6 +15,8 @@ from kobo.apps.accounts.models import SocialAppCustomData
 from kobo.apps.kobo_auth.shortcuts import User
 from kpi.tests.base_test_case import BaseTestCase
 
+HEADLESS_LOGIN_URL = '/api/v2/allauth/browser/v1/auth/login'
+
 
 class TestLogoutView(BaseTestCase):
     fixtures = ['test_data']
@@ -160,13 +162,15 @@ class TestUserSessionQueries(TransactionTestCase):
         email_address.verified = True
         email_address.save()
         data = {
-            'login': 'someuser',
+            'username': 'someuser',
             'password': 'someuser',
         }
 
         # login one client while UserSessionsMiddleware is active
         middleware_client = Client()
-        middleware_client.post(reverse('kobo_login'), data=data)
+        middleware_client.post(
+            HEADLESS_LOGIN_URL, data=data, content_type='application/json'
+        )
 
         with modify_settings(
             MIDDLEWARE={
@@ -176,7 +180,9 @@ class TestUserSessionQueries(TransactionTestCase):
             # the middleware chain is set on the first request, so log in with a
             # different client while the UserSessionsMiddleware is turned off
             no_middleware_client = Client()
-            no_middleware_client.post(reverse('kobo_login'), data=data)
+            no_middleware_client.post(
+                HEADLESS_LOGIN_URL, data=data, content_type='application/json'
+            )
 
         with CaptureQueriesContext(connection) as ctx3:
             # hit an arbitrary endpoint and record the number of queries performed

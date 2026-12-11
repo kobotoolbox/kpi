@@ -11,7 +11,7 @@ from ddt import data, ddt
 from django.contrib.auth.hashers import check_password
 from django.core.cache import cache
 from django.test import RequestFactory, SimpleTestCase, override_settings
-from django.urls import Resolver404, resolve, reverse
+from django.urls import Resolver404, resolve
 from rest_framework import status
 
 from kobo.apps.accounts.views import (
@@ -199,20 +199,6 @@ class HeadlessLegacyRecoveryCodesTestCase(BaseTestCase):
         )
 
         assert response.json()['data']['unused_codes'] == codes
-
-    def test_old_login_page_accepts_legacy_recovery_code(self):
-        # The headless screens must behave like this page
-        self.client.post(
-            reverse('kobo_login'), data={'login': 'someuser', 'password': 'someuser'}
-        )
-
-        response = self.client.post(
-            reverse('mfa_authenticate'), data={'code': LEGACY_CODES[0]}
-        )
-
-        assert response.status_code == status.HTTP_302_FOUND
-        assert response['Location'] != reverse('mfa_authenticate')
-        assert self._unused_legacy_code_count() == 1
 
     def test_wrong_code_is_rejected_once_every_legacy_code_is_spent(self):
         set_legacy_recovery_codes(self.someuser, [])

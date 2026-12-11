@@ -1,36 +1,29 @@
-# coding: utf-8
 import constance
 from allauth.socialaccount.adapter import get_adapter as get_social_adapter
 from allauth.socialaccount.models import SocialApp, SocialLogin
 from constance.test import override_config
 from ddt import data, ddt, unpack
-from django.contrib.auth import get_user_model
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils.translation import gettext as t
 
-from hub.models.sitewide_message import SitewideMessage
 from kobo.apps.accounts.models import SocialAppCustomData, SocialAppManagedDomain
-from kobo.apps.accounts.tests.constants import (
-    APP_PROVIDER_ID,
-    SOCIALACCOUNT_PROVIDERS,
-)
+from kobo.apps.accounts.tests.constants import SOCIALACCOUNT_PROVIDERS
 from kobo.apps.accounts.tests.utils import MockProvider
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.kobo_scim.models import IdentityProvider
+
+HEADLESS_SIGNUP_URL = '/api/v2/allauth/browser/v1/auth/signup'
 
 
 @ddt
 class RegistrationTestCase(TestCase):
     @property
     def valid_data(self):
-        User = get_user_model()
         return {
-            'name': 'alice',
-            User.USERNAME_FIELD: 'alice',
+            'username': 'alice',
             'email': 'alice@example.com',
-            'password1': 'swordfish',
-            'password2': 'swordfish',
+            'password': 'swordfish',
         }
 
     # use `override_config` decorator to deactivate all password validators
@@ -43,11 +36,8 @@ class RegistrationTestCase(TestCase):
         ENABLE_PASSWORD_CUSTOM_CHARACTER_RULES_VALIDATION=False,
     )
     def test_empty_string_allows_all_domains(self):
-        self.assertEqual(
-            constance.config.REGISTRATION_ALLOWED_EMAIL_DOMAINS, ''
-        )
-        response = self.client.post(reverse('account_signup'), data=self.valid_data)
-        self.assertRedirects(response, '/accounts/confirm-email/')
+        assert constance.config.REGISTRATION_ALLOWED_EMAIL_DOMAINS == ''
+        self._assert_signup_succeeded(self._signup(self.valid_data))
 
     # use `override_config` decorator to deactivate all password validators
     # to let this test use a simple password.
@@ -57,11 +47,10 @@ class RegistrationTestCase(TestCase):
         ENABLE_MOST_RECENT_PASSWORD_VALIDATION=False,
         ENABLE_COMMON_PASSWORD_VALIDATION=False,
         ENABLE_PASSWORD_CUSTOM_CHARACTER_RULES_VALIDATION=False,
-        REGISTRATION_ALLOWED_EMAIL_DOMAINS='foo.bar\nexample.com'
+        REGISTRATION_ALLOWED_EMAIL_DOMAINS='foo.bar\nexample.com',
     )
     def test_allowed_domain_can_register(self):
-        response = self.client.post(reverse('account_signup'), data=self.valid_data)
-        self.assertRedirects(response, '/accounts/confirm-email/')
+        self._assert_signup_succeeded(self._signup(self.valid_data))
 
     # use `override_config` decorator to deactivate all password validators
     # to let this test use a simple password.
@@ -71,17 +60,17 @@ class RegistrationTestCase(TestCase):
         ENABLE_MOST_RECENT_PASSWORD_VALIDATION=False,
         ENABLE_COMMON_PASSWORD_VALIDATION=False,
         ENABLE_PASSWORD_CUSTOM_CHARACTER_RULES_VALIDATION=False,
-        REGISTRATION_ALLOWED_EMAIL_DOMAINS='foo.bar\nbaz.qux'
+        REGISTRATION_ALLOWED_EMAIL_DOMAINS='foo.bar\nbaz.qux',
     )
     def test_disallowed_domain_cannot_register(self):
-        response = self.client.post(
-            reverse('account_signup'), data=self.valid_data
-        )
-        self.assertIn(
-            t('This email domain is not allowed to create an account').encode(),
-            response.content,
+        response = self._signup(self.valid_data)
+
+        self._assert_signup_failed(
+            response, t('This email domain is not allowed to create an account')
         )
 
+    # use `override_config` decorator to deactivate all password validators
+    # to let this test use a simple password.
     @override_config(
         ENABLE_PASSWORD_MINIMUM_LENGTH_VALIDATION=False,
         ENABLE_PASSWORD_USER_ATTRIBUTE_SIMILARITY_VALIDATION=False,
@@ -89,32 +78,31 @@ class RegistrationTestCase(TestCase):
         ENABLE_COMMON_PASSWORD_VALIDATION=False,
         ENABLE_PASSWORD_CUSTOM_CHARACTER_RULES_VALIDATION=False,
         REGISTRATION_BLACKLIST_EMAIL_DOMAINS='bad-domain.com\nmalicious.net',
-        REGISTRATION_BLACKLIST_ERROR_MESSAGE='Go away!'
+        REGISTRATION_BLACKLIST_ERROR_MESSAGE='Go away!',
     )
     def test_blacklisted_domain_cannot_register(self):
         data = self.valid_data.copy()
         data['email'] = 'hacker@bad-domain.com'
 
-        response = self.client.post(
-            reverse('account_signup'), data=data
-        )
-        self.assertIn(b'Go away!', response.content)
-        self.assertFalse(User.objects.filter(username='alice').exists())
+        response = self._signup(data)
 
+        self._assert_signup_failed(response, 'Go away!')
+
+    # use `override_config` decorator to deactivate all password validators
+    # to let this test use a simple password.
     @override_config(
         ENABLE_PASSWORD_MINIMUM_LENGTH_VALIDATION=False,
         ENABLE_PASSWORD_USER_ATTRIBUTE_SIMILARITY_VALIDATION=False,
         ENABLE_MOST_RECENT_PASSWORD_VALIDATION=False,
         ENABLE_COMMON_PASSWORD_VALIDATION=False,
         ENABLE_PASSWORD_CUSTOM_CHARACTER_RULES_VALIDATION=False,
-        REGISTRATION_BLACKLIST_EMAIL_DOMAINS='bad-domain.com'
+        REGISTRATION_BLACKLIST_EMAIL_DOMAINS='bad-domain.com',
     )
     def test_non_blacklisted_domain_can_register(self):
-        response = self.client.post(
-            reverse('account_signup'), data=self.valid_data
-        )
-        self.assertRedirects(response, '/accounts/confirm-email/')
+        self._assert_signup_succeeded(self._signup(self.valid_data))
 
+    # use `override_config` decorator to deactivate all password validators
+    # to let this test use a simple password.
     @override_config(
         ENABLE_PASSWORD_MINIMUM_LENGTH_VALIDATION=False,
         ENABLE_PASSWORD_USER_ATTRIBUTE_SIMILARITY_VALIDATION=False,
@@ -123,18 +111,17 @@ class RegistrationTestCase(TestCase):
         ENABLE_PASSWORD_CUSTOM_CHARACTER_RULES_VALIDATION=False,
     )
     def test_empty_blacklist_allows_registration(self):
-        response = self.client.post(
-            reverse('account_signup'), data=self.valid_data
-        )
-        self.assertRedirects(response, '/accounts/confirm-email/')
+        self._assert_signup_succeeded(self._signup(self.valid_data))
 
+    # use `override_config` decorator to deactivate all password validators
+    # to let this test use a simple password.
     @override_config(
         ENABLE_PASSWORD_MINIMUM_LENGTH_VALIDATION=False,
         ENABLE_PASSWORD_USER_ATTRIBUTE_SIMILARITY_VALIDATION=False,
         ENABLE_MOST_RECENT_PASSWORD_VALIDATION=False,
         ENABLE_COMMON_PASSWORD_VALIDATION=False,
         ENABLE_PASSWORD_CUSTOM_CHARACTER_RULES_VALIDATION=False,
-        REGISTRATION_BLACKLIST_EMAIL_DOMAINS='bad-domain.com'
+        REGISTRATION_BLACKLIST_EMAIL_DOMAINS='bad-domain.com',
     )
     def test_default_blacklist_error_message(self):
         """
@@ -142,87 +129,36 @@ class RegistrationTestCase(TestCase):
         message set, registration should be blocked and the default error message
         should be shown
         """
+
         data = self.valid_data.copy()
         data['email'] = 'user@bad-domain.com'
 
-        response = self.client.post(
-            reverse('account_signup'), data=data
-        )
-        self.assertIn(
-            b'Account creation restricted for this server. '
-            b'Your organization uses a separate private KoboToolbox server. '
-            b'Please contact your organization support team for assistance.',
-            response.content
-        )
-        self.assertFalse(User.objects.filter(username='alice').exists())
+        response = self._signup(data)
 
-    @override_config(REGISTRATION_OPEN=False)
-    def test_signup_closed_shows_default_message(self):
-        response = self.client.get(reverse('account_signup'))
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(
-            t('We are sorry, but the sign up is currently closed.').encode(),
-            response.content,
+        self._assert_signup_failed(
+            response,
+            'Account creation restricted for this server. '
+            'Your organization uses a separate private KoboToolbox server. '
+            'Please contact your organization support team for assistance.',
         )
 
     @override_config(REGISTRATION_OPEN=False)
-    def test_signup_closed_shows_custom_message(self):
-        SitewideMessage.objects.create(
-            slug='signup_closed_message',
-            body='Registration is paused for maintenance.',
-        )
-        response = self.client.get(reverse('account_signup'))
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b'Registration is paused for maintenance.', response.content)
-        self.assertNotIn(
-            t('We are sorry, but the sign up is currently closed.').encode(),
-            response.content,
-        )
+    def test_signup_refused_when_registration_closed(self):
+        response = self._signup(self.valid_data)
 
-    def test_login_shows_signup_link_by_default(self):
-        response = self.client.get(reverse('account_login'))
-        self.assertContains(response, t('Create an account'))
+        assert response.status_code == 403
+        assert not User.objects.filter(username='alice').exists()
 
-    @override_config(REGISTRATION_OPEN=False)
-    def test_login_hides_signup_link_when_registration_closed(self):
-        response = self.client.get(reverse('account_login'))
-        self.assertNotContains(response, t('Create an account'))
-
+    # use `override_config` decorator to deactivate all password validators
+    # to let this test use a simple password.
     @override_settings(SOCIALACCOUNT_PROVIDERS=SOCIALACCOUNT_PROVIDERS)
-    @override_config(REGISTRATION_OPEN=False)
-    def test_login_hides_signup_link_when_closed_even_with_open_signup_provider(self):
-        # `open_signup` opens the SSO flow, not the password signup page, so
-        # the "Create an account" link stays hidden when registration is closed
-        SocialApp.objects.all().delete()  # remove the app created by migration 0007
-        social_app = SocialApp.objects.create(
-            client_id='test.service.id',
-            secret='test.service.secret',
-            name='Test App',
-            provider='openid_connect',
-            provider_id=APP_PROVIDER_ID,
-            settings={'hidden': True},  # settings-backed test app supplies the URL
-        )
-        SocialAppCustomData.objects.create(
-            social_app=social_app, is_public=True, open_signup=True
-        )
-
-        response = self.client.get(reverse('account_login'))
-        self.assertNotContains(response, t('Create an account'))
-
-    @override_config(REGISTRATION_OPEN=False)
-    def test_login_hides_signup_link_when_open_signup_provider_is_private(self):
-        social_app = SocialApp.objects.create(
-            client_id='test.service.id',
-            secret='test.service.secret',
-            name='Test App',
-            provider='Test App',
-        )
-        SocialAppCustomData.objects.create(social_app=social_app, open_signup=True)
-
-        response = self.client.get(reverse('account_login'))
-        self.assertNotContains(response, t('Create an account'))
-
-    @override_settings(SOCIALACCOUNT_PROVIDERS=SOCIALACCOUNT_PROVIDERS)
+    @override_config(
+        ENABLE_PASSWORD_MINIMUM_LENGTH_VALIDATION=False,
+        ENABLE_PASSWORD_USER_ATTRIBUTE_SIMILARITY_VALIDATION=False,
+        ENABLE_MOST_RECENT_PASSWORD_VALIDATION=False,
+        ENABLE_COMMON_PASSWORD_VALIDATION=False,
+        ENABLE_PASSWORD_CUSTOM_CHARACTER_RULES_VALIDATION=False,
+    )
     def test_cannot_use_password_with_managed_social_app(self):
         social_app = SocialApp.objects.create(
             client_id='test.service.id',
@@ -239,15 +175,24 @@ class RegistrationTestCase(TestCase):
         data = self.valid_data.copy()
         data['email'] = 'user@example.com'
 
-        response = self.client.post(reverse('account_signup'), data=data)
-        self.assertIn(
-            b'Your organization has restricted the use of passwords.'
-            b' Please sign up using SSO instead.',
-            response.content,
-        )
-        self.assertFalse(User.objects.filter(username='alice').exists())
+        response = self._signup(data)
 
+        self._assert_signup_failed(
+            response,
+            'Your organization has restricted the use of passwords.'
+            ' Please sign up using SSO instead.',
+        )
+
+    # use `override_config` decorator to deactivate all password validators
+    # to let this test use a simple password.
     @override_settings(SOCIALACCOUNT_PROVIDERS=SOCIALACCOUNT_PROVIDERS)
+    @override_config(
+        ENABLE_PASSWORD_MINIMUM_LENGTH_VALIDATION=False,
+        ENABLE_PASSWORD_USER_ATTRIBUTE_SIMILARITY_VALIDATION=False,
+        ENABLE_MOST_RECENT_PASSWORD_VALIDATION=False,
+        ENABLE_COMMON_PASSWORD_VALIDATION=False,
+        ENABLE_PASSWORD_CUSTOM_CHARACTER_RULES_VALIDATION=False,
+    )
     def test_can_use_password_with_unmanaged_social_app(self):
         social_app = SocialApp.objects.create(
             client_id='test.service.id',
@@ -262,8 +207,7 @@ class RegistrationTestCase(TestCase):
         data = self.valid_data.copy()
         data['email'] = 'user@example.com'
 
-        self.client.post(reverse('account_signup'), data=data)
-        self.assertTrue(User.objects.filter(username='alice').exists())
+        self._assert_signup_succeeded(self._signup(data))
 
     @override_config(REGISTRATION_OPEN=False)
     @data(
@@ -427,7 +371,16 @@ class RegistrationTestCase(TestCase):
 
         assert get_social_adapter().is_open_for_signup(request, social_login) is False
 
+    # use `override_config` decorator to deactivate all password validators
+    # to let this test use a simple password.
     @override_settings(SOCIALACCOUNT_PROVIDERS=SOCIALACCOUNT_PROVIDERS)
+    @override_config(
+        ENABLE_PASSWORD_MINIMUM_LENGTH_VALIDATION=False,
+        ENABLE_PASSWORD_USER_ATTRIBUTE_SIMILARITY_VALIDATION=False,
+        ENABLE_MOST_RECENT_PASSWORD_VALIDATION=False,
+        ENABLE_COMMON_PASSWORD_VALIDATION=False,
+        ENABLE_PASSWORD_CUSTOM_CHARACTER_RULES_VALIDATION=False,
+    )
     def test_open_signup_does_not_lift_managed_password_ban(self):
         # `open_signup` opens SSO registration; the managed-domain rule bans
         # passwords on a domain, and the two must stay independent
@@ -446,13 +399,31 @@ class RegistrationTestCase(TestCase):
         data = self.valid_data.copy()
         data['email'] = 'user@example.com'
 
-        response = self.client.post(reverse('account_signup'), data=data)
-        self.assertIn(
-            b'Your organization has restricted the use of passwords.'
-            b' Please sign up using SSO instead.',
-            response.content,
+        response = self._signup(data)
+
+        self._assert_signup_failed(
+            response,
+            'Your organization has restricted the use of passwords.'
+            ' Please sign up using SSO instead.',
         )
-        self.assertFalse(User.objects.filter(username='alice').exists())
+
+    def _assert_signup_failed(self, response, message):
+        assert response.status_code == 400, response.content
+        messages = [error['message'] for error in response.json()['errors']]
+        assert message in messages
+        assert not User.objects.filter(username='alice').exists()
+
+    def _assert_signup_succeeded(self, response):
+        # `ACCOUNT_EMAIL_VERIFICATION = 'mandatory'` means a successful signup
+        # leaves the session unauthenticated pending verification, which allauth
+        # reports as 401 rather than 2xx
+        assert response.status_code == 401, response.content
+        assert User.objects.filter(username='alice').exists()
+
+    def _signup(self, data):
+        return self.client.post(
+            HEADLESS_SIGNUP_URL, data, content_type='application/json'
+        )
 
     def _social_login_for(self, custom_data_kwargs, email):
         request = RequestFactory().get(reverse('account_login'))

@@ -34,6 +34,8 @@ from kpi.utils.object_permission import (
     post_remove_perm,
 )
 
+HEADLESS_URL = '/api/v2/allauth/browser/v1'
+
 
 class AccessLogsSignalsTestCase(BaseTestCase):
     """
@@ -65,13 +67,7 @@ class AccessLogsSignalsTestCase(BaseTestCase):
         count = AuditLog.objects.count()
         self.assertEqual(count, 0)
         user = AccessLogsSignalsTestCase.user
-        data = {
-            'login': 'user',
-            'password': 'pass',
-        }
-        response = self.client.post(
-            reverse('kobo_login'), data=data, follow=True
-        )
+        self._login('user', 'pass')
         audit_log = AuditLog.objects.first()
         # AuditLogs are tested more fully elsewhere, just make sure one was created
         self.assertEqual(audit_log.user.id, user.id)
@@ -80,11 +76,7 @@ class AccessLogsSignalsTestCase(BaseTestCase):
     def test_audit_log_created_on_failed_login(self):
         count = AuditLog.objects.count()
         self.assertEqual(count, 0)
-        data = {
-            'login': 'user',
-            'password': 'wrongpassword',
-        }
-        self.client.post(reverse('kobo_login'), data=data, follow=True)
+        self._login('user', 'wrongpassword')
         audit_log = AuditLog.objects.filter(action=AuditAction.AUTH_FAILED).first()
         self.assertIsNotNone(audit_log)
         self.assertEqual(audit_log.user.id, self.user.id)
@@ -93,11 +85,7 @@ class AccessLogsSignalsTestCase(BaseTestCase):
     def test_audit_log_created_on_failed_login_for_non_existent_user(self):
         count = AuditLog.objects.count()
         self.assertEqual(count, 0)
-        data = {
-            'login': 'invalidusername',
-            'password': 'somepassword',
-        }
-        self.client.post(reverse('kobo_login'), data=data, follow=True)
+        self._login('invalidusername', 'somepassword')
         audit_log = AuditLog.objects.filter(action=AuditAction.AUTH_FAILED).first()
         self.assertIsNotNone(audit_log)
         self.assertIsNone(audit_log.user)
@@ -107,18 +95,14 @@ class AccessLogsSignalsTestCase(BaseTestCase):
 
     def test_login_with_email_verification(self):
         user = AccessLogsSignalsTestCase.user
-        data = {
-            'login': 'user',
-            'password': 'pass',
-        }
-        self.client.post(reverse('kobo_login'), data=data, follow=True)
+        self._login('user', 'pass')
         # no audit log should be created yet because the email has not been verified
         self.assertEqual(AuditLog.objects.count(), 0)
         # verify the email and try again
         email: EmailAddress = EmailAddress.objects.filter(user=user).first()
         email.verified = True
         email.save()
-        self.client.post(reverse('kobo_login'), data=data, follow=True)
+        self._login('user', 'pass')
         audit_log = AuditLog.objects.first()
         self.assertEqual(audit_log.user.id, user.id)
         self.assertEqual(audit_log.action, AuditAction.AUTH)
@@ -133,16 +117,16 @@ class AccessLogsSignalsTestCase(BaseTestCase):
         email_address.primary = True
         email_address.verified = True
         email_address.save()
-        data = {
-            'login': 'user',
-            'password': 'pass',
-        }
-        self.client.post(reverse('kobo_login'), data=data, follow=True)
+        self._login('user', 'pass')
         # no audit log should be created yet because the MFA code hasn't been entered
         self.assertEqual(AuditLog.objects.count(), 0)
 
         code = get_mfa_code_for_user(user)
-        self.client.post(reverse('mfa_authenticate'), {'code': code})
+        self.client.post(
+            f'{HEADLESS_URL}/auth/2fa/authenticate',
+            data={'code': code},
+            content_type='application/json',
+        )
         self.assertEqual(AuditLog.objects.count(), 1)
         audit_log = AuditLog.objects.first()
         self.assertEqual(audit_log.user.id, AccessLogsSignalsTestCase.user.id)
@@ -169,6 +153,13 @@ class AccessLogsSignalsTestCase(BaseTestCase):
         admin_update_log = AuditLog.objects.get(action=AuditAction.ADMIN_UPDATE)
         self.assertEqual(admin_update_log.user.id, AccessLogsSignalsTestCase.user.id)
         self.assertEqual(admin_update_log.action, AuditAction.ADMIN_UPDATE)
+
+    def _login(self, username, password):
+        return self.client.post(
+            f'{HEADLESS_URL}/auth/login',
+            data={'username': username, 'password': password},
+            content_type='application/json',
+        )
 
 
 @ddt
