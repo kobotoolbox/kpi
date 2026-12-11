@@ -293,7 +293,7 @@ export default class MapSettings extends React.Component<MapSettingsProps, MapSe
     const activeTab = tabsToDisplay.includes(this.state.activeModalTab) ? this.state.activeModalTab : tabsToDisplay[0]
 
     return (
-      <ModalNew opened onClose={this.props.toggleMapSettings} title={t('Map Settings')}>
+      <ModalNew size='lg' opened onClose={this.props.toggleMapSettings} title={t('Map Settings')}>
         <Stack>
           <Tabs value={activeTab} onChange={(value) => this.switchTab(value as MapSettingsTabNames)}>
             <Tabs.List>
