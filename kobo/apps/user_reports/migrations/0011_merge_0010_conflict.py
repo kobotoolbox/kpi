@@ -10,5 +10,4 @@ class Migration(migrations.Migration):
         ('user_reports', '0010_mv_username_id_index'),
     ]
 
-    operations = [
-    ]
+    operations = []
