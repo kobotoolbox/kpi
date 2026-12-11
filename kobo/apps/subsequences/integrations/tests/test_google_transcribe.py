@@ -587,9 +587,7 @@ def test_a_whole_file_is_converted_on_disk_and_removed_once_uploaded():
         )
 
     assert result == {'status': 'in_progress'}
-    service.convert_audio_to_file.assert_called_once_with(
-        attachment, sent['flac_path']
-    )
+    service.convert_audio_to_file.assert_called_once_with(attachment, sent['flac_path'])
     service.get_converted_audio.assert_not_called()
     assert sent['duration'] == 61.7
     # There while it is uploaded, gone once the job is submitted
