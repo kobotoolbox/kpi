@@ -4,6 +4,7 @@ from rest_framework.authtoken.models import Token
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from kobo.apps.accounts.throttling import rate_limit_login_failed
 from kobo.apps.audit_log.models import AccessLog
 from kobo.apps.kobo_auth.shortcuts import User
 from kpi.constants import ACCESS_LOG_AUTHORIZED_APP_TYPE
@@ -41,6 +42,13 @@ class AuthorizedApplicationUserViewSet(
             user = User.objects.get(username=username)
         except User.DoesNotExist:
             raise exceptions.PermissionDenied()
+        if not user.is_active:
+            raise exceptions.PermissionDenied()
+        with rate_limit_login_failed(request, username) as rollback_history:
+            success = user.check_password(password)
+            if not success:
+                raise exceptions.PermissionDenied()
+            rollback_history()
         if not user.is_active or not user.check_password(password):
             raise exceptions.PermissionDenied()
         token = Token.objects.get_or_create(user=user)[0]

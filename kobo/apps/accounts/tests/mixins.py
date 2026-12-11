@@ -43,7 +43,7 @@ class AllauthMfaMixin:
 
 
 class KpiRestEndpointMixin(RestEndpointMixin):
-    # any non-allauth or oauth endpoint that validates credentials from the
+    # any non-authentication endpoint that validates credentials from the
     # request body
     url: str
     default_request_data: dict

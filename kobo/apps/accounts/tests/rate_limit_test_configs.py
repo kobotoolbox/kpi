@@ -18,6 +18,7 @@ from kobo.apps.accounts.tests.mixins import (
 )
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.main.models import UserProfile
+from kpi.models import AuthorizedApplication
 
 
 @dataclass(frozen=True)
@@ -45,7 +46,7 @@ class BaseRateLimitedTestConfig(Protocol):
     ) -> Response: ...
 
 
-# Authentication classes that use passwords: basic, digest, oauth
+# Authentication classes that use passwords: basic, digest
 class BasicAuthTestConfig(RestEndpointMixin):
     boolean_configs = RateLimitedTestBooleanConfigs()
 
@@ -81,6 +82,28 @@ class DigestAuthTestConfig(RestEndpointMixin):
         client = DigestClient()
         client.set_authorization(username, password, method='Digest')
         return client.get(reverse('form-list'), REMOTE_ADDR=ip)
+
+
+# Authentication endpoints that use passwords: authorizedApplication, oauth
+class AuthorizedApplicationTestConfig(RestEndpointMixin):
+    boolean_configs = RateLimitedTestBooleanConfigs()
+
+    def assert_credential_failure(self, response):
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def request_with_rate_limited_credential(
+        self, client, username, ip, use_correct_credential=True
+    ):
+        password = PASSWORD if use_correct_credential else f'{PASSWORD}bad'
+        app: AuthorizedApplication = AuthorizedApplication(name='Auth app')
+        app.save()
+        header = {'HTTP_AUTHORIZATION': f'Token {app.key}'}
+        return client.post(
+            reverse('authorized-application-authenticate-user'),
+            REMOTE_ADDR=ip,
+            **header,
+            data={'username': username, 'password': password},
+        )
 
 
 class Oauth2TestConfig(RestEndpointMixin):
@@ -208,6 +231,7 @@ class RegenerateCodesTestConfig(KpiRestEndpointMixin):
 
 
 ALL_TEST_CONFIGS = [
+    AuthorizedApplicationTestConfig,
     BasicAuthTestConfig,
     DigestAuthTestConfig,
     Oauth2TestConfig,
