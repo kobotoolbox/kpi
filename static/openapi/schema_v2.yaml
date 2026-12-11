@@ -13530,6 +13530,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/UserAssetSettings'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidation'
+              examples:
+                BadRequest:
+                  value:
+                    field_name:
+                    - Error message
+                  summary: Bad request
+          description: ''
     put:
       operationId: me_asset_settings_update
       description: |
@@ -13590,6 +13602,18 @@ paths:
                   value:
                     detail: Not found.
                   summary: Not Found
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidation'
+              examples:
+                BadRequest:
+                  value:
+                    field_name:
+                    - Error message
+                  summary: Bad request
           description: ''
         '201':
           content:

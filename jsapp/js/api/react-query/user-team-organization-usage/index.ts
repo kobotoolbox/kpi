@@ -4705,6 +4705,11 @@ export type meAssetSettingsRetrieveResponse201 = {
   status: 201
 }
 
+export type meAssetSettingsRetrieveResponse400 = {
+  data: ErrorValidation
+  status: 400
+}
+
 export type meAssetSettingsRetrieveResponse401 = {
   data: ErrorDetail
   status: 401
@@ -4722,6 +4727,7 @@ export type meAssetSettingsRetrieveResponseSuccess = (
   headers: Headers
 }
 export type meAssetSettingsRetrieveResponseError = (
+  | meAssetSettingsRetrieveResponse400
   | meAssetSettingsRetrieveResponse401
   | meAssetSettingsRetrieveResponse404
 ) & {
@@ -4756,7 +4762,7 @@ export const getMeAssetSettingsRetrieveQueryKey = (uidAsset: string, displayType
 
 export const getMeAssetSettingsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof meAssetSettingsRetrieve>>,
-  TError = ErrorDetail,
+  TError = ErrorValidation | ErrorDetail,
 >(
   uidAsset: string,
   displayType: string,
@@ -4781,11 +4787,11 @@ export const getMeAssetSettingsRetrieveQueryOptions = <
 }
 
 export type MeAssetSettingsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof meAssetSettingsRetrieve>>>
-export type MeAssetSettingsRetrieveQueryError = ErrorDetail
+export type MeAssetSettingsRetrieveQueryError = ErrorValidation | ErrorDetail
 
 export function useMeAssetSettingsRetrieve<
   TData = Awaited<ReturnType<typeof meAssetSettingsRetrieve>>,
-  TError = ErrorDetail,
+  TError = ErrorValidation | ErrorDetail,
 >(
   uidAsset: string,
   displayType: string,
@@ -4811,6 +4817,11 @@ export type meAssetSettingsUpdateResponse201 = {
   status: 201
 }
 
+export type meAssetSettingsUpdateResponse400 = {
+  data: ErrorValidation
+  status: 400
+}
+
 export type meAssetSettingsUpdateResponse401 = {
   data: ErrorDetail
   status: 401
@@ -4828,6 +4839,7 @@ export type meAssetSettingsUpdateResponseSuccess = (
   headers: Headers
 }
 export type meAssetSettingsUpdateResponseError = (
+  | meAssetSettingsUpdateResponse400
   | meAssetSettingsUpdateResponse401
   | meAssetSettingsUpdateResponse404
 ) & {
@@ -4873,7 +4885,10 @@ export const meAssetSettingsUpdate = async (
 
 export const getMeAssetSettingsUpdateMutationKey = () => ['meAssetSettingsUpdate'] as const
 
-export const getMeAssetSettingsUpdateMutationOptions = <TError = ErrorDetail, TContext = unknown>(options?: {
+export const getMeAssetSettingsUpdateMutationOptions = <
+  TError = ErrorValidation | ErrorDetail,
+  TContext = unknown,
+>(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof meAssetSettingsUpdate>>,
     TError,
@@ -4908,14 +4923,14 @@ export const getMeAssetSettingsUpdateMutationOptions = <TError = ErrorDetail, TC
 
 export type MeAssetSettingsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof meAssetSettingsUpdate>>>
 export type MeAssetSettingsUpdateMutationBody = UserAssetSettingsCreateRequest
-export type MeAssetSettingsUpdateMutationError = ErrorDetail
+export type MeAssetSettingsUpdateMutationError = ErrorValidation | ErrorDetail
 export type MeAssetSettingsUpdateMutationVariables = {
   uidAsset: string
   displayType: string
   data: UserAssetSettingsCreateRequest
 }
 
-export const useMeAssetSettingsUpdate = <TError = ErrorDetail, TContext = unknown>(options?: {
+export const useMeAssetSettingsUpdate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof meAssetSettingsUpdate>>,
     TError,

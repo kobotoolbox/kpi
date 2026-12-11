@@ -1,6 +1,9 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, permissions, status, viewsets
+from rest_framework.exceptions import ValidationError as DRFValidationError
+from rest_framework.fields import get_error_detail
 from rest_framework_extensions.mixins import NestedViewSetMixin
 
 from kobo.apps.asset_settings.models import UserAssetSettings
@@ -32,7 +35,7 @@ from kpi.versioning import APIV2Versioning
             ),
             **open_api_201_created_response(
                 UserAssetSettingsSerializer,
-                validate_payload=False,
+                validate_payload=True,
                 raise_access_forbidden=False,
             ),
         },
@@ -43,12 +46,12 @@ from kpi.versioning import APIV2Versioning
         responses={
             **open_api_200_ok_response(
                 UserAssetSettingsSerializer,
-                validate_payload=False,
+                validate_payload=True,
                 raise_access_forbidden=False,
             ),
             **open_api_201_created_response(
                 UserAssetSettingsSerializer,
-                validate_payload=False,
+                validate_payload=True,
                 raise_access_forbidden=False,
             ),
         },
@@ -86,6 +89,11 @@ class UserAssetSettingsView(
         )
 
     def get_object(self):
+        display_type = self.kwargs['display_type']
+        try:
+            UserAssetSettings.display_type.field.clean(display_type, None)
+        except DjangoValidationError as e:
+            raise DRFValidationError(detail={'display_type': get_error_detail(e)})
         try:
             obj, created = UserAssetSettings.objects.get_or_create(
                 user=self.request.user,

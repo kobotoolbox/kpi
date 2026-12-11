@@ -22,6 +22,7 @@ class AssetSettingsTestCase(TransactionTestCase):
             display_type='data-table',
             settings={'some': 'data'},
         )
+        self.client.raise_request_exception = False
         self.client.force_login(self.user)
 
     def check_response(self, response, obj, expected_status=status.HTTP_200_OK):
@@ -140,3 +141,13 @@ class AssetSettingsTestCase(TransactionTestCase):
         assert new_obj.display_type == 'new-type'
         assert new_obj.settings == {'something': 'new'}
         self.check_response(response, new_obj, expected_status=status.HTTP_201_CREATED)
+
+    def test_overly_long_display_type(self):
+        response, _ = self.make_request(display_type='hello' * 100)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.json().get('display_type') is not None
+        response, _ = self.make_request(
+            display_type='hello' * 100, payload={'settings': {}}
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.json().get('display_type') is not None
