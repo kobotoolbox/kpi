@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import re
-from typing import Optional, Union
-from xml.dom import Node
-from xml.dom import minidom
+from typing import Iterator, Optional, Union
+from xml.dom import Node, minidom
 from xml.etree import ElementTree as ET
 
 from django.db.models import F, Q
 from django.db.models.query import QuerySet
+from django.utils.translation import gettext as t
 from lxml import etree
 
 from kobo.apps.form_disclaimer.models import FormDisclaimer
@@ -52,14 +52,20 @@ def add_xml_declaration(
 def edit_submission_xml(
     xml_parsed: 'xml.etree.ElementTree.Element',
     path: str,
-    value: str,
+    value: Union[str, list],
 ) -> None:
     """
     Edit submission XML with an XPath and new value, creating a new tree
     element if the path doesn't yet exist.
+
+    A list value targets a repeat group, using the same shape as the data API:
+    the n-th item holds the changes for the n-th repetition, keyed by full path.
+    Only those fields are written.
     """
-    element = get_or_create_element(xml_parsed, path)
-    element.text = value
+
+    for element_path, element_value in _expand_repeats(path, value, path):
+        element = get_or_create_element(xml_parsed, element_path)
+        element.text = element_value
 
 
 def fromstring_preserve_root_xmlns(
@@ -85,7 +91,10 @@ def get_or_create_element(
     Return the element at the given `path`, creating it (and all necessary
     ancestors) if it does not exist. Beware that this creation logic is VERY
     simplistic and interpets the `path` as a simple slash-separated list of
-    tags.
+    tags, each with an optional repeat position, e.g. `group[2]/question`.
+
+    Raise `ValueError` rather than create a repetition that would not be the
+    next one.
     """
 
     el = xml_parsed.find(path)
@@ -100,8 +109,7 @@ def get_or_create_element(
         traversed_parts.append(part)
         el = xml_parsed.find('/'.join(traversed_parts))
         if el is None:
-            el = ET.Element(part)
-            parent_el.append(el)
+            el = _append_element(parent_el, part)
         parent_el = el
 
     return el
@@ -212,6 +220,64 @@ def xml_tostring(el: ET.Element, **kwargs) -> str:
     # bytestring is generated)."
     # https://docs.python.org/3.10/library/xml.etree.elementtree.html#xml.etree.ElementTree.tostring
     return ET.tostring(el, encoding='unicode', **kwargs)
+
+
+def _append_element(parent_el: ET.Element, part: str) -> ET.Element:
+    indexed = re.fullmatch(r'(.+)\[(\d+)\]', part)
+    if not indexed:
+        el = ET.Element(part)
+        parent_el.append(el)
+        return el
+
+    tag, position = indexed[1], int(indexed[2])
+    siblings = parent_el.findall(tag)
+    if position != len(siblings) + 1:
+        raise ValueError(
+            t('`##path##` cannot be created: there are ##count## repetitions')
+            .replace('##path##', part)
+            .replace('##count##', str(len(siblings)))
+        )
+
+    el = ET.Element(tag)
+    if siblings:
+        parent_el.insert(list(parent_el).index(siblings[-1]) + 1, el)
+    else:
+        parent_el.append(el)
+    return el
+
+
+def _expand_repeats(
+    path: str, value: Union[str, list], element_path: str
+) -> Iterator[tuple[str, str]]:
+    """
+    Turn a repeat group value into `(indexed path, value)` pairs. `path` is the
+    path without positions, which the keys of each repetition start with.
+    """
+
+    if not isinstance(value, list):
+        yield element_path, value
+        return
+
+    prefix = f'{path}/'
+    if not value or not all(
+        isinstance(row, dict) and row and all(k.startswith(prefix) for k in row)
+        for row in value
+    ):
+        raise ValueError(
+            t(
+                '`##path##` must be a list of objects whose keys start with '
+                '`##prefix##`'
+            )
+            .replace('##path##', path)
+            .replace('##prefix##', prefix)
+        )
+
+    for position, row in enumerate(value, start=1):
+        for child_path, child_value in row.items():
+            suffix = child_path[len(path) :]
+            yield from _expand_repeats(
+                child_path, child_value, f'{element_path}[{position}]{suffix}'
+            )
 
 
 def _filter_nodes_by_xpaths(root: etree._Element, xpath_matches: list) -> None:

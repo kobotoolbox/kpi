@@ -200,8 +200,12 @@ class BaseDeploymentBackend(abc.ABC):
             # a new element has to be created before a value can be set.
             # However, with this new power, arbitrary fields can be added
             # to the XML tree through the API.
-            for path, value in update_data.items():
-                edit_submission_xml(xml_parsed, path, value)
+            try:
+                for path, value in update_data.items():
+                    edit_submission_xml(xml_parsed, path, value)
+            except ValueError as e:
+                backend_results.append({'uuid': _uuid, 'error': str(e), 'result': None})
+                continue
 
             request = kwargs.get('request')
             with http_open_rosa_error_handler(

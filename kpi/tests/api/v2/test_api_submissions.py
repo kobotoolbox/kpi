@@ -3798,6 +3798,77 @@ class BulkUpdateSubmissionsApiTests(BaseSubmissionTestCase):
         assert response.status_code == status.HTTP_200_OK
         self._check_bulk_update(response)
 
+    def test_bulk_update_repeat_group_edits_rows_in_place(self):
+        instance = self._add_submission_with_repeat_group()
+
+        response = self._bulk_update_instance(
+            instance,
+            {
+                'household/member': [
+                    {'household/member/age': '31'},
+                    {'household/member/age': '42'},
+                    {'household/member/name': 'Cleo'},
+                ]
+            },
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['successes'] == 1
+        assert self._get_members(response.data['results'][0]['uuid']) == [
+            {'name': 'Ann', 'age': '31'},
+            {'name': 'Bob', 'age': '42'},
+            {'name': 'Cleo'},
+        ]
+
+    def test_bulk_update_rejects_repeat_row_without_full_paths(self):
+        instance = self._add_submission_with_repeat_group()
+
+        response = self._bulk_update_instance(
+            instance, {'household/member': [{'age': '31'}]}
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert 'household/member/' in str(response.data['results'][0]['message'])
+        instance.refresh_from_db()
+        assert '<age>30</age>' in instance.xml
+
+    def test_bulk_update_rejects_repeat_index_that_skips_rows(self):
+        instance = self._add_submission_with_repeat_group()
+
+        response = self._bulk_update_instance(
+            instance, {'household/member[5]/age': '31'}
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert 'repetitions' in str(response.data['results'][0]['message'])
+        instance.refresh_from_db()
+        assert 'member[5]' not in instance.xml
+
+    def _add_submission_with_repeat_group(self) -> Instance:
+        submission = {
+            '__version__': self.asset.latest_deployed_version.uid,
+            'household/member': [
+                {'household/member/name': 'Ann', 'household/member/age': '30'},
+                {'household/member/name': 'Bob', 'household/member/age': '41'},
+            ],
+        }
+        self.asset.deployment.mock_submissions([submission])
+        return Instance.objects.get(pk=submission['_id'])
+
+    def _bulk_update_instance(self, instance: Instance, data: dict):
+        payload = {'submission_ids': [instance.pk], 'data': data}
+        return self.client.patch(
+            self.submission_url, data={'payload': payload}, format='json'
+        )
+
+    def _get_members(self, instance_uuid: str) -> list[dict]:
+        instance = Instance.objects.get(uuid=instance_uuid)
+        xml_parsed = fromstring_preserve_root_xmlns(instance.xml)
+        return [
+            {child.tag: child.text for child in member}
+            for member in xml_parsed.findall('household/member')
+        ]
+
 
 class SubmissionValidationStatusApiTests(
     SubmissionValidationStatusTestCaseMixin, BaseSubmissionTestCase
