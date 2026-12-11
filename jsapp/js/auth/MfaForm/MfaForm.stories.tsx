@@ -151,15 +151,12 @@ export const Accepted: Story = {
   },
 }
 
-/** Both kinds of rejection at once: one under the input, one in the banner. The code stays for a second go. */
+/** A wrong code, shown under the input. The code stays for a second go. */
 export const ServerErrors: Story = {
   parameters: {
     msw: {
       handlers: storyHandlers({
-        mfa: mfaErrorsMock([
-          { code: 'incorrect_code', param: 'code', message: 'Incorrect code.' },
-          { code: 'throttled', message: 'Too many failed attempts. Try again later.' },
-        ]),
+        mfa: mfaErrorsMock([{ code: 'incorrect_code', param: 'code', message: 'Incorrect code.' }]),
       }),
     },
   },
@@ -170,9 +167,35 @@ export const ServerErrors: Story = {
     await submitCode(canvas)
 
     await canvas.findByText('Incorrect code.')
-    await canvas.findByText('Too many failed attempts. Try again later.')
 
     expect(field(canvas, 'Code')).toHaveValue(TOKEN)
+    expect(onAuthenticated).not.toHaveBeenCalled()
+  },
+}
+
+/** Too many wrong codes. allauth refuses even a right one, and the error goes under the input. */
+export const Throttled: Story = {
+  parameters: {
+    msw: {
+      handlers: storyHandlers({
+        mfa: mfaErrorsMock([
+          {
+            code: 'too_many_login_attempts',
+            param: 'code',
+            message: 'Too many failed login attempts. Try again later.',
+          },
+        ]),
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await reachCodeForm(canvas)
+
+    await submitCode(canvas)
+
+    await canvas.findByText('Too many failed login attempts. Try again later.')
+    expect(field(canvas, 'Code')).toBeInvalid()
     expect(onAuthenticated).not.toHaveBeenCalled()
   },
 }

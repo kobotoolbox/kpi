@@ -45,13 +45,16 @@ export function getFirstAllauthErrorCode(response: AllauthResponse): string | un
 
 /** Statuses allauth answers with an empty body, so the copy has to come from us. */
 function getMessagelessStatusMessage(status: number): string {
-  if (status === 403) {
-    return t('Account registration is not available on this server.')
+  switch (status) {
+    case 403:
+      return t('Account registration is not available on this server.')
+    case 409:
+      return t('You are already logged in. Please log out before creating another account.')
+    case 429:
+      return t('Too many attempts. Please wait a few minutes and try again.')
+    default:
+      return getGenericAllauthErrorMessage()
   }
-  if (status === 409) {
-    return t('You are already logged in. Please log out before creating another account.')
-  }
-  return getGenericAllauthErrorMessage()
 }
 
 /**

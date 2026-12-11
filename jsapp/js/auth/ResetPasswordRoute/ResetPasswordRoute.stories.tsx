@@ -6,7 +6,11 @@ import { expect, userEvent, within } from 'storybook/test'
 import AuthContainer from '#/auth/AuthContainer/AuthContainer'
 import { type Canvas, field } from '#/auth/authStoryHelpers'
 import { getLoginRouteWithNext } from '#/auth/nextUrl'
-import { PASSWORD_REQUEST_URL, passwordRequestErrorsMock } from '#/endpoints/allauth.mocks'
+import {
+  PASSWORD_REQUEST_URL,
+  passwordRequestErrorsMock,
+  passwordRequestThrottledMock,
+} from '#/endpoints/allauth.mocks'
 import { makeEnvironmentMock } from '#/endpoints/environment.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import { AUTH_ROUTES, ROUTES } from '#/router/routerConstants'
@@ -132,14 +136,13 @@ export const ClientValidation: Story = {
   },
 }
 
-/** Both kinds of rejection at once: one under the input, one in the banner above the form. */
+/** An error allauth ties to the email field, shown under the input. */
 export const ServerErrors: Story = {
   parameters: {
     msw: {
       handlers: storyHandlers({
         request: passwordRequestErrorsMock([
           { code: 'invalid', param: 'email', message: 'Enter a valid email address.' },
-          { code: 'throttled', message: 'Too many requests. Try again later.' },
         ]),
       }),
     },
@@ -151,8 +154,21 @@ export const ServerErrors: Story = {
     await submit(canvas)
 
     await canvas.findByText('Enter a valid email address.')
-    await canvas.findByText('Too many requests. Try again later.')
     // What was typed stays put, so a second attempt costs nothing.
+    expect(field(canvas, 'Email')).toHaveValue(EMAIL)
+  },
+}
+
+/** Rate limited. allauth's 429 has no message, so the banner shows our own copy. */
+export const Throttled: Story = {
+  parameters: { msw: { handlers: storyHandlers({ request: passwordRequestThrottledMock() }) } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await userEvent.type(field(canvas, 'Email'), EMAIL)
+    await submit(canvas)
+
+    await canvas.findByText('Too many attempts. Please wait a few minutes and try again.')
     expect(field(canvas, 'Email')).toHaveValue(EMAIL)
   },
 }
