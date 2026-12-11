@@ -1,6 +1,6 @@
 import * as chai from 'chai'
 import type { ProjectsFilterDefinition } from './constants'
-import { buildQueriesFromFilters, getFilterValues, removeIncorrectFilters } from './utils'
+import { buildQueriesFromFilters, getFilterValues, removeIncorrectFilters, upgradeSavedFilter } from './utils'
 
 describe('projectViewsUtils', () => {
   describe('getFilterValues', () => {
@@ -9,6 +9,26 @@ describe('projectViewsUtils', () => {
       chai.expect(getFilterValues({ value: ['draft', 'archived'] })).to.deep.equal(['draft', 'archived'])
       chai.expect(getFilterValues({ value: '' })).to.deep.equal([])
       chai.expect(getFilterValues({})).to.deep.equal([])
+    })
+  })
+
+  describe('upgradeSavedFilter', () => {
+    it('should rename old empty conditions of list fields', () => {
+      chai
+        .expect(upgradeSavedFilter({ fieldName: 'countries', condition: 'isEmptyObject' }))
+        .to.deep.equal({ fieldName: 'countries', condition: 'isEmpty' })
+      chai
+        .expect(upgradeSavedFilter({ fieldName: 'languages', condition: 'isNotEmptyObject' }))
+        .to.deep.equal({ fieldName: 'languages', condition: 'isNotEmpty' })
+    })
+
+    it('should keep other filters as they are', () => {
+      const filters: ProjectsFilterDefinition[] = [
+        { fieldName: 'sector', condition: 'isEmptyObject' },
+        { fieldName: 'countries', condition: 'contains', value: ['POL'] },
+        {},
+      ]
+      chai.expect(filters.map(upgradeSavedFilter)).to.deep.equal(filters)
     })
   })
 
