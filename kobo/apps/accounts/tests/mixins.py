@@ -22,7 +22,7 @@ class RestEndpointMixin:
         assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS
 
     def assert_success(self, response, **kwargs):
-        return response.status_code < 400
+        assert response.status_code < 400
 
 
 class AllauthMfaMixin:

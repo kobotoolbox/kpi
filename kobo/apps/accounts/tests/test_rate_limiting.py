@@ -1,4 +1,3 @@
-import base64
 import datetime
 import itertools
 from unittest.mock import patch
@@ -72,10 +71,13 @@ class RateLimitTestCase(TestCase):
                 request, username=user.username
             )
 
-    def _force_initial_entry(self, mfa=False):
-        request = RequestFactory(REMOTE_ADDR=IP_1).get('/')
-        cache_key = self._get_allauth_cache_key(request=request, user=self.u1, mfa=mfa)
-        ratelimit.consume(
+    def _consume_usage(self, user=None, ip=None, mfa=False):
+        # returns None if rate limit has been reached
+        user = user or self.u1
+        ip = ip or IP_1
+        request = RequestFactory(REMOTE_ADDR=ip).get('/')
+        cache_key = self._get_allauth_cache_key(request=request, user=user, mfa=mfa)
+        return ratelimit.consume(
             request=request,
             action='login_failed',
             key=cache_key,
@@ -83,25 +85,28 @@ class RateLimitTestCase(TestCase):
             app='allauth.account',
         )
 
-    def skip_or_initialize_test(self, test_config, change_user):
+    def skip_test_if_not_applicable(self, test_config, change_user):
+        requires_pre_login = test_config.boolean_configs.requires_pre_login
+        mfa = test_config.boolean_configs.mfa
+        if (mfa or requires_pre_login) and change_user:
+            pytest.skip(
+                'Other users are not rate limited for'
+                ' mid-session endpoints or mfa-code failures'
+            )
+
+    def initialize_test(self, test_config):
         requires_pre_login = test_config.boolean_configs.requires_pre_login
         requires_cleanup = test_config.boolean_configs.requires_cleanup
         mfa = test_config.boolean_configs.mfa
-        if mfa or requires_pre_login:
-            if change_user:
-                pytest.skip(
-                    'Other users are not rate limited for'
-                    ' mid-session endpoints or mfa-code failures'
-                )
-            if mfa:
-                activate_mfa_for_user(self.client, self.u1)
-            if requires_pre_login:
-                test_config.login_with_password(
-                    client=self.client,
-                    username=self.u1.username,
-                    ip=IP_1,
-                    password=PASSWORD,
-                )
+        if mfa:
+            activate_mfa_for_user(self.client, self.u1)
+        if requires_pre_login:
+            test_config.login_with_password(
+                client=self.client,
+                username=self.u1.username,
+                ip=IP_1,
+                password=PASSWORD,
+            )
         return requires_pre_login, requires_cleanup, mfa
 
     @data(*itertools.product(ALL_TEST_CONFIGS, [True, False], [True, False]))
@@ -110,16 +115,15 @@ class RateLimitTestCase(TestCase):
         self, TestConfig, change_user, change_ip
     ):
         test_config = TestConfig()
-        requires_pre_login, requires_cleanup, mfa = self.skip_or_initialize_test(
-            test_config, change_user
-        )
+        self.skip_test_if_not_applicable(test_config, change_user)
+        requires_pre_login, requires_cleanup, mfa = self.initialize_test(test_config)
 
         current_user = self.u1
         current_ip = IP_1
 
         # make sure the request is working normally
         response = test_config.request_with_rate_limited_credential(
-            client=self.client, username=self.u1.username, ip=IP_1
+            client=self.client, username=self.u1.username, ip=current_ip
         )
         test_config.assert_success(response, test_case=self)
         if requires_pre_login or requires_cleanup:
@@ -129,14 +133,14 @@ class RateLimitTestCase(TestCase):
             test_config.login_with_password(
                 client=self.client,
                 username=current_user.username,
-                ip=IP_1,
+                ip=current_ip,
                 password=PASSWORD,
             )
 
         with freeze_time(self.now):
-            # force a rate limit consumption to ensure all authenticators are looking
-            # at the same history
-            self._force_initial_entry(mfa=mfa)
+            # use up the allotted rate limit
+            usage = self._consume_usage(user=current_user, ip=current_ip, mfa=mfa)
+            assert usage is not None
         with freeze_time(self.one_second_later):
             if change_user:
                 current_user = self.u2
@@ -158,16 +162,14 @@ class RateLimitTestCase(TestCase):
             )
             test_config.assert_success(response, test_case=self)
 
-    @override_settings(ACCOUNT_RATE_LIMITS={'login_failed': '1/2m/ip,1/2m/key'})
     @data(*itertools.product(ALL_TEST_CONFIGS, [True, False], [True, False]))
     @unpack
     def test_failed_authentication_consumes_rate(
         self, TestConfig, change_ip, change_user
     ):
         test_config = TestConfig()
-        requires_pre_login, requires_cleanup, mfa = self.skip_or_initialize_test(
-            test_config, change_user
-        )
+        self.skip_test_if_not_applicable(test_config, change_user)
+        requires_pre_login, requires_cleanup, mfa = self.initialize_test(test_config)
 
         current_user = self.u1
         current_ip = IP_1
@@ -185,18 +187,21 @@ class RateLimitTestCase(TestCase):
                 current_user = self.u2
             if change_ip:
                 current_ip = IP_2
-            request = RequestFactory(REMOTE_ADDR=current_ip).get('/')
-            cache_key = self._get_allauth_cache_key(
-                request=request, user=current_user, mfa=mfa
-            )
-            usage = ratelimit.consume(
-                request=request,
-                action='login_failed',
-                key=cache_key,
-                limit_get=True,
-                app='allauth.account',
-            )
+            usage = self._consume_usage(user=current_user, ip=current_ip, mfa=mfa)
             if change_ip and change_user:
+                # a different user at a different ip should not be rate limited
                 assert usage is not None
             else:
+                # rate limited!
                 assert usage is None
+
+    @data(*ALL_TEST_CONFIGS)
+    def test_successful_authentication_does_not_consume_rate(self, TestConfig):
+        test_config = TestConfig()
+        requires_pre_login, requires_cleanup, mfa = self.initialize_test(test_config)
+        response = test_config.request_with_rate_limited_credential(
+            client=self.client, username=self.u1.username, ip=IP_1
+        )
+        test_config.assert_success(response, test_case=self)
+        usage = self._consume_usage(mfa=mfa)
+        assert usage is not None
