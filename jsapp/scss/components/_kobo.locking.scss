@@ -98,13 +98,13 @@
 
     &.locked-features__list--cans {
       .k-icon {
-        color: colors.$kobo-green;
+        color: colors.$kobo-dark-green;
       }
     }
 
     &.locked-features__list--cants {
       .k-icon {
-        color: colors.$kobo-mid-red;
+        color: colors.$kobo-red;
       }
     }
   }

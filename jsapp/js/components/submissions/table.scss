@@ -16,9 +16,10 @@ $c-row-hover-bg: colors.$kobo-gray-100;
 $c-frozen-light-bg: color.adjust(colors.$kobo-light-blue, $lightness: 6%);
 $c-frozen-dark-bg: color.adjust(colors.$kobo-light-blue, $lightness: 2%);
 $c-frozen-hover-bg: color.adjust(colors.$kobo-light-blue, $lightness: 4%);
-$c-sorted-light-bg: color.adjust(colors.$kobo-light-teal, $lightness: 8%);
-$c-sorted-dark-bg: color.adjust(colors.$kobo-light-teal, $lightness: 4%);
-$c-sorted-hover-bg: color.adjust(colors.$kobo-light-teal, $lightness: 6%);
+// Mixes of teal/100 and teal/50, close to the old sorted-column shades.
+$c-sorted-light-bg: color.mix(colors.$kobo-light-teal, colors.$kobo-bg-teal, 50%);
+$c-sorted-dark-bg: colors.$kobo-light-teal;
+$c-sorted-hover-bg: color.mix(colors.$kobo-light-teal, colors.$kobo-bg-teal, 75%);
 
 .form-view.form-view--table {
   padding: 0 15px;
