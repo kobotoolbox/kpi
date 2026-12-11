@@ -214,6 +214,9 @@ def put_back(
         - `'pk'`
         - `'attachment_basename'`
         - `'attachment_uid'`
+
+    Raise `TrashTaskInProgressError`, and put nothing back, when any of the
+    objects is not in trash anymore, or when its purge has started or failed.
     """
 
     trash_model, fk_field_name, related_model, unique_identifier = _get_settings(
@@ -221,46 +224,53 @@ def put_back(
     )
 
     obj_ids = [obj_dict['pk'] for obj_dict in objects_list]
-    queryset = trash_model.objects.filter(
-        status=TrashStatus.PENDING, **{f'{fk_field_name}__in': obj_ids}
-    )
-    periodic_task_ids = list(queryset.values_list('periodic_task_id', flat=True))
-    del_pto_results = queryset.delete()
-    delete_model_key = f'{trash_model._meta.app_label}.{trash_model.__name__}'
-    del_pto_count = del_pto_results[1].get(delete_model_key) or 0
+    with transaction.atomic():
+        # Waits for a purger that holds some of the records until its chunk
+        # commits or rolls back. A record that is not pending anymore is started
+        # or failed: some of its data may be gone already
+        records = list(
+            trash_model.objects.select_for_update()
+            .filter(**{f'{fk_field_name}__in': obj_ids})
+            .only('pk', 'status', 'periodic_task_id')
+        )
+        if len(records) != len(obj_ids) or any(
+            record.status != TrashStatus.PENDING for record in records
+        ):
+            raise TrashTaskInProgressError
 
-    if del_pto_count != len(obj_ids):
-        raise TrashTaskInProgressError
+        trash_model.objects.filter(pk__in=[record.pk for record in records]).delete()
 
-    log_type = get_log_type(related_model)
+        log_type = get_log_type(related_model)
 
-    AuditLog.objects.bulk_create(
-        [
-            AuditLog(
-                app_label=related_model._meta.app_label,
-                model_name=related_model._meta.model_name,
-                object_id=obj_dict['pk'],
-                user=request_author,
-                user_uid=request_author.extra_details.uid,
-                action=AuditAction.PUT_BACK,
-                metadata=_remove_keys_from_dict(obj_dict),
-                log_type=log_type,
-            )
-            for obj_dict in objects_list
-        ]
-    )
+        AuditLog.objects.bulk_create(
+            [
+                AuditLog(
+                    app_label=related_model._meta.app_label,
+                    model_name=related_model._meta.model_name,
+                    object_id=obj_dict['pk'],
+                    user=request_author,
+                    user_uid=request_author.extra_details.uid,
+                    action=AuditAction.PUT_BACK,
+                    metadata=_remove_keys_from_dict(obj_dict),
+                    log_type=log_type,
+                )
+                for obj_dict in objects_list
+            ]
+        )
 
-    with temporarily_disconnect_signals(delete=True):
-        PeriodicTask.objects.only('pk').filter(pk__in=periodic_task_ids).delete()
+        with temporarily_disconnect_signals(delete=True):
+            PeriodicTask.objects.only('pk').filter(
+                pk__in=[record.periodic_task_id for record in records]
+            ).delete()
 
-    # Last, for the same reason as in `move_to_trash()`. In particular,
-    # `TrashTaskInProgressError` above must be raised before the objects are
-    # restored on the KoboCAT database: otherwise they would be restored, with
-    # their storage added back, while their trash entries stay and still get
-    # them deleted.
-    updated_items, update_count = trash_model.toggle_statuses(
-        [obj_dict[unique_identifier] for obj_dict in objects_list], active=True
-    )
+        # Last, for the same reason as in `move_to_trash()`. In particular,
+        # `TrashTaskInProgressError` above must be raised before the objects are
+        # restored on the KoboCAT database: otherwise they would be restored,
+        # with their storage added back, while their trash entries stay and
+        # still get them deleted.
+        updated_items, update_count = trash_model.toggle_statuses(
+            [obj_dict[unique_identifier] for obj_dict in objects_list], active=True
+        )
     return updated_items, update_count
 
 
