@@ -85,6 +85,10 @@ do ->
       it 'note is not required', ->
         @populateRow(type: 'note')
         @expectValue('required').toBe(false)
+      it 'note without a label gets no default label', ->
+        @populateRow(type: 'note', name: 'logo', 'media::image': 'logo.png')
+        expect(@row.get('label')).toBeUndefined()
+        expect(@row.toJSON().label).toBeUndefined()
 
     it 'has a valid empty survey', ->
       expect(@survey.toCSV()).toBeDefined()
