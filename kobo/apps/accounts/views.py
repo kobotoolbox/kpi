@@ -2,6 +2,13 @@ from http import HTTPStatus
 
 from allauth.account.models import EmailAddress
 from allauth.core.exceptions import ReauthenticationRequired
+from allauth.headless.account import response as headless_account_response
+from allauth.headless.account.views import (
+    RequestPasswordResetView as BaseHeadlessRequestPasswordResetView,
+)
+from allauth.headless.account.views import (
+    ResetPasswordView as BaseHeadlessResetPasswordView,
+)
 from allauth.headless.internal.restkit.response import ErrorResponse
 from allauth.headless.mfa.response import (
     RecoveryCodesNotFoundResponse,
@@ -55,6 +62,11 @@ from .extend_schemas.api.v2.email.serializers import (
     EmailConfirmationRequestResponse,
     EmailReauthenticationRequiredResponse,
     EmailRequestPayload,
+)
+from .inputs import (
+    RequestPasswordResetInput,
+    ResetPasswordInput,
+    ResetPasswordKeyInput,
 )
 from .mfa.inputs import MfaAuthenticateInput, MfaReauthenticateInput
 from .mfa.utils import has_hashed_migrated_codes
@@ -502,3 +514,23 @@ class HeadlessMfaReauthenticateView(BaseHeadlessMfaReauthenticateView):
     """
 
     input_class = MfaReauthenticateInput
+
+
+class HeadlessRequestPasswordResetView(BaseHeadlessRequestPasswordResetView):
+    input_class = RequestPasswordResetInput
+
+
+class HeadlessResetPasswordView(BaseHeadlessResetPasswordView):
+    input_class = ResetPasswordInput
+
+    def get(self, request, *args, **kwargs):
+        if self.process:
+            return super().get(request, *args, **kwargs)
+        # allauth's `get()` checks a reset link with its own input class
+        key = request.headers.get('X-Password-Reset-Key', '')
+        key_input = ResetPasswordKeyInput({'key': key})
+        if not key_input.is_valid():
+            return ErrorResponse(request, input=key_input)
+        return headless_account_response.PasswordResetKeyResponse(
+            request, key_input.user
+        )
