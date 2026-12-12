@@ -213,7 +213,7 @@ jobs:
       with:
         fetch-depth: 0
         fetch-tags: true
-    - uses: linear/linear-release-action@53ad0f863963e7f8e270fba18426bbb55ef55384 # v.0.17.2
+    - uses: linear/linear-release-action@7c338db3f9f3930c39ad7931e80ff25d4271ba92 # v.0.18.4
       with:
         access_key: ${{ secrets.LINEAR_PIPELINE_KEY_KPI }}
         command: complete
