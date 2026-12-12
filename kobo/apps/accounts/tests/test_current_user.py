@@ -1,4 +1,3 @@
-import re
 from datetime import timedelta
 
 import dateutil
@@ -13,6 +12,12 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from kpi.tests.utils.fuzzy_int import FuzzyInt
+from .utils import (
+    HEADLESS_PASSWORD_REQUEST_URL,
+    HEADLESS_PASSWORD_RESET_URL,
+    NEW_PASSWORD_ROUTE,
+    get_emailed_key,
+)
 
 
 class CurrentUserAPITestCase(APITestCase):
@@ -98,26 +103,17 @@ class CurrentUserAPITestCase(APITestCase):
         data = {
             'email': self.user.email,
         }
-        self.client.post(reverse('account_reset_password'), data)
+        self.client.post(HEADLESS_PASSWORD_REQUEST_URL, data, format='json')
         assert len(mail.outbox) == 1
         assert mail.outbox[0].subject == 'KoboToolbox Password Reset'
-        reset_link = re.search(
-            r'(?P<url>http://testserver\S+)', mail.outbox[0].body
-        ).group('url')
-        response = self.client.get(reset_link, follow=True)
-        redirection, status_code = response.redirect_chain[0]
-        assert status_code == status.HTTP_302_FOUND
+        key = get_emailed_key(mail.outbox[0], NEW_PASSWORD_ROUTE)
 
-        # Reset password
-        data = {
-            'password1': 'mypassword',
-            'password2': 'mypassword',
-        }
+        # Reset password, as the new password screen does
+        data = {'key': key, 'password': 'mypassword'}
         now = timezone.now()
-        response = self.client.post(redirection, data, follow=True)
-        redirection, status_code = response.redirect_chain[0]
-        assert status_code == status.HTTP_302_FOUND
+        self.client.post(HEADLESS_PASSWORD_RESET_URL, data, format='json')
         self.user.refresh_from_db()
+        assert self.user.check_password('mypassword')
 
         # Validate flag is back to True and password change has been tracked
         assert self.user.extra_details.validated_password

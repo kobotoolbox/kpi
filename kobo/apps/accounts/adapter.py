@@ -155,7 +155,7 @@ class AccountAdapter(DefaultAccountAdapter):
         url = super().get_email_confirmation_url(request, emailconfirmation)
         next = request.POST.get('next')
         if next is not None:
-            return f'{url}?next={next}'
+            return f'{url}?{urlencode({"next": next})}'
         return url
 
     def get_logout_redirect_url(self, request):
