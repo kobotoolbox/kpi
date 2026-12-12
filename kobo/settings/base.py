@@ -1496,9 +1496,10 @@ TRANSCRIPTION_SILENCE_MIN_DURATION = env.float(
 # threshold finds the pauses in all of them
 TRANSCRIPTION_SILENCE_THRESHOLDS_DB = (-30, -25, -20)
 
-# Longest a single ffmpeg run over a recording to be chunked may take, in the
-# Celery worker. The first run downloads, decodes and converts the whole
-# recording, so allow for a slow download. Every later run reads the local
+# Longest a single ffmpeg run over a recording to be transcribed may take, in
+# the Celery worker. The first run downloads, decodes and converts the whole
+# recording, so allow for a slow download; it is the only run for a recording
+# short enough to be sent whole. Every later run reads the local
 # copy: one more pause detection per further entry in
 # `TRANSCRIPTION_SILENCE_THRESHOLDS_DB` for a loud file, then one cut per
 # chunk, each a few seconds in practice.
