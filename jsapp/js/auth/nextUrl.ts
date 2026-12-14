@@ -3,23 +3,15 @@ import { AUTH_ROUTES, ROUTES } from '#/router/routerConstants'
 
 // Reading and writing `?next=` - where to go once authentication is out of the way.
 //
-// `next` can come from anywhere, so only hash routes of this app and `DJANGO_PAGES_ALLOWED_AS_NEXT` are accepted.
-// Everything else, like `/admin/` or the API docs, falls back to the site root.
+// `next` can come from anywhere, so only this site is accepted: a hash route of this app or any Django page, like
+// OAuth2 consent or `/admin/`. Everything else falls back to the site root.
 
 /** Just the bits of `window.location` we use */
 type Origin = Pick<Location, 'origin' | 'pathname'>
 
-/**
- * Django pages that send people here to log in and need them back: OAuth2 consent for third-party apps. They must not
- * clash with a route of ours, since that is how a resolved `next` tells the two apart.
- *
- * Not `/admin/`: a signed-in non-staff user would loop between it and the login screen.
- */
-const DJANGO_PAGES_ALLOWED_AS_NEXT: readonly string[] = ['/o/authorize/']
-
-function isDjangoPage(next: string): boolean {
-  const [path] = next.split('?')
-  return DJANGO_PAGES_ALLOWED_AS_NEXT.includes(path)
+/** Whether a resolved `next` is a Django page: those resolve to absolute URLs, routes to paths */
+export function isDjangoPage(next: string): boolean {
+  return !next.startsWith('/')
 }
 
 /**
@@ -31,8 +23,8 @@ export function readNextParam(windowSearch: string, routeSearch: string): string
 }
 
 /**
- * Returns the `next` route name or Django page (preserving its original query string and excluding any `#` hash), or
- * `null` if it matches neither.
+ * Returns the `next` route name, or the absolute URL of a Django page (preserving the original query string and
+ * excluding any `#` hash), or `null` if it is off this site or the app root itself.
  */
 export function resolveNextRoute(rawNext: string | null, origin: Origin): string | null {
   if (!rawNext) {
@@ -52,19 +44,42 @@ export function resolveNextRoute(rawNext: string | null, origin: Origin): string
     return null
   }
 
-  // `pathname` is compared against `/` as well, so this keeps working wherever `KPI_PREFIX` puts the app
-  if (url.hash.startsWith('#/') && (url.pathname === origin.pathname || url.pathname === '/')) {
-    const routePath = url.hash.slice(1)
-    // Checked on the way in as well as out: `next` is attacker-writable, and one naming an authentication screen
-    // would bounce somebody back where they came from.
-    const [path] = routePath.split('?')
-    return isAuthenticationScreen(path) ? null : routePath
+  // Any other path is a Django page. `/` counts as the app too, so this keeps working wherever `KPI_PREFIX` puts it.
+  if (url.pathname !== origin.pathname && url.pathname !== '/') {
+    return `${url.origin}${url.pathname}${url.search}`
   }
 
-  // Django includes `KPI_PREFIX`, while our own screens carry `next` without it
-  const appPath = origin.pathname.replace(/\/$/, '')
-  const pagePath = url.pathname.startsWith(`${appPath}/`) ? url.pathname.slice(appPath.length) : url.pathname
-  return isDjangoPage(pagePath) ? `${pagePath}${url.search}` : null
+  if (!url.hash.startsWith('#/')) {
+    return null
+  }
+  const routePath = url.hash.slice(1)
+  // Checked on the way in as well as out: `next` is attacker-writable, and one naming an authentication screen
+  // would bounce somebody back where they came from.
+  const [path] = routePath.split('?')
+  return isAuthenticationScreen(path) ? null : routePath
+}
+
+/** The last Django page followed for somebody already signed in, per tab */
+const FOLLOWED_PAGE_STORAGE_KEY = 'kpi.auth.followedNextPage'
+
+/**
+ * Whether to follow `next` for somebody who arrived already signed in. Django only sends them here when a page turned
+ * them away, say `/admin/` for a non-staff user, so the same page is never followed twice in a row.
+ *
+ * @param storage for testing
+ */
+export function shouldFollowNextWithSession(
+  next: string,
+  storage: Pick<Storage, 'getItem' | 'setItem'> = window.sessionStorage,
+): boolean {
+  if (!isDjangoPage(next)) {
+    return true
+  }
+  if (storage.getItem(FOLLOWED_PAGE_STORAGE_KEY) === next) {
+    return false
+  }
+  storage.setItem(FOLLOWED_PAGE_STORAGE_KEY, next)
+  return true
 }
 
 /** Screens that exist only to send you onward, which is why `next` must never point at one */
@@ -105,7 +120,7 @@ export function getUrlForNextRoute(next: string | null, appRootUrl = ROOT_URL): 
   if (next === null) {
     return `${appRootUrl}/`
   }
-  return isDjangoPage(next) ? `${appRootUrl}${next}` : `${appRootUrl}/#${next}`
+  return isDjangoPage(next) ? next : `${appRootUrl}/#${next}`
 }
 
 /** Just the bits of `window` leaving a page needs */

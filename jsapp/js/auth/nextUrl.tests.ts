@@ -8,6 +8,7 @@ import {
   goToPage,
   readNextParam,
   resolveNextRoute,
+  shouldFollowNextWithSession,
 } from './nextUrl'
 
 const origin = { origin: 'https://kf.kobotoolbox.org', pathname: '/' }
@@ -15,6 +16,7 @@ const prefixedOrigin = { origin: 'https://kf.kobotoolbox.org', pathname: '/kpi/'
 
 /** Where django-oauth-toolkit's login redirect points `next` */
 const OAUTH_CONSENT = '/o/authorize/?client_id=abc&response_type=code'
+const OAUTH_CONSENT_URL = `https://kf.kobotoolbox.org${OAUTH_CONSENT}`
 
 /** `ROOT_URL` on a plain instance, and behind `KPI_PREFIX`. */
 const UNPREFIXED_ROOT = 'https://kf.example.org'
@@ -57,28 +59,29 @@ describe('resolveNextRoute', () => {
     chai.expect(resolveNextRoute('/kpi/#/projects/home', prefixedOrigin)).to.equal('/projects/home')
   })
 
-  it('reads the OAuth2 consent page, keeping its query string', () => {
-    chai.expect(resolveNextRoute(OAUTH_CONSENT, origin)).to.equal(OAUTH_CONSENT)
-    chai.expect(resolveNextRoute(`https://kf.kobotoolbox.org${OAUTH_CONSENT}`, origin)).to.equal(OAUTH_CONSENT)
+  it('reads a Django page as an absolute URL, keeping its query string', () => {
+    chai.expect(resolveNextRoute(OAUTH_CONSENT, origin)).to.equal(OAUTH_CONSENT_URL)
+    chai.expect(resolveNextRoute(OAUTH_CONSENT_URL, origin)).to.equal(OAUTH_CONSENT_URL)
+    chai
+      .expect(resolveNextRoute('/admin/login/?next=/admin/', origin))
+      .to.equal('https://kf.kobotoolbox.org/admin/login/?next=/admin/')
   })
 
-  it('reads the OAuth2 consent page on a prefixed deployment, with or without the prefix', () => {
-    chai.expect(resolveNextRoute(`/kpi${OAUTH_CONSENT}`, prefixedOrigin)).to.equal(OAUTH_CONSENT)
-    chai.expect(resolveNextRoute(OAUTH_CONSENT, prefixedOrigin)).to.equal(OAUTH_CONSENT)
+  it('reads a Django page on a prefixed deployment, prefix and all', () => {
+    chai
+      .expect(resolveNextRoute(`/kpi${OAUTH_CONSENT}`, prefixedOrigin))
+      .to.equal(`https://kf.kobotoolbox.org/kpi${OAUTH_CONSENT}`)
   })
 
-  it('drops other OAuth2 pages, and the consent page on another origin', () => {
-    chai.expect(resolveNextRoute('/o/token/', origin)).to.equal(null)
-    chai.expect(resolveNextRoute('/o/authorize/extra/', origin)).to.equal(null)
-    chai.expect(resolveNextRoute(`https://evil.example${OAUTH_CONSENT}`, origin)).to.equal(null)
+  it('reads a hash route under a Django page as that page, without the fragment', () => {
+    chai
+      .expect(resolveNextRoute('/admin/auth/user/#/projects/home', origin))
+      .to.equal('https://kf.kobotoolbox.org/admin/auth/user/')
   })
 
-  // Django sends unauthenticated staff to the login page with `next=/admin/`, and the API browser does the same.
-  it('drops a same-origin path that is not a route of ours', () => {
-    chai.expect(resolveNextRoute('/admin/', origin)).to.equal(null)
-    chai.expect(resolveNextRoute('/api/v2/assets/?format=json', origin)).to.equal(null)
-    chai.expect(resolveNextRoute('https://kf.kobotoolbox.org/admin/', origin)).to.equal(null)
-    chai.expect(resolveNextRoute('/admin/auth/user/#/projects/home', origin)).to.equal(null)
+  it('answers nothing for the app root without a route, which is the fallback anyway', () => {
+    chai.expect(resolveNextRoute('/', origin)).to.equal(null)
+    chai.expect(resolveNextRoute('/?foo=bar', origin)).to.equal(null)
   })
 
   it('refuses a destination that is an authentication screen itself', () => {
@@ -134,9 +137,8 @@ describe('getUrlForNextRoute', () => {
     chai.expect(getUrlForNextRoute(null, PREFIXED_ROOT)).to.equal('https://kf.example.org/kpi/')
   })
 
-  it('sends a Django page outside the fragment', () => {
-    chai.expect(getUrlForNextRoute(OAUTH_CONSENT, UNPREFIXED_ROOT)).to.equal(`https://kf.example.org${OAUTH_CONSENT}`)
-    chai.expect(getUrlForNextRoute(OAUTH_CONSENT, PREFIXED_ROOT)).to.equal(`https://kf.example.org/kpi${OAUTH_CONSENT}`)
+  it('leaves for a Django page as it is', () => {
+    chai.expect(getUrlForNextRoute(OAUTH_CONSENT_URL, PREFIXED_ROOT)).to.equal(OAUTH_CONSENT_URL)
   })
 })
 
@@ -200,8 +202,10 @@ describe('getAuthRouteWithNext', () => {
 
   it('carries a Django page outside the fragment', () => {
     chai
-      .expect(getAuthRouteWithNext(AUTH_ROUTES.RESET_PASSWORD, OAUTH_CONSENT))
-      .to.equal(`${AUTH_ROUTES.RESET_PASSWORD}?next=%2Fo%2Fauthorize%2F%3Fclient_id%3Dabc%26response_type%3Dcode`)
+      .expect(getAuthRouteWithNext(AUTH_ROUTES.RESET_PASSWORD, OAUTH_CONSENT_URL))
+      .to.equal(
+        `${AUTH_ROUTES.RESET_PASSWORD}?next=https%3A%2F%2Fkf.kobotoolbox.org%2Fo%2Fauthorize%2F%3Fclient_id%3Dabc%26response_type%3Dcode`,
+      )
   })
 })
 
@@ -230,5 +234,41 @@ describe('getLoginRouteWithNext', () => {
     chai
       .expect(getLoginRouteWithNext(ACCOUNT_ROUTES.SECURITY))
       .to.equal(`${AUTH_ROUTES.LOGIN}?next=%2F%23%2Faccount%2Fsecurity`)
+  })
+})
+
+describe('shouldFollowNextWithSession', () => {
+  /** Stands in for `sessionStorage` */
+  function storageStub() {
+    const items = new Map<string, string>()
+    return {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        items.set(key, value)
+      },
+    }
+  }
+
+  it('follows a route every time, since a route never sends a session back here', () => {
+    const storage = storageStub()
+
+    chai.expect(shouldFollowNextWithSession('/projects/home', storage)).to.equal(true)
+    chai.expect(shouldFollowNextWithSession('/projects/home', storage)).to.equal(true)
+  })
+
+  it('follows a Django page once, since coming back means it turned the session away', () => {
+    const storage = storageStub()
+
+    chai.expect(shouldFollowNextWithSession(OAUTH_CONSENT_URL, storage)).to.equal(true)
+    chai.expect(shouldFollowNextWithSession(OAUTH_CONSENT_URL, storage)).to.equal(false)
+  })
+
+  it('follows a Django page again once another one came in between', () => {
+    const storage = storageStub()
+
+    shouldFollowNextWithSession(OAUTH_CONSENT_URL, storage)
+    shouldFollowNextWithSession('https://kf.kobotoolbox.org/admin/', storage)
+
+    chai.expect(shouldFollowNextWithSession(OAUTH_CONSENT_URL, storage)).to.equal(true)
   })
 })

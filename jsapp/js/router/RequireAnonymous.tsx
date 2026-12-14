@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { getAnonymousGateDecision } from '#/auth/authGate'
 import type { AuthStatus } from '#/auth/authStatus'
-import { getUrlForNextRoute, goToPage } from '#/auth/nextUrl'
+import { getUrlForNextRoute, goToPage, shouldFollowNextWithSession } from '#/auth/nextUrl'
 import { useAuthStatus } from '#/auth/useAuthStatus'
 import { useNextRoute } from '#/auth/useNextRoute'
 import LoadingSpinner from '#/components/common/loadingSpinner'
@@ -38,7 +38,8 @@ export default function RequireAnonymous({ children }: RequireAnonymousProps) {
     if (decision !== 'redirect') {
       return
     }
-    goToPage(getUrlForNextRoute(nextRoute))
+    const followedNext = nextRoute && shouldFollowNextWithSession(nextRoute) ? nextRoute : null
+    goToPage(getUrlForNextRoute(followedNext))
   }, [decision, nextRoute])
 
   // The spinner covers the gap between deciding to leave and the page load starting
