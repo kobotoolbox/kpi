@@ -43,7 +43,7 @@ export default function ReportColorsEditor(props: ReportColorsEditorProps) {
             name='chart_colors'
             value={index.toString()}
           >
-            <Group justify='center' gap={0} wrap='nowrap' className={styles.colors}>
+            <Group justify='center' gap={0} className={styles.colors}>
               {CHART_COLOR_SETS[index].colors.map((color) => (
                 <Box key={color} bg={color} />
               ))}
