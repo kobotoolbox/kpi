@@ -1,5 +1,6 @@
 import { ScrollArea, Stack, Text } from '@mantine/core'
 import { ServerError } from '#/api/ServerError'
+import Alert from '#/components/common/alert'
 import { replaceSupportEmail } from '#/textUtils'
 import styles from './deployValidationError.module.scss'
 
@@ -31,11 +32,13 @@ export function getDeployError(err: unknown): DeployError {
 
 export function DeployValidationError({ error }: { error: string }) {
   return (
-    <Stack>
-      <Text>{t('Your form cannot be deployed because it contains errors:')}</Text>
-      <ScrollArea.Autosize mah={300} type='auto' offsetScrollbars>
-        <Text className={styles.validationError}>{error}</Text>
-      </ScrollArea.Autosize>
-    </Stack>
+    <Alert iconName='alert' type='error'>
+      <Stack>
+        <Text>{t('Your form cannot be deployed because it contains errors:')}</Text>
+        <ScrollArea.Autosize mah={300} type='auto' offsetScrollbars>
+          <Text className={styles.validationError}>{error}</Text>
+        </ScrollArea.Autosize>
+      </Stack>
+    </Alert>
   )
 }

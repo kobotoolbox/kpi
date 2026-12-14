@@ -30,9 +30,10 @@ export default function FormLandingRedeployPrompt({
             <Text fw={700}>{t('This action cannot be undone.')}</Text>
           </>
         )}
-        {error && (
+        {error?.type === 'validation' && <DeployValidationError error={error.error} />}
+        {error?.type === 'generic' && (
           <Alert iconName='alert' type='error'>
-            {error.type === 'validation' ? <DeployValidationError error={error.error} /> : error.message}
+            {error.message}
           </Alert>
         )}
         <Group justify='flex-end'>
