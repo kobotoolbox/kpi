@@ -10,7 +10,7 @@ import { AUTH_ROUTES, ROUTES } from '#/router/routerConstants'
 type Origin = Pick<Location, 'origin' | 'pathname'>
 
 /** Whether a resolved `next` is a Django page: those resolve to absolute URLs, routes to paths */
-export function isDjangoPage(next: string): boolean {
+function isDjangoPage(next: string): boolean {
   return !next.startsWith('/')
 }
 
@@ -60,25 +60,20 @@ export function resolveNextRoute(rawNext: string | null, origin: Origin): string
 }
 
 /** The last Django page followed for somebody already signed in, per tab */
-const FOLLOWED_PAGE_STORAGE_KEY = 'kpi.auth.followedNextPage'
+const FOLLOWED_PAGE_STORAGE_KEY = 'kpiFollowedNextPage'
 
 /**
  * Whether to follow `next` for somebody who arrived already signed in. Django only sends them here when a page turned
  * them away, say `/admin/` for a non-staff user, so the same page is never followed twice in a row.
- *
- * @param storage for testing
  */
-export function shouldFollowNextWithSession(
-  next: string,
-  storage: Pick<Storage, 'getItem' | 'setItem'> = window.sessionStorage,
-): boolean {
+export function shouldFollowNextWithSession(next: string): boolean {
   if (!isDjangoPage(next)) {
     return true
   }
-  if (storage.getItem(FOLLOWED_PAGE_STORAGE_KEY) === next) {
+  if (sessionStorage.getItem(FOLLOWED_PAGE_STORAGE_KEY) === next) {
     return false
   }
-  storage.setItem(FOLLOWED_PAGE_STORAGE_KEY, next)
+  sessionStorage.setItem(FOLLOWED_PAGE_STORAGE_KEY, next)
   return true
 }
 
@@ -112,7 +107,8 @@ export function getLoginRouteWithNext(currentRoute: string | null): string {
  * Signing in needs the page load even when the destination is a route: `<App />` reads `/me/`, the permission
  * config and `/environment` at boot, and a route change refetches none of it.
  *
- * Built from {@link ROOT_URL}, so an instance served under `KPI_PREFIX` lands in its own app, not the bare origin.
+ * A route is built from {@link ROOT_URL}, so an instance served under `KPI_PREFIX` lands in its own app, not the bare
+ * origin. A Django page is already absolute.
  *
  * @param appRootUrl for testing
  */

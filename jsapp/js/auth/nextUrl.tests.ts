@@ -238,37 +238,24 @@ describe('getLoginRouteWithNext', () => {
 })
 
 describe('shouldFollowNextWithSession', () => {
-  /** Stands in for `sessionStorage` */
-  function storageStub() {
-    const items = new Map<string, string>()
-    return {
-      getItem: (key: string) => items.get(key) ?? null,
-      setItem: (key: string, value: string) => {
-        items.set(key, value)
-      },
-    }
-  }
+  beforeEach(() => {
+    sessionStorage.clear()
+  })
 
   it('follows a route every time, since a route never sends a session back here', () => {
-    const storage = storageStub()
-
-    chai.expect(shouldFollowNextWithSession('/projects/home', storage)).to.equal(true)
-    chai.expect(shouldFollowNextWithSession('/projects/home', storage)).to.equal(true)
+    chai.expect(shouldFollowNextWithSession('/projects/home')).to.equal(true)
+    chai.expect(shouldFollowNextWithSession('/projects/home')).to.equal(true)
   })
 
   it('follows a Django page once, since coming back means it turned the session away', () => {
-    const storage = storageStub()
-
-    chai.expect(shouldFollowNextWithSession(OAUTH_CONSENT_URL, storage)).to.equal(true)
-    chai.expect(shouldFollowNextWithSession(OAUTH_CONSENT_URL, storage)).to.equal(false)
+    chai.expect(shouldFollowNextWithSession(OAUTH_CONSENT_URL)).to.equal(true)
+    chai.expect(shouldFollowNextWithSession(OAUTH_CONSENT_URL)).to.equal(false)
   })
 
   it('follows a Django page again once another one came in between', () => {
-    const storage = storageStub()
+    shouldFollowNextWithSession(OAUTH_CONSENT_URL)
+    shouldFollowNextWithSession('https://kf.kobotoolbox.org/admin/')
 
-    shouldFollowNextWithSession(OAUTH_CONSENT_URL, storage)
-    shouldFollowNextWithSession('https://kf.kobotoolbox.org/admin/', storage)
-
-    chai.expect(shouldFollowNextWithSession(OAUTH_CONSENT_URL, storage)).to.equal(true)
+    chai.expect(shouldFollowNextWithSession(OAUTH_CONSENT_URL)).to.equal(true)
   })
 })
