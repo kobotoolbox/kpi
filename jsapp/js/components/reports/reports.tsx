@@ -641,9 +641,11 @@ export default function Reports(props: ReportsProps) {
           />
 
           {state.currentQuestionGraph && (
-            <Modal open onClose={closeQuestionSettings} title={t('Question Style')}>
-              <ReportStyleSettingsSingleQuestion question={state.currentQuestionGraph} parentState={state} />
-            </Modal>
+            <ReportStyleSettingsSingleQuestion
+              question={state.currentQuestionGraph}
+              parentState={state}
+              onClose={closeQuestionSettings}
+            />
           )}
         </bem.ReportView>
       </bem.FormView>
