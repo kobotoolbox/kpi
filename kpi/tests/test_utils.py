@@ -762,6 +762,51 @@ class XmlUtilsTestCase(TestCase):
                 expected,
             )
 
+    def test_edit_submission_xml_repeat_groups(self):
+        xml_parsed = fromstring_preserve_root_xmlns(
+            '<root>'
+            '<outer><inner><a>1</a><b>2</b></inner></outer>'
+            '<outer><inner><a>3</a></inner></outer>'
+            '<last>x</last>'
+            '</root>'
+        )
+
+        edit_submission_xml(
+            xml_parsed,
+            'outer',
+            [
+                {'outer/inner': [{'outer/inner/a': '10'}, {'outer/inner/a': '11'}]},
+                {'outer/inner': [{'outer/inner/a': '30'}]},
+                {'outer/inner': [{'outer/inner/a': '50'}]},
+            ],
+        )
+
+        assert xml_tostring(xml_parsed) == (
+            '<root>'
+            '<outer><inner><a>10</a><b>2</b></inner><inner><a>11</a></inner></outer>'
+            '<outer><inner><a>30</a></inner></outer>'
+            '<outer><inner><a>50</a></inner></outer>'
+            '<last>x</last>'
+            '</root>'
+        )
+
+    def test_edit_submission_xml_rejects_bad_repeat_values(self):
+        xml_parsed = fromstring_preserve_root_xmlns('<root><g><a>1</a></g></root>')
+        bad_updates = [
+            ('g', []),
+            ('g', ['1']),
+            ('g', [{}]),
+            ('g', [{'a': '2'}]),
+            ('g', [{'other/a': '2'}]),
+            ('g[3]/a', '2'),
+        ]
+        for path, value in bad_updates:
+            with self.subTest(path=path, value=value):
+                with pytest.raises(ValueError):
+                    edit_submission_xml(xml_parsed, path, value)
+
+        assert xml_tostring(xml_parsed) == '<root><g><a>1</a></g></root>'
+
     def test_edit_submission_xml(self):
         xml_parsed = fromstring_preserve_root_xmlns(self.__submission)
         update_data = {
