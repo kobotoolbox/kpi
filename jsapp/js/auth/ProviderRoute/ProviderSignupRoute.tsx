@@ -204,7 +204,7 @@ export default function ProviderSignupRoute({ onAuthenticated = goToPage }: Prov
     },
   })
   const sessionState = session.data
-  // Either this form just created the session, or the login that came back here already had one
+  // Either this form just created the session, or the login that came back here already had one.
   const isSignedIn = outcome?.kind === 'authenticated' || sessionState?.kind === 'authenticated'
   // Not `isPending`: a disabled query stays pending for good.
   const isSessionUndecided = isLoginPossiblyComplete && sessionState === undefined && !session.isError
@@ -214,8 +214,8 @@ export default function ProviderSignupRoute({ onAuthenticated = goToPage }: Prov
   // The `next` allauth carried back through `callback_url`, or the app root.
   const destinationUrl = getUrlForNextRoute(useNextRoute())
 
-  // Leaving for the app is a side effect, so it cannot happen while rendering the panel that announces it. It's the
-  // only place this screen leaves from: one sign-in usually shows up in both the outcome and the session reading.
+  // Leaving for the app is a side effect, so it cannot happen while rendering the panel that announces it. Leave only
+  // from here, since one sign-in usually shows up in both the outcome and the session reading.
   useEffect(() => {
     if (isSignedIn) {
       onAuthenticated(destinationUrl)
