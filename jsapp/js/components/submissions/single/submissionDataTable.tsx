@@ -26,7 +26,7 @@ import {
 import type { DisplayResponse } from '#/components/submissions/submissionUtils'
 import { METADATA_COLUMN_LABELS } from '#/components/submissions/tableConstants'
 import { getMetadataColumns } from '#/components/submissions/tableUtils'
-import { QUESTION_TYPES, RANK_LEVEL_TYPE, SCORE_ROW_TYPE } from '#/constants'
+import { META_QUESTION_TYPES, QUESTION_TYPES, RANK_LEVEL_TYPE, SCORE_ROW_TYPE } from '#/constants'
 import type { AnyRowTypeName, MetaQuestionTypeName } from '#/constants'
 import type { AssetResponse, SubmissionResponse } from '#/dataInterface'
 import { formatDate, formatTimeDate, getSubmissionRootUuid } from '#/utils'
@@ -313,6 +313,7 @@ class SubmissionDataTable extends React.Component<SubmissionDataTableProps> {
     // Only meta questions have a survey row (and thus an icon) - the additional
     // submission properties like `_id` are added by Back end, so they get no icon.
     const questionType = this.props.asset.content?.survey?.find((row) => getRowName(row) === dataName)?.type
+    const value = this.props.submissionData[dataName]
 
     return (
       <bem.SubmissionDataTable__row m={['columns', 'response', 'metadata']} key={dataName} dir='auto'>
@@ -326,7 +327,12 @@ class SubmissionDataTable extends React.Component<SubmissionDataTableProps> {
         </bem.SubmissionDataTable__column>
 
         <bem.SubmissionDataTable__column m='data'>
-          <bem.SubmissionDataTable__value>{this.props.submissionData[dataName]}</bem.SubmissionDataTable__value>
+          {/* The one meta question holding coordinates, so it gets the same table as geopoint answers */}
+          {questionType === META_QUESTION_TYPES['start-geopoint'] && typeof value === 'string' ? (
+            this.renderPointsData(value)
+          ) : (
+            <bem.SubmissionDataTable__value>{value}</bem.SubmissionDataTable__value>
+          )}
         </bem.SubmissionDataTable__column>
       </bem.SubmissionDataTable__row>
     )
