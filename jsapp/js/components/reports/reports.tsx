@@ -627,9 +627,7 @@ export default function Reports(props: ReportsProps) {
           )}
 
           {state.showReportGraphSettings && (
-            <Modal open onClose={closeReportGraphSettings} title={t('Edit Report Style')}>
-              <ReportStyleSettings parentState={state} />
-            </Modal>
+            <ReportStyleSettings onClose={closeReportGraphSettings} parentState={state} />
           )}
 
           <CustomReportModal

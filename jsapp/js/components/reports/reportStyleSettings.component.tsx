@@ -1,18 +1,17 @@
 import React from 'react'
 
+import { Group, Radio, Stack, Tabs } from '@mantine/core'
 import { cloneDeep } from 'lodash-es'
 import { actions } from '#/actions'
 import { handleApiFail } from '#/api'
 import { getRowName } from '#/assetUtils'
-import bem from '#/bem'
-import Button from '#/components/common/button'
-import Modal from '#/components/common/modal'
-import Radio from '#/components/common/radio'
+import ModalNew from '#/components/common/ModalNew'
 import ReportsModalTabs, {
   ReportsModalTabNames,
   DEFAULT_REPORTS_MODAL_TAB,
 } from '#/components/reports/reportsModalTabs.component'
 import type { FailResponse, LabelValuePair } from '#/dataInterface'
+import ButtonNew from '../common/ButtonNew'
 import ReportColorsEditor from './reportColorsEditor.component'
 import ReportTypeEditor from './reportTypeEditor.component'
 import type { ReportsState } from './reports'
@@ -20,6 +19,7 @@ import type { ReportStyle, ReportStyleName } from './reportsConstants'
 
 interface ReportStyleSettingsProps {
   parentState: ReportsState
+  onClose: () => void
 }
 
 interface ReportStyleSettingsState {
@@ -188,61 +188,59 @@ export default class ReportStyleSettings extends React.Component<ReportStyleSett
     }
 
     return (
-      <bem.GraphSettings>
-        <Modal.Tabs>
-          <ReportsModalTabs
-            tabs={tabs}
-            activeTabName={this.state.activeModalTab}
-            onRequestTabChange={this.toggleTab.bind(this)}
-          />
-        </Modal.Tabs>
-
-        <Modal.Body>
-          <div className='tabs-content'>
-            {this.state.activeModalTab === ReportsModalTabNames['chart-type'] && (
-              <div id='graph-type'>
-                <ReportTypeEditor style={reportStyle} onChange={this.onReportTypeChange.bind(this)} />
-              </div>
-            )}
-            {this.state.activeModalTab === ReportsModalTabNames.colors && (
-              <div id='graph-colors'>
-                <ReportColorsEditor style={reportStyle} onChange={this.onReportColorsChange.bind(this)} />
-              </div>
-            )}
-            {this.state.activeModalTab === ReportsModalTabNames['group-by'] && groupByOptions.length > 1 && (
-              <div className='graph-tab__groupby' id='graph-labels' dir='auto'>
-                <Radio
-                  name='reports-groupby'
-                  options={groupByOptions}
-                  onChange={this.onGroupByChange.bind(this)}
-                  selected={reportStyle.groupDataBy || ''}
-                />
-              </div>
-            )}
-            {this.state.activeModalTab === ReportsModalTabNames.translation &&
-              selectedTranslationOptions.length > 1 && (
-                <div className='graph-tab__translation' id='graph-labels'>
-                  <Radio
-                    name='reports-selected-translation'
-                    options={selectedTranslationOptions}
-                    onChange={this.onTranslationIndexChange.bind(this)}
-                    selected={String(reportStyle.translationIndex)}
-                  />
-                </div>
-              )}
-          </div>
-
-          <Modal.Footer>
-            <Button
-              type='primary'
-              size='l'
-              onClick={this.saveReportStyles.bind(this)}
-              label={t('Save')}
-              isPending={this.state.isPending}
+      <ModalNew opened size='lg' title={t('Edit Report Style')} onClose={this.props.onClose}>
+        <Tabs value={this.state.activeModalTab}>
+          <Tabs.List>
+            <ReportsModalTabs
+              tabs={tabs}
+              activeTabName={this.state.activeModalTab}
+              onRequestTabChange={this.toggleTab.bind(this)}
             />
-          </Modal.Footer>
-        </Modal.Body>
-      </bem.GraphSettings>
+          </Tabs.List>
+          <Tabs.Panel pt='xl' value={ReportsModalTabNames['chart-type']}>
+            <ReportTypeEditor style={reportStyle} onChange={this.onReportTypeChange.bind(this)} />
+          </Tabs.Panel>
+          <Tabs.Panel value={ReportsModalTabNames.colors}>
+            <ReportColorsEditor style={reportStyle} onChange={this.onReportColorsChange.bind(this)} />
+          </Tabs.Panel>
+          <Tabs.Panel value={ReportsModalTabNames['group-by']}>
+            <Radio.Group pt='xl' value={reportStyle.groupDataBy || ''} onChange={this.onGroupByChange.bind(this)}>
+              <Stack>
+                {groupByOptions.map((option) => (
+                  <Radio label={option.label} key={option.value} value={option.value} name='reports-groupby' />
+                ))}
+              </Stack>
+            </Radio.Group>
+          </Tabs.Panel>
+          <Tabs.Panel pt='xl' value={ReportsModalTabNames.translation}>
+            <Radio.Group
+              value={String(reportStyle.translationIndex)}
+              onChange={this.onTranslationIndexChange.bind(this)}
+            >
+              <Stack>
+                {selectedTranslationOptions.map((option) => (
+                  <Radio
+                    label={option.label}
+                    key={option.value}
+                    value={option.value}
+                    name='reports-selected-translation'
+                  />
+                ))}
+              </Stack>
+            </Radio.Group>
+          </Tabs.Panel>
+        </Tabs>
+        <Group pt='30px' justify='flex-end'>
+          <ButtonNew
+            variant='filled'
+            size='lg'
+            onClick={this.saveReportStyles.bind(this)}
+            loading={this.state.isPending}
+          >
+            {t('Save')}
+          </ButtonNew>
+        </Group>
+      </ModalNew>
     )
   }
 }
