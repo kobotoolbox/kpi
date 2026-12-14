@@ -180,6 +180,7 @@ export const SubmitAuthenticated: Story = {
 
     await canvas.findByRole('heading', { level: 1, name: 'Signing you in…' })
     // The real route hands this to `window.location.assign` - see `ProviderSignupRouteProps`.
+    expect(onAuthenticated).toHaveBeenCalledTimes(1)
     expect(onAuthenticated).toHaveBeenCalledWith(`${window.location.origin}/`)
   },
 }
