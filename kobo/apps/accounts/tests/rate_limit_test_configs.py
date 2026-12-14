@@ -1,7 +1,11 @@
 import base64
+from collections import ChainMap
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Protocol
 
+from django.conf import settings
+from django.test import override_settings
 from django.urls import reverse
 from django_digest.test import Client as DigestClient
 from oauth2_provider.models import Application
@@ -36,6 +40,23 @@ class RateLimitedTestBooleanConfigs:
     has_other_data: bool = True
 
 
+@contextmanager
+def force_authentication_class(authentication_class):
+    with override_settings(
+        REST_FRAMEWORK=ChainMap(
+            {'DEFAULT_AUTHENTICATION_CLASSES': [authentication_class]},
+            settings.REST_FRAMEWORK,
+        )
+    ):
+        with override_settings(
+            OPENROSA_REST_FRAMEWORK=ChainMap(
+                {'DEFAULT_AUTHENTICATION_CLASSES': [authentication_class]},
+                settings.REST_FRAMEWORK,
+            )
+        ):
+            yield
+
+
 # don't use abstract classes since we fill in a lot of required methods with mixins
 class BaseRateLimitedTestConfig(Protocol):
     boolean_configs: RateLimitedTestBooleanConfigs
@@ -51,7 +72,7 @@ class BaseRateLimitedTestConfig(Protocol):
 
 
 # Authentication classes that use passwords: basic, digest, https basic
-class BasicAuthTestConfig(RestEndpointMixin):
+class HttpsOnlyBasicAuthTestConfig(RestEndpointMixin):
     boolean_configs = RateLimitedTestBooleanConfigs()
 
     def assert_credential_failure(self, response):
@@ -60,19 +81,22 @@ class BasicAuthTestConfig(RestEndpointMixin):
     def request_with_rate_limited_credential(
         self, client, username, ip, valid_creds=True, bad_data=False
     ):
-        password = PASSWORD if valid_creds else f'{PASSWORD}bad'
-        credentials = base64.b64encode(
-            bytes(f'{username}:{password}', 'utf-8')
-        ).decode()
-        data = {'name': 'Hook', 'endpoint': 'http://external.service.local/'}
-        if bad_data:
-            del data['endpoint']
-        return client.post(
-            path=reverse('api_v2:hook-list', kwargs={'uid_asset': self.asset.uid}),
-            data=data,
-            HTTP_AUTHORIZATION=f'Basic {credentials}',
-            REMOTE_ADDR=ip,
-        )
+        with force_authentication_class(
+            'kobo.apps.openrosa.libs.authentication.HttpsOnlyBasicAuthentication'
+        ):
+            password = PASSWORD if valid_creds else f'{PASSWORD}bad'
+            credentials = base64.b64encode(
+                bytes(f'{username}:{password}', 'utf-8')
+            ).decode()
+            data = {'name': 'Hook', 'endpoint': 'http://external.service.local/'}
+            if bad_data:
+                del data['endpoint']
+            return client.post(
+                path=reverse('api_v2:hook-list', kwargs={'uid_asset': self.asset.uid}),
+                data=data,
+                HTTP_AUTHORIZATION=f'Basic {credentials}',
+                REMOTE_ADDR=ip,
+            )
 
 
 class DigestAuthTestConfig(OpenRosaEndpointMixin):
@@ -92,7 +116,7 @@ class DigestAuthTestConfig(OpenRosaEndpointMixin):
         return self.add_submission(ip=ip, client=client, bad_data=bad_data, headers={})
 
 
-class HttpsOnlyBasicAuthentication(OpenRosaEndpointMixin):
+class BasicAuthTestConfig(OpenRosaEndpointMixin):
     boolean_configs = RateLimitedTestBooleanConfigs()
 
     def assert_credential_failure(self, response):
@@ -106,9 +130,10 @@ class HttpsOnlyBasicAuthentication(OpenRosaEndpointMixin):
             bytes(f'{username}:{password}', 'utf-8')
         ).decode()
         auth_header = {'HTTP_AUTHORIZATION': f'Basic {credentials}'}
-        return self.add_submission(
-            ip=ip, client=client, bad_data=bad_data, headers=auth_header
-        )
+        with force_authentication_class('kpi.authentication.BasicAuthentication'):
+            return self.add_submission(
+                ip=ip, client=client, bad_data=bad_data, headers=auth_header
+            )
 
 
 # Authentication endpoints that use passwords: authorizedApplication, oauth
@@ -267,7 +292,7 @@ class RegenerateCodesTestConfig(KpiRestEndpointMixin):
 ALL_TEST_CONFIGS = [
     AuthorizedApplicationTestConfig,
     BasicAuthTestConfig,
-    HttpsOnlyBasicAuthentication,
+    HttpsOnlyBasicAuthTestConfig,
     DigestAuthTestConfig,
     Oauth2TestConfig,
     HeadlessLoginTestConfig,

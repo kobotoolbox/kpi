@@ -14,6 +14,7 @@ from django.http import (
 from django.shortcuts import get_object_or_404, render
 from django.utils.translation import gettext as t
 from django.views.decorators.http import require_POST
+from rest_framework.exceptions import Throttled
 
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa import koboform
@@ -30,6 +31,7 @@ from kobo.apps.openrosa.libs.utils.user_auth import (
 from kpi.deployment_backends.kc_access.storage import (
     default_kobocat_storage as default_storage,
 )
+from kpi.utils.drf_exceptions import custom_exception_handler
 from ...koboform.pyxform_utils import convert_csv_to_xls
 
 
@@ -128,8 +130,11 @@ def bulksubmission_form(request, username=None):
 
 
 def download_xlsform(request, username, id_string):
+    try:
+        helper_auth_helper(request)
+    except Throttled as e:
+        return custom_exception_handler(exc=e, context={'request': request})
 
-    helper_auth_helper(request)
     if request.user.is_anonymous:
         return HttpResponseRedirect(koboform.login_url())
 
@@ -180,7 +185,10 @@ def download_xlsform(request, username, id_string):
 
 def download_jsonform(request, username, id_string):
 
-    helper_auth_helper(request)
+    try:
+        helper_auth_helper(request)
+    except Throttled as e:
+        return custom_exception_handler(exc=e, context={'request': request})
 
     owner = get_object_or_404(User, username__iexact=username)
     xform = get_object_or_404(
