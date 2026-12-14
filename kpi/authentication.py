@@ -18,14 +18,10 @@ from rest_framework.authentication import (
     SessionAuthentication as DRFSessionAuthentication,
 )
 from rest_framework.authentication import TokenAuthentication as DRFTokenAuthentication
-from rest_framework.authentication import (
-    get_authorization_header,
-)
+from rest_framework.authentication import get_authorization_header
 from rest_framework.exceptions import AuthenticationFailed
 
-from kobo.apps.accounts.throttling import (
-    rate_limit_login_failed,
-)
+from kobo.apps.accounts.throttling import rate_limit_login_failed
 from kobo.apps.audit_log.mixins import RequiresAccessLogMixin
 from kpi.mixins.mfa import MfaBlockerMixin
 
