@@ -14,7 +14,6 @@ interface ReportsModalTabsProps {
   /** A list of tabs to be displayed */
   tabs: ReportsModalTabNames[]
   activeTabName: ReportsModalTabNames
-  onRequestTabChange: (tabName: ReportsModalTabNames) => void
 }
 
 /**
@@ -51,13 +50,7 @@ export default function ReportsModalTabs(props: ReportsModalTabsProps) {
   }
 
   return displayedTabs.map((tab) => (
-    <Tabs.Tab
-      value={tab.name}
-      key={tab.name}
-      onClick={() => {
-        props.onRequestTabChange(tab.name)
-      }}
-    >
+    <Tabs.Tab value={tab.name} key={tab.name}>
       {tab.label}
     </Tabs.Tab>
   ))
