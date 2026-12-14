@@ -28,6 +28,7 @@ import { ROUTES } from '#/router/routerConstants'
 import profileStore from '#/stores/profile'
 import { notify } from '#/utils'
 import FormLandingRedeploymentAlert from '../FormLandingRedeploymentAlert'
+import { DeployValidationError, getDeployError } from './DeployValidationError'
 import FormLandingActions from './FormLandingActions'
 import FormLandingClonePrompt from './FormLandingClonePrompt'
 import FormLandingCollectData from './FormLandingCollectData'
@@ -36,7 +37,6 @@ import FormLandingInfo from './FormLandingInfo'
 import FormLandingLanguages from './FormLandingLanguages'
 import FormLandingRedeployPrompt from './FormLandingRedeployPrompt'
 import FormLandingUnarchivePrompt from './FormLandingUnarchivePrompt'
-import { DeployValidationError, getDeployError } from './deployError'
 
 export type FormLandingCloneAssetType = AssetTypeName.survey | AssetTypeName.template
 

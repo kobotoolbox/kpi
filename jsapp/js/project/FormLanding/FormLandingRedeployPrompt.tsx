@@ -2,7 +2,7 @@ import { Group, Stack, Text } from '@mantine/core'
 import ButtonNew from '#/components/common/ButtonNew'
 import ModalNew from '#/components/common/ModalNew'
 import Alert from '#/components/common/alert'
-import { type DeployError, DeployValidationError } from './deployError'
+import { type DeployError, DeployValidationError } from './DeployValidationError'
 
 interface FormLandingRedeployPromptProps {
   onClose: () => void

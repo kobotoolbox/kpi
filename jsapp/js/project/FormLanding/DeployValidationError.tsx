@@ -1,7 +1,7 @@
 import { ScrollArea, Stack, Text } from '@mantine/core'
 import { ServerError } from '#/api/ServerError'
 import { replaceSupportEmail } from '#/textUtils'
-import styles from './deployError.module.scss'
+import styles from './deployValidationError.module.scss'
 
 export type DeployError =
   // Form validation errors are actionable by the user.
@@ -29,7 +29,6 @@ export function getDeployError(err: unknown): DeployError {
   return { type: 'generic', message: replaceSupportEmail(message) }
 }
 
-/** Standalone so it can render in a modal now and inline in a prompt later. */
 export function DeployValidationError({ error }: { error: string }) {
   return (
     <Stack>
