@@ -113,6 +113,7 @@ export default function FormLanding() {
     },
   })
   // Mutation-level callbacks (unlike the ones passed to `mutate()`) still run if the user navigates away mid-request.
+  // We need to manually call loadAsset.completed until assetStore has migrated to React Query.
   const deployMutation = useAssetsDeploymentCreate({
     mutation: {
       // TODO: notify has no dismiss, so toast is imported directly
@@ -181,7 +182,6 @@ export default function FormLanding() {
     })
   }
 
-  // We need to manually call loadAsset.completed until assetStore has migrated to React Query.
   const deployAsset = (loadedAsset: AssetResponse) => {
     if (loadedAsset.has_deployment) {
       redeploymentUpdateMutation.reset()
