@@ -74,7 +74,7 @@ export const WithMfaAsksForCode: Story = {
 
 /** A rate limit has no field to sit under, so it shows above the form, not as a 2FA error */
 export const RateLimited: Story = {
-  parameters: { msw: { handlers: [mePasswordChangeThrottledMock()] } },
+  parameters: { msw: { handlers: [mfaAuthenticatorsMock({ totp: null }), mePasswordChangeThrottledMock()] } },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
 
