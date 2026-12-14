@@ -1,5 +1,5 @@
 from django.contrib import admin, messages
-from django.db.models import F
+from django.db.models import F, Q
 
 from hub.admin.filters import BaseAdvancedSearchFilter
 from hub.admin.mixins import AdvancedSearchMixin
@@ -218,7 +218,11 @@ class ProjectTrashAdmin(AdvancedSearchMixin, TrashMixin, admin.ModelAdmin):
 
     def get_queryset(self, request):
         queryset = super().get_queryset(request)
-        return queryset.filter(asset__owner__is_active=True)
+        # A trashed account, whose owner is inactive, waits for its failed
+        # projects: they stay listed, so that "Empty trash" can restart them
+        return queryset.filter(
+            Q(asset__owner__is_active=True) | Q(status=TrashStatus.FAILED)
+        )
 
     @admin.display(description='Project')
     def get_project_name(self, obj):
