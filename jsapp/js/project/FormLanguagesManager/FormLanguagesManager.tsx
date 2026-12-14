@@ -1,7 +1,7 @@
 import { Box, Group, Text } from '@mantine/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import cloneDeep from 'lodash.clonedeep'
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useBlocker } from 'react-router-dom'
 import type { PaginatedListResponse } from '#/UniversalTable'
 import { assetsPartialUpdate } from '#/api/react-query/manage-projects-and-library-content'
@@ -44,8 +44,6 @@ export default function FormLanguagesManager(props: FormLanguagesManagerProps) {
   const [pendingDefaultLanguageIndex, setPendingDefaultLanguageIndex] = useState<number | null>(null)
   const [pendingUnsavedConfirm, setPendingUnsavedConfirm] = useState<'close' | 'back' | 'leave' | null>(null)
   const [isTranslationTableUnsaved, setIsTranslationTableUnsaved] = useState(false)
-  // Track if any cell has been edited without committing to state (to avoid first-keystroke parent re-render)
-  const tableHasUnsavedEditsRef = useRef(false)
 
   const translations = asset.content?.translations || []
   const canAddLanguages = !(translations.length === 1 && translations[0] === null)
@@ -59,7 +57,6 @@ export default function FormLanguagesManager(props: FormLanguagesManagerProps) {
       setSaveButtonText(SAVE_BUTTON_LABEL.idle)
       setIsSavingTable(false)
       setIsTranslationTableUnsaved(false)
-      tableHasUnsavedEditsRef.current = false
       setPagination({ limit: 10, start: 0 })
     }
   }, [activeView, asset, selectedLangIndex])
@@ -138,9 +135,7 @@ export default function FormLanguagesManager(props: FormLanguagesManagerProps) {
   }
 
   const requestClose = useCallback(() => {
-    // Check both state and ref: ref catches unsaved edits before they commit to state,
-    // state catches them after blur.
-    if (activeView === 'translations' && (isTranslationTableUnsaved || tableHasUnsavedEditsRef.current)) {
+    if (activeView === 'translations' && isTranslationTableUnsaved) {
       setPendingUnsavedConfirm('close')
       return
     }
@@ -155,9 +150,7 @@ export default function FormLanguagesManager(props: FormLanguagesManagerProps) {
   // Leaving the page closes this modal (see `CloseModalsOnNavigate`), so it needs the same confirmation as closing it
   const navigationBlocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      currentLocation.pathname !== nextLocation.pathname &&
-      activeView === 'translations' &&
-      (isTranslationTableUnsaved || tableHasUnsavedEditsRef.current),
+      currentLocation.pathname !== nextLocation.pathname && activeView === 'translations' && isTranslationTableUnsaved,
   )
 
   useEffect(() => {
@@ -206,7 +199,7 @@ export default function FormLanguagesManager(props: FormLanguagesManagerProps) {
   }
 
   function onBackFromTranslations() {
-    if (isTranslationTableUnsaved || tableHasUnsavedEditsRef.current) {
+    if (isTranslationTableUnsaved) {
       setPendingUnsavedConfirm('back')
       return
     }
@@ -248,7 +241,6 @@ export default function FormLanguagesManager(props: FormLanguagesManagerProps) {
       setSaveButtonText(SAVE_BUTTON_LABEL.idle)
       setIsSavingTable(false)
       setIsTranslationTableUnsaved(false)
-      tableHasUnsavedEditsRef.current = false
     } else {
       setSaveButtonText(SAVE_BUTTON_LABEL.dirty)
       setIsSavingTable(false)
@@ -312,19 +304,7 @@ export default function FormLanguagesManager(props: FormLanguagesManagerProps) {
     }
   }
 
-  const onStartEditingCell = useCallback(() => {
-    // Only flip the ref here — never call a setState. Triggering a parent
-    // re-render mid-keystroke (the first keystroke in particular) makes the
-    // Mantine autosize Textarea lose focus, so the asterisk in the save button
-    // is handled locally inside TranslationsEditor instead. The close/back
-    // guards read this ref to catch unsaved edits before onBlur commits them.
-    tableHasUnsavedEditsRef.current = true
-  }, [])
-
   const onChangeTranslationCell = useCallback((absoluteIndex: number, value: string) => {
-    // Commit the edited value only after blur, when the textarea is no longer
-    // focused and a parent render can safely happen. This is where we update the
-    // state to show the * in the save button and fully mark the table as dirty.
     setTableRows((prev) =>
       prev.map((row, idx) => {
         if (idx !== absoluteIndex) {
@@ -336,7 +316,6 @@ export default function FormLanguagesManager(props: FormLanguagesManagerProps) {
         }
       }),
     )
-    tableHasUnsavedEditsRef.current = true
     setIsTranslationTableUnsaved(true)
     setSaveButtonText(SAVE_BUTTON_LABEL.dirty)
   }, [])
@@ -397,7 +376,6 @@ export default function FormLanguagesManager(props: FormLanguagesManagerProps) {
               const action = pendingUnsavedConfirm
               setPendingUnsavedConfirm(null)
               setIsTranslationTableUnsaved(false)
-              tableHasUnsavedEditsRef.current = false
 
               if (action === 'close') {
                 props.onRequestClose()
@@ -520,7 +498,6 @@ export default function FormLanguagesManager(props: FormLanguagesManagerProps) {
           onSave={saveTableChanges}
           onToggleInlineLanguageForm={toggleInlineLanguageForm}
           onLanguageChange={onLanguageChange}
-          onStartEditing={onStartEditingCell}
           onChangeCell={onChangeTranslationCell}
         />
       )}

@@ -1,7 +1,6 @@
 from collections import OrderedDict
 from typing import Union
 
-from constance import config
 from django.conf import settings
 from django.db import OperationalError, connections, transaction
 from django.db.models.query import QuerySet
@@ -402,26 +401,3 @@ class NoCountPagination(PeekNextPageMixin, DefaultPagination):
             self.offset = 0
 
         return self._get_page_with_peek(queryset)
-
-
-def custom_max_limit(cls, max_limit):
-    class NewMaxLimit(cls):
-        pass
-    NewMaxLimit.max_limit = max_limit
-    return NewMaxLimit
-
-
-def use_constance_config_limit(cls):
-    class DynamicPaginator(cls):
-        def __init__(self):
-            max_limit = config.USER_REPORTS_PAGE_SIZE_LIMIT
-            PaginationClass = custom_max_limit(cls, max_limit)
-            self._paginator = PaginationClass()
-
-        def paginate_queryset(self, queryset, request, view=None):
-            return self._paginator.paginate_queryset(queryset, request, view)
-
-        def get_paginated_response(self, data):
-            return self._paginator.get_paginated_response(data)
-
-    return DynamicPaginator

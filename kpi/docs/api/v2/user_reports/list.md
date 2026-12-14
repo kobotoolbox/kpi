@@ -98,3 +98,36 @@ Subscription id
 Active subscriptions
 
 `?q=subscriptions[]__status:active`
+
+## Ordering
+
+`?ordering=<field>`, or `?ordering=-<field>` for descending order. Default: `username`.
+
+- username
+- email
+- date_joined
+- last_login
+- service_usage__total_storage_bytes
+- service_usage__total_submission_count__current_period
+- service_usage__total_submission_count__cumulative
+- service_usage__total_nlp_usage__asr_seconds_all_time
+- service_usage__total_nlp_usage__mt_characters_all_time
+- asset_count
+- active_project_count
+
+## Pagination
+
+**Cursor (default)**
+
+Use the cursor to export every row: each page costs the same, however deep it is, and a refresh of the data in the middle of an export does not duplicate or skip rows.
+
+1. Request the first page: `?limit=<page size>`
+2. Follow the `next` URL of each response until it is `null`.
+
+Rows come in `username` order. `cursor` cannot be used with `ordering`, `start`, `offset`, `page` or `page_size`: the response is then `400 Bad Request`. An invalid `cursor` returns `404 Not Found`. Filters (`q`) still apply.
+
+**Offset**
+
+`?start=<index>&limit=<page size>`
+
+Any of `ordering`, `start`, `offset`, `page` or `page_size` switches to offset pagination. A deep `start` gets slower, since every row before it is read again.

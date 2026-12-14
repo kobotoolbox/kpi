@@ -1,4 +1,7 @@
+import json
+from base64 import b64encode
 from smtplib import (
+    SMTPAuthenticationError,
     SMTPException,
     SMTPRecipientsRefused,
     SMTPResponseException,
@@ -7,7 +10,9 @@ from smtplib import (
 from time import monotonic
 from unittest.mock import MagicMock, Mock, patch
 
+import requests
 from django.conf import settings
+from django.core.cache import cache
 from django.core.mail import EmailMessage
 from django.test import TestCase, override_settings
 
@@ -16,9 +21,36 @@ from kpi.exceptions import (
     MailerError,
     MailerProviderQuotaExhaustedError,
     MailerProviderRateThrottledError,
+    SMTPOAuthTokenError,
+)
+from kpi.utils.mailer import (
+    AuthenticatedSMTP,
+    AuthenticatedSMTPSSL,
+    EmailBackend,
 )
 from kpi.utils.mailer import EmailMessage as MailerEmailMessage
-from kpi.utils.mailer import Mailer, with_smtp_connection
+from kpi.utils.mailer import (
+    Mailer,
+    _get_smtp_oauth_cache_key,
+    get_smtp_oauth_access_token,
+    with_smtp_connection,
+)
+
+OAUTH_SETTINGS = {
+    'EMAIL_OAUTH_TOKEN_URL': 'https://login.example.com/tenant/oauth2/v2.0/token',
+    'EMAIL_OAUTH_CLIENT_ID': 'client-id',
+    'EMAIL_OAUTH_CLIENT_SECRET': 'secret',
+    'EMAIL_OAUTH_SCOPE': 'https://outlook.office365.com/.default',
+}
+
+
+def token_response(payload: dict, status_code: int = 200) -> Mock:
+    return Mock(status_code=status_code, json=Mock(return_value=payload))
+
+
+def xoauth2_command(user: str, access_token: str) -> str:
+    auth_string = f'user={user}\x01auth=Bearer {access_token}\x01\x01'
+    return 'XOAUTH2 ' + b64encode(auth_string.encode()).decode()
 
 
 def fake_send(email_message):
@@ -48,7 +80,7 @@ class TestEmailBackend(TestCase):
         mocked_send = Mock(side_effect=fake_send)
 
         with (
-            patch('smtplib.SMTP', MagicMock()),
+            patch('kpi.utils.mailer.AuthenticatedSMTP', MagicMock()),
             patch(
                 'django.core.mail.backends.smtp.EmailBackend.close', return_value=None
             ),
@@ -74,7 +106,7 @@ class TestEmailBackend(TestCase):
         mocked_send = Mock(side_effect=fake_send)
 
         with (
-            patch('smtplib.SMTP', MagicMock()),
+            patch('kpi.utils.mailer.AuthenticatedSMTP', MagicMock()),
             patch(
                 'django.core.mail.backends.smtp.EmailBackend.close', return_value=None
             ),
@@ -88,6 +120,255 @@ class TestEmailBackend(TestCase):
             )
 
             assert msg.send() == 1
+
+    def test_connection_class_matches_the_transport_security(self):
+        backend = EmailBackend(use_tls=False, use_ssl=False)
+        assert backend.connection_class is AuthenticatedSMTP
+
+        backend = EmailBackend(use_tls=False, use_ssl=True)
+        assert backend.connection_class is AuthenticatedSMTPSSL
+
+    @override_settings(**OAUTH_SETTINGS)
+    def test_oauth_client_secret_replaces_the_password(self):
+        # Without a password, Django would never attempt to log in
+        assert EmailBackend(password='').password == 'secret'
+
+    @override_settings(EMAIL_OAUTH_TOKEN_URL=None)
+    def test_password_is_kept_without_oauth(self):
+        assert EmailBackend(password='password').password == 'password'
+
+    def test_incomplete_oauth_configuration_is_logged_as_critical(self):
+        incomplete_configurations = {
+            'missing mailbox': ({}, ''),
+            'missing client secret': (
+                {'EMAIL_OAUTH_CLIENT_SECRET': None},
+                'sender@example.com',
+            ),
+        }
+
+        for case, (overrides, username) in incomplete_configurations.items():
+            with (
+                self.subTest(case=case),
+                override_settings(**{**OAUTH_SETTINGS, **overrides}),
+                self.assertLogs('console_logger', level='CRITICAL') as logs,
+            ):
+                EmailBackend(username=username)
+
+            assert 'SMTP authentication failed' in logs.output[0]
+
+    @override_settings(**OAUTH_SETTINGS)
+    def test_complete_oauth_configuration_logs_nothing(self):
+        with self.assertNoLogs('console_logger', level='CRITICAL'):
+            EmailBackend(username='sender@example.com')
+
+
+@override_settings(**OAUTH_SETTINGS)
+class TestSMTPOAuthAccessToken(TestCase):
+    """
+    Cover how access tokens are obtained from the identity provider and cached
+    """
+
+    def setUp(self):
+        cache.delete(_get_smtp_oauth_cache_key())
+
+    def test_token_is_requested_with_the_client_credentials_grant(self):
+        response = token_response({'access_token': 'token', 'expires_in': 3600})
+
+        with patch('requests.post', return_value=response) as mock_post:
+            assert get_smtp_oauth_access_token() == 'token'
+
+        assert mock_post.call_args.args == (OAUTH_SETTINGS['EMAIL_OAUTH_TOKEN_URL'],)
+        assert mock_post.call_args.kwargs['data'] == {
+            'grant_type': 'client_credentials',
+            'client_id': 'client-id',
+            'client_secret': 'secret',
+            'scope': OAUTH_SETTINGS['EMAIL_OAUTH_SCOPE'],
+        }
+
+    def test_token_is_cached_until_shortly_before_it_expires(self):
+        response = token_response({'access_token': 'token', 'expires_in': 3600})
+
+        with patch('requests.post', return_value=response) as mock_post:
+            get_smtp_oauth_access_token()
+            assert get_smtp_oauth_access_token() == 'token'
+
+        assert mock_post.call_count == 1
+        ttl = cache.ttl(_get_smtp_oauth_cache_key())
+        assert 0 < ttl <= 3600 - settings.EMAIL_OAUTH_TOKEN_EXPIRY_MARGIN
+
+    def test_refusal_raises_the_identity_provider_description(self):
+        response = token_response(
+            {
+                'error': 'invalid_client',
+                'error_description': 'AADSTS7000222: client secret keys expired',
+            },
+            status_code=401,
+        )
+
+        with (
+            patch('requests.post', return_value=response),
+            self.assertRaisesRegex(SMTPOAuthTokenError, 'AADSTS7000222'),
+        ):
+            get_smtp_oauth_access_token()
+
+        assert cache.get(_get_smtp_oauth_cache_key()) is None
+
+    def test_refusal_without_description_raises_the_error_code(self):
+        response = token_response({'error': 'invalid_client'}, status_code=401)
+
+        with (
+            patch('requests.post', return_value=response),
+            self.assertRaisesRegex(SMTPOAuthTokenError, 'invalid_client'),
+        ):
+            get_smtp_oauth_access_token()
+
+    def test_unexpected_response_is_reported_as_a_refusal(self):
+        unexpected_payloads = [
+            ['access_token'],
+            'access_token',
+            {'access_token': None},
+            {'access_token': ''},
+            {'access_token': 123},
+        ]
+
+        for payload in unexpected_payloads:
+            with (
+                self.subTest(payload=payload),
+                patch('requests.post', return_value=token_response(payload)),
+                self.assertRaisesRegex(SMTPOAuthTokenError, 'HTTP 200'),
+            ):
+                get_smtp_oauth_access_token()
+
+    def test_token_with_unusable_expiry_is_not_cached(self):
+        response = token_response({'access_token': 'token', 'expires_in': 'soon'})
+
+        with patch('requests.post', return_value=response):
+            assert get_smtp_oauth_access_token() == 'token'
+
+        assert cache.get(_get_smtp_oauth_cache_key()) is None
+
+    def test_refusal_without_description_raises_the_status_code(self):
+        response = token_response({}, status_code=500)
+
+        with (
+            patch('requests.post', return_value=response),
+            self.assertRaisesRegex(SMTPOAuthTokenError, 'HTTP 500'),
+        ):
+            get_smtp_oauth_access_token()
+
+    def test_unreachable_identity_provider_raises(self):
+        with (
+            patch('requests.post', side_effect=requests.ConnectionError('down')),
+            self.assertRaisesRegex(SMTPOAuthTokenError, 'down'),
+        ):
+            get_smtp_oauth_access_token()
+
+
+@patch.object(AuthenticatedSMTP, 'ehlo_or_helo_if_needed', Mock())
+class TestSMTPAuthMixin(TestCase):
+    """
+    Cover XOAUTH2 authentication and the alarm raised on every failure
+    """
+
+    def setUp(self):
+        cache.delete(_get_smtp_oauth_cache_key())
+        # An empty host leaves `smtplib` unconnected
+        self.smtp = AuthenticatedSMTP()
+        self.smtp.docmd = Mock()
+
+    @override_settings(**OAUTH_SETTINGS)
+    def test_xoauth2_authenticates_with_the_access_token(self):
+        self.smtp.docmd.return_value = (235, b'2.7.0 Authentication successful')
+
+        with patch(
+            'kpi.utils.mailer.get_smtp_oauth_access_token', return_value='token'
+        ) as mock_get_token:
+            assert self.smtp.login('sender@example.com', 'unused')[0] == 235
+
+        mock_get_token.assert_called_once_with()
+        self.smtp.docmd.assert_called_once_with(
+            'AUTH', xoauth2_command('sender@example.com', 'token')
+        )
+
+    @override_settings(**OAUTH_SETTINGS)
+    def test_rejected_token_is_logged_as_critical_and_discarded(self):
+        error_challenge = b64encode(json.dumps({'status': '401'}).encode())
+        self.smtp.docmd.side_effect = [
+            (334, error_challenge),
+            (535, b'5.7.3 Authentication unsuccessful'),
+        ]
+        cache.set(_get_smtp_oauth_cache_key(), 'stale-token')
+
+        with (
+            self.assertLogs('console_logger', level='CRITICAL') as logs,
+            self.assertRaises(SMTPAuthenticationError),
+        ):
+            self.smtp.login('sender@example.com', 'unused')
+
+        # The error challenge is acknowledged with an empty response
+        self.smtp.docmd.assert_called_with('')
+        assert 'SMTP authentication failed for sender@example.com' in logs.output[0]
+        assert cache.get(_get_smtp_oauth_cache_key()) is None
+
+    @override_settings(**OAUTH_SETTINGS)
+    def test_token_failure_is_logged_as_critical(self):
+        with (
+            patch(
+                'kpi.utils.mailer.get_smtp_oauth_access_token',
+                side_effect=SMTPOAuthTokenError('AADSTS7000222'),
+            ),
+            self.assertLogs('console_logger', level='CRITICAL') as logs,
+            self.assertRaises(SMTPOAuthTokenError),
+        ):
+            self.smtp.login('sender@example.com', 'unused')
+
+        assert 'AADSTS7000222' in logs.output[0]
+        self.smtp.docmd.assert_not_called()
+
+    @override_settings(EMAIL_OAUTH_TOKEN_URL=None)
+    def test_basic_auth_is_used_without_oauth(self):
+        with (
+            patch('smtplib.SMTP.login', return_value=(235, b'OK')) as mock_login,
+            patch('kpi.utils.mailer.get_smtp_oauth_access_token') as mock_get_token,
+        ):
+            self.smtp.login('sender@example.com', 'password')
+
+        mock_login.assert_called_once_with(
+            'sender@example.com', 'password', initial_response_ok=True
+        )
+        mock_get_token.assert_not_called()
+
+    @override_settings(EMAIL_OAUTH_TOKEN_URL=None)
+    def test_basic_auth_failure_is_logged_as_critical(self):
+        with (
+            patch(
+                'smtplib.SMTP.login',
+                side_effect=SMTPAuthenticationError(535, b'Bad credentials'),
+            ),
+            self.assertLogs('console_logger', level='CRITICAL'),
+            self.assertRaises(SMTPAuthenticationError),
+        ):
+            self.smtp.login('sender@example.com', 'password')
+
+    @override_settings(**OAUTH_SETTINGS, EMAIL_USE_TLS=False, EMAIL_USE_SSL=False)
+    def test_failure_is_logged_even_when_the_backend_fails_silently(self):
+        backend = EmailBackend(
+            host='smtp.example.com',
+            port=587,
+            username='sender@example.com',
+            fail_silently=True,
+        )
+
+        with (
+            patch.object(AuthenticatedSMTP, 'connect', return_value=(220, b'')),
+            patch(
+                'kpi.utils.mailer.get_smtp_oauth_access_token',
+                side_effect=SMTPOAuthTokenError('AADSTS7000222'),
+            ),
+            self.assertLogs('console_logger', level='CRITICAL'),
+        ):
+            # Django reports a silenced failure by returning `None`
+            assert backend.open() is None
 
 
 class TestConnectionHelpers(TestCase):
