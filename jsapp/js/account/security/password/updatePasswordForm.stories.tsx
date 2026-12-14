@@ -3,7 +3,12 @@ import { toast } from 'react-hot-toast'
 import { withRouter } from 'storybook-addon-remix-react-router'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import type { Canvas } from '#/auth/authStoryHelpers'
-import { THROTTLED_MESSAGE, mePasswordChangeMock, mePasswordChangeThrottledMock } from '#/endpoints/me.mocks'
+import {
+  THROTTLED_MESSAGE,
+  mePasswordChangeMock,
+  mePasswordChangeThrottledMock,
+  meUpdateErrorsMock,
+} from '#/endpoints/me.mocks'
 import { INCORRECT_CODE_MESSAGE, MFA_ACTIVE, VALID_CODE, mfaAuthenticatorsMock } from '#/endpoints/mfa.mocks'
 import { seedEnvStore } from '#/envStore.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
@@ -84,6 +89,20 @@ export const RateLimited: Story = {
     expect(await canvas.findByRole('alert')).toHaveTextContent(THROTTLED_MESSAGE)
     expect(canvas.queryByLabelText(CODE_LABEL)).not.toBeInTheDocument()
     expect(args.onSuccess).not.toHaveBeenCalled()
+  },
+}
+
+/** An error for a field this form doesn't have gets the generic toast, not its raw key in the alert */
+export const UnexpectedFieldError: Story = {
+  parameters: { msw: { handlers: [meUpdateErrorsMock({ fieldErrors: { name: 'This field is required.' } })] } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await fillPasswords(canvas)
+    await save(canvas)
+
+    expect(await canvas.findByText('failed to change password')).toBeInTheDocument()
+    expect(canvas.queryByRole('alert')).not.toBeInTheDocument()
   },
 }
 

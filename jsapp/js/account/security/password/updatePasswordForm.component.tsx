@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react'
 
 import classnames from 'classnames'
-import { omit } from 'lodash-es'
+import { pick } from 'lodash-es'
 import { when } from 'mobx'
 import { Link, useLocation } from 'react-router-dom'
 import { useMfaStatus } from '#/account/security/mfa/mfa.api'
 import { fetchPatch } from '#/api'
 import { endpoints } from '#/api.endpoints'
-import { flattenErrorBody } from '#/api/flattenErrorBody'
+import { REQUEST_WIDE_ERROR_KEYS, flattenErrorBody } from '#/api/flattenErrorBody'
 import MfaCodeInput from '#/auth/MfaCodeInput'
 import { getAuthRouteWithNext } from '#/auth/nextUrl'
 import LazyPasswordStrength from '#/components/LazyPasswordStrength'
@@ -28,10 +28,10 @@ function toErrorList(error: string[] | string | undefined) {
   return typeof error === 'string' ? [error] : error
 }
 
-/** Messages no input shows, e.g. a rate limit `detail` */
+/** Messages about the whole request, e.g. a rate limit `detail`. Field errors would show their raw key. */
 function getFormError(body: FailResponse['responseJSON']) {
-  // An SSO-managed account gets a bare list, which `omit` would turn into an object
-  return flattenErrorBody(Array.isArray(body) ? body : omit(body, ['current_password', 'new_password', 'mfa_code']))
+  // An SSO-managed account gets a bare list, which has no keys to pick
+  return flattenErrorBody(Array.isArray(body) ? body : pick(body, REQUEST_WIDE_ERROR_KEYS))
 }
 
 interface UpdatePasswordFormProps {
