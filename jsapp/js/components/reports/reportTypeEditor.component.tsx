@@ -1,5 +1,6 @@
 import React from 'react'
 
+import { Group, Radio, Text } from '@mantine/core'
 import { recordEntries } from '#/utils'
 import styles from './reportTypeEditor.module.scss'
 import { CHART_STYLES } from './reportsConstants'
@@ -12,29 +13,23 @@ interface ReportTypeEditorProps {
 }
 
 export default function ReportTypeEditor(props: ReportTypeEditorProps) {
-  function onStyleChange(newStyle: ReportStyleName) {
-    props.onChange(newStyle)
-  }
-
   return (
-    <section className={styles.root}>
-      {recordEntries(CHART_STYLES).map(([, styleDefinition], i) => (
-        <div key={i} className={styles.style} data-name={styleDefinition.value}>
-          <input
-            className={styles.styleInput}
-            type='radio'
-            name='chart_type'
+    <Radio.Group value={props.style.report_type} onChange={(value) => props.onChange(value as ReportStyleName)}>
+      <Group justify='center' pt='6px'>
+        {recordEntries(CHART_STYLES).map(([, styleDefinition]) => (
+          <Radio.Card
+            key={styleDefinition.value}
             value={styleDefinition.value}
-            checked={props.style.report_type === styleDefinition.value}
-            onChange={() => onStyleChange(styleDefinition.value)}
-            id={'type-' + styleDefinition.value}
-          />
-
-          <label className={styles.styleLabel} htmlFor={'type-' + styleDefinition.value}>
-            {styleDefinition.label}
-          </label>
-        </div>
-      ))}
-    </section>
+            className={styles.style}
+            data-name={styleDefinition.value}
+            p='md'
+          >
+            <Text className={styles.styleLabel} ta='center'>
+              {styleDefinition.label}
+            </Text>
+          </Radio.Card>
+        ))}
+      </Group>
+    </Radio.Group>
   )
 }
