@@ -18,7 +18,9 @@ from rest_framework.authentication import (
     SessionAuthentication as DRFSessionAuthentication,
 )
 from rest_framework.authentication import TokenAuthentication as DRFTokenAuthentication
-from rest_framework.authentication import get_authorization_header
+from rest_framework.authentication import (
+    get_authorization_header,
+)
 from rest_framework.exceptions import AuthenticationFailed
 
 from kobo.apps.accounts.throttling import (
@@ -197,20 +199,6 @@ class OAuth2Authentication(OPOAuth2Authentication, RequiresAccessLogMixin):
 
 
 class OAuthRequestValidator(OPOAuth2Validator):
-    @staticmethod
-    def _django_request_from_oauthlib(oauthlib_request) -> HttpRequest:
-        """
-        Build a minimal Django HttpRequest from an oauthlib request.
-
-        oauthlib passes its own Request object to validate_user; allauth's
-        ratelimit helpers expect a real Django HttpRequest (they call
-        request.get_host() and read request.META['REMOTE_ADDR']).
-        """
-        http_request = HttpRequest()
-        http_request.path = oauthlib_request.uri
-        http_request.method = oauthlib_request.http_method
-        http_request.META = oauthlib_request.headers
-        return http_request
 
     def validate_user(
         self,
@@ -231,3 +219,19 @@ class OAuthRequestValidator(OPOAuth2Validator):
             if valid_user:
                 rollback_history()
         return valid_user
+
+    @staticmethod
+    def _django_request_from_oauthlib(oauthlib_request) -> HttpRequest:
+        """
+        Build a minimal Django HttpRequest from an oauthlib request.
+
+        oauthlib passes its own Request object to validate_user; allauth's
+        ratelimit helpers expect a real Django HttpRequest (they call
+        request.get_host() and read request.META['REMOTE_ADDR']).
+        """
+
+        http_request = HttpRequest()
+        http_request.path = oauthlib_request.uri
+        http_request.method = oauthlib_request.http_method
+        http_request.META = oauthlib_request.headers
+        return http_request
