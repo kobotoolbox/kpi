@@ -37,12 +37,7 @@ export default function ReportColorsEditor(props: ReportColorsEditorProps) {
     >
       <Group>
         {CHART_COLOR_SETS.map((set, index) => (
-          <Radio.Card
-            key={JSON.stringify(set.colors)}
-            className={styles.card}
-            name='chart_colors'
-            value={index.toString()}
-          >
+          <Radio.Card key={set.label} className={styles.card} name='chart_colors' value={index.toString()}>
             <Group justify='center' gap={0} className={styles.colors}>
               {CHART_COLOR_SETS[index].colors.map((color) => (
                 <Box key={color} bg={color} />
