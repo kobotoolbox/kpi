@@ -17,8 +17,6 @@ interface TransxAutomaticButtonProps {
   /** Which type of service the button should check availability for. */
   type: AutomaticServiceType
   disabled?: boolean
-  /** Shows the button as pending on top of its own availability check */
-  isPending?: boolean
 }
 
 interface TransxAutomaticButtonState {
@@ -110,7 +108,7 @@ export default class TransxAutomaticButton extends React.Component<
           label={t('automatic')}
           onClick={this.props.onClick}
           isDisabled={this.props.disabled || !this.state.isAvailable}
-          isPending={this.state.isLoading || this.props.isPending}
+          isPending={this.state.isLoading}
         />
       )
     } else {
