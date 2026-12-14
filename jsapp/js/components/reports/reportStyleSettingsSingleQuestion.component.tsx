@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { Center, Group, Stack, Tabs } from '@mantine/core'
+import { Group, Stack, Tabs } from '@mantine/core'
 import { cloneDeep } from 'lodash-es'
 import { actions } from '#/actions'
 import { handleApiFail } from '#/api'
@@ -167,9 +167,7 @@ export default class ReportStyleSettingsSingleQuestion extends React.Component<
             />
           </Tabs.List>
           <Tabs.Panel pt='xl' value={ReportsModalTabNames['chart-type']}>
-            <Center>
-              <ReportTypeEditor style={this.state.reportStyle} onChange={this.onReportTypeChange.bind(this)} />
-            </Center>
+            <ReportTypeEditor style={this.state.reportStyle} onChange={this.onReportTypeChange.bind(this)} />
           </Tabs.Panel>
           <Tabs.Panel value={ReportsModalTabNames.colors}>
             <ReportColorsEditor style={this.state.reportStyle} onChange={this.onReportColorsChange.bind(this)} />
