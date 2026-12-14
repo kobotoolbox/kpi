@@ -16,7 +16,10 @@ from pyxform.question import Question
 from pyxform.section import RepeatingSection, Section
 
 from kobo.apps.openrosa.apps.logger.models import Attachment, XForm
-from kobo.apps.openrosa.apps.logger.xform_instance_parser import get_abbreviated_xpath
+from kobo.apps.openrosa.apps.logger.xform_instance_parser import (
+    get_abbreviated_xpath,
+    get_choice_xpaths,
+)
 from kobo.apps.openrosa.apps.viewer.models.export import Export
 from kobo.apps.openrosa.libs.utils.common_tags import (
     ATTACHMENTS,
@@ -285,8 +288,8 @@ class ExportBuilder:
                     # if its a select multiple, make columns out of its choices
                     if child.type == SELECT_ALL_THAT_APPLY\
                             and self.SPLIT_SELECT_MULTIPLES:
-                        for c in child.children:
-                            _xpath = get_abbreviated_xpath(c)
+                        choice_xpaths = get_choice_xpaths(child)
+                        for _xpath in choice_xpaths:
                             _title = ExportBuilder.format_field_title(
                                 _xpath, field_delimiter)
                             choice = {
@@ -300,7 +303,7 @@ class ExportBuilder:
                         _append_xpaths_to_section(
                             current_section_name, select_multiples,
                             get_abbreviated_xpath(child),
-                            [get_abbreviated_xpath(c) for c in child.children],
+                            choice_xpaths,
                         )
 
                     # split gps fields within this section

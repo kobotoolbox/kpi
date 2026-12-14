@@ -42,7 +42,6 @@ from django.utils.encoding import DjangoUnicodeDecodeError, smart_str
 from django.utils.translation import gettext as t
 from modilabs.utils.subprocess_timeout import ProcessTimedOut
 from pyxform.errors import PyXFormError
-from pyxform.xform2json import create_survey_element_from_xml
 from rest_framework.exceptions import NotAuthenticated
 
 from kobo.apps.data_collectors.authentication import DataCollectorUser
@@ -109,6 +108,7 @@ from kpi.utils.form_versions import (
 from kpi.utils.hash import calculate_hash
 from kpi.utils.mongo_helper import MongoHelper
 from kpi.utils.object_permission import get_database_user
+from kpi.utils.pyxform_compatibility import create_survey_from_xml
 from kpi.utils.usage_calculator import ServiceUsageCalculator
 from kpi.utils.xml import fromstring_preserve_root_xmlns
 
@@ -917,7 +917,7 @@ def publish_xls_form(xls_file, user, id_string=None):
 
 def publish_xml_form(xml_file, user):
     xml = smart_str(xml_file.read())
-    survey = create_survey_element_from_xml(xml)
+    survey = create_survey_from_xml(xml)
     form_json = survey.to_json()
     dd = DataDictionary(user=user, xml=xml, json=form_json)
     dd.mark_start_time_boolean()

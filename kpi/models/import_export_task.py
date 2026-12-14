@@ -418,11 +418,12 @@ class ImportTask(ImportExportTask):
                     kontent = xlsx_to_dict(item.readable)
                 except InvalidFileException:
                     kontent = xls_to_dict(item.readable)
+                _strip_header_keys(kontent)
                 self._ensure_valid_node_names(kontent)
                 self._ensure_translated_columns(kontent)
 
                 if not destination:
-                    extra_args['content'] = _strip_header_keys(kontent)
+                    extra_args['content'] = kontent
                     item._orm = self._create_assets_for_uploader(
                         item.get_type(), extra_args, grant_manage=grant_manage
                     )
@@ -1565,6 +1566,10 @@ def _append_kobo_locking_profiles(
 
 
 def _strip_header_keys(survey_dict):
+    """
+    Remove, in place, the keys added by pyxform that are not sheets.
+    """
+    survey_dict.pop('sheet_names', None)
     survey_dict_copy = dict(survey_dict)
     for sheet_name, sheet in survey_dict_copy.items():
         if re.search(r'_header$', sheet_name):

@@ -57,8 +57,9 @@ def _convert_dict_to_xls(ss_dict):
     """
     workbook = xlwt.Workbook()
     for sheet_name in ss_dict.keys():
-        # pyxform.xls2json_backends adds "_header" items for each sheet.....
-        if not re.match(r'.*_header$', sheet_name):
+        # pyxform.xls2json_backends adds "_header" items for each sheet, and
+        # the list of `sheet_names`
+        if sheet_name != 'sheet_names' and not re.match(r'.*_header$', sheet_name):
             # Sheets with empty names are rejected by xlwt; omit them
             if not sheet_name:
                 continue

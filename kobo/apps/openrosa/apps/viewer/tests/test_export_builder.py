@@ -732,9 +732,10 @@ class TestExportBuilder(TestBase):
             "amount": "",
         }
 
-        survey = create_survey_from_xls(viewer_fixture_path(
-            'test_data_types/test_data_types.xls'),
-            default_name='test_data_types/test_data_types')
+        survey = create_survey_from_xls(
+            viewer_fixture_path('test_data_types/test_data_types.xls'),
+            default_name='test_data_types',
+        )
         export_builder = ExportBuilder()
         export_builder.set_survey(survey)
         # format submission 1 for export
@@ -756,9 +757,10 @@ class TestExportBuilder(TestBase):
         self.assertEqual(new_row['amount'], '')
 
     def test_xls_convert_dates_before_1900(self):
-        survey = create_survey_from_xls(viewer_fixture_path(
-            'test_data_types/test_data_types.xls'),
-            default_name='test_data_types/test_data_types.xls')
+        survey = create_survey_from_xls(
+            viewer_fixture_path('test_data_types/test_data_types.xls'),
+            default_name='test_data_types',
+        )
         export_builder = ExportBuilder()
         export_builder.set_survey(survey)
         data = [
