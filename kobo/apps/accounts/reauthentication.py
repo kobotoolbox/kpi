@@ -134,12 +134,13 @@ def validate_stateless_reauthentication(request) -> None:
                 'This field is required to change the email address when'
                 ' authenticating without a browser session.'
             )
-        with rate_limit_login_failed(request, user.username) as rollback_history:
-            correct_password = user.check_password(current_password)
-            if correct_password:
-                rollback_history()
-            else:
-                errors['current_password'] = t('Incorrect current password.')
+        else:
+            with rate_limit_login_failed(request, user.username) as rollback_history:
+                correct_password = user.check_password(current_password)
+                if correct_password:
+                    rollback_history()
+                else:
+                    errors['current_password'] = t('Incorrect current password.')
 
     if is_mfa_enabled(user):
         mfa_code = request.data.get('mfa_code')

@@ -101,7 +101,7 @@ def get_login_failed_retry_after():
     rates = get_rates(app='allauth.account', action='login_failed')
     if not rates:
         return None
-    return max(*[rate.duration for rate in rates])
+    return max([rate.duration for rate in rates])
 
 
 @contextmanager

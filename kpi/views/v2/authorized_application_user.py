@@ -49,7 +49,7 @@ class AuthorizedApplicationUserViewSet(
             if not success:
                 raise exceptions.PermissionDenied()
             rollback_history()
-        if not user.is_active or not user.check_password(password):
+        if not user.is_active:
             raise exceptions.PermissionDenied()
         token = Token.objects.get_or_create(user=user)[0]
         response_data = {'token': token.key}
