@@ -126,23 +126,6 @@
 
 // report graph settings
 
-.graph-settings__colors {
-  padding: 20px 10px;
-
-  &::after {
-    content: '';
-    clear: both;
-    display: block;
-  }
-
-  strong {
-    margin-bottom: 20px;
-    display: block;
-    font-weight: 400;
-    color: colors.$kobo-gray-700;
-  }
-}
-
 .graph-settings__radio {
   text-align: center;
   background-size: auto 80%;
@@ -200,40 +183,6 @@
 
   &--radar {
     background-image: url('~../../../img/chart-radar.svg');
-  }
-}
-
-.graph-settings__colors {
-  .graph-settings__radio {
-    margin-bottom: 10px;
-
-    label {
-      padding: 4px;
-      padding-top: 8px;
-      width: 380px;
-      margin: 0 auto;
-
-      > div {
-        display: inline-block;
-        width: 40px;
-        height: 40px;
-      }
-    }
-  }
-
-  + .slider-item {
-    padding: 10px;
-    display: flex;
-    width: 240px;
-    margin: 0 auto;
-
-    > label {
-      width: 100px;
-    }
-
-    > div {
-      flex-grow: 1;
-    }
   }
 }
 
