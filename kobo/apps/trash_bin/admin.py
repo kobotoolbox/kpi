@@ -1,5 +1,5 @@
 from django.contrib import admin, messages
-from django.db.models import F
+from django.db.models import F, Q
 
 from hub.admin.filters import BaseAdvancedSearchFilter
 from hub.admin.mixins import AdvancedSearchMixin
@@ -8,11 +8,10 @@ from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
 from kpi.models import Asset
 from .exceptions import TrashTaskInProgressError
 from .mixins.admin import TrashMixin
-from .models import TrashStatus
 from .models.account import AccountTrash
 from .models.attachment import AttachmentTrash
+from .models.base import TrashStatus
 from .models.project import ProjectTrash
-from .tasks import empty_account, empty_attachment, empty_project
 from .utils import put_back
 
 
@@ -51,7 +50,6 @@ class AccountTrashAdvancedSearchFilter(TrashAdvancedSearchFilter):
         'user__username',
         'request_author__username',
         'retain_placeholder',
-        'empty_manually',
         'date_created',
         'date_modified',
     ]
@@ -97,7 +95,6 @@ class ProjectTrashAdvancedSearchFilter(TrashAdvancedSearchFilter):
         'asset__name',
         'asset__owner__username',
         'request_author__username',
-        'empty_manually',
         'date_created',
         'date_modified',
     ]
@@ -132,9 +129,12 @@ class AccountTrashAdmin(AdvancedSearchMixin, TrashMixin, admin.ModelAdmin):
         'request_author',
         'retain_placeholder',
         'status',
+        'priority',
+        'empty_now',
         'get_start_time',
-        'get_failure_error',
-        'get_auto_restarts',
+        'attempts',
+        'next_attempt_at',
+        'last_error',
     ]
     list_filter = [AccountTrashAdvancedSearchFilter, StatusListFilter]
     search_default_field_lookups = [
@@ -150,7 +150,6 @@ class AccountTrashAdmin(AdvancedSearchMixin, TrashMixin, admin.ModelAdmin):
     skip_distinct = True
     ordering = ['-date_created', 'user__username']
     actions = ['empty_trash', 'put_back']
-    task = empty_account
     trash_type = 'user'
     empty_trash_short_description = 'Empty trash for selected users'
 
@@ -189,9 +188,12 @@ class ProjectTrashAdmin(AdvancedSearchMixin, TrashMixin, admin.ModelAdmin):
         'get_project_name',
         'request_author',
         'status',
+        'priority',
+        'empty_now',
         'get_start_time',
-        'get_failure_error',
-        'get_auto_restarts',
+        'attempts',
+        'next_attempt_at',
+        'last_error',
     ]
     list_filter = [ProjectTrashAdvancedSearchFilter, StatusListFilter]
     search_default_field_lookups = [
@@ -208,7 +210,6 @@ class ProjectTrashAdmin(AdvancedSearchMixin, TrashMixin, admin.ModelAdmin):
     skip_distinct = True
     ordering = ['-date_created', 'asset__name']
     actions = ['empty_trash', 'put_back']
-    task = empty_project
     trash_type = 'asset'
 
     @admin.action(description='Empty trash for selected projects')
@@ -217,7 +218,11 @@ class ProjectTrashAdmin(AdvancedSearchMixin, TrashMixin, admin.ModelAdmin):
 
     def get_queryset(self, request):
         queryset = super().get_queryset(request)
-        return queryset.filter(asset__owner__is_active=True)
+        # A trashed account, whose owner is inactive, waits for its failed
+        # projects: they stay listed, so that "Empty trash" can restart them
+        return queryset.filter(
+            Q(asset__owner__is_active=True) | Q(status=TrashStatus.FAILED)
+        )
 
     @admin.display(description='Project')
     def get_project_name(self, obj):
@@ -268,9 +273,12 @@ class AttachmentTrashAdmin(AdvancedSearchMixin, TrashMixin, admin.ModelAdmin):
         'get_attachment_name',
         'request_author',
         'status',
+        'priority',
+        'empty_now',
         'get_start_time',
-        'get_failure_error',
-        'get_auto_restarts',
+        'attempts',
+        'next_attempt_at',
+        'last_error',
     ]
     list_filter = [AttachmentTrashAdvancedSearchFilter, StatusListFilter]
     # `request_author` is the user who trashed the attachments: the owner when
@@ -292,7 +300,6 @@ class AttachmentTrashAdmin(AdvancedSearchMixin, TrashMixin, admin.ModelAdmin):
     skip_distinct = True
     ordering = ['-date_created']
     actions = ['empty_trash', 'put_back']
-    task = empty_attachment
     trash_type = 'attachment'
 
     @admin.action(description='Empty trash for selected attachments')
