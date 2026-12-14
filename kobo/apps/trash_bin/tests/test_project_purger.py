@@ -369,9 +369,11 @@ class ProjectPurgerTestCase(TestCase, AssetSubmissionTestMixin):
 
         assert self._purge(trash) == [ChunkResult.CHILD_FAILED]
         assert Asset.all_objects.filter(pk=collection.pk).exists()
-        # Not claimed again at once: the child waits for a superuser
+        # Counted as a failure of the collection: the child waits for a
+        # superuser
         trash.refresh_from_db()
-        assert trash.attempts == 0
+        assert trash.attempts == 1
+        assert trash.last_error
         assert trash.next_attempt_at > timezone.now() + timedelta(minutes=4)
 
     def _count_mongo_documents(self) -> int:

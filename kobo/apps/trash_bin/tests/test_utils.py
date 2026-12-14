@@ -26,7 +26,6 @@ from kobo.apps.openrosa.apps.logger.exceptions import TemporarilyUnavailableErro
 from kobo.apps.openrosa.apps.logger.models import Attachment
 from kobo.apps.openrosa.apps.logger.models.attachment import AttachmentDeleteStatus
 from kobo.apps.openrosa.apps.logger.signals import pre_delete_attachment
-from kpi.exceptions import MissingXFormException
 from kpi.models import Asset
 from kpi.tests.mixins.create_asset_and_submission_mixin import AssetSubmissionTestMixin
 from ..exceptions import TrashIntegrityError, TrashTaskInProgressError
@@ -41,7 +40,6 @@ from ..utils import (
     process_deletion,
     put_back,
     trash_bin_task_failure,
-    trash_bin_task_retry,
 )
 from ..utils.purger import run_purger
 
@@ -192,43 +190,6 @@ class AccountTrashTestCase(TestCase):
                 task_restarter()
 
                 assert patched_spawned_task.call_count == restart_count
-
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
-    def test_status_on_error_when_killed(self):
-        someuser = get_user_model().objects.get(username='someuser')
-        admin = get_user_model().objects.get(username='adminuser')
-        assert someuser.assets.count() == 2
-        move_to_trash(
-            request_author=admin,
-            objects_list=[
-                {
-                    'pk': someuser.pk,
-                    'username': someuser.username,
-                }
-            ],
-            grace_period=1,
-            trash_type='user',
-            retain_placeholder=False,
-        )
-        account_trash = AccountTrash.objects.get(user=someuser)
-        assert account_trash.status == TrashStatus.PENDING
-        trash_bin_task_failure(
-            AccountTrash,
-            args=[account_trash.pk],
-            exception='Worker exited prematurely',
-        )
-        account_trash.refresh_from_db()
-        # The failure is transient: the object is left in progress, so that
-        # `task_restarter` picks it up
-        assert account_trash.status == TrashStatus.IN_PROGRESS
-        assert account_trash.metadata['retryable_failure_count'] == 1
-        trash_bin_task_failure(
-            AccountTrash, args=[account_trash.pk], exception='Random error'
-        )
-        account_trash.refresh_from_db()
-        assert account_trash.status == TrashStatus.FAILED
-        # A non-transient failure does not extend the automatic restart budget
-        assert account_trash.metadata['retryable_failure_count'] == 1
 
 
 @ddt
@@ -549,42 +510,6 @@ class ProjectTrashTestCase(TestCase, AssetSubmissionTestMixin):
         xform.refresh_from_db()
         assert xform.attachment_storage_bytes == 0
         assert self._get_user_storage(someuser) == 0
-
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
-    def test_status_on_error_when_killed(self):
-        someuser = get_user_model().objects.get(username='someuser')
-        asset = someuser.assets.first()
-        move_to_trash(
-            request_author=asset.owner,
-            objects_list=[
-                {
-                    'pk': asset.pk,
-                    'asset_uid': asset.uid,
-                    'asset_name': asset.name,
-                }
-            ],
-            grace_period=1,
-            trash_type='asset',
-        )
-        project_trash = ProjectTrash.objects.get(asset=asset)
-        assert project_trash.status == TrashStatus.PENDING
-        trash_bin_task_failure(
-            ProjectTrash,
-            args=[project_trash.pk],
-            exception='Worker exited prematurely',
-        )
-        project_trash.refresh_from_db()
-        # The failure is transient: the object is left in progress, so that
-        # `task_restarter` picks it up
-        assert project_trash.status == TrashStatus.IN_PROGRESS
-        assert project_trash.metadata['retryable_failure_count'] == 1
-        trash_bin_task_failure(
-            ProjectTrash, args=[project_trash.pk], exception='Random error'
-        )
-        project_trash.refresh_from_db()
-        assert project_trash.status == TrashStatus.FAILED
-        # A non-transient failure does not extend the automatic restart budget
-        assert project_trash.metadata['retryable_failure_count'] == 1
 
     @override_config(TRASH_BIN_PURGER_SLOTS=1)
     def _purge(self, project_trash: ProjectTrash):
@@ -919,35 +844,6 @@ class TaskRestarterTestCase(TestCase):
         self.someuser = get_user_model().objects.get(username='someuser')
         self.admin = get_user_model().objects.get(username='adminuser')
 
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
-    @data(
-        # Format: (error message, is it transient?)
-        ('Worker exited prematurely: signal 9 (SIGKILL)', True),
-        (
-            'No replica set members match selector, Timeout: 20.0s, '
-            'connectTimeoutMS: 20000.0ms',
-            True,
-        ),
-        ('deadlock detected DETAIL: Process 1234 waits for ShareLock', True),
-        ('TimeLimitExceeded(4260.0,)', True),
-        ('SoftTimeLimitExceeded()', True),
-        ('Asset matching query does not exist.', False),
-    )
-    @unpack
-    def test_only_transient_failures_stay_in_progress(self, error, retryable):
-        """
-        A task which failed on a transient error is left in progress, so that
-        `task_restarter` grabs it like any other task whose worker died. Any
-        other failure is flagged as failed and left for a human
-        """
-        account_trash = self._move_account_to_trash()
-        self._fail(account_trash, error)
-
-        expected_status = TrashStatus.IN_PROGRESS if retryable else TrashStatus.FAILED
-        assert account_trash.status == expected_status
-        assert account_trash.metadata['failure_error'] == error
-        assert self._run_restarter() == (1 if retryable else 0)
-
     @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3372')
     def test_no_restart_before_the_task_looks_stuck(self):
         """
@@ -1000,37 +896,6 @@ class TaskRestarterTestCase(TestCase):
         # The restart is still sitting in the queue, i.e.: nothing else has
         # touched the object since it was dispatched
         assert self._run_restarter() == 0
-
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
-    def test_restart_is_dispatched_again_when_it_fails_anew(self):
-        """
-        Claiming an object must not strand it: once its restart has run and
-        failed again, it becomes eligible for another one
-        """
-        account_trash = self._move_account_to_trash()
-        self._fail(account_trash, 'deadlock detected')
-        assert self._run_restarter() == 1
-        assert self._run_restarter() == 0
-
-        self._fail(account_trash, 'deadlock detected')
-        assert account_trash.metadata['retryable_failure_count'] == 2
-        assert self._run_restarter() == 1
-
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
-    @override_settings(TRASH_BIN_MAX_AUTO_RESTARTS=2)
-    def test_object_is_flagged_failed_when_budget_is_exhausted(self):
-        """
-        An object which cannot be deleted must stop restarting itself and be
-        left for a human
-        """
-        account_trash = self._move_account_to_trash()
-
-        for expected_restart_count in (1, 1, 0):
-            self._fail(account_trash, 'deadlock detected')
-            assert self._run_restarter() == expected_restart_count
-
-        assert account_trash.status == TrashStatus.FAILED
-        assert account_trash.metadata['retryable_failure_count'] == 3
 
     @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3377')
     @override_settings(TRASH_BIN_MAX_AUTO_RESTARTS=1)
@@ -1122,62 +987,6 @@ class TaskRestarterTestCase(TestCase):
         self._make_stuck(account_trash, TrashStatus.IN_PROGRESS)
 
         assert self._run_restarter() == 1
-
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
-    @override_config(AUTO_EMPTY_TRASH_BIN=False)
-    def test_restart_when_manually_emptied_trash_failed(self):
-        """
-        A superuser started the deletion and it failed on a transient error:
-        `AUTO_EMPTY_TRASH_BIN` off must not prevent it from being restarted
-        """
-        account_trash = self._move_account_to_trash(freeze=False)
-        self._fail(account_trash, 'deadlock detected')
-
-        assert self._run_restarter() == 1
-
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
-    def test_failure_error_is_never_empty(self):
-        """
-        Argless exceptions stringify to '', which stranded FAILED objects with
-        no error and matched no transient pattern. `failure_error` must always
-        record something
-        """
-        account_trash = self._move_account_to_trash()
-
-        trash_bin_task_failure(
-            AccountTrash,
-            args=[account_trash.pk],
-            exception=TrashTaskInProgressError(),
-        )
-        account_trash.refresh_from_db()
-        assert account_trash.status == TrashStatus.FAILED
-        assert account_trash.metadata['failure_error'] == 'TrashTaskInProgressError()'
-
-        trash_bin_task_failure(
-            AccountTrash,
-            args=[account_trash.pk],
-            exception=MissingXFormException(),
-        )
-        account_trash.refresh_from_db()
-        assert account_trash.metadata['failure_error']
-        assert account_trash.metadata['failure_error'] == str(MissingXFormException())
-
-    @pytest.mark.skip(reason='The old deletion tasks do nothing, see DEV-3376')
-    def test_retry_error_is_never_empty(self):
-        """
-        The retry path suffers the same argless-exception bug and must also
-        record a real error
-        """
-        account_trash = self._move_account_to_trash()
-
-        trash_bin_task_retry(
-            AccountTrash,
-            request={'args': [account_trash.pk]},
-            reason=TrashTaskInProgressError(),
-        )
-        account_trash.refresh_from_db()
-        assert account_trash.status == TrashStatus.RETRY
-        assert account_trash.metadata['failure_error'] == 'TrashTaskInProgressError()'
 
     def _fail(self, account_trash, error):
         """

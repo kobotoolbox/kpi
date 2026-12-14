@@ -10,7 +10,7 @@ from rest_framework import status
 from storages.backends.azure_storage import AzureStorage
 from storages.backends.s3 import S3Storage
 
-from kpi.exceptions import S3DeleteError
+from kpi.exceptions import BulkDeleteError, S3DeleteError
 
 
 def bulk_delete_files(
@@ -222,17 +222,21 @@ def _bulk_delete_files_s3(file_paths: Iterable[str], storage: S3Storage) -> None
     bucket = storage.bucket
     location = getattr(storage, 'location', '').strip('/')
     pending: list[dict] = []
+    path_by_key: dict[str, str] = {}
 
     def _flush(keys: list[dict]) -> None:
         # `delete_objects()` raises nothing when some keys fail: it lists them
         # in `Errors`, which `Quiet` keeps as the only content of the response
         response = bucket.delete_objects(Delete={'Objects': keys, 'Quiet': True})
         if errors := response.get('Errors'):
-            raise S3DeleteError(errors)
+            raise S3DeleteError(
+                errors, [path_by_key.get(error.get('Key')) for error in errors]
+            )
 
     for path in file_paths:
-        path = path.strip('/')
-        key = f'{location}/{path}' if location else path
+        key = path.strip('/')
+        key = f'{location}/{key}' if location else key
+        path_by_key[key] = path
         pending.append({'Key': key})
         if len(pending) == settings.S3_DELETE_BATCH_SIZE:
             _flush(pending)
@@ -245,33 +249,46 @@ def _bulk_delete_files_s3(file_paths: Iterable[str], storage: S3Storage) -> None
 def _bulk_delete_files_azure(file_paths: Iterable[str], storage: AzureStorage):
     """
     Delete Azure blobs by exact name, with no listing step.
+
+    Raise `BulkDeleteError` when Azure fails to delete any of them. A missing
+    blob is not an error.
     """
     container_client = storage.client
     location = getattr(storage, 'location', '').strip('/')
     pending: list[str] = []
+    path_by_name: dict[str, str] = {}
 
     def _flush(names: list[str]):
         try:
             container_client.delete_blobs(*names)
         except PartialBatchErrorException as e:
-            # Ignore 200/202 (success) and 404 (already deleted), re-raise for real
-            # errors.
-            real_errors = [
-                r
-                for r in e.parts
-                if r.status_code
+            # One part per blob, in the order of `names`. 200 and 202 are
+            # successes, 404 a blob that is already gone
+            status_code_by_name = {
+                name: part.status_code
+                for name, part in zip(names, e.parts)
+                if part.status_code
                 not in (
                     status.HTTP_200_OK,
                     status.HTTP_202_ACCEPTED,
                     status.HTTP_404_NOT_FOUND,
                 )
-            ]
-            if real_errors:
-                raise
+            }
+            if status_code_by_name:
+                shown = ', '.join(
+                    f'{name} ({status_code})'
+                    for name, status_code in list(status_code_by_name.items())[:5]
+                )
+                raise BulkDeleteError(
+                    f'Azure failed to delete {len(status_code_by_name)} blobs: '
+                    f'{shown}',
+                    [path_by_name[name] for name in status_code_by_name],
+                ) from e
 
     for path in file_paths:
-        path = path.strip('/')
-        name = f'{location}/{path}' if location else path
+        name = path.strip('/')
+        name = f'{location}/{name}' if location else name
+        path_by_name[name] = path
         pending.append(name)
         if len(pending) == settings.AZURE_DELETE_BATCH_SIZE:
             _flush(pending)
