@@ -14,10 +14,10 @@ dependencies = [
     ('trackers', '0006_add_total_llm_requests'),
 ]
 if 'djstripe' in settings.INSTALLED_APPS:
-    # 0013_2_9 is the first djstripe migration that alters columns the MV
-    # depends on (price.type, product.type). Make sure that's done before kicking
-    # off another drop-and-rebuild
-    dependencies.append(('djstripe', '0013_2_9'))
+    # dj-stripe 2.10 merged 0013_2_9, the first djstripe migration that alters
+    # columns the MV depends on (price.type, product.type), into 0001_initial.
+    # Make sure that's done before kicking off another drop-and-rebuild
+    dependencies.append(('djstripe', '0001_initial'))
 
 expected_sql_version = '20260807'
 

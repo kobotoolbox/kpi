@@ -17694,15 +17694,8 @@ components:
           type:
           - string
           - 'null'
-          description: A description of this object.
         type:
-          allOf:
-          - $ref: '#/components/schemas/StripeProductType'
-          description: |-
-            The type of the product. The product is either of type `good`, which is eligible for use with Orders and SKUs, or `service`, which is eligible for use with Subscriptions and Plans.
-
-            * `good` - Good
-            * `service` - Service
+          $ref: '#/components/schemas/StripeProductType'
         metadata:
           type: object
           additionalProperties:
@@ -23095,13 +23088,7 @@ components:
           description: Three-letter ISO currency code
           maxLength: 3
         type:
-          allOf:
-          - $ref: '#/components/schemas/StripePriceType'
-          description: |-
-            Whether the price is for a one-time purchase or a recurring (subscription) purchase.
-
-            * `one_time` - One-time
-            * `recurring` - Recurring
+          $ref: '#/components/schemas/StripePriceType'
         recurring:
           oneOf:
           - $ref: '#/components/schemas/Recurring'
@@ -23113,8 +23100,6 @@ components:
           maximum: 9223372036854775807
           minimum: -9223372036854775808
           format: int64
-          description: The unit amount in cents to be charged, represented as a whole
-            integer if possible. Null if a sub-cent precision is required.
         human_readable_price:
           type: string
           readOnly: true
@@ -23135,8 +23120,6 @@ components:
           oneOf:
           - {}
           - type: 'null'
-          description: Apply a transformation to the reported usage or set quantity
-            before computing the amount billed. Cannot be combined with `tiers`.
       required:
       - active
       - currency
@@ -23160,13 +23143,7 @@ components:
           description: Three-letter ISO currency code
           maxLength: 3
         type:
-          allOf:
-          - $ref: '#/components/schemas/StripePriceType'
-          description: |-
-            Whether the price is for a one-time purchase or a recurring (subscription) purchase.
-
-            * `one_time` - One-time
-            * `recurring` - Recurring
+          $ref: '#/components/schemas/StripePriceType'
         recurring:
           oneOf:
           - $ref: '#/components/schemas/Recurring'
@@ -23178,8 +23155,6 @@ components:
           maximum: 9223372036854775807
           minimum: -9223372036854775808
           format: int64
-          description: The unit amount in cents to be charged, represented as a whole
-            integer if possible. Null if a sub-cent precision is required.
         human_readable_price:
           type: string
           readOnly: true
@@ -23199,8 +23174,6 @@ components:
           oneOf:
           - {}
           - type: 'null'
-          description: Apply a transformation to the reported usage or set quantity
-            before computing the amount billed. Cannot be combined with `tiers`.
       required:
       - active
       - currency
@@ -23224,15 +23197,8 @@ components:
           type:
           - string
           - 'null'
-          description: A description of this object.
         type:
-          allOf:
-          - $ref: '#/components/schemas/StripeProductType'
-          description: |-
-            The type of the product. The product is either of type `good`, which is eligible for use with Orders and SKUs, or `service`, which is eligible for use with Subscriptions and Plans.
-
-            * `good` - Good
-            * `service` - Service
+          $ref: '#/components/schemas/StripeProductType'
         prices:
           type: array
           items:
@@ -24553,119 +24519,68 @@ components:
           type:
           - string
           - 'null'
-          description: A description of this object.
         billing_cycle_anchor:
           type:
           - string
           - 'null'
           format: date-time
-          description: Determines the date of the first full invoice, and, for plans
-            with `month` or `year` intervals, the day of the month for subsequent
-            invoices.
         billing_thresholds:
           oneOf:
           - {}
           - type: 'null'
-          description: Define thresholds at which an invoice will be sent, and the
-            subscription advanced to a new billing period.
         cancel_at:
           type:
           - string
           - 'null'
           format: date-time
-          description: A date in the future at which the subscription will automatically
-            get canceled.
         cancel_at_period_end:
           type: boolean
-          description: If the subscription has been canceled with the ``at_period_end``
-            flag set to true, ``cancel_at_period_end`` on the subscription will be
-            true. You can use this attribute to determine whether a subscription that
-            has a status of active is scheduled to be canceled at the end of the current
-            period.
         canceled_at:
           type:
           - string
           - 'null'
           format: date-time
-          description: If the subscription has been canceled, the date of that cancellation.
-            If the subscription was canceled with ``cancel_at_period_end``, canceled_at
-            will still reflect the date of the initial cancellation request, not the
-            end of the subscription period when the subscription is automatically
-            moved to a canceled state.
         collection_method:
-          allOf:
-          - $ref: '#/components/schemas/CollectionMethodEnum'
-          description: |-
-            Either `charge_automatically`, or `send_invoice`. When charging automatically, Stripe will attempt to pay this subscription at the end of the cycle using the default source attached to the customer. When sending an invoice, Stripe will email your customer an invoice with payment instructions.
-
-            * `charge_automatically` - Charge automatically
-            * `send_invoice` - Send invoice
+          $ref: '#/components/schemas/CollectionMethodEnum'
         current_period_end:
           type: string
           format: date-time
-          description: End of the current period for which the subscription has been
-            invoiced. At the end of this period, a new invoice will be created.
         current_period_start:
           type: string
           format: date-time
-          description: Start of the current period for which the subscription has
-            been invoiced.
         days_until_due:
           type:
           - integer
           - 'null'
           maximum: 2147483647
           minimum: -2147483648
-          description: Number of days a customer has to pay invoices generated by
-            this subscription. This value will be `null` for subscriptions where `billing=charge_automatically`.
         discount:
           oneOf:
           - {}
           - type: 'null'
-          description: Describes the current discount applied to this subscription,
-            if there is one. When billing, a discount applied to a subscription overrides
-            a discount applied on a customer-wide basis.
         ended_at:
           type:
           - string
           - 'null'
           format: date-time
-          description: If the subscription has ended (either because it was canceled
-            or because the customer was switched to a subscription to a new plan),
-            the date the subscription ended.
         next_pending_invoice_item_invoice:
           type:
           - string
           - 'null'
           format: date-time
-          description: Specifies the approximate timestamp on which any pending invoice
-            items will be billed according to the schedule provided at pending_invoice_item_interval.
         pause_collection:
           oneOf:
           - {}
           - type: 'null'
-          description: If specified, payment collection for this subscription will
-            be paused.
         pending_invoice_item_interval:
           oneOf:
           - {}
           - type: 'null'
-          description: Specifies an interval for how often to bill for any pending
-            invoice items. It is analogous to calling Create an invoice for the given
-            subscription at the specified interval.
         pending_update:
           oneOf:
           - {}
           - type: 'null'
-          description: If specified, pending updates that will be applied to the subscription
-            once the latest_invoice has been paid.
         proration_behavior:
-          description: |-
-            Determines how to handle prorations when the billing cycle changes (e.g., when switching plans, resetting billing_cycle_anchor=now, or starting a trial), or if an item’s quantity changes
-
-            * `always_invoice` - Always invoice
-            * `create_prorations` - Create prorations
-            * `none` - None
           oneOf:
           - $ref: '#/components/schemas/ProrationBehaviorEnum'
           - $ref: '#/components/schemas/BlankEnum'
@@ -24674,52 +24589,29 @@ components:
           - string
           - 'null'
           format: date-time
-          description: If set, the proration will be calculated as though the subscription
-            was updated at the given time. This can be used to apply exactly the same
-            proration that was previewed with upcoming invoice endpoint. It can also
-            be used to implement custom proration logic, such as prorating by day
-            instead of by second, by providing the time that you wish to use for proration
-            calculations
         quantity:
           type:
           - integer
           - 'null'
           maximum: 2147483647
           minimum: -2147483648
-          description: The quantity applied to this subscription. This value will
-            be `null` for multi-plan subscriptions
         start_date:
           type:
           - string
           - 'null'
           format: date-time
-          description: Date when the subscription was first created. The date might
-            differ from the created date due to backdating.
         status:
-          allOf:
-          - $ref: '#/components/schemas/SubscriptionStatusEnum'
-          description: |-
-            The status of this subscription.
-
-            * `active` - Active
-            * `canceled` - Canceled
-            * `incomplete` - Incomplete
-            * `incomplete_expired` - Incomplete Expired
-            * `past_due` - Past due
-            * `trialing` - Trialing
-            * `unpaid` - Unpaid
+          $ref: '#/components/schemas/SubscriptionStatusEnum'
         trial_end:
           type:
           - string
           - 'null'
           format: date-time
-          description: If the subscription has a trial, the end of that trial.
         trial_start:
           type:
           - string
           - 'null'
           format: date-time
-          description: If the subscription has a trial, the beginning of that trial.
         djstripe_owner_account:
           type:
           - string
@@ -24732,43 +24624,28 @@ components:
           type:
           - string
           - 'null'
-          description: The default payment method for the subscription. It must belong
-            to the customer associated with the subscription. If not set, invoices
-            will use the default payment method in the customer's invoice settings.
         default_source:
           type:
           - string
           - 'null'
-          description: The default payment source for the subscription. It must belong
-            to the customer associated with the subscription and be in a chargeable
-            state. If not set, defaults to the customer's default source.
         latest_invoice:
           type:
           - string
           - 'null'
-          description: The most recent invoice this subscription has generated.
         pending_setup_intent:
           type:
           - string
           - 'null'
-          description: We can use this SetupIntent to collect user authentication
-            when creating a subscription without immediate payment or updating a subscription's
-            payment method, allowing you to optimize for off-session payments.
         plan:
           type:
           - integer
           - 'null'
           title: ID
-          description: The plan associated with this subscription. This value will
-            be `null` for multi-plan subscriptions
         default_tax_rates:
           type: array
           items:
             type: integer
             title: ID
-          description: The tax rates that will apply to any subscription item that
-            does not have tax_rates set. Invoices created will have their default_tax_rates
-            populated from the subscription.
       required:
       - application_fee_percent
       - collection_method
@@ -24795,7 +24672,6 @@ components:
           - 'null'
           maximum: 2147483647
           minimum: 0
-          description: The quantity of the plan to which the customer should be subscribed.
       required:
       - id
       - price
