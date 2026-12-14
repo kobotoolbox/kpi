@@ -7,7 +7,6 @@ from constance.test import override_config
 from django.conf import settings
 from django.core.cache import cache
 from django.db import connection
-from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from rest_framework import status
@@ -221,8 +220,9 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
     @pytest.mark.skipif(
         not settings.STRIPE_ENABLED, reason='Requires stripe functionality'
     )
-    @override_config(AUTO_DELETE_ATTACHMENTS=True)
-    @override_settings(AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=2)
+    @override_config(
+        AUTO_DELETE_ATTACHMENTS=True, AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=2
+    )
     def test_schedule_cleanup_rotates_users(self):
         """
         Test that each run queues the next users, and starts over from the
@@ -239,8 +239,9 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
     @pytest.mark.skipif(
         not settings.STRIPE_ENABLED, reason='Requires stripe functionality'
     )
-    @override_config(AUTO_DELETE_ATTACHMENTS=True)
-    @override_settings(AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=2)
+    @override_config(
+        AUTO_DELETE_ATTACHMENTS=True, AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=2
+    )
     def test_schedule_cleanup_starts_over_when_cursor_is_past_the_end(self):
         """
         Test that the first users are queued when no counter is left after
@@ -255,8 +256,9 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
     @pytest.mark.skipif(
         not settings.STRIPE_ENABLED, reason='Requires stripe functionality'
     )
-    @override_config(AUTO_DELETE_ATTACHMENTS=True)
-    @override_settings(AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=20)
+    @override_config(
+        AUTO_DELETE_ATTACHMENTS=True, AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=20
+    )
     def test_schedule_cleanup_queues_every_user_when_fewer_than_per_run(self):
         """
         Test that every run queues all the users when there are fewer of them
@@ -338,8 +340,9 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
     @pytest.mark.skipif(
         not settings.STRIPE_ENABLED, reason='Requires stripe functionality'
     )
-    @override_config(AUTO_DELETE_ATTACHMENTS=True)
-    @override_settings(AUTO_DELETE_ATTACHMENTS_MAX_PER_USER=2)
+    @override_config(
+        AUTO_DELETE_ATTACHMENTS=True, AUTO_DELETE_ATTACHMENTS_MAX_PER_USER=2
+    )
     def test_auto_delete_excess_attachments_respects_max_per_user(self):
         """
         Test that no more than `AUTO_DELETE_ATTACHMENTS_MAX_PER_USER`
@@ -445,8 +448,9 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
     @pytest.mark.skipif(
         not settings.STRIPE_ENABLED, reason='Requires stripe functionality'
     )
-    @override_config(AUTO_DELETE_ATTACHMENTS=True)
-    @override_settings(AUTO_DELETE_ATTACHMENTS_MAX_PER_USER=2)
+    @override_config(
+        AUTO_DELETE_ATTACHMENTS=True, AUTO_DELETE_ATTACHMENTS_MAX_PER_USER=2
+    )
     def test_auto_delete_excess_attachments_skips_attachments_without_project(self):
         """
         Test that the oldest attachments, when they have no project, do not
@@ -488,8 +492,9 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
     @pytest.mark.skipif(
         not settings.STRIPE_ENABLED, reason='Requires stripe functionality'
     )
-    @override_config(AUTO_DELETE_ATTACHMENTS=True)
-    @override_settings(AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=3)
+    @override_config(
+        AUTO_DELETE_ATTACHMENTS=True, AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=3
+    )
     def test_schedule_cleanup_keeps_users_left_out_when_queuing_fails(self):
         """
         Test that users whose task could not be queued are the first ones of

@@ -23,6 +23,14 @@ class Command(BaseCommand):
             '--create', action='store_true', help='Create the view and indexes'
         )
         parser.add_argument(
+            '--create-indexes-only',
+            action='store_true',
+            help=(
+                'Create the missing indexes of the view. Behaves like '
+                '`--create` when the view does not exist.'
+            ),
+        )
+        parser.add_argument(
             '--force',
             action='store_true',
             default=False,
@@ -44,8 +52,14 @@ class Command(BaseCommand):
                 cursor.execute(DROP_MV_SQL)
                 self.stdout.write(self.style.SUCCESS('Dropped.'))
 
-            if options['create']:
+            if options['create'] or options['create_indexes_only']:
                 if self._mv_exists(cursor):
+                    if options['create_indexes_only']:
+                        self.stdout.write('Creating missing indexes…')
+                        cursor.execute(CREATE_INDEXES_SQL)
+                        self.stdout.write(self.style.SUCCESS('Created.'))
+                        return
+
                     self.stdout.write(
                         'Materialized view already exists, skipping creation.'
                     )

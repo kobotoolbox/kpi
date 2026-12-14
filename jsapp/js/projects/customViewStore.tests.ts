@@ -1,7 +1,10 @@
 import * as chai from 'chai'
 import $ from 'jquery'
+import { runInAction } from 'mobx'
+import profile from '#/stores/profile'
 import customViewStore from './customViewStore'
 import { HOME_DEFAULT_VISIBLE_FIELDS } from './projectViews/constants'
+import { buildQueriesFromFilters } from './projectViews/utils'
 
 /**
  * Replaces `$.ajax` with a stub that records the urls it was asked for and never resolves, so tests can inspect the
@@ -31,6 +34,39 @@ function stubAjax() {
 }
 
 describe('customViewStore', () => {
+  describe('loadSettings', () => {
+    it('keeps applying a saved filter with an old condition name', () => {
+      const store = customViewStore as any
+      const originalAccount = profile.currentAccount
+      const originalViewUid = store.viewUid
+      runInAction(() => {
+        profile.currentAccount = {
+          email: 'kobo@example.com',
+          extra_details: {
+            project_views_settings: {
+              kobo_view: { filters: [{ fieldName: 'countries', condition: 'isEmptyObject' }] },
+            },
+          },
+        } as any
+      })
+
+      try {
+        store.viewUid = 'kobo_view'
+        store.loadSettings()
+
+        chai.expect(store.filters).to.deep.equal([{ fieldName: 'countries', condition: 'isEmpty' }])
+        chai.expect(buildQueriesFromFilters(store.filters)).to.deep.equal(['settings__country_codes[]:""'])
+      } finally {
+        runInAction(() => {
+          profile.currentAccount = originalAccount
+        })
+        // The store is a singleton, so later tests would get these filters
+        store.viewUid = originalViewUid
+        store.resetSettings()
+      }
+    })
+  })
+
   describe('constructFullQueryParams', () => {
     it('includes asset_type filter by default', () => {
       const store = customViewStore.setUp('', '', HOME_DEFAULT_VISIBLE_FIELDS)

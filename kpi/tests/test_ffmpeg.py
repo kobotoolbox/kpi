@@ -1,4 +1,6 @@
+import json
 import os
+import subprocess
 import tempfile
 from unittest import skipUnless
 from unittest.mock import patch
@@ -11,6 +13,7 @@ from kpi.utils.ffmpeg import (
     FFMPEG_BINARY,
     Silence,
     convert_and_detect_silences,
+    convert_to_flac,
     cut_audio,
     decode_args,
     detect_silences,
@@ -280,6 +283,48 @@ class RunFFMpegTestCase(SimpleTestCase):
             assert silences == detect_silences(
                 source, duration, threshold_db=-30, min_duration=0.5
             )
+
+    def test_convert_to_flac_writes_a_mono_flac_and_returns_its_duration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = os.path.join(directory, 'stereo.wav')
+            output = os.path.join(directory, 'converted.flac')
+            # fmt: off
+            run_ffmpeg([
+                '-f', 'lavfi',
+                '-i', 'aevalsrc=exprs=sin(2*PI*440*t)|sin(2*PI*880*t):s=44100:d=3',
+                '-y', source,
+            ])
+            # fmt: on
+
+            duration = convert_to_flac(source, output)
+
+            stream = json.loads(
+                subprocess.run(
+                    # fmt: off
+                    [
+                        'ffprobe', '-v', 'error',
+                        '-show_entries', 'stream=codec_name,channels',
+                        '-of', 'json', output,
+                    ],
+                    # fmt: on
+                    capture_output=True,
+                    check=True,
+                    text=True,
+                ).stdout
+            )['streams'][0]
+
+        assert duration == pytest.approx(3.0, abs=0.01)
+        assert stream == {'codec_name': 'flac', 'channels': 1}
+
+    def test_convert_to_flac_gives_up_at_the_timeout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = os.path.join(directory, 'sample.flac')
+            build_sample(source)
+
+            with pytest.raises(FFMpegException):
+                convert_to_flac(
+                    source, os.path.join(directory, 'out.flac'), timeout=0.001
+                )
 
     def test_cut_audio_headers_state_the_length_of_each_chunk(self):
         """

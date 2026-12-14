@@ -8,5 +8,6 @@ export const DropzoneThemeKobo = Dropzone.extend({
   defaultProps: {
     radius: 'sm',
     p: 'lg',
+    preventDropOnDocument: true,
   },
 })
