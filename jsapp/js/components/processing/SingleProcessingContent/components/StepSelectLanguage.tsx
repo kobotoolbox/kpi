@@ -8,14 +8,12 @@ import {
   useOrganizationsServiceUsageSummary,
 } from '#/account/usage/useOrganizationsServiceUsageSummary'
 import { getLanguagesRetrieveQueryKey, useLanguagesRetrieve } from '#/api/react-query/other'
-import Alert from '#/components/common/alert'
 import Button from '#/components/common/button'
 import LanguageSelector from '#/components/languages/LanguageSelector'
 import type { LanguageCode } from '#/components/languages/languagesStore'
 import { type AutomaticServiceType, hasAutomaticService } from '#/components/languages/languagesUtils'
 import ConflictingOngoingJobAlert from '#/components/processing/common/ConflictingOngoingJobAlert'
 import envStore from '#/envStore'
-import { MAX_AUTOMATIC_TRANSCRIPTION_AUDIO_MINUTES } from '../../common/constants'
 import bodyStyles from '../../common/processingBody.module.scss'
 import { CreateSteps } from '../../common/types'
 import TransxAutomaticButton from './transxAutomaticButton'
@@ -37,10 +35,6 @@ interface Props {
   disableManual?: boolean
   disableAutomatic: boolean
   showConflictingOngoingJobAlert?: boolean
-  /** Explains that the audio is too long for automatic transcription, and blocks that option */
-  showLongAudioAlert?: boolean
-  /** Keeps "automatic" spinning while we still don't know whether it is allowed */
-  isAutomaticPending?: boolean
   /**
    * The language a text response is written in, asked above the target language when translating one. Both buttons
    * stay disabled until it's picked. Leave out for a transcript, which carries its own language.
@@ -66,8 +60,6 @@ export default function StepSelectLanguage({
   disableManual = false,
   disableAutomatic,
   showConflictingOngoingJobAlert = false,
-  showLongAudioAlert = false,
-  isAutomaticPending = false,
   textSource,
 }: Props) {
   const { data: serviceUsageData } = useOrganizationsServiceUsageSummary()
@@ -122,19 +114,10 @@ export default function StepSelectLanguage({
 
   const isAutoEnabled = envStore.data.asr_mt_features_enabled
   // Only highlight languages when the automatic option can actually be used
-  const highlightedServiceType = disableAutomatic || showLongAudioAlert ? undefined : automaticServiceType
+  const highlightedServiceType = disableAutomatic ? undefined : automaticServiceType
 
   return (
     <div className={cx(bodyStyles.root, bodyStyles.stepConfig)}>
-      {showLongAudioAlert && (
-        <Alert type='warning' iconName='alert' mb='xl'>
-          {t(
-            "Audio files over ##number## minutes can't be transcribed automatically at the moment. " +
-              'We are working to fix this limitation. In the meantime, you can still transcribe manually.',
-          ).replace('##number##', String(MAX_AUTOMATIC_TRANSCRIPTION_AUDIO_MINUTES))}
-        </Alert>
-      )}
-
       <Stack gap='md'>
         {textSource && (
           <LanguageSelector
@@ -182,8 +165,7 @@ export default function StepSelectLanguage({
             selectedLanguage={languageCode}
             sourceLanguage={sourceLanguage}
             type={automaticServiceType}
-            disabled={isSourceMissing || disableAutomatic || showConflictingOngoingJobAlert || showLongAudioAlert}
-            isPending={isAutomaticPending}
+            disabled={isSourceMissing || disableAutomatic || showConflictingOngoingJobAlert}
           />
         </div>
       </footer>
