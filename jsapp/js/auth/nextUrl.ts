@@ -1,13 +1,26 @@
 import { ROOT_URL } from '#/constants'
 import { AUTH_ROUTES, ROUTES } from '#/router/routerConstants'
 
-// Reading and writing `?next=` - the route to go to once authentication is out of the way.
+// Reading and writing `?next=` - where to go once authentication is out of the way.
 //
-// `next` can come from anywhere, so only hash routes of this app are accepted and everything else falls back to
-// the site root. And reaching `/admin/` or the API docs is a matter of typing the address manually.
+// `next` can come from anywhere, so only hash routes of this app and `DJANGO_PAGES_ALLOWED_AS_NEXT` are accepted.
+// Everything else, like `/admin/` or the API docs, falls back to the site root.
 
 /** Just the bits of `window.location` we use */
 type Origin = Pick<Location, 'origin' | 'pathname'>
+
+/**
+ * Django pages that send people here to log in and need them back: OAuth2 consent for third-party apps. They must not
+ * clash with a route of ours, since that is how a resolved `next` tells the two apart.
+ *
+ * Not `/admin/`: a signed-in non-staff user would loop between it and the login screen.
+ */
+const DJANGO_PAGES_ALLOWED_AS_NEXT: readonly string[] = ['/o/authorize/']
+
+function isDjangoPage(next: string): boolean {
+  const [path] = next.split('?')
+  return DJANGO_PAGES_ALLOWED_AS_NEXT.includes(path)
+}
 
 /**
  * Django appends `next` with a plain URL parse, which leaves it outside the fragment, while KPI's own links put it
@@ -18,8 +31,8 @@ export function readNextParam(windowSearch: string, routeSearch: string): string
 }
 
 /**
- * Returns the `next` route name (preserving its original query string and excluding any `#` hash), or `null` if it
- * doesn't match any of our routes.
+ * Returns the `next` route name or Django page (preserving its original query string and excluding any `#` hash), or
+ * `null` if it matches neither.
  */
 export function resolveNextRoute(rawNext: string | null, origin: Origin): string | null {
   if (!rawNext) {
@@ -48,8 +61,10 @@ export function resolveNextRoute(rawNext: string | null, origin: Origin): string
     return isAuthenticationScreen(path) ? null : routePath
   }
 
-  // Same origin, but a Django page rather than a route of ours
-  return null
+  // Django includes `KPI_PREFIX`, while our own screens carry `next` without it
+  const appPath = origin.pathname.replace(/\/$/, '')
+  const pagePath = url.pathname.startsWith(`${appPath}/`) ? url.pathname.slice(appPath.length) : url.pathname
+  return isDjangoPage(pagePath) ? `${pagePath}${url.search}` : null
 }
 
 /** Screens that exist only to send you onward, which is why `next` must never point at one */
@@ -67,7 +82,7 @@ export function getAuthRouteWithNext(authRoute: string, currentRoute: string | n
   if (isAuthenticationScreen(currentPath)) {
     return authRoute
   }
-  const params = new URLSearchParams({ next: `/#${currentRoute}` })
+  const params = new URLSearchParams({ next: isDjangoPage(currentRoute) ? currentRoute : `/#${currentRoute}` })
   return `${authRoute}?${params}`
 }
 
@@ -79,15 +94,18 @@ export function getLoginRouteWithNext(currentRoute: string | null): string {
 /**
  * A resolved `next` as something to hand {@link goToPage}, falling back to the app root.
  *
- * Signing in needs the page load even though the destination is always a route: `<App />` reads `/me/`, the permission
+ * Signing in needs the page load even when the destination is a route: `<App />` reads `/me/`, the permission
  * config and `/environment` at boot, and a route change refetches none of it.
  *
  * Built from {@link ROOT_URL}, so an instance served under `KPI_PREFIX` lands in its own app, not the bare origin.
  *
  * @param appRootUrl for testing
  */
-export function getUrlForNextRoute(routePath: string | null, appRootUrl = ROOT_URL): string {
-  return routePath === null ? `${appRootUrl}/` : `${appRootUrl}/#${routePath}`
+export function getUrlForNextRoute(next: string | null, appRootUrl = ROOT_URL): string {
+  if (next === null) {
+    return `${appRootUrl}/`
+  }
+  return isDjangoPage(next) ? `${appRootUrl}${next}` : `${appRootUrl}/#${next}`
 }
 
 /** Just the bits of `window` leaving a page needs */

@@ -11,6 +11,10 @@ import {
 } from './nextUrl'
 
 const origin = { origin: 'https://kf.kobotoolbox.org', pathname: '/' }
+const prefixedOrigin = { origin: 'https://kf.kobotoolbox.org', pathname: '/kpi/' }
+
+/** Where django-oauth-toolkit's login redirect points `next` */
+const OAUTH_CONSENT = '/o/authorize/?client_id=abc&response_type=code'
 
 /** `ROOT_URL` on a plain instance, and behind `KPI_PREFIX`. */
 const UNPREFIXED_ROOT = 'https://kf.example.org'
@@ -50,8 +54,23 @@ describe('resolveNextRoute', () => {
   })
 
   it('reads a hash route on a prefixed deployment', () => {
-    const prefixed = { origin: 'https://kf.kobotoolbox.org', pathname: '/kpi/' }
-    chai.expect(resolveNextRoute('/kpi/#/projects/home', prefixed)).to.equal('/projects/home')
+    chai.expect(resolveNextRoute('/kpi/#/projects/home', prefixedOrigin)).to.equal('/projects/home')
+  })
+
+  it('reads the OAuth2 consent page, keeping its query string', () => {
+    chai.expect(resolveNextRoute(OAUTH_CONSENT, origin)).to.equal(OAUTH_CONSENT)
+    chai.expect(resolveNextRoute(`https://kf.kobotoolbox.org${OAUTH_CONSENT}`, origin)).to.equal(OAUTH_CONSENT)
+  })
+
+  it('reads the OAuth2 consent page on a prefixed deployment, with or without the prefix', () => {
+    chai.expect(resolveNextRoute(`/kpi${OAUTH_CONSENT}`, prefixedOrigin)).to.equal(OAUTH_CONSENT)
+    chai.expect(resolveNextRoute(OAUTH_CONSENT, prefixedOrigin)).to.equal(OAUTH_CONSENT)
+  })
+
+  it('drops other OAuth2 pages, and the consent page on another origin', () => {
+    chai.expect(resolveNextRoute('/o/token/', origin)).to.equal(null)
+    chai.expect(resolveNextRoute('/o/authorize/extra/', origin)).to.equal(null)
+    chai.expect(resolveNextRoute(`https://evil.example${OAUTH_CONSENT}`, origin)).to.equal(null)
   })
 
   // Django sends unauthenticated staff to the login page with `next=/admin/`, and the API browser does the same.
@@ -114,6 +133,11 @@ describe('getUrlForNextRoute', () => {
       .to.equal('https://kf.example.org/kpi/#/projects/home')
     chai.expect(getUrlForNextRoute(null, PREFIXED_ROOT)).to.equal('https://kf.example.org/kpi/')
   })
+
+  it('sends a Django page outside the fragment', () => {
+    chai.expect(getUrlForNextRoute(OAUTH_CONSENT, UNPREFIXED_ROOT)).to.equal(`https://kf.example.org${OAUTH_CONSENT}`)
+    chai.expect(getUrlForNextRoute(OAUTH_CONSENT, PREFIXED_ROOT)).to.equal(`https://kf.example.org/kpi${OAUTH_CONSENT}`)
+  })
 })
 
 describe('goToPage', () => {
@@ -172,6 +196,12 @@ describe('getAuthRouteWithNext', () => {
 
   it('carries nothing when there is nowhere to come back to', () => {
     chai.expect(getAuthRouteWithNext(AUTH_ROUTES.RESET_PASSWORD, null)).to.equal(AUTH_ROUTES.RESET_PASSWORD)
+  })
+
+  it('carries a Django page outside the fragment', () => {
+    chai
+      .expect(getAuthRouteWithNext(AUTH_ROUTES.RESET_PASSWORD, OAUTH_CONSENT))
+      .to.equal(`${AUTH_ROUTES.RESET_PASSWORD}?next=%2Fo%2Fauthorize%2F%3Fclient_id%3Dabc%26response_type%3Dcode`)
   })
 })
 
