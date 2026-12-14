@@ -202,6 +202,7 @@ jobs:
     outputs:
       new_migrations: ${{ steps.detect-migrations.outputs.new_migrations }}
       conflict: ${{ steps.merge.outputs.conflict }}
+      conflict_pr: ${{ steps.conflict-pr.outputs.number }}
     steps:
 
     - uses: actions/checkout@v7
@@ -227,6 +228,7 @@ jobs:
         fi
 
     - name: Create conflict PR
+      id: conflict-pr
       if: steps.merge.outputs.conflict == 'true'
       env:
         current_branch: ${{ needs.version.outputs.current_branch }}
@@ -275,15 +277,18 @@ jobs:
 
         EXISTING_PR=$(gh pr list --base "$next_branch" --head "$MERGE_BRANCH" --state open --json number --jq '.[0].number // empty')
         if [[ -z "$EXISTING_PR" ]]; then
-          gh pr create \
+          PR_URL=$(gh pr create \
             --base "$next_branch" \
             --head "$MERGE_BRANCH" \
             --title "chore(release): merge forward $current_branch → $next_branch (conflicts)" \
-            --body-file "$PR_BODY_FILE"
+            --body-file "$PR_BODY_FILE")
+          PR_NUMBER=${PR_URL##*/}
         else
           gh pr edit "$EXISTING_PR" --body-file "$PR_BODY_FILE"
           echo "::notice::PR #$EXISTING_PR updated with latest branch state."
+          PR_NUMBER=$EXISTING_PR
         fi
+        echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
 
     - name: Detect new migrations
       id: detect-migrations
@@ -350,7 +355,7 @@ jobs:
             || needs.merge-forward.result == 'skipped'
               && ':skip_forward: merged forward skipped due failed automated tests.'
               || needs.merge-forward.outputs.conflict == 'true'
-                && format(':warning: merge forward to `{0}` has conflicts — PR created for manual resolution', needs.version.outputs.next_branch)
+                && format(':warning: merge forward to `{0}` has conflicts — kpi#{1} created for manual resolution', needs.version.outputs.next_branch, needs.merge-forward.outputs.conflict_pr)
                 || needs.merge-forward.outputs.new_migrations != ''
                   && format(':check: merged forward into `{0}` — ⚠️ **new migrations detected, review manually:** ```{1}```', needs.version.outputs.next_branch, needs.merge-forward.outputs.new_migrations)
                   || format(':check: merged forward into `{0}`', needs.version.outputs.next_branch)
