@@ -94,7 +94,14 @@ export const RateLimited: Story = {
 
 /** An error for a field this form doesn't have gets the generic toast, not its raw key in the alert */
 export const UnexpectedFieldError: Story = {
-  parameters: { msw: { handlers: [meUpdateErrorsMock({ fieldErrors: { name: 'This field is required.' } })] } },
+  parameters: {
+    msw: {
+      handlers: [
+        mfaAuthenticatorsMock({ totp: null }),
+        meUpdateErrorsMock({ fieldErrors: { name: 'This field is required.' } }),
+      ],
+    },
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
