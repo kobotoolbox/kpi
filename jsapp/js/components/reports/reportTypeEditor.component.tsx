@@ -14,8 +14,8 @@ interface ReportTypeEditorProps {
 
 export default function ReportTypeEditor(props: ReportTypeEditorProps) {
   return (
-    <Radio.Group value={props.style.report_type} onChange={(value) => props.onChange(value as ReportStyleName)}>
-      <Group justify='center' pt='6px'>
+    <Radio.Group value={props.style.report_type ?? null} onChange={(value) => props.onChange(value as ReportStyleName)}>
+      <Group justify='center'>
         {recordEntries(CHART_STYLES).map(([, styleDefinition]) => (
           <Radio.Card
             key={styleDefinition.value}
