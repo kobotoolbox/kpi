@@ -1,6 +1,4 @@
-import React from 'react'
-
-import cx from 'classnames'
+import { Tabs } from '@mantine/core'
 
 /** These are all possible tabs. */
 export enum ReportsModalTabNames {
@@ -53,17 +51,14 @@ export default function ReportsModalTabs(props: ReportsModalTabsProps) {
   }
 
   return displayedTabs.map((tab) => (
-    <button
-      className={cx({
-        'legacy-modal-tab-button': true,
-        'legacy-modal-tab-button--active': props.activeTabName === tab.name,
-      })}
+    <Tabs.Tab
+      value={tab.name}
+      key={tab.name}
       onClick={() => {
         props.onRequestTabChange(tab.name)
       }}
-      key={tab.name}
     >
       {tab.label}
-    </button>
+    </Tabs.Tab>
   ))
 }
