@@ -200,7 +200,7 @@ export default class ReportStyleSettings extends React.Component<ReportStyleSett
           <Tabs.Panel pt='xl' value={ReportsModalTabNames['chart-type']}>
             <ReportTypeEditor style={reportStyle} onChange={this.onReportTypeChange.bind(this)} />
           </Tabs.Panel>
-          <Tabs.Panel value={ReportsModalTabNames.colors}>
+          <Tabs.Panel pt='xl' value={ReportsModalTabNames.colors}>
             <ReportColorsEditor style={reportStyle} onChange={this.onReportColorsChange.bind(this)} />
           </Tabs.Panel>
           <Tabs.Panel value={ReportsModalTabNames['group-by']}>
@@ -230,7 +230,7 @@ export default class ReportStyleSettings extends React.Component<ReportStyleSett
             </Radio.Group>
           </Tabs.Panel>
         </Tabs>
-        <Group pt='30px' justify='flex-end'>
+        <Group pt='xl' justify='flex-end'>
           <ButtonNew
             variant='filled'
             size='lg'

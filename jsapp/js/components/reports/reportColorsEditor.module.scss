@@ -1,8 +1,6 @@
 @use 'scss/colors';
 
 .root {
-  padding: 30px 10px 0;
-
   .card {
     border: 2px solid transparent;
 
@@ -17,7 +15,6 @@
 
   .colors {
     padding: 8px;
-    padding-top: 8px;
     width: 380px;
     margin: 0 auto;
 

@@ -169,12 +169,12 @@ export default class ReportStyleSettingsSingleQuestion extends React.Component<
           <Tabs.Panel pt='xl' value={ReportsModalTabNames['chart-type']}>
             <ReportTypeEditor style={this.state.reportStyle} onChange={this.onReportTypeChange.bind(this)} />
           </Tabs.Panel>
-          <Tabs.Panel value={ReportsModalTabNames.colors}>
+          <Tabs.Panel pt='xl' value={ReportsModalTabNames.colors}>
             <ReportColorsEditor style={this.state.reportStyle} onChange={this.onReportColorsChange.bind(this)} />
           </Tabs.Panel>
         </Tabs>
         <Stack>
-          <Group pt='30px' justify='flex-end'>
+          <Group pt='xl' justify='flex-end'>
             {(this.state.reportStyle.report_type || this.state.reportStyle.report_colors) && (
               <ButtonNew
                 variant='danger'
