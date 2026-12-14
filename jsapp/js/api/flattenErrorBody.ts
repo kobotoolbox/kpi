@@ -3,7 +3,7 @@
  */
 
 /** These cover the whole request, so labelling them with the key would be noise. */
-const UNLABELLED_KEYS = ['detail', 'error', 'non_field_errors', '__all__']
+export const REQUEST_WIDE_ERROR_KEYS = ['detail', 'error', 'non_field_errors', '__all__']
 
 /** Real bodies nest a level or two; the cap is only so an odd shape can't run away. */
 const MAX_DEPTH = 4
@@ -48,7 +48,7 @@ function flatten(value: unknown, depth: number): string | null {
         }
         // Label once per field, not per message: flattening first keeps two errors on one field from reading
         // "name: too short. name: too common.".
-        return UNLABELLED_KEYS.includes(key) ? message : `${key}: ${message}`
+        return REQUEST_WIDE_ERROR_KEYS.includes(key) ? message : `${key}: ${message}`
       }),
     )
   }
