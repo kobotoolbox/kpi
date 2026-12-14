@@ -186,7 +186,7 @@ export default class ReportStyleSettingsSingleQuestion extends React.Component<
               </ButtonNew>
             )}
             <ButtonNew
-              type='button'
+              variant='filled'
               size='lg'
               onClick={this.saveSettings.bind(this, false)}
               loading={this.state.isPending}
