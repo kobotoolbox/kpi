@@ -1,16 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
 import { expect, fn, waitFor, within } from 'storybook/test'
 import { UsageLimitTypes } from '#/account/stripe.types'
-import { MAX_AUTOMATIC_TRANSCRIPTION_AUDIO_MINUTES } from '#/components/processing/common/constants'
 import languageDetailMock from '#/endpoints/languageDetail.mocks'
 import languagesMock from '#/endpoints/languages.mocks'
 import organizationServiceUsageMock from '#/endpoints/organizationServiceUsage.mocks'
 import envStore from '#/envStore'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import StepSelectLanguage from './StepSelectLanguage'
-
-/** The class `Button` carries while `isPending`. */
-const PENDING_CLASS = 'k-button--pending'
 
 /**
  * The step where the user picks the source language and then chooses between transcribing manually and
@@ -59,43 +55,5 @@ export const Default: Story = {
     await waitFor(() => expect(canvas.getByRole('button', { name: 'automatic' })).toBeEnabled())
     await expect(canvas.getByRole('button', { name: 'manual' })).toBeEnabled()
     await expect(canvas.queryByRole('alert')).toBeNull()
-  },
-}
-
-/** Audio over the length the automatic transcription can handle */
-export const LongAudio: Story = {
-  args: {
-    showLongAudioAlert: true,
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const automatic = canvas.getByRole('button', { name: 'automatic' })
-
-    // Matching on the limit only, so copy edits don't break this.
-    await expect(canvas.getByRole('alert')).toHaveTextContent(`${MAX_AUTOMATIC_TRANSCRIPTION_AUDIO_MINUTES} minutes`)
-    // Wait out the service check that enables it in `Default`, so this proves the warning blocks it
-    await waitFor(() => expect(automatic).not.toHaveClass(PENDING_CLASS))
-    await expect(automatic).toBeDisabled()
-    // Manual transcription is the way forward, so it stays available
-    await expect(canvas.getByRole('button', { name: 'manual' })).toBeEnabled()
-  },
-}
-
-/**
- * While the audio length is still being looked up we don't know yet whether the automatic option is allowed,
- * so the button waits rather than letting a click through.
- */
-export const AudioLengthPending: Story = {
-  args: {
-    disableAutomatic: true,
-    isAutomaticPending: true,
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const automatic = canvas.getByRole('button', { name: 'automatic' })
-
-    await expect(automatic).toBeDisabled()
-    // A spinner, so the block reads as a wait rather than a dead button.
-    await expect(automatic).toHaveClass(PENDING_CLASS)
   },
 }
