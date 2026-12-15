@@ -6,7 +6,7 @@ import ModalNew from '#/components/common/ModalNew'
 import Alert from '#/components/common/alert'
 import envStore from '#/envStore'
 
-interface TransferTeamOwnershipModalProps {
+interface RequestOwnershipTransferModalProps {
   username: string
   targetFullName?: string | null
   orgName: string
@@ -16,7 +16,7 @@ interface TransferTeamOwnershipModalProps {
   onConfirm: (showBillingDetails: boolean) => void
 }
 
-export default function TransferTeamOwnershipModal({
+export default function RequestOwnershipTransferModal({
   username,
   targetFullName,
   orgName,
@@ -24,7 +24,7 @@ export default function TransferTeamOwnershipModal({
   isSendingTransferRequest,
   onCancel,
   onConfirm,
-}: TransferTeamOwnershipModalProps) {
+}: RequestOwnershipTransferModalProps) {
   const recipientLabel = targetFullName ? `${targetFullName} (@${username})` : `@${username}`
   const [showBillingDetails, setShowBillingDetails] = useState(false)
   const [beforeRecipient, afterRecipient = ''] = t(

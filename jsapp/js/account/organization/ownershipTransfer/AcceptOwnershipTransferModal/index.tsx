@@ -18,11 +18,11 @@ import LoadingSpinner from '#/components/common/loadingSpinner'
 import envStore from '#/envStore'
 import { notify } from '#/utils'
 import BillingReviewStep from './BillingReviewStep'
-import { getOwnershipTransferModalState } from './ownershipTransferModalState'
+import { getAcceptModalState } from './acceptModalState'
 
 const getErrorStatus = (error: OrvalFetchError | null) => (error instanceof ServerError ? error.response.status : null)
 
-interface OwnershipTransferModalProps {
+interface AcceptOwnershipTransferModalProps {
   orgId: string
   transferUid: string
   opened: boolean
@@ -33,7 +33,12 @@ interface OwnershipTransferModalProps {
  * Lets the recipient of an organization ownership transfer request accept or decline it. Parent component is
  * responsible for knowing which transfer to display and when.
  */
-export default function OwnershipTransferModal({ orgId, transferUid, opened, onClose }: OwnershipTransferModalProps) {
+export default function AcceptOwnershipTransferModal({
+  orgId,
+  transferUid,
+  opened,
+  onClose,
+}: AcceptOwnershipTransferModalProps) {
   const ownershipTransferQuery = useOrganizationsOwnershipTransfersRetrieve<
     OrganizationOwnershipTransfer | undefined,
     OrvalFetchError
@@ -96,7 +101,7 @@ export default function OwnershipTransferModal({ orgId, transferUid, opened, onC
 
   const { data: authStatus } = useAuthStatus()
 
-  const state = getOwnershipTransferModalState({
+  const state = getAcceptModalState({
     isLoading: ownershipTransferQuery.isLoading,
     isLoadingError: ownershipTransferQuery.isLoadingError,
     fetchErrorStatus: getErrorStatus(ownershipTransferQuery.error),
@@ -263,3 +268,5 @@ export default function OwnershipTransferModal({ orgId, transferUid, opened, onC
     </ModalNew>
   )
 }
+
+export { useOwnershipTransferToShow } from './useOwnershipTransferToShow'
