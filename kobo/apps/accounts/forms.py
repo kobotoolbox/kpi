@@ -23,6 +23,8 @@ from .signup_fields import (
     validate_email_domain,
 )
 
+SSO_MANAGED_PASSWORD_ERROR = t('Cannot set password for SSO-managed accounts')
+
 
 class LoginForm(BaseLoginForm):
     def __init__(self, *args, **kwargs):
@@ -282,9 +284,7 @@ class ResetPasswordForm(BaseResetPasswordForm):
 
                 # if the only user was an sso-managed user, raise an error
                 if self.users == []:
-                    raise forms.ValidationError(
-                        t('Cannot set password for SSO-managed accounts')
-                    )
+                    raise forms.ValidationError(SSO_MANAGED_PASSWORD_ERROR)
         return cleaned
 
 
@@ -294,7 +294,5 @@ class UserTokenForm(BaseUserTokenForm):
         user = self.reset_user
         if user:
             if user_is_managed_by_sso(user):
-                raise forms.ValidationError(
-                    t('Cannot set password for SSO-managed accounts')
-                )
+                raise forms.ValidationError(SSO_MANAGED_PASSWORD_ERROR)
         return cleaned

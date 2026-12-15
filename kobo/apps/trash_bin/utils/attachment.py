@@ -12,6 +12,8 @@ from kobo.apps.openrosa.apps.logger.models.attachment import (
 from ..models.attachment import AttachmentTrash
 
 
+# Not called anymore: `AttachmentPurger` deletes the trashed attachments.
+# TODO remove with the old deletion tasks (DEV-3378)
 def delete_attachment(attachment_trash: AttachmentTrash):
     attachment = attachment_trash.attachment
     attachment_id = attachment.pk

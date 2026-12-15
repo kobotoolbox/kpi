@@ -88,6 +88,12 @@ export const meUpdateErrorsMock = ({
     HttpResponse.json({ ...(fieldErrors && { extra_details: fieldErrors }), ...(detail && { detail }) }, { status }),
   )
 
+/** DRF's own `Throttled` message, verbatim what a person would be shown */
+export const THROTTLED_MESSAGE = 'Request was throttled. Expected available in 120 seconds.'
+
+/** Too many wrong current passwords: the `login_failed` limit tripped */
+export const mePasswordChangeThrottledMock = () => meUpdateErrorsMock({ detail: THROTTLED_MESSAGE, status: 429 })
+
 /** A password change, checked the way the backend does: with 2FA on it needs a valid `mfa_code` too */
 export const mePasswordChangeMock = ({ isMfaActive }: { isMfaActive: boolean }) =>
   http.patch(ME_URL, async ({ request }) => {

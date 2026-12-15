@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: KoboToolbox\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 15:48+0000\n"
+"POT-Creation-Date: 2026-12-14 15:30+0000\n"
 "PO-Revision-Date: 2016-03-14 19:56+0000\n"
 "Last-Translator: Leszek Pietrzak <leszek@magicznyleszek.xyz>, 2023\n"
 "Language-Team: Chinese Simplified (http://app.transifex.com/kobotoolbox/kobotoolbox/language/zh-Hans/)\n"
@@ -2191,7 +2191,7 @@ msgstr ""
 msgid "Invalid submission - deprecatedID refers to an old version"
 msgstr ""
 
-#: kobo/apps/openrosa/libs/utils/middleware.py:253 kpi/exceptions.py:93
+#: kobo/apps/openrosa/libs/utils/middleware.py:253 kpi/exceptions.py:95
 msgid ""
 "Your access is restricted. Please reclaim your access by changing your "
 "password at ##koboform_url##/accounts/password/reset/."
@@ -2785,6 +2785,10 @@ msgstr ""
 msgid "This action is not supported for this question type"
 msgstr ""
 
+#: kobo/apps/user_reports/paginators.py:84
+msgid "Cannot be used with `cursor`."
+msgstr ""
+
 #: kobo/settings/base.py:353
 msgid ""
 "If you cannot access your authenticator app, please enter one of your backup"
@@ -2793,7 +2797,7 @@ msgid ""
 "email##)."
 msgstr "如果你无法访问身份验证器应用程序，请输入你其中一个备用验证码来替代。 如果你两者都无法访问，那么你将需要联系 [##support email##](mailto: ##support email##) 来请求帮助。"
 
-#: kobo/settings/base.py:641
+#: kobo/settings/base.py:655
 msgid ""
 "The password must be at least 10 characters long and contain 3 or more of "
 "the following: uppercase letters, lowercase letters, numbers, and special "
@@ -3026,47 +3030,47 @@ msgstr "找不到你尝试编辑的提交内容，或者你无权访问它。"
 msgid "Successful submission"
 msgstr ""
 
-#: kpi/exceptions.py:54
+#: kpi/exceptions.py:56
 msgid "Invalid payload for bulk updating of submissions"
 msgstr "批量提交的更新内容无效"
 
-#: kpi/exceptions.py:73
+#: kpi/exceptions.py:75
 msgid "Must call `asset.connect_deployment()` first"
 msgstr "必须先调用`asset.connect_deployment()`"
 
-#: kpi/exceptions.py:102
+#: kpi/exceptions.py:104
 msgid "Invalid search. Please try again"
 msgstr "无效搜索。 请重试"
 
-#: kpi/exceptions.py:107
+#: kpi/exceptions.py:109
 msgid "Deployment links to an unexpected KoboCAT XForm"
 msgstr ""
 
-#: kpi/exceptions.py:143
+#: kpi/exceptions.py:145
 msgid "An error occurred trying to duplicate the submission"
 msgstr "尝试重复提交时出错"
 
-#: kpi/exceptions.py:223
+#: kpi/exceptions.py:225
 msgid "The specified object has not been deployed"
 msgstr "指定对象尚未部署"
 
-#: kpi/exceptions.py:232
+#: kpi/exceptions.py:234
 msgid "Bad syntax"
 msgstr "语法错误"
 
-#: kpi/exceptions.py:237
+#: kpi/exceptions.py:239
 msgid "Not supported field lookup"
 msgstr "不支持字段查找"
 
-#: kpi/exceptions.py:242
+#: kpi/exceptions.py:244
 msgid "Too many relational filters in the search query"
 msgstr ""
 
-#: kpi/exceptions.py:265
+#: kpi/exceptions.py:276
 msgid "Your query is too short"
 msgstr "你的查询内容太短"
 
-#: kpi/exceptions.py:288
+#: kpi/exceptions.py:299
 msgid "The owner of this asset has exeeded their usage limit"
 msgstr ""
 
