@@ -77,7 +77,7 @@ class DefaultPagination(LimitOffsetPagination):
                     'type': ['string', 'null'],
                     'nullable': True,
                     'format': 'uri',
-                    'example': 'https://kf.kobotoolbox.org/api-endpoint/?{offset_param}=400&{limit_param}=100'.format(  # noqa E501
+                    'example': 'https://kf.kobotoolbox.org/api-endpoint/?{offset_param}=400&{limit_param}=100'.format(  # noqa: E501
                         offset_param=self.offset_query_param,
                         limit_param=self.limit_query_param,
                     ),
@@ -86,7 +86,7 @@ class DefaultPagination(LimitOffsetPagination):
                     'type': ['string', 'null'],
                     'nullable': True,
                     'format': 'uri',
-                    'example': 'https://kf.kobotoolbox.org/api-endpoint/?{offset_param}=200&{limit_param}=100'.format(  # noqa E501
+                    'example': 'https://kf.kobotoolbox.org/api-endpoint/?{offset_param}=200&{limit_param}=100'.format(  # noqa: E501
                         offset_param=self.offset_query_param,
                         limit_param=self.limit_query_param,
                     ),
@@ -165,14 +165,14 @@ class DefaultPagination(LimitOffsetPagination):
                 'name': self.offset_query_param,
                 'required': False,
                 'in': 'query',
-                'description': 'The initial index from which to return the results. Use with `limit`.',  # noqa E501
+                'description': 'The initial index from which to return the results. Use with `limit`.',  # noqa: E501
                 'schema': {'type': 'integer'},
             },
             {
                 'name': self.limit_query_param,
                 'required': False,
                 'in': 'query',
-                'description': 'Number of results to return per page. Use with `start`.',  # noqa E501
+                'description': 'Number of results to return per page. Use with `start`.',  # noqa: E501
                 'schema': {'type': 'integer'},
             },
             {

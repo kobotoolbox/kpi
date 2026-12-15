@@ -99,7 +99,7 @@ class TestOneTimeAuthentication(BaseTestCase):
         ):
             # assume the submission works, we don't actually care
             with patch(
-                'kobo.apps.openrosa.apps.api.viewsets.xform_submission_api.XFormSubmissionApi.create', # noqa
+                'kobo.apps.openrosa.apps.api.viewsets.xform_submission_api.XFormSubmissionApi.create',  # noqa: E501
                 return_value=HttpResponse(status=200),
             ):
                 # try OpenRosa endpoint

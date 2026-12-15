@@ -1,4 +1,3 @@
-# coding: utf-8
 import requests
 from django.http import HttpRequest
 from django.test import LiveServerTestCase

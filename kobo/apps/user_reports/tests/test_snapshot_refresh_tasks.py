@@ -15,7 +15,8 @@ from kobo.apps.user_reports.models import (
     BillingAndUsageSnapshotStatus,
 )
 from kobo.apps.user_reports.tasks import LOCK_KEY, refresh_user_report_snapshots
-from kpi.tests.utils import (  # noqa: F401 registers Organization.slug gen
+# Registers the Organization.slug generator
+from kpi.tests.utils import (  # noqa: F401
     baker_generators,
 )
 

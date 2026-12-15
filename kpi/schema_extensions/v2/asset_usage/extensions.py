@@ -14,14 +14,14 @@ class AssetUsageURLFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class AssetUsageCurrentPeriodFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.asset_usage.fields.AssetUsageCurrentPeriodField'  # noqa
+    target_class = 'kpi.schema_extensions.v2.asset_usage.fields.AssetUsageCurrentPeriodField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return GENERIC_NLP_OBJECT_SCHEMA
 
 
 class AssetUsageAllPeriodFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.asset_usage.fields.AssetUsageAllTimePeriodField'  # noqa
+    target_class = 'kpi.schema_extensions.v2.asset_usage.fields.AssetUsageAllTimePeriodField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return GENERIC_NLP_OBJECT_SCHEMA

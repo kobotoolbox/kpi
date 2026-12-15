@@ -47,15 +47,15 @@ class ScimSchemasAPITests(APITestCase):
         USER_METADATA_FIELDS=[
             {
                 'name': 'organization',
-                'scim_mapping': f'{SCIM_SCHEMA_EXTENSION_USER}.organization',  # noqa E501
+                'scim_mapping': f'{SCIM_SCHEMA_EXTENSION_USER}.organization',  # noqa: E501
             },
             {
                 'name': 'country',
-                'scim_mapping': f'{SCIM_SCHEMA_EXTENSION_USER}.country',  # noqa E501
+                'scim_mapping': f'{SCIM_SCHEMA_EXTENSION_USER}.country',  # noqa: E501
             },
             {
                 'name': 'bio',
-                'scim_mapping': f'{SCIM_SCHEMA_EXTENSION_USER}.bio',  # noqa E501
+                'scim_mapping': f'{SCIM_SCHEMA_EXTENSION_USER}.bio',  # noqa: E501
             },
         ]
     )
@@ -96,7 +96,7 @@ class ScimSchemasAPITests(APITestCase):
         USER_METADATA_FIELDS=[
             {
                 'name': 'organization',
-                'scim_mapping': f'{SCIM_SCHEMA_EXTENSION_USER}.organization',  # noqa E501
+                'scim_mapping': f'{SCIM_SCHEMA_EXTENSION_USER}.organization',  # noqa: E501
             }
         ]
     )
@@ -120,7 +120,7 @@ class ScimSchemasAPITests(APITestCase):
         USER_METADATA_FIELDS=[
             {
                 'name': 'organization',
-                'scim_mapping': f'{SCIM_SCHEMA_EXTENSION_USER}.organization',  # noqa E501
+                'scim_mapping': f'{SCIM_SCHEMA_EXTENSION_USER}.organization',  # noqa: E501
             }
         ]
     )

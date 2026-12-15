@@ -1,4 +1,3 @@
-# coding: utf-8
 from allauth.mfa.models import Authenticator
 from django.contrib import admin, messages
 from django.core.exceptions import ValidationError

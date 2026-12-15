@@ -1,4 +1,3 @@
-# coding: utf-8
 from functools import wraps
 
 from kobo.apps.openrosa.apps.logger.models import XForm
