@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { renderHook, waitFor } from '@testing-library/react'
 import { createElement } from 'react'
 import { ServerError } from '#/api/ServerError'
 import type { UserAssetSettingsSettings } from '#/api/models/userAssetSettingsSettings'
@@ -230,12 +230,12 @@ describe('tableStore', () => {
     const { result } = renderTableSettingsQuery()
     await waitFor(() => chai.expect(result.current.data).to.deep.equal({}))
 
-    await act(async () => {
-      tableStore.setFrozenColumn('Age', true)
-      await settle()
-    })
+    tableStore.setFrozenColumn('Age', true)
 
-    chai.expect(result.current.data).to.deep.equal({ [DATA_TABLE_SETTINGS.FROZEN_COLUMN]: ['Age'] })
+    // react-query tells React on a timer, so a fixed `settle` can miss it.
+    await waitFor(() =>
+      chai.expect(result.current.data).to.deep.equal({ [DATA_TABLE_SETTINGS.FROZEN_COLUMN]: ['Age'] }),
+    )
   })
 
   it('should not retry settings the server failed to load', async () => {
