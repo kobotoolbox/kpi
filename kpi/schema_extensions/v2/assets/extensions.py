@@ -25,7 +25,6 @@ from .schema import (
     ASSET_EXPORT_SETTINGS_SCHEMA,
     ASSET_FIELDS_SCHEMA,
     ASSET_SETTINGS_SCHEMA,
-    ASSET_TABLE_SETTINGS_SCHEMA,
     ASSIGNABLE_PERMISSION_SCHEMA,
     CUSTOM_REPORT_SETTINGS_SCHEMA,
     MAP_STYLES_SCHEMA,
@@ -589,7 +588,6 @@ class SettingsFieldExtension(OpenApiSerializerFieldExtension):
                 'organization': NULLABLE_STRING_SCHEMA,
                 'country_codes': GENERIC_ARRAY_SCHEMA,
                 'operational_purpose': nullable_label_value_pair_schema,
-                'data-table': ASSET_TABLE_SETTINGS_SCHEMA,
             }
         )
 

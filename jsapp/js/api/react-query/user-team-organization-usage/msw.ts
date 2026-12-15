@@ -293,28 +293,6 @@ export const getOrganizationsAssetsRetrieveResponseMock = (
           },
           null,
         ]),
-        'data-table': faker.helpers.arrayElement([
-          {
-            'selected-columns': faker.helpers.arrayElement([
-              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
-                faker.string.alpha({ length: { min: 10, max: 20 } }),
-              ),
-              null,
-            ]),
-            'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-            'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-            'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
-            'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-            'sort-by': faker.helpers.arrayElement([
-              {
-                fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
-              },
-              null,
-            ]),
-          },
-          undefined,
-        ]),
       },
       undefined,
     ]),

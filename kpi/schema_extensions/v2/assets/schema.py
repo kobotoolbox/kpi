@@ -7,10 +7,7 @@ from drf_spectacular.types import OpenApiTypes
 from formpack.constants import VALID_EXPORT_TYPES, VALID_MULTIPLE_SELECTS
 
 from kobo.apps.project_ownership.models.choices import InviteStatusChoices
-from kpi.schema_extensions.v2.generic.schema import (
-    NULLABLE_ARRAY_SCHEMA,
-    NULLABLE_STRING_SCHEMA,
-)
+from kpi.schema_extensions.v2.generic.schema import NULLABLE_STRING_SCHEMA
 
 """
 Common schemas to avoid redundancy
@@ -143,30 +140,6 @@ CUSTOM_REPORT_SETTINGS_SCHEMA = build_object_type(
             additionalProperties=REPORT_STYLE_SCHEMA,
         ),
     },
-)
-
-ASSET_TABLE_SETTINGS_SCHEMA = build_object_type(
-    properties={
-        'selected-columns': NULLABLE_ARRAY_SCHEMA,
-        'frozen-column': NULLABLE_STRING_SCHEMA,
-        'show-group-name': {'type': ['boolean', 'null'], 'nullable': True},
-        'translation-index': {'type': ['integer', 'null'], 'nullable': True},
-        'show-hxl-tags': {'type': ['boolean', 'null'], 'nullable': True},
-        'sort-by': {
-            **build_object_type(
-                required=['fieldId', 'value'],
-                properties={
-                    'fieldId': build_basic_type(OpenApiTypes.STR),
-                    'value': {
-                        'type': 'string',
-                        'enum': ['ASCENDING', 'DESCENDING'],
-                    },
-                },
-            ),
-            'type': ['object', 'null'],
-            'nullable': True,
-        },
-    }
 )
 
 PROJECT_OWNERSHIP_SCHEMA = {

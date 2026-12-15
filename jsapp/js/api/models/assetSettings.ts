@@ -11,7 +11,6 @@
  */
 import type { AssetSettingsCollectsPii } from './assetSettingsCollectsPii'
 import type { AssetSettingsCountry } from './assetSettingsCountry'
-import type { AssetSettingsDataTable } from './assetSettingsDataTable'
 import type { AssetSettingsOperationalPurpose } from './assetSettingsOperationalPurpose'
 import type { AssetSettingsSector } from './assetSettingsSector'
 
@@ -27,5 +26,4 @@ export type AssetSettings = {
   country_codes?: string[]
   /** @nullable */
   operational_purpose?: AssetSettingsOperationalPurpose
-  'data-table'?: AssetSettingsDataTable
 }

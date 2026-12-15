@@ -125,28 +125,6 @@ export const getAssetsListResponseMock = (
           },
           null,
         ]),
-        'data-table': faker.helpers.arrayElement([
-          {
-            'selected-columns': faker.helpers.arrayElement([
-              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
-                faker.string.alpha({ length: { min: 10, max: 20 } }),
-              ),
-              null,
-            ]),
-            'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-            'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-            'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
-            'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-            'sort-by': faker.helpers.arrayElement([
-              {
-                fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
-              },
-              null,
-            ]),
-          },
-          undefined,
-        ]),
       },
       undefined,
     ]),
@@ -811,28 +789,6 @@ export const getAssetsCreateResponseMock = (overrideResponse: Partial<Extract<As
         },
         null,
       ]),
-      'data-table': faker.helpers.arrayElement([
-        {
-          'selected-columns': faker.helpers.arrayElement([
-            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
-              faker.string.alpha({ length: { min: 10, max: 20 } }),
-            ),
-            null,
-          ]),
-          'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-          'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-          'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
-          'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-          'sort-by': faker.helpers.arrayElement([
-            {
-              fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
-              value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
-            },
-            null,
-          ]),
-        },
-        undefined,
-      ]),
     },
     undefined,
   ]),
@@ -1491,28 +1447,6 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
               value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
             },
             null,
-          ]),
-          'data-table': faker.helpers.arrayElement([
-            {
-              'selected-columns': faker.helpers.arrayElement([
-                Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
-                  faker.string.alpha({ length: { min: 10, max: 20 } }),
-                ),
-                null,
-              ]),
-              'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-              'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-              'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
-              'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-              'sort-by': faker.helpers.arrayElement([
-                {
-                  fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                  value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
-                },
-                null,
-              ]),
-            },
-            undefined,
           ]),
         },
         undefined,
@@ -2200,28 +2134,6 @@ export const getAssetsRetrieveResponseMock = (overrideResponse: Partial<Extract<
               value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
             },
             null,
-          ]),
-          'data-table': faker.helpers.arrayElement([
-            {
-              'selected-columns': faker.helpers.arrayElement([
-                Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
-                  faker.string.alpha({ length: { min: 10, max: 20 } }),
-                ),
-                null,
-              ]),
-              'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-              'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-              'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
-              'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-              'sort-by': faker.helpers.arrayElement([
-                {
-                  fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                  value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
-                },
-                null,
-              ]),
-            },
-            undefined,
           ]),
         },
         undefined,
@@ -2912,28 +2824,6 @@ export const getAssetsPartialUpdateResponseMock = (overrideResponse: Partial<Ext
         },
         null,
       ]),
-      'data-table': faker.helpers.arrayElement([
-        {
-          'selected-columns': faker.helpers.arrayElement([
-            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
-              faker.string.alpha({ length: { min: 10, max: 20 } }),
-            ),
-            null,
-          ]),
-          'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-          'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-          'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
-          'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-          'sort-by': faker.helpers.arrayElement([
-            {
-              fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
-              value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
-            },
-            null,
-          ]),
-        },
-        undefined,
-      ]),
     },
     undefined,
   ]),
@@ -3610,28 +3500,6 @@ export const getAssetsDeploymentRetrieveResponseMock = (
           },
           null,
         ]),
-        'data-table': faker.helpers.arrayElement([
-          {
-            'selected-columns': faker.helpers.arrayElement([
-              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
-                faker.string.alpha({ length: { min: 10, max: 20 } }),
-              ),
-              null,
-            ]),
-            'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-            'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-            'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
-            'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-            'sort-by': faker.helpers.arrayElement([
-              {
-                fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
-              },
-              null,
-            ]),
-          },
-          undefined,
-        ]),
       },
       undefined,
     ]),
@@ -4302,28 +4170,6 @@ export const getAssetsDeploymentCreateResponseMock = (
           },
           null,
         ]),
-        'data-table': faker.helpers.arrayElement([
-          {
-            'selected-columns': faker.helpers.arrayElement([
-              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
-                faker.string.alpha({ length: { min: 10, max: 20 } }),
-              ),
-              null,
-            ]),
-            'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-            'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-            'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
-            'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-            'sort-by': faker.helpers.arrayElement([
-              {
-                fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
-              },
-              null,
-            ]),
-          },
-          undefined,
-        ]),
       },
       undefined,
     ]),
@@ -4993,28 +4839,6 @@ export const getAssetsDeploymentPartialUpdateResponseMock = (
             value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
           },
           null,
-        ]),
-        'data-table': faker.helpers.arrayElement([
-          {
-            'selected-columns': faker.helpers.arrayElement([
-              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
-                faker.string.alpha({ length: { min: 10, max: 20 } }),
-              ),
-              null,
-            ]),
-            'frozen-column': faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-            'show-group-name': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-            'translation-index': faker.helpers.arrayElement([faker.number.int(), null]),
-            'show-hxl-tags': faker.helpers.arrayElement([faker.datatype.boolean(), null]),
-            'sort-by': faker.helpers.arrayElement([
-              {
-                fieldId: faker.string.alpha({ length: { min: 10, max: 20 } }),
-                value: faker.helpers.arrayElement(['ASCENDING', 'DESCENDING'] as const),
-              },
-              null,
-            ]),
-          },
-          undefined,
         ]),
       },
       undefined,

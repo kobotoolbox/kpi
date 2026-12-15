@@ -15883,52 +15883,6 @@ components:
                 value:
                   type: string
               nullable: true
-            data-table:
-              type: object
-              properties:
-                selected-columns:
-                  type:
-                  - array
-                  - 'null'
-                  items:
-                    type: string
-                  nullable: true
-                frozen-column:
-                  type:
-                  - string
-                  - 'null'
-                  nullable: true
-                show-group-name:
-                  type:
-                  - boolean
-                  - 'null'
-                  nullable: true
-                translation-index:
-                  type:
-                  - integer
-                  - 'null'
-                  nullable: true
-                show-hxl-tags:
-                  type:
-                  - boolean
-                  - 'null'
-                  nullable: true
-                sort-by:
-                  type:
-                  - object
-                  - 'null'
-                  properties:
-                    fieldId:
-                      type: string
-                    value:
-                      type: string
-                      enum:
-                      - ASCENDING
-                      - DESCENDING
-                  required:
-                  - fieldId
-                  - value
-                  nullable: true
         asset_type:
           $ref: '#/components/schemas/AssetTypeEnum'
         files:
