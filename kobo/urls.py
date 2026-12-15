@@ -17,6 +17,8 @@ from kobo.apps.accounts.views import (
     HeadlessManageTOTPView,
     HeadlessMfaAuthenticateView,
     HeadlessMfaReauthenticateView,
+    HeadlessRequestPasswordResetView,
+    HeadlessResetPasswordView,
 )
 from kobo.apps.kobo_scim.provisioning import SocialAccountProvisioningHTMLView
 from kpi.utils.spectacular_processing import (
@@ -50,6 +52,8 @@ HEADLESS_URLPATTERNS = replace_route_views(
         'mfa:reauthenticate': HeadlessMfaReauthenticateView,
         'mfa:manage_totp': HeadlessManageTOTPView,
         'mfa:manage_recovery_codes': HeadlessManageRecoveryCodesView,
+        'account:request_password_reset': HeadlessRequestPasswordResetView,
+        'account:reset_password': HeadlessResetPasswordView,
     },
 )
 
