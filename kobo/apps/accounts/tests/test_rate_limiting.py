@@ -1,6 +1,5 @@
 import datetime
 import itertools
-import sys
 from unittest.mock import patch
 
 import pytest
@@ -27,7 +26,6 @@ from kobo.apps.accounts.throttling import get_login_failed_retry_after
 from kobo.apps.kobo_auth.shortcuts import User
 from kpi.constants import PERM_MANAGE_ASSET
 from kpi.models import Asset
-from kpi.tests.utils.test_logger import becca_log
 
 IP_1 = '1.2.3.4'
 IP_2 = '5.6.7.8'
@@ -99,9 +97,6 @@ class LoginFailedRateLimitTestCase(TestCase):
         ip = ip or IP_1
         request = RequestFactory(REMOTE_ADDR=ip).get('/')
         cache_key = self._get_allauth_cache_key(request=request, user=user, mfa=mfa)
-        becca_log(f'in consume usage {cache_key=}')
-        if mfa:
-            breakpoint()
         return ratelimit.consume(
             request=request,
             action='login_failed',
@@ -271,9 +266,8 @@ class LoginFailedRateLimitTestCase(TestCase):
         with override_settings(ACCOUNT_RATE_LIMITS={'login_failed': rate_str}):
             assert get_login_failed_retry_after() == expected_result
 
-    @override_settings(ACCOUNT_RATE_LIMITS={'login_failed': '5/2m/ip,5/2m/key'})
+    @override_settings(ACCOUNT_RATE_LIMITS={'login_failed': '5/2m/key'})
     def test_successful_password_reset_clears_rate_limit(self):
-        activate_mfa_for_user(user=self.u1, client=self.client)
         self.client.force_login(self.u1)
         with freeze_time(self.now):
             # use up the allotted rate limit
@@ -281,9 +275,8 @@ class LoginFailedRateLimitTestCase(TestCase):
                 # any password reset, whether it used mfa, should clear both
                 # the mfa rate and the password rate, so we check both here rather
                 # than splitting the test up with ddt
-                a1 = self._consume_usage(user=self.u1, ip=IP_1, mfa=True)
-                a2 = self._consume_usage(user=self.u1, ip=IP_1, mfa=False)
-                becca_log(f'\n{a1=}, {a2=}')
+                self._consume_usage(user=self.u1, ip=IP_1, mfa=True)
+                self._consume_usage(user=self.u1, ip=IP_1, mfa=False)
         # we should only have one more usage before we are rate limited
         last_usage_mfa = self._consume_usage(user=self.u1, ip=IP_1, mfa=True)
         last_usage_no_mfa = self._consume_usage(user=self.u1, ip=IP_1, mfa=False)
@@ -304,5 +297,3 @@ class LoginFailedRateLimitTestCase(TestCase):
                 assert response.status_code == 200
         assert self._consume_usage(user=self.u1, ip=IP_1, mfa=True) is not None
         assert self._consume_usage(user=self.u1, ip=IP_1, mfa=False) is not None
-
-

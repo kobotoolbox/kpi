@@ -4,16 +4,12 @@ from contextlib import contextmanager
 import constance
 from allauth.account.adapter import get_adapter
 from allauth.core.internal import ratelimit
-from allauth.core.internal.ratelimit import (
-    get_rates,
-    get_cache_key
-)
+from allauth.core.internal.ratelimit import get_cache_key, get_rates
 from django.core.cache import cache
 from rest_framework.exceptions import APIException, Throttled
 from rest_framework.throttling import SimpleRateThrottle
 
 from kobo.apps.kobo_auth.shortcuts import User
-from kpi.tests.utils.test_logger import becca_log
 
 
 class EmailConfirmationRequestEmailThrottle(SimpleRateThrottle):
