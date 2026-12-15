@@ -356,7 +356,7 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
                   )}
                   <Group pt='md' justify='flex-end'>
                     {pendingFile && (
-                      <ButtonNew variant='light' size='lg' onClick={() => setPendingFile(null)}>
+                      <ButtonNew disabled={isFileUploading} variant='light' onClick={() => setPendingFile(null)}>
                         {t('Back')}
                       </ButtonNew>
                     )}
