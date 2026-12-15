@@ -8,7 +8,6 @@ import {
   goToPage,
   readNextParam,
   resolveNextRoute,
-  shouldFollowNextWithSession,
 } from './nextUrl'
 
 const origin = { origin: 'https://kf.kobotoolbox.org', pathname: '/' }
@@ -59,7 +58,7 @@ describe('resolveNextRoute', () => {
     chai.expect(resolveNextRoute('/kpi/#/projects/home', prefixedOrigin)).to.equal('/projects/home')
   })
 
-  it('reads a Django page as an absolute URL, keeping its query string', () => {
+  it('reads any other page on this site as an absolute URL, keeping its query string', () => {
     chai.expect(resolveNextRoute(OAUTH_CONSENT, origin)).to.equal(OAUTH_CONSENT_URL)
     chai.expect(resolveNextRoute(OAUTH_CONSENT_URL, origin)).to.equal(OAUTH_CONSENT_URL)
     chai
@@ -67,13 +66,13 @@ describe('resolveNextRoute', () => {
       .to.equal('https://kf.kobotoolbox.org/admin/login/?next=/admin/')
   })
 
-  it('reads a Django page on a prefixed deployment, prefix and all', () => {
+  it('reads another page on a prefixed deployment, prefix and all', () => {
     chai
       .expect(resolveNextRoute(`/kpi${OAUTH_CONSENT}`, prefixedOrigin))
       .to.equal(`https://kf.kobotoolbox.org/kpi${OAUTH_CONSENT}`)
   })
 
-  it('reads a hash route under a Django page as that page, without the fragment', () => {
+  it('reads a hash route under another page as that page, without the fragment', () => {
     chai
       .expect(resolveNextRoute('/admin/auth/user/#/projects/home', origin))
       .to.equal('https://kf.kobotoolbox.org/admin/auth/user/')
@@ -137,7 +136,7 @@ describe('getUrlForNextRoute', () => {
     chai.expect(getUrlForNextRoute(null, PREFIXED_ROOT)).to.equal('https://kf.example.org/kpi/')
   })
 
-  it('leaves for a Django page as it is', () => {
+  it('leaves for any other page as it is', () => {
     chai.expect(getUrlForNextRoute(OAUTH_CONSENT_URL, PREFIXED_ROOT)).to.equal(OAUTH_CONSENT_URL)
   })
 })
@@ -200,7 +199,7 @@ describe('getAuthRouteWithNext', () => {
     chai.expect(getAuthRouteWithNext(AUTH_ROUTES.RESET_PASSWORD, null)).to.equal(AUTH_ROUTES.RESET_PASSWORD)
   })
 
-  it('carries a Django page outside the fragment', () => {
+  it('carries any other page outside the fragment', () => {
     chai
       .expect(getAuthRouteWithNext(AUTH_ROUTES.RESET_PASSWORD, OAUTH_CONSENT_URL))
       .to.equal(
@@ -234,28 +233,5 @@ describe('getLoginRouteWithNext', () => {
     chai
       .expect(getLoginRouteWithNext(ACCOUNT_ROUTES.SECURITY))
       .to.equal(`${AUTH_ROUTES.LOGIN}?next=%2F%23%2Faccount%2Fsecurity`)
-  })
-})
-
-describe('shouldFollowNextWithSession', () => {
-  beforeEach(() => {
-    sessionStorage.clear()
-  })
-
-  it('follows a route every time, since a route never sends a session back here', () => {
-    chai.expect(shouldFollowNextWithSession('/projects/home')).to.equal(true)
-    chai.expect(shouldFollowNextWithSession('/projects/home')).to.equal(true)
-  })
-
-  it('follows a Django page once, since coming back means it turned the session away', () => {
-    chai.expect(shouldFollowNextWithSession(OAUTH_CONSENT_URL)).to.equal(true)
-    chai.expect(shouldFollowNextWithSession(OAUTH_CONSENT_URL)).to.equal(false)
-  })
-
-  it('follows a Django page again once another one came in between', () => {
-    shouldFollowNextWithSession(OAUTH_CONSENT_URL)
-    shouldFollowNextWithSession('https://kf.kobotoolbox.org/admin/')
-
-    chai.expect(shouldFollowNextWithSession(OAUTH_CONSENT_URL)).to.equal(true)
   })
 })

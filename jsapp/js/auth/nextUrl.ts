@@ -3,15 +3,16 @@ import { AUTH_ROUTES, ROUTES } from '#/router/routerConstants'
 
 // Reading and writing `?next=` - where to go once authentication is out of the way.
 //
-// `next` can come from anywhere, so only this site is accepted: a hash route of this app or any Django page, like
-// OAuth2 consent or `/admin/`. Everything else falls back to the site root.
+// `next` can come from anywhere, so only this site is accepted: a route of this app, or any other page on this site,
+// like OAuth2 consent or `/admin/`. Everything else falls back to the site root. This needs the backend to answer a
+// signed-in user it turns away with a 403: sending them back to log in would loop.
 
 /** Just the bits of `window.location` we use */
 type Origin = Pick<Location, 'origin' | 'pathname'>
 
-/** Whether a resolved `next` is a Django page: those resolve to absolute URLs, routes to paths */
-function isDjangoPage(next: string): boolean {
-  return !next.startsWith('/')
+/** Whether a resolved `next` is a route of this app: routes resolve to paths, other pages to absolute URLs */
+function isAppRoute(next: string): boolean {
+  return next.startsWith('/')
 }
 
 /**
@@ -23,8 +24,8 @@ export function readNextParam(windowSearch: string, routeSearch: string): string
 }
 
 /**
- * Returns the `next` route name, or the absolute URL of a Django page (preserving the original query string and
- * excluding any `#` hash), or `null` if it is off this site or the app root itself.
+ * Returns the `next` route name, or the absolute URL of any other page on this site (preserving the original query
+ * string and excluding any `#` hash), or `null` if it is off this site or the app root itself.
  */
 export function resolveNextRoute(rawNext: string | null, origin: Origin): string | null {
   if (!rawNext) {
@@ -44,7 +45,8 @@ export function resolveNextRoute(rawNext: string | null, origin: Origin): string
     return null
   }
 
-  // Any other path is a Django page. `/` counts as the app too, so this keeps working wherever `KPI_PREFIX` puts it.
+  // Any other path is a page outside the app. `/` counts as the app too, so this keeps working wherever `KPI_PREFIX`
+  // puts it.
   if (url.pathname !== origin.pathname && url.pathname !== '/') {
     return `${url.origin}${url.pathname}${url.search}`
   }
@@ -57,24 +59,6 @@ export function resolveNextRoute(rawNext: string | null, origin: Origin): string
   // would bounce somebody back where they came from.
   const [path] = routePath.split('?')
   return isAuthenticationScreen(path) ? null : routePath
-}
-
-/** The last Django page followed for somebody already signed in, per tab */
-const FOLLOWED_PAGE_STORAGE_KEY = 'kpiFollowedNextPage'
-
-/**
- * Whether to follow `next` for somebody who arrived already signed in. Django only sends them here when a page turned
- * them away, say `/admin/` for a non-staff user, so the same page is never followed twice in a row.
- */
-export function shouldFollowNextWithSession(next: string): boolean {
-  if (!isDjangoPage(next)) {
-    return true
-  }
-  if (sessionStorage.getItem(FOLLOWED_PAGE_STORAGE_KEY) === next) {
-    return false
-  }
-  sessionStorage.setItem(FOLLOWED_PAGE_STORAGE_KEY, next)
-  return true
 }
 
 /** Screens that exist only to send you onward, which is why `next` must never point at one */
@@ -92,7 +76,7 @@ export function getAuthRouteWithNext(authRoute: string, currentRoute: string | n
   if (isAuthenticationScreen(currentPath)) {
     return authRoute
   }
-  const params = new URLSearchParams({ next: isDjangoPage(currentRoute) ? currentRoute : `/#${currentRoute}` })
+  const params = new URLSearchParams({ next: isAppRoute(currentRoute) ? `/#${currentRoute}` : currentRoute })
   return `${authRoute}?${params}`
 }
 
@@ -108,7 +92,7 @@ export function getLoginRouteWithNext(currentRoute: string | null): string {
  * config and `/environment` at boot, and a route change refetches none of it.
  *
  * A route is built from {@link ROOT_URL}, so an instance served under `KPI_PREFIX` lands in its own app, not the bare
- * origin. A Django page is already absolute.
+ * origin. Any other page is already absolute.
  *
  * @param appRootUrl for testing
  */
@@ -116,7 +100,7 @@ export function getUrlForNextRoute(next: string | null, appRootUrl = ROOT_URL): 
   if (next === null) {
     return `${appRootUrl}/`
   }
-  return isDjangoPage(next) ? next : `${appRootUrl}/#${next}`
+  return isAppRoute(next) ? `${appRootUrl}/#${next}` : next
 }
 
 /** Just the bits of `window` leaving a page needs */
