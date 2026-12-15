@@ -1665,47 +1665,25 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
 
     def __get_submissions_in_xml(self, **params) -> Generator[str, None, None]:
         """
-        Retrieve submissions directly from PostgreSQL.
-        Submissions can be filtered with `params`.
+        Retrieve the XML of submissions from PostgreSQL.
+
+        MongoDB filters and paginates the submissions with `params`, and
+        counts them.
         """
+
         params.pop('for_output', False)
-        mongo_filters = ['query', 'permission_filters']
-        use_mongo = any(
-            mongo_filter in mongo_filters
-            for mongo_filter in params
-            if params.get(mongo_filter) is not None
-        )
-
-        if use_mongo:
-            # We use Mongo to retrieve matching instances.
-            params['fields'] = ['_id']
-            # Force `sort` by `_id` for Mongo
-            # See FIXME about sort in `BaseDeploymentBackend.validate_submission_list_params()`  # noqa: E501
-            params['sort'] = {'_id': 1}
-            submissions, count = MongoHelper.get_instances(
-                self.mongo_userform_id, **params
-            )
-            submission_ids = [submission.get('_id') for submission in submissions]
-            self.current_submission_count = count
-
-        queryset = Instance.objects.filter(xform_id=self.xform_id)
-
-        if len(submission_ids) > 0 or use_mongo:
-            queryset = queryset.filter(id__in=submission_ids)
+        params['fields'] = ['_id']
+        # See FIXME about sort in `BaseDeploymentBackend.validate_submission_list_params()`  # noqa: E501
+        params['sort'] = {'_id': 1}
+        submissions, count = MongoHelper.get_instances(self.mongo_userform_id, **params)
+        submission_ids = [submission['_id'] for submission in submissions]
 
         # Python-only attribute used by `kpi.views.v2.data.DataViewSet.list()`
-        if not use_mongo:
-            self.current_submission_count = queryset.count()
+        self.current_submission_count = count
 
-        # Force Sort by id
-        # See FIXME about sort in `BaseDeploymentBackend.validate_submission_list_params()`  # noqa: E501
-        queryset = queryset.order_by('id')
-
-        # When using Mongo, data is already paginated,
-        # no need to do it with PostgreSQL too.
-        if not use_mongo:
-            offset = params.get('start')
-            limit = offset + params.get('limit')
-            queryset = queryset[offset:limit]
-
-        return (lazy_instance.xml for lazy_instance in queryset)
+        queryset = (
+            Instance.objects.filter(xform_id=self.xform_id, id__in=submission_ids)
+            .order_by('id')
+            .values_list('xml', flat=True)
+        )
+        return (xml for xml in queryset)
