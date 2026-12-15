@@ -9,7 +9,7 @@ from django.core.paginator import Paginator
 def copy_from_in_app_message_to_markdownx_uploader(apps, schema_editor):
 
     InAppMessageFile = apps.get_model('help', 'InAppMessageFile')  # noqa
-    MarkdownxUploaderFile = apps.get_model('markdownx_uploader', 'MarkdownxUploaderFile')  # noqa
+    MarkdownxUploaderFile = apps.get_model('markdownx_uploader', 'MarkdownxUploaderFile')  # noqa: E501
 
     page_size = 10000
     paginator = Paginator(
@@ -31,7 +31,7 @@ def copy_from_in_app_message_to_markdownx_uploader(apps, schema_editor):
 def copy_from_markdownx_uploader_to_in_app_message(apps, schema_editor):
 
     InAppMessageFile = apps.get_model('help', 'InAppMessageFile')  # noqa
-    MarkdownxUploaderFile = apps.get_model('markdownx_uploader', 'MarkdownxUploaderFile')  # noqa
+    MarkdownxUploaderFile = apps.get_model('markdownx_uploader', 'MarkdownxUploaderFile')  # noqa: E501
 
     page_size = 10000
     paginator = Paginator(

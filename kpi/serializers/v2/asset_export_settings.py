@@ -1,4 +1,3 @@
-# coding: utf-8
 from django.utils.translation import gettext as t
 from formpack.constants import (
     EXPORT_SETTING_FIELDS,

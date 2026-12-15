@@ -1,4 +1,3 @@
-# coding: utf-8
 import os
 
 from ddt import data, ddt, unpack

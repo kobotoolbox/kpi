@@ -188,7 +188,7 @@ class SignupExtraFieldsForm(forms.Form):
     #       are saved to ExtraUserDetail, via django-allauth internals
     # SEE:
     #     - AccountAdapter (save_user) in kobo/apps/accounts/adapter.py
-    #     - https://docs.allauth.org/en/latest/account/advanced.html#creating-and-populating-user-instances    # noqa
+    #     - https://docs.allauth.org/en/latest/account/advanced.html#creating-and-populating-user-instances  # noqa: E501
     newsletter_subscription = forms.BooleanField(
         label=USER_METADATA_DEFAULT_LABELS['newsletter_subscription'],
         required=False,

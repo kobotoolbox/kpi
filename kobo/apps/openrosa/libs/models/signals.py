@@ -1,4 +1,3 @@
-# coding: utf-8
 import django.dispatch
 
 from kobo.apps.openrosa.apps.logger.models import XForm

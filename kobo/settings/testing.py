@@ -41,8 +41,8 @@ ENKETO_INTERNAL_URL = 'http://enketo.mock'
 # cached values
 CONSTANCE_DATABASE_CACHE_BACKEND = None
 
-if 'djstripe' not in INSTALLED_APPS:  # noqa F405
-    INSTALLED_APPS += ('djstripe', 'kobo.apps.stripe')  # noqa F405
+if 'djstripe' not in INSTALLED_APPS:  # noqa: F405
+    INSTALLED_APPS += ('djstripe', 'kobo.apps.stripe')  # noqa: F405
 STRIPE_ENABLED = True
 
 WEBPACK_LOADER['DEFAULT'][
@@ -79,7 +79,7 @@ KOBOCAT_MEDIA_ROOT = os.environ.get('KOBOCAT_MEDIA_ROOT', '/tmp/kobocat_test_med
 # the moto fixture (conftest.py) can create them. Real bucket names must not
 # leak in or tests would require a real S3 connection.
 # When S3 is not configured, the default FileSystemStorage is kept as-is.
-if STORAGES['default']['BACKEND'].endswith('S3Boto3Storage'):  # noqa F405
+if STORAGES['default']['BACKEND'].endswith('S3Boto3Storage'):  # noqa: F405
     AWS_S3_REGION_NAME = 'us-east-1'
     AWS_STORAGE_BUCKET_NAME = 'test-bucket'
     AWS_PRIVATE_STORAGE_BUCKET_NAME = 'test-bucket'
@@ -101,6 +101,6 @@ if xdist_worker := os.environ.get('PYTEST_XDIST_WORKER'):
     worker_index = int(xdist_worker.removeprefix('gw'))
     for cache_alias in ('default', 'constance'):
         # fmt: off
-        redis_url, redis_db = CACHES[cache_alias]['LOCATION'].rsplit('/', 1)  # noqa F405 E501
-        CACHES[cache_alias]['LOCATION'] = f'{redis_url}/{int(redis_db) + worker_index}'  # noqa F405 E501
+        redis_url, redis_db = CACHES[cache_alias]['LOCATION'].rsplit('/', 1)  # noqa: F405, E501
+        CACHES[cache_alias]['LOCATION'] = f'{redis_url}/{int(redis_db) + worker_index}'  # noqa: F405, E501
         # fmt: on

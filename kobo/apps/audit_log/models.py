@@ -240,7 +240,7 @@ class AccessLogManager(models.Manager, IgnoreCommonFieldsMixin):
                 # rewrite. Historical rows have NULL in object_id_char and their
                 # original integer value in the legacy object_id bigint column.
                 # Coalesce ensures GROUP BY works correctly across both.
-                # TODO remove Coalesce, see https://linear.app/kobotoolbox/issue/DEV-2013/remove-object-id-legacy-from-auditlog-model-added-by-dev-2012  # noqa
+                # TODO remove Coalesce, see https://linear.app/kobotoolbox/issue/DEV-2013/remove-object-id-legacy-from-auditlog-model-added-by-dev-2012  # noqa: E501
                 effective_object_id=Coalesce(
                     'object_id',
                     Cast('object_id_legacy', output_field=models.CharField()),
@@ -495,10 +495,10 @@ class ProjectHistoryLog(AuditLog):
             'asset-export-list': cls._create_from_export_request,
             'submissionexporttask-list': cls._create_from_v1_export,
             'asset-bulk': cls._create_from_bulk_request,
-            'asset-permission-assignment-bulk-actions': cls._create_from_permissions_request,  # noqa
+            'asset-permission-assignment-bulk-actions': cls._create_from_permissions_request,  # noqa: E501
             'asset-permission-assignment-detail': cls._create_from_permissions_request,
             'asset-permission-assignment-list': cls._create_from_permissions_request,
-            'asset-permission-assignment-clone': cls._create_from_clone_permission_request,  # noqa
+            'asset-permission-assignment-clone': cls._create_from_clone_permission_request,  # noqa: E501
             'project-ownership-invite-list': cls._create_from_ownership_transfer,
             'submission-duplicate': cls._create_from_submission_request,
             'submission-bulk': cls._create_from_submission_request,
@@ -509,8 +509,8 @@ class ProjectHistoryLog(AuditLog):
             'submission-detail': cls._create_from_submission_request,
             'submission-list': cls._create_from_data_request,
             'submission-supplement': cls._create_from_submission_extra_request,
-            'advanced-features-list': cls._create_from_question_advanced_feature_request,  # noqa
-            'advanced-features-detail': cls._create_from_question_advanced_feature_request,  # noqa
+            'advanced-features-list': cls._create_from_question_advanced_feature_request,  # noqa: E501
+            'advanced-features-detail': cls._create_from_question_advanced_feature_request,  # noqa: E501
         }
         url_name = request.resolver_match.url_name
         method = url_name_to_action.get(url_name, None)

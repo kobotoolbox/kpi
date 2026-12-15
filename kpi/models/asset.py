@@ -347,7 +347,7 @@ class Asset(
         # - change
         # - delete
         # - view
-        # See https://docs.djangoproject.com/en/2.2/topics/auth/default/#default-permissions  # noqa
+        # See https://docs.djangoproject.com/en/2.2/topics/auth/default/#default-permissions  # noqa: E501
         # for more detail.
         # `view_asset` clashes with newly built-in one.
         # The simplest way to fix this is to keep old behaviour

@@ -248,7 +248,7 @@ class BaseAction:
     @property
     def data_schema(self):
         """
-        Schema to validate payload POSTed to "/api/v2/assets/<asset uid>/data/<submission uuid>/supplemental"  # noqa
+        Schema to validate payload POSTed to "/api/v2/assets/<asset uid>/data/<submission uuid>/supplemental"  # noqa: E501
         """
         raise NotImplementedError
 

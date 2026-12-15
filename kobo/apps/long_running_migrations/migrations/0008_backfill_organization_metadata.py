@@ -19,7 +19,7 @@ class Migration(migrations.Migration):
     dependencies = [
         (
             'long_running_migrations',
-            '0007_backfill_asset_is_excluded_from_projects_list_field_and_add_error_field',  # noqa
+            '0007_backfill_asset_is_excluded_from_projects_list_field_and_add_error_field',  # noqa: E501
         ),
     ]
 

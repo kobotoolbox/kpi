@@ -286,7 +286,7 @@ class TestVersioning(TestCase):
                             '_uuid': 'uuid2',
                             '_data': {
                                 'language': 'en',
-                                'value': 'This is audio that I am trying to transcribe.',  # noqa
+                                'value': 'This is audio that I am trying to transcribe.',  # noqa: E501
                                 'status': 'complete',
                             },
                         }

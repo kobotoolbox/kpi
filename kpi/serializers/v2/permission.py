@@ -1,4 +1,3 @@
-# coding: utf-8
 from django.contrib.auth.models import Permission
 from django.utils.translation import gettext as t
 from drf_spectacular.types import OpenApiTypes

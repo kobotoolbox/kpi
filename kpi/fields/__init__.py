@@ -1,4 +1,3 @@
-# coding: utf-8
 from .kpi_uid import KpiUidField
 from .lazy_default_jsonb import LazyDefaultJSONBField
 from .paginated_api import PaginatedApiField

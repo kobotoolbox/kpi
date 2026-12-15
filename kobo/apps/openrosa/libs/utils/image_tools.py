@@ -1,4 +1,3 @@
-# coding: utf-8
 from io import BytesIO
 from mimetypes import guess_type
 from tempfile import NamedTemporaryFile
