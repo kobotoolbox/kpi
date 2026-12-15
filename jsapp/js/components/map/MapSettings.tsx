@@ -1,5 +1,6 @@
 import { Group, Radio, Stack, Tabs, Text } from '@mantine/core'
-import type { FileRejection } from '@mantine/dropzone'
+import type { FileRejection, FileWithPath } from '@mantine/dropzone'
+import { IconFileTypography } from '@tabler/icons-react'
 import alertify from 'alertifyjs'
 import React from 'react'
 import { actions } from '#/actions'
@@ -25,6 +26,7 @@ import type {
   PaginatedResponse,
 } from '#/dataInterface'
 import { findFirstGeopoint, notify } from '#/utils'
+import KoboIcon from '../common/KoboIcon'
 
 enum MapSettingsTabNames {
   colors = 'colors',
@@ -94,7 +96,9 @@ interface MapSettingsState {
   mapSettings: AssetMapStyles
   files: AssetFileResponse[]
   layerName: string
+  isFileUploading: boolean
   queryCount: number
+  file: FileWithPath | null
 }
 
 export default class MapSettings extends React.Component<MapSettingsProps, MapSettingsState> {
@@ -137,7 +141,9 @@ export default class MapSettings extends React.Component<MapSettingsProps, MapSe
       mapSettings: mapStyles,
       files: [],
       layerName: '',
+      isFileUploading: false,
       queryCount: queryCount,
+      file: null,
     }
   }
 
@@ -212,7 +218,8 @@ export default class MapSettings extends React.Component<MapSettingsProps, MapSe
     }
   }
 
-  dropFiles(files: File[]) {
+  uploadFile(file: FileWithPath) {
+    this.setState({ isFileUploading: true })
     const description = this.state.layerName
 
     if (!description) {
@@ -220,34 +227,37 @@ export default class MapSettings extends React.Component<MapSettingsProps, MapSe
       return
     }
 
-    files.map((file) => {
-      const metadata = {
-        type: file.name.split('.').pop(),
-        size: file.size,
-      }
-      const data = {
-        content: file,
-        description: description,
-        file_type: 'map_layer',
-        metadata: JSON.stringify(metadata),
-      }
-      dataInterface
-        .uploadAssetFile(this.props.asset.uid, data)
-        .done(() => {
-          this.setState({ layerName: '' })
-          actions.resources.getAssetFiles(this.props.asset.uid, 'map_layer')
-        })
-        .fail((error: FailResponse) => {
-          var errMsg = t('Upload error: ##error_message##.').replace('##error_message##', error.statusText)
-          notify.error(errMsg)
-        })
-    })
+    const metadata = {
+      type: file.name.split('.').pop(),
+      size: file.size,
+    }
+    const data = {
+      content: file,
+      description: description,
+      file_type: 'map_layer',
+      metadata: JSON.stringify(metadata),
+    }
+    dataInterface
+      .uploadAssetFile(this.props.asset.uid, data)
+      .done(() => {
+        this.setState({ layerName: '', file: null, isFileUploading: false })
+        actions.resources.getAssetFiles(this.props.asset.uid, 'map_layer')
+      })
+      .fail((error: FailResponse) => {
+        this.setState({ isFileUploading: false })
+        var errMsg = t('Upload error: ##error_message##.').replace('##error_message##', error.statusText)
+        notify.error(errMsg)
+      })
   }
 
   onFilesRejected(rejectedFiles: FileRejection[]) {
-    rejectedFiles.forEach(() => {
-      notify.error(t('Upload error: not a valid map overlay format.'))
-    })
+    if (rejectedFiles.length > 1) {
+      notify.error(t('Upload error: upload only one file at a time.'))
+    } else {
+      rejectedFiles.forEach(() => {
+        notify.error(t('Upload error: not a valid map overlay format.'))
+      })
+    }
   }
 
   deleteFile(fileUid: string) {
@@ -339,26 +349,44 @@ export default class MapSettings extends React.Component<MapSettingsProps, MapSe
                     </div>
                   )}
                   <div className='layer-upload'>
-                    <TextInput
-                      type='text'
-                      label={t(
+                    <Text pb='md'>
+                      {t(
                         'Use the form below to upload files with map data in one of these formats: CSV, KML, KMZ or GEOJSON. The data will be made available as layers for display on the map.',
                       )}
-                      id='name'
-                      placeholder={t('Layer name')}
-                      value={this.state.layerName}
-                      onChange={this.onLayerNameChange.bind(this)}
-                    />
-                    <DropzoneNew
-                      onDrop={this.dropFiles.bind(this)}
-                      onReject={this.onFilesRejected.bind(this)}
-                      multiple={false}
-                      accept={MAP_LAYER_DROPZONE_ACCEPT}
-                      p={0}
-                      className='dropzone'
-                    >
-                      <ButtonNew>{t('Upload')}</ButtonNew>
-                    </DropzoneNew>
+                    </Text>
+                    {this.state.file ? (
+                      <TextInput
+                        type='text'
+                        label={t('Layer name')}
+                        disabled={this.state.isFileUploading}
+                        placeholder={t('Layer name')}
+                        value={this.state.layerName}
+                        onChange={this.onLayerNameChange.bind(this)}
+                      />
+                    ) : (
+                      <DropzoneNew
+                        onDrop={([file]) => file && this.setState({ file, layerName: file.name })}
+                        onReject={this.onFilesRejected.bind(this)}
+                        multiple={false}
+                        accept={MAP_LAYER_DROPZONE_ACCEPT}
+                      >
+                        <Stack gap='xs' align='center' style={{ pointerEvents: 'none' }}>
+                          <KoboIcon icon={IconFileTypography} size={52} />
+                          <Text ta='center' fw={500}>
+                            {t('Drag and drop the map data file here or click to browse')}
+                          </Text>
+                        </Stack>
+                      </DropzoneNew>
+                    )}
+                    <Group pt='md' justify='flex-end'>
+                      <ButtonNew
+                        loading={this.state.isFileUploading}
+                        disabled={!this.state.file}
+                        onClick={() => this.uploadFile(this.state.file!)}
+                      >
+                        {t('Save')}
+                      </ButtonNew>
+                    </Group>
                   </div>
                 </div>
               </Tabs.Panel>
