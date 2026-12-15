@@ -361,6 +361,10 @@ module.exports = do ->
 
       defaults = _.extend {}, defaultsUnlessDefined, curTypeDefaults
 
+      # Leave a missing label blank so the builder flags it. Type default
+      # labels are only for new questions (see `view.rowSelector`).
+      delete defaults.label
+
       for key, vals of defaults
         unless key of @attributes
           newVals = {}
