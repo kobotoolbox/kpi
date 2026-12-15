@@ -1691,14 +1691,15 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         """
 
         params.pop('for_output', False)
-        params['fields'] = ['_id']
+        # XML submissions come whole: `validate_submission_list_params()`
+        # rejects `fields` in XML
+        params.pop('fields', None)
         # Apply a default sort of _id to prevent unpredictable natural sort
         if not params.get('sort'):
             params['sort'] = {'_id': 1}
-        submissions, count = MongoHelper.get_instances(self.mongo_userform_id, **params)
-        # Read all ids now: a MongoDB cursor that stays open while a slow caller
-        # consumes the XML can time out
-        submission_ids = [submission['_id'] for submission in submissions]
+        submission_ids, count = MongoHelper.get_instance_ids(
+            self.mongo_userform_id, **params
+        )
 
         # Python-only attribute used by `kpi.views.v2.data.DataViewSet.list()`
         self.current_submission_count = count
