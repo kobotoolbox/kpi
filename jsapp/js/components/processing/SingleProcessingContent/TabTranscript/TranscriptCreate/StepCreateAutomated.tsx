@@ -170,6 +170,7 @@ export default function StepCreateAutomated({
         <Group gap='xs'>
           <TextInput
             readOnly
+            aria-label={t('Language')}
             value={language?.name || ''}
             leftSection={<KoboIcon icon={IconLanguage} size='sm' />}
             w={220}
