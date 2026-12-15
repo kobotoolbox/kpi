@@ -6,9 +6,14 @@ from allauth.account.adapter import get_adapter
 from allauth.core.internal import ratelimit
 from allauth.core.internal.ratelimit import (
     get_rates,
+    get_cache_key
 )
+from django.core.cache import cache
 from rest_framework.exceptions import APIException, Throttled
 from rest_framework.throttling import SimpleRateThrottle
+
+from kobo.apps.kobo_auth.shortcuts import User
+from kpi.tests.utils.test_logger import becca_log
 
 
 class EmailConfirmationRequestEmailThrottle(SimpleRateThrottle):
@@ -95,6 +100,21 @@ class EmailConfirmationRequestEmailThrottle(SimpleRateThrottle):
         # The cache key format is inherited from `SimpleRateThrottle.cache_format`
         # and follows the pattern: 'throttle_<scope>_<ident>'
         return self.cache_format % {'scope': self.scope, 'ident': ident}
+
+
+def clear_login_failed_rate(request, username):
+    cache_key = get_adapter()._get_login_attempts_cache_key(request, username=username)
+    rates = get_rates(app='allauth.account', action='login_failed')
+    for rate in rates:
+        actual_cache_key = get_cache_key(
+            request=request,
+            action='login_failed',
+            rate=rate,
+            key=cache_key,
+            user=User.objects.get(username=username),
+            app='allauth.account',
+        )
+        cache.delete(actual_cache_key)
 
 
 def get_login_failed_retry_after():
