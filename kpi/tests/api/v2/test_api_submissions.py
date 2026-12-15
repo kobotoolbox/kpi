@@ -1348,14 +1348,14 @@ class SubmissionApiTests(SubmissionDeleteTestCaseMixin, BaseSubmissionTestCase):
                                 'IMG_4266-11_38_22.jpg'
                         },
                         {
-                            'group_ec9yq67/group_dq8as25/group_xt0za80/my_attachment': 'كوبو-رايع-10_7_41.jpg'
+                            'group_ec9yq67/group_dq8as25/group_xt0za80/my_attachment': 'كوبو-رايع-10_7_41.jpg'  # noqa: E501
                         },
                     ]
                 },
                 {
                     'group_ec9yq67/group_dq8as25/group_xt0za80': [
                         {
-                            'group_ec9yq67/group_dq8as25/group_xt0za80/my_attachment': 'Screenshot_2024-02-14_at_18.31.39-11_38_35.jpg'
+                            'group_ec9yq67/group_dq8as25/group_xt0za80/my_attachment': 'Screenshot_2024-02-14_at_18.31.39-11_38_35.jpg'  # noqa: E501
                         }
                     ]
                 },
