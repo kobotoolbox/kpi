@@ -1686,14 +1686,15 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         """
         Retrieve the XML of submissions from PostgreSQL.
 
-        MongoDB filters and paginates the submissions with `params`, and
+        MongoDB filters, sorts and paginates the submissions with `params`, and
         counts them.
         """
 
         params.pop('for_output', False)
         params['fields'] = ['_id']
-        # See FIXME about sort in `BaseDeploymentBackend.validate_submission_list_params()`  # noqa: E501
-        params['sort'] = {'_id': 1}
+        # Apply a default sort of _id to prevent unpredictable natural sort
+        if not params.get('sort'):
+            params['sort'] = {'_id': 1}
         submissions, count = MongoHelper.get_instances(self.mongo_userform_id, **params)
         # Read all ids now: a MongoDB cursor that stays open while a slow caller
         # consumes the XML can time out

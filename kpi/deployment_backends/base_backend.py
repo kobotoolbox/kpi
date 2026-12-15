@@ -632,13 +632,6 @@ class BaseDeploymentBackend(abc.ABC):
             )
 
         if validate_count is False and format_type == SUBMISSION_FORMAT_TYPE_XML:
-            if 'sort' in mongo_query_params:
-                # FIXME. Use Mongo to sort data and ask PostgreSQL to follow the order
-                # See. https://stackoverflow.com/a/867578
-                raise serializers.ValidationError({
-                    'sort': t('This param is not supported in `XML` format')
-                })
-
             if 'fields' in mongo_query_params:
                 raise serializers.ValidationError({
                     'fields': t('This is not supported in `XML` format')
