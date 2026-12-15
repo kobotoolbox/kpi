@@ -1,11 +1,14 @@
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
+from allauth.account.forms import default_token_generator
+from allauth.account.utils import user_pk_to_url_str
 from allauth.socialaccount.models import SocialAccount, SocialApp
 from constance.test import override_config
 from ddt import data, ddt, unpack
 from django.contrib.admin.sites import site
-from django.test import Client, RequestFactory, TestCase
+from django.core import mail
+from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from model_bakery import baker
@@ -19,6 +22,7 @@ from kobo.apps.help.models import InAppMessage, InAppMessageUsers, MessageType
 from kobo.apps.kobo_auth.shortcuts import User
 from kpi.tests.utils import baker_generators  # noqa
 from kpi.utils.log import logging
+from ..adapter import AccountAdapter
 from ..tasks import (
     managed_sso_sweep,
     notify_unlinked_users,
@@ -32,6 +36,20 @@ from ..utils import (
     users_needing_update,
 )
 from .utils import MockProvider
+
+HEADLESS_PASSWORD_URL = '/api/v2/allauth/browser/v1/auth/password'
+SSO_MANAGED_PASSWORD_ERROR = 'Cannot set password for SSO-managed accounts'
+NO_PASSWORD_RULES = {
+    'ENABLE_PASSWORD_MINIMUM_LENGTH_VALIDATION': False,
+    'ENABLE_PASSWORD_USER_ATTRIBUTE_SIMILARITY_VALIDATION': False,
+    'ENABLE_MOST_RECENT_PASSWORD_VALIDATION': False,
+    'ENABLE_COMMON_PASSWORD_VALIDATION': False,
+    'ENABLE_PASSWORD_CUSTOM_CHARACTER_RULES_VALIDATION': False,
+}
+
+
+def password_reset_key(user):
+    return f'{user_pk_to_url_str(user)}-{default_token_generator.make_token(user)}'
 
 
 @ddt
@@ -70,6 +88,74 @@ class TestManagedSsoUsers(TestCase):
             uid='sa54321',
         )
         self.client = Client()
+
+    @data(('managed', False), ('exempt', True))
+    @unpack
+    @override_settings(ACCOUNT_RATE_LIMITS=False)
+    def test_headless_password_reset_request_for_sso_managed_users(
+        self, username, expect_success
+    ):
+        response = self.client.post(
+            f'{HEADLESS_PASSWORD_URL}/request',
+            data={'email': f'{username}@example.com'},
+            content_type='application/json',
+        )
+        if expect_success:
+            assert response.status_code == status.HTTP_200_OK
+            assert len(mail.outbox) == 1
+        else:
+            assert response.status_code == status.HTTP_400_BAD_REQUEST
+            errors = response.json()['errors']
+            assert errors[0]['param'] == 'email'
+            assert errors[0]['message'] == SSO_MANAGED_PASSWORD_ERROR
+            assert not mail.outbox
+
+    @override_settings(ACCOUNT_RATE_LIMITS=False)
+    def test_headless_password_reset_request_for_multiple_users_same_email(self):
+        anotheruser = User.objects.create_user(
+            username='unlinked', email='managed@example.com'
+        )
+        with patch.object(AccountAdapter, 'send_password_reset_mail') as patched:
+            response = self.client.post(
+                f'{HEADLESS_PASSWORD_URL}/request',
+                data={'email': 'managed@example.com'},
+                content_type='application/json',
+            )
+        assert response.status_code == status.HTTP_200_OK
+        patched.assert_called_once_with(anotheruser, ANY, ANY)
+
+    @data(('managed', False), ('exempt', True))
+    @unpack
+    @override_settings(ACCOUNT_RATE_LIMITS=False)
+    @override_config(**NO_PASSWORD_RULES)
+    def test_headless_password_reset_key_for_sso_managed_users(
+        self, username, expect_success
+    ):
+        user = User.objects.get(username=username)
+        key = password_reset_key(user)
+
+        key_check = self.client.get(
+            f'{HEADLESS_PASSWORD_URL}/reset', HTTP_X_PASSWORD_RESET_KEY=key
+        )
+        reset = self.client.post(
+            f'{HEADLESS_PASSWORD_URL}/reset',
+            data={'key': key, 'password': 'a-brand-new-password'},
+            content_type='application/json',
+        )
+
+        user.refresh_from_db()
+        if expect_success:
+            assert key_check.status_code == status.HTTP_200_OK
+            # The password is changed, without logging the user in
+            assert reset.status_code == status.HTTP_401_UNAUTHORIZED
+            assert user.check_password('a-brand-new-password')
+        else:
+            for response in (key_check, reset):
+                assert response.status_code == status.HTTP_400_BAD_REQUEST
+                errors = response.json()['errors']
+                assert errors[0]['param'] == 'key'
+                assert errors[0]['message'] == SSO_MANAGED_PASSWORD_ERROR
+            assert not user.check_password('a-brand-new-password')
 
     @data(('managed', False), ('exempt', True))
     @unpack
@@ -181,12 +267,26 @@ class TestManagedSsoUsers(TestCase):
             )
 
     @data('managed_off', 'domain_deleted', 'app_deleted', 'sso_exempt')
+    @override_settings(ACCOUNT_RATE_LIMITS=False)
     def test_restrictions_lift_when_no_longer_managed(self, change):
         """
         Every SSO-managed enforcement point must release once the domain is
         no longer managed, however that state is reached.
         """
         self._make_unmanaged(change)
+
+        # password reset is allowed again, for the request and the reset key
+        response = self.client.post(
+            f'{HEADLESS_PASSWORD_URL}/request',
+            data={'email': 'managed@example.com'},
+            content_type='application/json',
+        )
+        assert response.status_code == status.HTTP_200_OK
+        response = self.client.get(
+            f'{HEADLESS_PASSWORD_URL}/reset',
+            HTTP_X_PASSWORD_RESET_KEY=password_reset_key(self.user),
+        )
+        assert response.status_code == status.HTTP_200_OK
 
         # the SSO account can be unlinked again
         self.client.force_login(self.user)

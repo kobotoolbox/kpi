@@ -106,6 +106,10 @@ import type { ServiceUsageResponse } from '../../models/serviceUsageResponse'
 
 import type { SocialAccount } from '../../models/socialAccount'
 
+import type { UserAssetSettings } from '../../models/userAssetSettings'
+
+import type { UserAssetSettingsCreateRequest } from '../../models/userAssetSettingsCreateRequest'
+
 import type { UserRetrieveResponse } from '../../models/userRetrieveResponse'
 
 export const getAssetUsageListResponseMock = (
@@ -1781,6 +1785,62 @@ export const getMePartialUpdateResponseMock = (
   ...overrideResponse,
 })
 
+export const getMeAssetSettingsRetrieveResponseMock = (
+  overrideResponse: Partial<Extract<UserAssetSettings, object>> = {},
+): UserAssetSettings =>
+  faker.helpers.arrayElement([
+    {
+      id: faker.number.int(),
+      settings: {
+        [faker.string.alphanumeric(5)]: {},
+      },
+      asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      display_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...overrideResponse,
+    },
+    {
+      id: faker.number.int(),
+      settings: {
+        [faker.string.alphanumeric(5)]: {},
+      },
+      asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      display_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...overrideResponse,
+    },
+  ])
+
+export const getMeAssetSettingsUpdateResponseMock = (
+  overrideResponse: Partial<Extract<UserAssetSettings, object>> = {},
+): UserAssetSettings =>
+  faker.helpers.arrayElement([
+    {
+      id: faker.number.int(),
+      settings: {
+        [faker.string.alphanumeric(5)]: {},
+      },
+      asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      display_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...overrideResponse,
+    },
+    {
+      id: faker.number.int(),
+      settings: {
+        [faker.string.alphanumeric(5)]: {},
+      },
+      asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      display_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...overrideResponse,
+    },
+  ])
+
 export const getMeEmailsListResponseMock = (
   overrideResponse: Partial<Extract<PaginatedEmailAddressList, object>> = {},
 ): PaginatedEmailAddressList => ({
@@ -2804,6 +2864,60 @@ export const getMeDestroyMockHandler = (
   )
 }
 
+export const getMeAssetSettingsRetrieveMockHandler = (
+  overrideResponse?:
+    | UserAssetSettings
+    | ((
+        info: Parameters<HttpResponseResolver<{ uidAsset: string; displayType: string }>>[0],
+      ) => Promise<UserAssetSettings> | UserAssetSettings),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get<{ uidAsset: string; displayType: string }>(
+    '*/me/asset-settings/:uidAsset/:displayType{/}?',
+    async (info: Parameters<HttpResponseResolver<{ uidAsset: string; displayType: string }>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getMeAssetSettingsRetrieveResponseMock(),
+        { status: 200 },
+      )
+    },
+    options,
+  )
+}
+
+export const getMeAssetSettingsUpdateMockHandler = (
+  overrideResponse?:
+    | UserAssetSettings
+    | ((
+        info: Parameters<
+          HttpResponseResolver<{ uidAsset: string; displayType: string }, UserAssetSettingsCreateRequest>
+        >[0],
+      ) => Promise<UserAssetSettings> | UserAssetSettings),
+  options?: RequestHandlerOptions,
+) => {
+  return http.put<{ uidAsset: string; displayType: string }, UserAssetSettingsCreateRequest>(
+    '*/me/asset-settings/:uidAsset/:displayType{/}?',
+    async (
+      info: Parameters<
+        HttpResponseResolver<{ uidAsset: string; displayType: string }, UserAssetSettingsCreateRequest>
+      >[0],
+    ) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getMeAssetSettingsUpdateResponseMock(),
+        { status: 200 },
+      )
+    },
+    options,
+  )
+}
+
 export const getMeEmailsListMockHandler = (
   overrideResponse?:
     | PaginatedEmailAddressList
@@ -2958,6 +3072,8 @@ export const getUserTeamOrganizationUsageMock = () => [
   getMeRetrieveMockHandler(),
   getMePartialUpdateMockHandler(),
   getMeDestroyMockHandler(),
+  getMeAssetSettingsRetrieveMockHandler(),
+  getMeAssetSettingsUpdateMockHandler(),
   getMeEmailsListMockHandler(),
   getMeEmailsCreateMockHandler(),
   getMeSocialAccountsListMockHandler(),

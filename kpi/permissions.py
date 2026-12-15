@@ -18,6 +18,7 @@ from kpi.constants import (
     PERM_VIEW_SUBMISSIONS,
 )
 from kpi.exceptions import DeploymentNotFound
+from kpi.mixins.object_permission import NestedObjectPermissionMixin
 from kpi.mixins.validation_password_permission import ValidationPasswordPermissionMixin
 from kpi.models.asset import Asset, AssetSnapshot
 from kpi.utils.object_permission import get_database_user
@@ -49,39 +50,15 @@ def get_perm_name(perm_name_prefix, model_instance):
     return perm_name
 
 
-class BaseAssetNestedObjectPermission(permissions.BasePermission):
+class BaseAssetNestedObjectPermission(
+    permissions.BasePermission, NestedObjectPermissionMixin
+):
     """
     Base class for Asset and related objects permissions
     """
 
     MODEL_NAME = Asset._meta.model_name
     APP_LABEL = Asset._meta.app_label
-
-    @staticmethod
-    def _get_asset(view):
-        """
-        Returns Asset from the view.
-        The view must have a property `asset`.
-        It's easily done with `AssetNestedObjectViewsetMixin (kpi.utils.viewset_mixins.py)
-        :param view: ViewSet
-        :return: Asset
-        """
-        return view.asset
-
-    @classmethod
-    def _get_parent_object(cls, view):
-        """
-        Returns parent object from the view (`Asset` or `Collection`)
-        The view must have a property `asset` or `collection`
-        It's easily done with `AssetNestedObjectViewsetMixin (kpi.utils.viewset_mixins.py)
-        :param view: ViewSet
-        :return: Asset/Collection
-        """
-        # TODO: remove all collection stuff
-        if cls.MODEL_NAME == 'collection':
-            return cls._get_collection(view)
-        else:
-            return cls._get_asset(view)
 
     def _get_user_permissions(
         self,
@@ -265,6 +242,24 @@ class AssetEditorPermission(AssetNestedObjectPermission):
     perms_map['PUT'] = perms_map['POST']
     perms_map['PATCH'] = perms_map['POST']
     perms_map['DELETE'] = perms_map['POST']
+
+
+class AssetViewerSettingsPermission(
+    ValidationPasswordPermissionMixin,
+    NestedObjectPermissionMixin,
+    permissions.BasePermission,
+):
+
+    def has_permission(self, request, view):
+        self.validate_password(request)
+        user = get_database_user(request.user)
+        asset = self._get_asset(view)
+        if not (
+            asset.has_perm(user, PERM_VIEW_ASSET)
+            or user_has_project_view_asset_perm(asset, user, PERM_VIEW_ASSET)
+        ):
+            raise Http404
+        return True
 
 
 class AssetEditorSubmissionViewerPermission(AssetNestedObjectPermission):

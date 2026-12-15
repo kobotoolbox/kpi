@@ -969,7 +969,9 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         )
 
     def remove_enketo_links_for_single_data_collector(self, token):
-        remove_data_collector_enketo_links(token, [self.xform.id_string])
+        # The `id_string` of the deployment, which `xform` checks against the
+        # XForm: no query to KoboCAT, and no error once the XForm is gone
+        remove_data_collector_enketo_links(token, [self.xform_id_string])
 
     def rename_enketo_id_key(
         self,

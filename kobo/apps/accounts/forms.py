@@ -21,6 +21,8 @@ from .signup_fields import (
     validate_email_domain,
 )
 
+SSO_MANAGED_PASSWORD_ERROR = t('Cannot set password for SSO-managed accounts')
+
 
 class KoboSignupMixin(forms.Form):
     """
@@ -272,7 +274,5 @@ class ResetPasswordForm(BaseResetPasswordForm):
 
                 # if the only user was an sso-managed user, raise an error
                 if self.users == []:
-                    raise forms.ValidationError(
-                        t('Cannot set password for SSO-managed accounts')
-                    )
+                    raise forms.ValidationError(SSO_MANAGED_PASSWORD_ERROR)
         return cleaned
