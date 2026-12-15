@@ -19,7 +19,7 @@ from rest_framework.reverse import reverse
 from hub.models import ExtraUserDetail
 from kobo.apps.accounts.reauthentication import is_valid_mfa_code
 from kobo.apps.accounts.serializers import SocialAccountSerializer
-from kobo.apps.accounts.throttling import rate_limit_login_failed
+from kobo.apps.accounts.throttling import rate_limit_login_failed, clear_login_failed_rate
 from kobo.apps.accounts.utils import user_is_managed_by_sso
 from kobo.apps.kobo_auth.shortcuts import User
 from kpi.fields import WritableJSONField
@@ -307,6 +307,8 @@ class CurrentUserSerializer(serializers.ModelSerializer):
         # fields by default." --DRF
         extra_details = validated_data.pop('extra_details', False)
         new_password = validated_data.get('new_password', False)
+        request = self.context.get('request')
+
 
         extra_details_obj = None
         with transaction.atomic():
@@ -326,6 +328,7 @@ class CurrentUserSerializer(serializers.ModelSerializer):
                     )
                 instance.set_password(new_password)
                 instance.save()
+                transaction.on_commit(lambda: clear_login_failed_rate(request=request, username=instance.username))
                 request = self.context.get('request', False)
                 if request:
                     update_session_auth_hash(request, instance)

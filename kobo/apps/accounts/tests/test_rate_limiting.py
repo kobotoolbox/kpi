@@ -9,6 +9,7 @@ from allauth.mfa.totp.internal.auth import TOTP
 from ddt import data, ddt, unpack
 from django.core.cache import cache
 from django.test import Client, RequestFactory, TestCase, override_settings
+from django.urls import reverse
 from django.utils import timezone
 from freezegun import freeze_time
 
@@ -22,6 +23,8 @@ from kobo.apps.accounts.tests.rate_limit_test_configs import (
 )
 from kobo.apps.accounts.throttling import get_login_failed_retry_after
 from kobo.apps.kobo_auth.shortcuts import User
+from kpi.constants import PERM_MANAGE_ASSET
+from kpi.models import Asset
 
 IP_1 = '1.2.3.4'
 IP_2 = '5.6.7.8'
@@ -189,6 +192,40 @@ class LoginFailedRateLimitTestCase(TestCase):
         rate_str = ','.join(rates)
         with override_settings(ACCOUNT_RATE_LIMITS={'login_failed': rate_str}):
             assert get_login_failed_retry_after() == expected_result
+
+    @override_settings(ACCOUNT_RATE_LIMITS={'login_failed': '5/2m/key'})
+    def test_successful_password_reset_clears_rate_limit(self):
+        self.client.force_login(self.u1)
+        with freeze_time(self.now):
+            # use up the allotted rate limit
+            for _ in range(4):
+                # any password reset, whether it used mfa, should clear both
+                # the mfa rate and the password rate, so we check both here rather
+                # than splitting the test up with ddt
+                self._consume_usage(user=self.u1, ip=IP_1, mfa=True)
+                self._consume_usage(user=self.u1, ip=IP_1, mfa=False)
+        # we should only have one more usage before we are rate limited
+        last_usage_mfa = self._consume_usage(user=self.u1, ip=IP_1, mfa=True)
+        last_usage_no_mfa = self._consume_usage(user=self.u1, ip=IP_1, mfa=False)
+        assert self._consume_usage(mfa=True) is None
+        assert self._consume_usage(mfa=False) is None
+        # rollback the last 2 entries so we can do a password reset
+        last_usage_mfa.rollback()
+        last_usage_no_mfa.rollback()
+
+        with freeze_time(self.one_second_later):
+            with TestCase.captureOnCommitCallbacks(execute=True):
+                response = self.client.patch(
+                    path=reverse('currentuser-detail'),
+                    data={'current_password': PASSWORD, 'new_password': 'new_password'},
+                    content_type='application/json',
+                    REMOTE_ADDR=IP_1
+                )
+                assert response.status_code == 200
+        assert self._consume_usage(user=self.u1, ip=IP_1, mfa=True) is not None
+        assert self._consume_usage(user=self.u1, ip=IP_1, mfa=False) is not None
+
+
 
     def _consume_usage(self, user=None, ip=None, mfa=False):
         # returns None if rate limit has been reached
