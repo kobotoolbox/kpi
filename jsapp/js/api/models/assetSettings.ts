@@ -10,15 +10,14 @@
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
 import type { AssetSettingsCollectsPii } from './assetSettingsCollectsPii'
-import type { AssetSettingsCountryItem } from './assetSettingsCountryItem'
+import type { AssetSettingsCountry } from './assetSettingsCountry'
 import type { AssetSettingsOperationalPurpose } from './assetSettingsOperationalPurpose'
 import type { AssetSettingsSector } from './assetSettingsSector'
 
 export type AssetSettings = {
   /** @nullable */
   sector?: AssetSettingsSector
-  /** @nullable */
-  country?: AssetSettingsCountryItem[] | null
+  country?: AssetSettingsCountry
   description?: string
   /** @nullable */
   collects_pii?: AssetSettingsCollectsPii
