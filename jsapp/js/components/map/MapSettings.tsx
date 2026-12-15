@@ -355,6 +355,11 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
                     </DropzoneNew>
                   )}
                   <Group pt='md' justify='flex-end'>
+                    {pendingFile && (
+                      <ButtonNew variant='light' size='lg' onClick={() => setPendingFile(null)}>
+                        {t('Back')}
+                      </ButtonNew>
+                    )}
                     <ButtonNew
                       loading={isFileUploading}
                       disabled={!pendingFile || !layerName}
