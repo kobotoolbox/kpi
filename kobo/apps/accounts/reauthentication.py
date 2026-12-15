@@ -5,7 +5,6 @@ from allauth.account.authentication import get_authentication_records
 from allauth.account.internal.flows.reauthentication import (
     get_reauthentication_flows,
 )
-from allauth.mfa.base.internal.flows import check_rate_limit
 from allauth.mfa.utils import is_mfa_enabled
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext as t
@@ -17,6 +16,7 @@ from rest_framework.exceptions import Throttled
 from rest_framework.response import Response
 
 from kobo.apps.accounts.throttling import (
+    _check_rate_limit,
     get_login_failed_retry_after,
     rate_limit_login_failed,
 )
@@ -176,7 +176,7 @@ def is_valid_mfa_code(user, code) -> bool:
         return False
 
     try:
-        clear_rate_limit = check_rate_limit(user)
+        clear_rate_limit = _check_rate_limit(user)
     except DjangoValidationError:
         raise Throttled(wait=get_login_failed_retry_after())
     if not validate_mfa_code(user, code):

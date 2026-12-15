@@ -19,6 +19,7 @@ from kobo.apps.accounts.tests.mixins import RATE_LIMIT_DURATION
 from kobo.apps.accounts.tests.rate_limit_test_configs import (
     ALL_TEST_CONFIGS,
     PASSWORD,
+    PASSWORD_RESET_TEST_CONFIGS,
 )
 from kobo.apps.accounts.throttling import get_login_failed_retry_after
 from kobo.apps.kobo_auth.shortcuts import User
@@ -134,13 +135,16 @@ class LoginFailedRateLimitTestCase(TestCase):
                 current_user = self.u2
             if change_ip:
                 current_ip = IP_2
-            usage = self._consume_usage(user=current_user, ip=current_ip, mfa=mfa)
             if change_ip and change_user:
                 # a different user at a different ip should not be rate limited
-                assert usage is not None
+                assert not self._rate_limit_reached(
+                    user=current_user, ip=current_ip, mfa=mfa
+                )
             else:
                 # rate limited!
-                assert usage is None
+                assert self._rate_limit_reached(
+                    user=current_user, ip=current_ip, mfa=mfa
+                )
 
     @data(*ALL_TEST_CONFIGS)
     def test_non_auth_errors_do_not_consume_rate(self, TestConfig):
@@ -156,8 +160,7 @@ class LoginFailedRateLimitTestCase(TestCase):
             bad_data=True,
         )
         assert response.status_code == test_config.simple_configs.data_failure_code
-        usage = self._consume_usage(mfa=mfa)
-        assert usage is not None
+        assert not self._rate_limit_reached(mfa=mfa)
 
     @data(*ALL_TEST_CONFIGS)
     def test_successful_authentication_does_not_consume_rate(self, TestConfig):
@@ -167,8 +170,7 @@ class LoginFailedRateLimitTestCase(TestCase):
             client=self.client, username=self.u1.username, ip=IP_1
         )
         test_config.assert_success(response)
-        usage = self._consume_usage(mfa=mfa)
-        assert usage is not None
+        assert not self._rate_limit_reached(mfa=mfa)
 
     @data(
         # key rates, ip rate, expected result
@@ -189,6 +191,45 @@ class LoginFailedRateLimitTestCase(TestCase):
         rate_str = ','.join(rates)
         with override_settings(ACCOUNT_RATE_LIMITS={'login_failed': rate_str}):
             assert get_login_failed_retry_after() == expected_result
+
+    @override_settings(ACCOUNT_RATE_LIMITS={'login_failed': '5/20m/key,5/20m/ip'})
+    @data(*itertools.product(PASSWORD_RESET_TEST_CONFIGS, [True, False]))
+    @unpack
+    def test_password_reset_clears_correct_limits(self, TestConfig, change_ip):
+        test_config = TestConfig()
+        current_ip = IP_1
+        if test_config.simple_configs.mfa:
+            activate_mfa_for_user(self.client, self.u1)
+        self.client.force_login(self.u1)
+        with freeze_time(self.now):
+            # use up the allotted rate limit
+            for _ in range(4):
+                self._consume_usage(user=self.u1, ip=current_ip)
+
+        if change_ip:
+            current_ip = IP_2
+        # confirm we only have one more attempt before we are rate limited
+        last_usage = self._consume_usage(user=self.u1, ip=current_ip)
+        assert self._rate_limit_reached(user=self.u1, ip=current_ip)
+        # rollback the last usage so we once again have one more attempt left
+        last_usage.rollback()
+
+        with freeze_time(self.one_second_later):
+            test_config.reset_password(
+                user=self.u1, client=self.client, ip=IP_1, password=f'{PASSWORD}new'
+            )
+            self.u1.refresh_from_db()
+            assert self.u1.check_password(f'{PASSWORD}new')
+
+        # use up one more attempt
+        self._consume_usage(user=self.u1, ip=current_ip)
+        if change_ip:
+            assert not self._rate_limit_reached(user=self.u1, ip=current_ip)
+        else:
+            assert self._rate_limit_reached(user=self.u1, ip=current_ip)
+
+    def _rate_limit_reached(self, user=None, ip=None, mfa=False):
+        return self._consume_usage(user, ip, mfa) is None
 
     def _consume_usage(self, user=None, ip=None, mfa=False):
         # returns None if rate limit has been reached

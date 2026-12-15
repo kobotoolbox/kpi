@@ -7,7 +7,7 @@ from allauth.account.models import EmailAddress
 from allauth.core.internal.ratelimit import parse_duration
 from constance.test import override_config
 from django.conf import settings
-from django.test import override_settings
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.authtoken.models import Token
@@ -149,9 +149,23 @@ class KpiRestEndpointMixin(RestEndpointMixin):
     def login_with_password(self, client, username, ip, password):
         client.force_login(User.objects.get(username=username))
 
+    def make_request(self, client, user, ip, request_data):
+        request_kwargs = {
+            'path': self.url,
+            'data': request_data,
+            'content_type': 'application/json',
+            'REMOTE_ADDR': ip,
+        }
+        token, _ = Token.objects.get_or_create(user=user)
+        request_kwargs['HTTP_AUTHORIZATION'] = f'Token {token.key}'
+        if self.use_patch:
+            return client.patch(**request_kwargs)
+        return client.post(**request_kwargs)
+
     def request_with_rate_limited_credential(
         self, client, username, ip, valid_creds=True, bad_data=False
     ):
+        user = User.objects.get(username=username)
         base_data = self.bad_request_data if bad_data else self.default_request_data
         mfa = self.simple_configs.mfa
         request_data = {
@@ -164,18 +178,9 @@ class KpiRestEndpointMixin(RestEndpointMixin):
             request_data[self.mfa_code_key] = get_mfa_code(
                 username, correct=valid_creds
             )
-        request_kwargs = {
-            'path': self.url,
-            'data': request_data,
-            'content_type': 'application/json',
-            'REMOTE_ADDR': ip,
-        }
-        user = User.objects.get(username=username)
-        token, _ = Token.objects.get_or_create(user=user)
-        request_kwargs['HTTP_AUTHORIZATION'] = f'Token {token.key}'
-        if self.use_patch:
-            return client.patch(**request_kwargs)
-        return client.post(**request_kwargs)
+        return self.make_request(
+            client=client, user=user, ip=ip, request_data=request_data
+        )
 
 
 class LegacyDownloadMixin(RequiresAssetMixin):
@@ -247,3 +252,15 @@ class ChangePasswordEndpointMixin(KpiRestEndpointMixin):
         return super().request_with_rate_limited_credential(
             client, username, ip, valid_creds, bad_data
         )
+
+    def reset_password(self, client, user, ip, password):
+        request_data = {'new_password': password, 'current_password': PASSWORD}
+        if self.simple_configs.mfa:
+            request_data[self.mfa_code_key] = get_mfa_code(user.username)
+        with TestCase.captureOnCommitCallbacks(execute=True):
+            return self.make_request(
+                client=client,
+                user=user,
+                ip=ip,
+                request_data=request_data,
+            )
