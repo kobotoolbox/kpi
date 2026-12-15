@@ -8,7 +8,7 @@
 import { Box } from '@mantine/core'
 import type { Decorator } from '@storybook/react'
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
-import { http } from 'msw'
+import { http, HttpResponse } from 'msw'
 import React, { useEffect } from 'react'
 import { reactRouterParameters, withRouter } from 'storybook-addon-remix-react-router'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -23,6 +23,13 @@ import {
   getAssetsRetrieveResponseMock,
 } from '#/api/react-query/manage-projects-and-library-content/msw'
 import { getAssetsAdvancedFeaturesBulkActionsRetrieveResponseMock } from '#/api/react-query/survey-data/msw'
+import { getMeAssetSettingsRetrieveUrl } from '#/api/react-query/user-team-organization-usage'
+import {
+  getMeAssetSettingsRetrieveMockHandler,
+  getMeAssetSettingsRetrieveResponseMock,
+  getMeAssetSettingsUpdateMockHandler,
+  getMeAssetSettingsUpdateResponseMock,
+} from '#/api/react-query/user-team-organization-usage/msw'
 import { QuestionTypeName } from '#/constants'
 import assetDataFactory from '#/endpoints/assetData.factory'
 import assetDataMock from '#/endpoints/assetData.mocks'
@@ -37,7 +44,7 @@ import { queryClientDecorator } from '#/query/queryClient.mocks'
 import { ROUTES } from '#/router/routerConstants'
 import { withBulkProcessingBannerSessionReset } from './BulkProcessingBannerStoriesUtils'
 import DataTableWrapper from './DataTableWrapper'
-import tableStore, { TABLE_SETTINGS_STORAGE_KEY_PREFIX } from './tableStore'
+import { DATA_TABLE_DISPLAY_TYPE } from './tableStore'
 
 // Orval-generated Asset and legacy AssetResponse have minor structural differences.
 // Remaining differences are intentional (backward compatibility in legacy type):
@@ -151,6 +158,14 @@ const getRouterParams = (assetUid: string) =>
     },
     routing: { path: ROUTES.FORM_TABLE },
   })
+
+/** No saved settings yet, and every save answered with what it sent. */
+const tableSettingsMocks = [
+  getMeAssetSettingsRetrieveMockHandler(getMeAssetSettingsRetrieveResponseMock({ settings: {} })),
+  getMeAssetSettingsUpdateMockHandler(async ({ request }) =>
+    getMeAssetSettingsUpdateResponseMock(await request.json()),
+  ),
+]
 
 // Minimal asset and submissions for simple stories
 
@@ -385,15 +400,11 @@ const meta: Meta<typeof DataTableWrapper> = {
         organizationServiceUsageMock(),
         subscriptionMock(),
         bulkActionsMock(minimalAsset.uid, { results: [] }),
+        ...tableSettingsMocks,
       ],
     },
   },
   decorators: [withRouter, queryClientDecorator, fixedHeightDecorator, setAssetHashDecorator],
-  // Every story: settings live in `localStorage`, and a page reload skips the teardown
-  beforeEach: () => {
-    resetTableSettings()
-    return resetTableSettings
-  },
   // No global loaders - use per-story loader for asset isolation. With global loader stories stop working and I already
   // spent too much time debugging this.
 }
@@ -417,6 +428,7 @@ export const Default: Story = {
         organizationServiceUsageMock(),
         subscriptionMock(),
         bulkActionsMock(minimalAsset.uid, { results: [] }),
+        ...tableSettingsMocks,
       ],
     },
   },
@@ -428,15 +440,6 @@ const onSubmissionsRequest = fn()
 const submissionsRequestSpy = http.get(endpoints.ASSET_DATA_URL, ({ request }) => {
   onSubmissionsRequest(new URL(request.url).searchParams.get('sort'))
 })
-
-/** `tableStore` outlives a story, so we drop the settings other runs saved. */
-function resetTableSettings() {
-  Object.keys(localStorage)
-    .filter((key) => key.startsWith(TABLE_SETTINGS_STORAGE_KEY_PREFIX))
-    .forEach((key) => localStorage.removeItem(key))
-  // An empty key loads nothing, and the wrapper's real key reloads afterwards.
-  tableStore.setStorageKey('')
-}
 
 /** Rebuilding the columns replaces the header cells, so we need to query again each time it happens */
 function getHeaderCell(canvasElement: HTMLElement, columnLabel: string, className = 'rt-th') {
@@ -484,6 +487,28 @@ export const HideColumn: Story = {
     await clickColumnMenuItem(canvasElement, 'Record a sound', 'Hide field')
     await waitFor(() => expect(within(canvasElement).queryByText('Record a sound')).not.toBeInTheDocument())
     expect(getHeaderCell(canvasElement, 'Validation')).toBeInTheDocument()
+  },
+}
+
+/** Settings fail to load, so an error shows instead of the table. */
+export const TableSettingsLoadError: Story = {
+  ...Default,
+  parameters: {
+    ...Default.parameters,
+    msw: {
+      handlers: [
+        http.get(
+          `*${getMeAssetSettingsRetrieveUrl(minimalAsset.uid, DATA_TABLE_DISPLAY_TYPE)}`,
+          () => new HttpResponse('Server Error (500)', { status: 500 }),
+        ),
+        ...Default.parameters!.msw.handlers,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('Error: could not load data.')
+    expect(canvas.queryByText('Record a sound')).not.toBeInTheDocument()
   },
 }
 
@@ -540,6 +565,7 @@ export const ProcessingColumnAndBanner: Story = {
         organizationServiceUsageMock(),
         subscriptionMock(),
         bulkActionsMock(processingAsset.uid, { results: [processingBulkAction, processingBulkAction2] }),
+        ...tableSettingsMocks,
       ],
     },
   },
@@ -564,6 +590,7 @@ export const ProcessingAndLimitsBannersTogether: Story = {
         organizationServiceUsageMock(undefined, organizationServiceUsageFactory.submissionExceeded()),
         subscriptionMock(),
         bulkActionsMock(processingAsset.uid, { results: [processingBulkAction, processingBulkAction2] }),
+        ...tableSettingsMocks,
       ],
     },
   },
@@ -587,6 +614,7 @@ export const StorageLimitWarningBanner: Story = {
         organizationMock(),
         organizationServiceUsageMock(undefined, organizationServiceUsageFactory.storageWarning()),
         bulkActionsMock(minimalAsset.uid, { results: [] }),
+        ...tableSettingsMocks,
       ],
     },
   },
@@ -609,6 +637,7 @@ export const StorageExceededBanner: Story = {
         organizationMock(),
         organizationServiceUsageMock(undefined, organizationServiceUsageFactory.storageExceeded()),
         bulkActionsMock(minimalAsset.uid, { results: [] }),
+        ...tableSettingsMocks,
       ],
     },
   },
@@ -631,6 +660,7 @@ export const SubmissionExceededBanner: Story = {
         organizationMock(),
         organizationServiceUsageMock(undefined, organizationServiceUsageFactory.submissionExceeded()),
         bulkActionsMock(minimalAsset.uid, { results: [] }),
+        ...tableSettingsMocks,
       ],
     },
   },
@@ -653,6 +683,7 @@ export const StorageAndSubmissionExceededBanner: Story = {
         organizationMock(),
         organizationServiceUsageMock(undefined, organizationServiceUsageFactory.bothExceeded()),
         bulkActionsMock(minimalAsset.uid, { results: [] }),
+        ...tableSettingsMocks,
       ],
     },
   },

@@ -127,7 +127,7 @@ interface DataTableProps {
   activeBulkActions?: BulkActionResponse[]
   hasActiveBulkActionsCreatedByCurrentUser?: boolean
   currentUsername?: string
-  /** From `useTableSettings`, so changes re-render the table. */
+  /** From `useTableSettingsQuery`, so changes re-render the table. */
   tableSettings: Readonly<AssetTableSettings>
 }
 

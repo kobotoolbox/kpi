@@ -5,15 +5,11 @@ import {
   useAssetsRetrieve,
 } from '#/api/react-query/manage-projects-and-library-content'
 import type { AssetResponse } from '#/dataInterface'
-import { ServerError } from './ServerError'
+import { retryNetworkErrors } from './retryNetworkErrors'
 
 // TODO: stop casting this as AssetResponse once the OpenAPI schema describes the whole asset
 const selectAsset = (response: assetsRetrieveResponse) =>
   response.status === 200 ? (response.data as unknown as AssetResponse) : undefined
-
-// A server answer won't change on retry, so the route guard shows it right away
-const retryNetworkErrors = (failureCount: number, error: OrvalFetchError) =>
-  failureCount < 3 && !(error instanceof ServerError)
 
 /**
  * The asset of an asset route, from the cache `PermProtectedRoute` fills. That guard reports failures, so no toast.
@@ -27,6 +23,7 @@ export const useAssetQuery = (uid: string | undefined) =>
       enabled: Boolean(uid),
       select: selectAsset,
       staleTime: 1000 * 10, // 10 seconds
+      // So the route guard shows a server error right away
       retry: retryNetworkErrors,
       throwOnError: () => false,
     },

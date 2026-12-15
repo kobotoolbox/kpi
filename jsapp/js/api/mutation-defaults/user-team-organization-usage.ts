@@ -1,5 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import {
+  getMeAssetSettingsRetrieveQueryKey,
+  getMeAssetSettingsUpdateMutationOptions,
   getMeEmailsCreateMutationOptions,
   getMeEmailsListQueryKey,
   getOrganizationsInvitesCreateMutationOptions,
@@ -20,6 +22,7 @@ import {
   getOrganizationsOwnershipTransfersRetrieveQueryKey,
   getOrganizationsPartialUpdateMutationOptions,
   getOrganizationsRetrieveQueryKey,
+  type meAssetSettingsRetrieveResponse,
   type organizationsInvitesRetrieveResponse,
   type organizationsMembersListResponse,
   type organizationsMembersRetrieveResponse,
@@ -351,6 +354,28 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
         onSettled: () => {
           client.invalidateQueries({ queryKey: getMeEmailsListQueryKey() })
         },
+      },
+    }),
+  )
+
+  client.setMutationDefaults(
+    getMeAssetSettingsUpdateMutationOptions().mutationKey!,
+    getMeAssetSettingsUpdateMutationOptions({
+      mutation: {
+        // Each save sends all settings, so saves run one at a time and the last one wins.
+        scope: { id: 'meAssetSettingsUpdate' },
+        onMutate: async ({ uidAsset, displayType, data: { settings } }) => ({
+          snapshots: [
+            await optimisticallyUpdateItem<meAssetSettingsRetrieveResponse>(
+              getMeAssetSettingsRetrieveQueryKey(uidAsset, displayType),
+              (response) =>
+                response?.status === 200 || response?.status === 201
+                  ? { ...response, data: { ...response.data, settings } }
+                  : response,
+              client,
+            ),
+          ],
+        }),
       },
     }),
   )
