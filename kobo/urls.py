@@ -2,8 +2,6 @@ from allauth import urls as allauth_urls
 from allauth.headless import urls as headless_urls
 from django.conf import settings
 from django.contrib import admin
-from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth.decorators import user_passes_test
 from django.http import HttpRequest, HttpResponse
 from django.urls import include, path, re_path
 from django.views.generic.base import RedirectView
@@ -21,6 +19,7 @@ from kobo.apps.accounts.views import (
     HeadlessResetPasswordView,
 )
 from kobo.apps.kobo_scim.provisioning import SocialAccountProvisioningHTMLView
+from kpi.utils.permissions import user_passes_test_or_403
 from kpi.utils.spectacular_processing import (
     OpenRosaAPISchemaGenerator,
     V2APISchemaGenerator,
@@ -58,7 +57,11 @@ HEADLESS_URLPATTERNS = replace_route_views(
 )
 
 admin.autodiscover()
-admin.site.login = staff_member_required(admin.site.login, login_url=settings.LOGIN_URL)
+# Admin's own login form is never shown: signed-out users go to KPI's login
+# screen, and signed-in users who aren't staff get a 403
+admin.site.login = user_passes_test_or_403(
+    lambda user: user.is_active and user.is_staff
+)(admin.site.login)
 
 # V1 API fall-through route. This ensures removed V1 routes return a 410
 # instructing users to read the API migration guide.
@@ -154,7 +157,9 @@ urlpatterns = [
     path('', include('kobo.apps.openrosa.apps.main.urls')),
     path(
         'markdownx/markdownify/',
-        user_passes_test(lambda u: u.is_superuser)(MarkdownifyView.as_view()),
+        user_passes_test_or_403(lambda user: user.is_superuser)(
+            MarkdownifyView.as_view()
+        ),
         name='markdownx_markdownify',
     ),
     path('markdownx-uploader/', include('kobo.apps.markdownx_uploader.urls')),
@@ -165,6 +170,12 @@ if settings.ENABLE_METRICS:
     urlpatterns.append(
         path('', include('django_prometheus.urls')),
     )
+
+
+def render403(request: HttpRequest, exception):
+    if is_request_for_html(request):
+        return render_error_page(request, 403)
+    return HttpResponse('Permission denied (403)', status=status.HTTP_403_FORBIDDEN)
 
 
 def render404(request: HttpRequest, exception):
@@ -182,5 +193,6 @@ def render500(request: HttpRequest):
 
 
 # override the django error page handlers with our own
+handler403 = render403
 handler404 = render404
 handler500 = render500
