@@ -21872,21 +21872,36 @@
                                 "nullable": true
                             },
                             "country": {
-                                "type": [
-                                    "array",
-                                    "null"
-                                ],
-                                "items": {
-                                    "type": "object",
-                                    "properties": {
-                                        "label": {
-                                            "type": "string"
-                                        },
-                                        "value": {
-                                            "type": "string"
+                                "oneOf": [
+                                    {
+                                        "type": "object",
+                                        "properties": {
+                                            "label": {
+                                                "type": "string"
+                                            },
+                                            "value": {
+                                                "type": "string"
+                                            }
                                         }
+                                    },
+                                    {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "label": {
+                                                    "type": "string"
+                                                },
+                                                "value": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "null"
                                     }
-                                },
+                                ],
                                 "nullable": true
                             },
                             "description": {
@@ -21967,15 +21982,43 @@
                                     "type": "string"
                                 },
                                 "date_created": {
-                                    "type": "string"
+                                    "type": "string",
+                                    "format": "date-time"
                                 },
                                 "content": {
                                     "type": "string"
                                 },
                                 "metadata": {
-                                    "type": "object"
+                                    "type": "object",
+                                    "properties": {
+                                        "hash": {
+                                            "type": "string"
+                                        },
+                                        "filename": {
+                                            "type": "string"
+                                        },
+                                        "mimetype": {
+                                            "type": "string"
+                                        },
+                                        "redirect_url": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "additionalProperties": true
                                 }
-                            }
+                            },
+                            "required": [
+                                "asset",
+                                "content",
+                                "date_created",
+                                "description",
+                                "file_type",
+                                "metadata",
+                                "uid",
+                                "url",
+                                "user",
+                                "user__username"
+                            ]
                         },
                         "readOnly": true
                     },
@@ -22090,11 +22133,13 @@
                     },
                     "date_created": {
                         "type": "string",
-                        "format": "date-time"
+                        "format": "date-time",
+                        "readOnly": true
                     },
                     "date_modified": {
                         "type": "string",
-                        "format": "date-time"
+                        "format": "date-time",
+                        "readOnly": true
                     },
                     "date_deployed": {
                         "type": [
@@ -22303,7 +22348,79 @@
                         }
                     },
                     "report_custom": {
-                        "type": "object"
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                                "crid": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "questions": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                "reportStyle": {
+                                    "type": "object",
+                                    "properties": {
+                                        "groupDataBy": {
+                                            "type": "string"
+                                        },
+                                        "report_type": {
+                                            "type": "string"
+                                        },
+                                        "report_colors": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "translationIndex": {
+                                            "type": "integer"
+                                        },
+                                        "graphWidth": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                },
+                                "specified": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                        "type": "object",
+                                        "properties": {
+                                            "groupDataBy": {
+                                                "type": "string"
+                                            },
+                                            "report_type": {
+                                                "type": "string"
+                                            },
+                                            "report_colors": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "translationIndex": {
+                                                "type": "integer"
+                                            },
+                                            "graphWidth": {
+                                                "type": "integer"
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "required": [
+                                "crid",
+                                "name",
+                                "questions",
+                                "reportStyle"
+                            ]
+                        }
                     },
                     "advanced_features": {
                         "type": "object",
@@ -22886,10 +23003,35 @@
                                             "filters": {
                                                 "type": "array",
                                                 "items": {
-                                                    "type": "object"
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "_submitted_by": {
+                                                            "oneOf": [
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "$in": {
+                                                                            "type": "array",
+                                                                            "items": {
+                                                                                "type": "string"
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "additionalProperties": true
                                                 }
                                             }
-                                        }
+                                        },
+                                        "required": [
+                                            "filters",
+                                            "url"
+                                        ]
                                     }
                                 },
                                 "label": {
@@ -22969,6 +23111,9 @@
                                 "type": "integer"
                             }
                         },
+                        "required": [
+                            "count"
+                        ],
                         "readOnly": true
                     },
                     "subscribers_count": {
@@ -23016,7 +23161,36 @@
                             "object",
                             "null"
                         ],
-                        "additionalProperties": {},
+                        "properties": {
+                            "invite": {
+                                "type": "string"
+                            },
+                            "sender": {
+                                "type": "string"
+                            },
+                            "recipient": {
+                                "type": "string"
+                            },
+                            "status": {
+                                "type": "string",
+                                "enum": [
+                                    "accepted",
+                                    "cancelled",
+                                    "complete",
+                                    "declined",
+                                    "expired",
+                                    "failed",
+                                    "in_progress",
+                                    "pending"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "invite",
+                            "recipient",
+                            "sender",
+                            "status"
+                        ],
                         "readOnly": true
                     },
                     "owner_label": {
@@ -23046,6 +23220,8 @@
                     "children",
                     "created_by",
                     "data",
+                    "date_created",
+                    "date_modified",
                     "deployed_version_id",
                     "deployed_versions",
                     "deployment__active",
@@ -23315,7 +23491,63 @@
                     },
                     "export_settings": {
                         "type": "object",
-                        "additionalProperties": {}
+                        "properties": {
+                            "lang": {
+                                "type": "string"
+                            },
+                            "type": {
+                                "type": "string",
+                                "enum": [
+                                    "csv",
+                                    "geojson",
+                                    "kml",
+                                    "spss_labels",
+                                    "xls"
+                                ]
+                            },
+                            "fields": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "group_sep": {
+                                "type": "string"
+                            },
+                            "multiple_select": {
+                                "type": "string",
+                                "enum": [
+                                    "both",
+                                    "details",
+                                    "summary"
+                                ]
+                            },
+                            "include_media_url": {
+                                "type": "boolean"
+                            },
+                            "xls_types_as_text": {
+                                "type": "boolean"
+                            },
+                            "hierarchy_in_labels": {
+                                "type": "boolean"
+                            },
+                            "fields_from_all_versions": {
+                                "type": "boolean"
+                            },
+                            "query": {
+                                "type": "object",
+                                "additionalProperties": {}
+                            },
+                            "flatten": {
+                                "type": "boolean"
+                            },
+                            "submission_ids": {
+                                "type": "array",
+                                "items": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
                     }
                 },
                 "required": [

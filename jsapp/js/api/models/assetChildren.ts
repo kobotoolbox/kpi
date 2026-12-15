@@ -11,5 +11,5 @@
  */
 
 export type AssetChildren = {
-  readonly count?: number
+  readonly count: number
 }

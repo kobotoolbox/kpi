@@ -2,7 +2,6 @@
 from django.utils.translation import gettext as t
 from formpack.constants import (
     EXPORT_SETTING_FIELDS,
-    EXPORT_SETTING_FIELDS_FROM_ALL_VERSIONS,
     EXPORT_SETTING_FLATTEN,
     EXPORT_SETTING_GROUP_SEP,
     EXPORT_SETTING_HIERARCHY_IN_LABELS,
@@ -11,7 +10,6 @@ from formpack.constants import (
     EXPORT_SETTING_QUERY,
     EXPORT_SETTING_SUBMISSION_IDS,
     EXPORT_SETTING_TYPE,
-    OPTIONAL_EXPORT_SETTINGS,
     REQUIRED_EXPORT_SETTINGS,
     VALID_DEFAULT_LANGUAGES,
     VALID_EXPORT_SETTINGS,
@@ -21,9 +19,10 @@ from formpack.constants import (
 from rest_framework import serializers
 from rest_framework.reverse import reverse
 
-from kpi.fields import WritableJSONField
-from kpi.models import Asset, AssetExportSettings
+from kpi.models import AssetExportSettings
+from kpi.schema_extensions.v2.assets.fields import ExportSettingsField
 from kpi.utils.export_task import format_exception_values
+from kpi.utils.schema_extensions.fields import WriteableJsonWithSchemaField
 
 
 class AssetExportSettingsSerializer(serializers.ModelSerializer):
@@ -33,7 +32,7 @@ class AssetExportSettingsSerializer(serializers.ModelSerializer):
     data_url_xlsx = serializers.SerializerMethodField()
     name = serializers.CharField(allow_blank=True)
     date_modified = serializers.ReadOnlyField()
-    export_settings = WritableJSONField()
+    export_settings = WriteableJsonWithSchemaField(schema_field=ExportSettingsField)
 
     class Meta:
         model = AssetExportSettings
@@ -61,8 +60,8 @@ class AssetExportSettingsSerializer(serializers.ModelSerializer):
             if required not in export_settings:
                 raise serializers.ValidationError(
                     t(
-                        "`export_settings` must contain all the following "
-                        "required keys: {}"
+                        '`export_settings` must contain all the following '
+                        'required keys: {}'
                     ).format(
                         format_exception_values(REQUIRED_EXPORT_SETTINGS, 'and')
                     )
@@ -72,8 +71,8 @@ class AssetExportSettingsSerializer(serializers.ModelSerializer):
             if key not in VALID_EXPORT_SETTINGS:
                 raise serializers.ValidationError(
                     t(
-                        "`export_settings` can contain only the following "
-                        "valid keys: {}"
+                        '`export_settings` can contain only the following '
+                        'valid keys: {}'
                     ).format(
                         format_exception_values(VALID_EXPORT_SETTINGS, 'and')
                     )
@@ -84,14 +83,14 @@ class AssetExportSettingsSerializer(serializers.ModelSerializer):
             not in VALID_MULTIPLE_SELECTS
         ):
             raise serializers.ValidationError(
-                t("`multiple_select` must be either {}").format(
+                t('`multiple_select` must be either {}').format(
                     format_exception_values(VALID_MULTIPLE_SELECTS)
                 )
             )
 
         if export_settings[EXPORT_SETTING_TYPE] not in VALID_EXPORT_TYPES:
             raise serializers.ValidationError(
-                t("`type` must be either {}").format(
+                t('`type` must be either {}').format(
                     format_exception_values(VALID_EXPORT_TYPES)
                 )
             )
@@ -106,7 +105,7 @@ class AssetExportSettingsSerializer(serializers.ModelSerializer):
 
         if export_settings[EXPORT_SETTING_LANG] not in all_valid_languages:
             raise serializers.ValidationError(
-                t("`lang` for this asset must be either {}").format(
+                t('`lang` for this asset must be either {}').format(
                     format_exception_values(all_valid_languages)
                 )
             )
@@ -144,7 +143,7 @@ class AssetExportSettingsSerializer(serializers.ModelSerializer):
         if not isinstance(fields, list):
             raise serializers.ValidationError(t('`fields` must be an array'))
 
-        if not all((isinstance(field, str) for field in fields)):
+        if not all(isinstance(field, str) for field in fields):
             raise serializers.ValidationError(
                 t('All values in the `fields` array must be strings')
             )

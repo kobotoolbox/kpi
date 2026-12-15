@@ -12,6 +12,6 @@
 import type { AssetPermissionsItemPartialPermissionsItemFiltersItem } from './assetPermissionsItemPartialPermissionsItemFiltersItem'
 
 export type AssetPermissionsItemPartialPermissionsItem = {
-  url?: string
-  filters?: AssetPermissionsItemPartialPermissionsItemFiltersItem[]
+  url: string
+  filters: AssetPermissionsItemPartialPermissionsItemFiltersItem[]
 }
