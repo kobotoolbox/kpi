@@ -18,8 +18,8 @@ import { ROUTES } from '#/router/routerConstants'
 import { useProfile } from '#/stores/useProfile'
 import { notify } from '#/utils'
 import MemberRemoveModal from './MemberRemoveModal'
-import TransferTeamOwnershipModal from './TransferTeamOwnershipModal'
 import { getSimpleMMOLabel } from './organization.utils'
+import { RequestOwnershipTransferModal } from './ownershipTransfer'
 
 interface MemberActionsDropdownProps {
   target: ReactNode
@@ -168,7 +168,7 @@ export default function MemberActionsDropdown({
         />
       )}
 
-      <TransferTeamOwnershipModal
+      <RequestOwnershipTransferModal
         username={targetUsername}
         targetFullName={targetFullName}
         orgName={orgName}

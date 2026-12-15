@@ -10,7 +10,7 @@ import { userCan } from '#/components/permissions/utils'
 import ConflictingOngoingJobAlert from '#/components/processing/common/ConflictingOngoingJobAlert'
 import { isConflictingOngoingJobForSubmission } from '#/components/processing/common/conflictingOngoingJob'
 import type { TranscriptVersionItem } from '#/components/processing/common/types'
-import { isSupplementVersionAutomatic } from '#/components/processing/common/utils'
+import { getAutomaticTranscriptionActionForVersion } from '#/components/processing/common/utils'
 import type { AssetResponse } from '#/dataInterface'
 import { getSubmissionRootUuid } from '#/utils'
 import { SUBSEQUENCES_SCHEMA_VERSION } from '../../../common/constants'
@@ -54,9 +54,9 @@ export default function Viewer({
         data: {
           _version: SUBSEQUENCES_SCHEMA_VERSION,
           [questionXpath]: {
-            [isSupplementVersionAutomatic(transcriptVersion)
-              ? ActionEnum.automatic_google_transcription
-              : ActionEnum.manual_transcription]: {
+            // An automatic transcript is deleted through the action of the service that made it
+            [getAutomaticTranscriptionActionForVersion(supplement, questionXpath, transcriptVersion) ??
+              ActionEnum.manual_transcription]: {
               language: transcriptVersion._data.language,
               value: null,
             },
