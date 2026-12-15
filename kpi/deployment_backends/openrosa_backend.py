@@ -4,6 +4,7 @@ import unicodedata
 from collections import defaultdict
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
+from itertools import batched
 from typing import Generator, Literal, Optional, Union
 from urllib.parse import urlparse
 from xml.etree.ElementTree import ParseError
@@ -1541,6 +1542,24 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         # Delete file in KPI if requested
         file_.delete(force=True)
 
+    def _iter_xml_by_batch(
+        self, submission_ids: list[int]
+    ) -> Generator[str, None, None]:
+        """
+        Yield the XML of `submission_ids` in the same order.
+
+        PostgreSQL is read one batch at a time, so that memory usage stays
+        bounded whatever the number of submissions.
+        """
+
+        xform_id = self.xform_id
+        for batch in batched(submission_ids, settings.DEFAULT_BATCH_SIZE):
+            queryset = Instance.objects.filter(xform_id=xform_id, id__in=batch)
+            xml_by_id = dict(queryset.values_list('id', 'xml'))
+            for submission_id in batch:
+                if submission_id in xml_by_id:
+                    yield xml_by_id[submission_id]
+
     def _last_submission_time(self):
         try:
             return self.xform.last_submission_time
@@ -1676,14 +1695,11 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         # See FIXME about sort in `BaseDeploymentBackend.validate_submission_list_params()`  # noqa: E501
         params['sort'] = {'_id': 1}
         submissions, count = MongoHelper.get_instances(self.mongo_userform_id, **params)
+        # Read all ids now: a MongoDB cursor that stays open while a slow caller
+        # consumes the XML can time out
         submission_ids = [submission['_id'] for submission in submissions]
 
         # Python-only attribute used by `kpi.views.v2.data.DataViewSet.list()`
         self.current_submission_count = count
 
-        queryset = (
-            Instance.objects.filter(xform_id=self.xform_id, id__in=submission_ids)
-            .order_by('id')
-            .values_list('xml', flat=True)
-        )
-        return (xml for xml in queryset)
+        return self._iter_xml_by_batch(submission_ids)
