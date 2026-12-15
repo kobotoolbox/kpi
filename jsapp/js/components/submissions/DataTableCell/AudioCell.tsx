@@ -69,7 +69,7 @@ export default function AudioCell(props: AudioCellProps) {
             )}
             <ActionIcon
               variant='transparent'
-              tooltip={t('Open')}
+              tooltip={t('Process audio')}
               icon={IconPencilStar}
               size='sm'
               onClick={() => {
@@ -81,6 +81,7 @@ export default function AudioCell(props: AudioCellProps) {
 
       {downloadUrl && (
         <ProcessingPromptModal
+          label={t('Process audio')}
           opened={isDetailsDialogOpen}
           onClose={() => setIsDetailsDialogOpen(false)}
           title={
