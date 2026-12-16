@@ -1051,7 +1051,7 @@ class BaseDeploymentBackend(abc.ABC):
 
         # Django uses a 7-character random string as a suffix when avoiding filename
         # collisions.
-        # See: https://github.com/django/django/blob/4.2/django/core/files/storage/base.py#L52-L58 # noqa
+        # See: https://github.com/django/django/blob/4.2/django/core/files/storage/base.py#L52-L58  # noqa: E501
         if len(suffix) != 7:
             return filename
 

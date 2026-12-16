@@ -2,7 +2,7 @@ import { ActionIdEnum } from '#/api/models/actionIdEnum'
 import type { BulkActionResponse } from '#/api/models/bulkActionResponse'
 import { BulkActionSubmissionStatusResponseStatusEnum } from '#/api/models/bulkActionSubmissionStatusResponseStatusEnum'
 import type { LanguageCode } from '#/components/languages/languagesStore'
-import { getBlockedTargetLanguages } from '#/components/processing/common/utils'
+import { getBlockedTargetLanguages, isAutomaticTranscriptionAction } from '#/components/processing/common/utils'
 import { buildSupplementalPath, getSupplementalPathParts } from '#/components/processing/processingUtils'
 import { SUPPLEMENTAL_DETAILS_PROP } from '#/constants'
 import type { SubmissionResponse } from '#/dataInterface'
@@ -107,7 +107,7 @@ export function getBlockedBulkTranslationLanguages(
 }
 
 export function getBulkProcessingColumnKey(bulkAction: BulkActionResponse) {
-  if (bulkAction.action_id === ActionIdEnum.automatic_google_transcription) {
+  if (isAutomaticTranscriptionAction(bulkAction.action_id)) {
     const sourceRowPath = bulkAction.question_xpath
     return buildSupplementalPath({
       sourceRowPath,

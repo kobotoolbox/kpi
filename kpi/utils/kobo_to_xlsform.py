@@ -1,4 +1,3 @@
-# coding: utf-8
 '''
 Converts kobo-specific structures into xlsform-standard structures:
 This enables us to use the form-builder to open and save structures

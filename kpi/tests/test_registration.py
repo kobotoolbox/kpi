@@ -1,4 +1,3 @@
-# coding: utf-8
 import constance
 from allauth.socialaccount.adapter import get_adapter as get_social_adapter
 from allauth.socialaccount.models import SocialApp, SocialLogin

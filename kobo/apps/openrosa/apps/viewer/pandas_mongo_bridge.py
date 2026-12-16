@@ -1,4 +1,3 @@
-# coding: utf-8
 import time
 from collections import OrderedDict
 from itertools import chain

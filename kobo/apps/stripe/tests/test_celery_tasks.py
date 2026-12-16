@@ -96,7 +96,7 @@ class ExceededLimitCountersTestCase(BaseTestCase):
         )
 
         with patch(
-            'kobo.apps.stripe.utils.limit_enforcement.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.stripe.utils.limit_enforcement.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
             return_value={old.limit_type: {'exceeded': True}},
         ):
             update_exceeded_limit_counters()
@@ -114,7 +114,7 @@ class ExceededLimitCountersTestCase(BaseTestCase):
             date_modified=timezone.now() - timedelta(hours=28),
         )
         with patch(
-            'kobo.apps.stripe.utils.limit_enforcement.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.stripe.utils.limit_enforcement.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
             return_value={counter.limit_type: {'exceeded': False}},
         ):
             update_exceeded_limit_counters()

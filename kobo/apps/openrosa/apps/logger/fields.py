@@ -1,4 +1,3 @@
-# coding: utf-8
 from collections.abc import Callable
 
 from django.core.exceptions import FieldError

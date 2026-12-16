@@ -101,7 +101,8 @@ def set_kc_anonymous_permissions_xform_flags(obj, kpi_codenames, remove=False):
         xform_updates.update(flags)
 
     # Write to the KC database
-    XForm = obj.deployment.xform.__class__  # noqa - avoid circular imports
+    # Avoid circular imports
+    XForm = obj.deployment.xform.__class__  # noqa: N806
     XForm.objects.filter(pk=xform_id).update(**xform_updates)
 
 

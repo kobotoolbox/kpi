@@ -170,7 +170,7 @@ class ProjectViewViewSet(
     Available actions:
      - assets        → GET   /api/v2/project-views/{uid_project_view}/assets/
      - asset-counts   → GET   /api/v2/project-views/{uid_project_view}/assets/counts/
-     - asset-minimal-list  → GET   /api/v2/project-views/{uid_project_view}/assets/minimal-list/  # noqa E501
+     - asset-minimal-list  → GET   /api/v2/project-views/{uid_project_view}/assets/minimal-list/  # noqa: E501
      - export_list   → GET   /api/v2/project-views/{uid_project_view}/{obj_type}/export/
      - export_post   → POST  /api/v2/project-views/{uid_project_view}/{obj_type}/export/
      - list          → GET   /api/v2/project-views/

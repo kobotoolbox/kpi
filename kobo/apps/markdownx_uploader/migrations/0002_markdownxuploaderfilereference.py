@@ -9,10 +9,10 @@ from django.db import migrations, models
 def add_file_references(apps, schema_editor):
 
     InAppMessage = apps.get_model('help', 'InAppMessage')  # noqa
-    MarkdownxUploaderFile = apps.get_model(   # noqa
+    MarkdownxUploaderFile = apps.get_model(  # noqa
         'markdownx_uploader', 'MarkdownxUploaderFile'
     )
-    MarkdownxUploaderFileReference = apps.get_model(   # noqa
+    MarkdownxUploaderFileReference = apps.get_model(  # noqa
         'markdownx_uploader', 'MarkdownxUploaderFileReference'
     )
 
