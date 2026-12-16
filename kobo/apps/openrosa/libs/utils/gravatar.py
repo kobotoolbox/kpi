@@ -1,4 +1,3 @@
-# coding: utf-8
 from urllib.request import urlopen
 
 from django.utils.http import urlencode

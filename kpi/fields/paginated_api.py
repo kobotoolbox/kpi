@@ -1,4 +1,3 @@
-# coding: utf-8
 from collections import OrderedDict
 
 from django.utils.module_loading import import_string

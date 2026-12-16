@@ -1,4 +1,3 @@
-# coding: utf-8
 import io
 
 from django.conf import settings

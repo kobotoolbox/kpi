@@ -1,4 +1,3 @@
-# coding: utf-8
 SUBMISSION_FORMAT_TYPE_XML = 'xml'
 SUBMISSION_FORMAT_TYPE_JSON = 'json'
 

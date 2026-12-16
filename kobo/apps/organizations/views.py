@@ -315,7 +315,7 @@ class OrganizationViewSet(viewsets.ModelViewSet):
     - partial_update    → PATCH     /api/v2/organizations/{uid_organization}/
     - asset_usage       → GET       /api/v2/organizations/{uid_organization}/asset_usage/
     - assets            → GET       /api/v2/organizations/{uid_organization}/assets/
-    - asset-counts      → GET       /api/v2/organizations/{uid_organization}/assets/counts/  # noqa
+    - asset-counts      → GET       /api/v2/organizations/{uid_organization}/assets/counts/  # noqa: E501
     - service_usage     → PATCH     /api/v2/organizations/{uid_organization}/service_usage/
 
     Documentation:
@@ -996,11 +996,11 @@ class OrgMembershipInviteViewSet(viewsets.ModelViewSet):
     Viewset for managing organization invites
 
     Available actions:
-    - create            → CREATE    /api/v2/organization/{uid_organization}/invites/  # noqa
-    - destroy           → DELETE    /api/v2/organization/{uid_organization}/invites/{guid}/  # noqa
-    - list              → LIST      /api/v2/organization/{uid_organization}/invites/  # noqa
-    - retrieve          → RETRIEVE  /api/v2/organization/{uid_organization}/invites/{guid}/   # noqa
-    - partial_update    → PATCH     /api/v2/organization/{uid_organization}/invites/{guid}/   # noqa
+    - create            → CREATE    /api/v2/organization/{uid_organization}/invites/
+    - destroy           → DELETE    /api/v2/organization/{uid_organization}/invites/{guid}/  # noqa: E501
+    - list              → LIST      /api/v2/organization/{uid_organization}/invites/
+    - retrieve          → RETRIEVE  /api/v2/organization/{uid_organization}/invites/{guid}/  # noqa: E501
+    - partial_update    → PATCH     /api/v2/organization/{uid_organization}/invites/{guid}/  # noqa: E501
 
     Documentation:
     - docs/api/v2/invites/create.md
@@ -1232,11 +1232,11 @@ class OrganizationOwnershipTransferViewSet(
     Available actions:
     - create   → POST      /api/v2/organizations/{uid_organization}/ownership-transfers/  # noqa
     - list     → GET       /api/v2/organizations/{uid_organization}/ownership-transfers/  # noqa
-    - retrieve → GET       /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/  # noqa
-    - accept   → PATCH     /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/accept/  # noqa
-    - decline  → PATCH     /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/decline/  # noqa
-    - cancel   → PATCH     /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/cancel/  # noqa
-    - resend   → POST      /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/resend/  # noqa
+    - retrieve → GET       /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/  # noqa: E501
+    - accept   → PATCH     /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/accept/  # noqa: E501
+    - decline  → PATCH     /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/decline/  # noqa: E501
+    - cancel   → PATCH     /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/cancel/  # noqa: E501
+    - resend   → POST      /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/resend/  # noqa: E501
 
     Documentation:
     - docs/api/v2/ownership_transfers/create.md

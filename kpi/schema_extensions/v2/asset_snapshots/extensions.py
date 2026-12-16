@@ -15,7 +15,7 @@ from .schema import ASSET_SNAPSHOT_DETAILS_SCHEMA, ASSET_SNAPSHOT_SOURCE_SCHEMA
 
 class AssetSnapshotCreateRequestSerializerExtension(OpenApiSerializerExtension):
 
-    target_class = 'kpi.schema_extensions.v2.asset_snapshots.serializers.AssetSnapshotCreateRequest'  # noqa
+    target_class = 'kpi.schema_extensions.v2.asset_snapshots.serializers.AssetSnapshotCreateRequest'  # noqa: E501
 
     def map_serializer(self, auto_schema, direction):
 
@@ -40,7 +40,7 @@ class AssetSnapshotCreateRequestSerializerExtension(OpenApiSerializerExtension):
 
 
 class AssetSnapshotDetailsExportFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.asset_snapshots.fields.AssetSnapshotCreateDetailsField'  # noqa
+    target_class = 'kpi.schema_extensions.v2.asset_snapshots.fields.AssetSnapshotCreateDetailsField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(
@@ -51,14 +51,14 @@ class AssetSnapshotDetailsExportFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class AssetSnapshotDetailsFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.asset_snapshots.fields.AssetSnapshotDetailsField'  # noqa
+    target_class = 'kpi.schema_extensions.v2.asset_snapshots.fields.AssetSnapshotDetailsField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return ASSET_SNAPSHOT_DETAILS_SCHEMA
 
 
 class AssetSnapshotSourceFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.asset_snapshots.fields.AssetSnapshotSourceField'  # noqa
+    target_class = 'kpi.schema_extensions.v2.asset_snapshots.fields.AssetSnapshotSourceField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return ASSET_SNAPSHOT_SOURCE_SCHEMA
@@ -77,14 +77,14 @@ class AssetSnapshotURLFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class AssetSnapshotURLUserFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.asset_snapshots.fields.AssetSnapshotUserURLField'  # noqa
+    target_class = 'kpi.schema_extensions.v2.asset_snapshots.fields.AssetSnapshotUserURLField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return USER_URL_SCHEMA
 
 
 class AssetSnapshotURLPreviewFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.asset_snapshots.fields.AssetSnapshotPreviewURLField'  # noqa
+    target_class = 'kpi.schema_extensions.v2.asset_snapshots.fields.AssetSnapshotPreviewURLField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return build_url_type(
@@ -94,7 +94,7 @@ class AssetSnapshotURLPreviewFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class AssetSnapshotURLXMLFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.asset_snapshots.fields.AssetSnapshotXMLURLField'  # noqa
+    target_class = 'kpi.schema_extensions.v2.asset_snapshots.fields.AssetSnapshotXMLURLField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return build_url_type(

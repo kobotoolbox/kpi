@@ -24,7 +24,7 @@ const meta: Meta<typeof NewFeatureDialog> = {
     content: DEMO_CONTENT,
     featureKey: 'storybookDemo',
     children: (
-      <div style={{ border: '1px dashed var(--mantine-color-gray-5)', padding: '8px 12px' }}>
+      <div style={{ border: '1px dashed var(--mantine-color-gray-3)', padding: '8px 12px' }}>
         The highlighted feature goes here
       </div>
     ),

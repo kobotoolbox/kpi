@@ -134,11 +134,11 @@ def starting_service():
     side_effect=UsageLimitExceededException,
 )
 @patch(
-    'kobo.apps.subsequences.integrations.google.google_transcribe.get_asr_language_code_overrides',  # noqa E501
+    'kobo.apps.subsequences.integrations.google.google_transcribe.get_asr_language_code_overrides',  # noqa: E501
     return_value={},
 )
 @patch(
-    'kobo.apps.subsequences.integrations.google.google_transcribe.get_speech_location_for_model',  # noqa E501
+    'kobo.apps.subsequences.integrations.google.google_transcribe.get_speech_location_for_model',  # noqa: E501
     return_value=None,
 )
 def test_process_data_checks_usage_limit_before_starting(
@@ -166,11 +166,11 @@ def test_process_data_checks_usage_limit_before_starting(
     side_effect=UsageLimitExceededException,
 )
 @patch(
-    'kobo.apps.subsequences.integrations.google.google_transcribe.get_asr_language_code_overrides',  # noqa E501
+    'kobo.apps.subsequences.integrations.google.google_transcribe.get_asr_language_code_overrides',  # noqa: E501
     return_value={},
 )
 @patch(
-    'kobo.apps.subsequences.integrations.google.google_transcribe.get_speech_location_for_model',  # noqa E501
+    'kobo.apps.subsequences.integrations.google.google_transcribe.get_speech_location_for_model',  # noqa: E501
     return_value=None,
 )
 def test_process_data_skips_usage_limit_check_when_resuming(
@@ -331,11 +331,11 @@ def test_process_data_returns_failed_for_missing_google_service_config():
 
 
 @patch(
-    'kobo.apps.subsequences.integrations.google.google_transcribe.get_asr_language_code_overrides',  # noqa E501
+    'kobo.apps.subsequences.integrations.google.google_transcribe.get_asr_language_code_overrides',  # noqa: E501
     return_value={},
 )
 @patch(
-    'kobo.apps.subsequences.integrations.google.google_transcribe.get_speech_location_for_model',  # noqa E501
+    'kobo.apps.subsequences.integrations.google.google_transcribe.get_speech_location_for_model',  # noqa: E501
     return_value=None,
 )
 def test_process_data_returns_failed_for_polling_auth_errors(
@@ -363,11 +363,11 @@ def test_process_data_returns_failed_for_polling_auth_errors(
     'kobo.apps.subsequences.integrations.google.base.raise_if_usage_limit_exceeded',
 )
 @patch(
-    'kobo.apps.subsequences.integrations.google.google_transcribe.get_asr_language_code_overrides',  # noqa E501
+    'kobo.apps.subsequences.integrations.google.google_transcribe.get_asr_language_code_overrides',  # noqa: E501
     return_value={},
 )
 @patch(
-    'kobo.apps.subsequences.integrations.google.google_transcribe.get_speech_location_for_model',  # noqa E501
+    'kobo.apps.subsequences.integrations.google.google_transcribe.get_speech_location_for_model',  # noqa: E501
     return_value=None,
 )
 def test_process_data_raises_quota_error_when_start_quota_is_exhausted(
@@ -415,11 +415,11 @@ def test_process_data_raises_quota_error_when_start_quota_is_exhausted(
     'kobo.apps.subsequences.integrations.google.base.raise_if_usage_limit_exceeded',
 )
 @patch(
-    'kobo.apps.subsequences.integrations.google.google_transcribe.get_asr_language_code_overrides',  # noqa E501
+    'kobo.apps.subsequences.integrations.google.google_transcribe.get_asr_language_code_overrides',  # noqa: E501
     return_value={},
 )
 @patch(
-    'kobo.apps.subsequences.integrations.google.google_transcribe.get_speech_location_for_model',  # noqa E501
+    'kobo.apps.subsequences.integrations.google.google_transcribe.get_speech_location_for_model',  # noqa: E501
     return_value=None,
 )
 def test_process_data_returns_failed_when_the_audio_cannot_be_read(
@@ -448,11 +448,11 @@ def test_process_data_returns_failed_when_the_audio_cannot_be_read(
 
 
 @patch(
-    'kobo.apps.subsequences.integrations.google.google_transcribe.get_asr_language_code_overrides',  # noqa E501
+    'kobo.apps.subsequences.integrations.google.google_transcribe.get_asr_language_code_overrides',  # noqa: E501
     return_value={},
 )
 @patch(
-    'kobo.apps.subsequences.integrations.google.google_transcribe.get_speech_location_for_model',  # noqa E501
+    'kobo.apps.subsequences.integrations.google.google_transcribe.get_speech_location_for_model',  # noqa: E501
     return_value=None,
 )
 def test_process_data_returns_failed_for_unexpected_polling_errors(

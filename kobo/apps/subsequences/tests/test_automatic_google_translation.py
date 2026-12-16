@@ -198,7 +198,7 @@ def test_valid_result_passes_validation():
 
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second, third, fourth, fifth, six:
@@ -390,7 +390,7 @@ def test_acceptance_does_not_produce_versions():
 
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second:
@@ -426,7 +426,7 @@ def test_invalid_result_fails_validation():
 
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second, third, fourth, fifth, six:
@@ -461,7 +461,7 @@ def test_translation_versions_are_retained_in_supplemental_details():
 
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         value = first.pop('value', None)
@@ -474,7 +474,7 @@ def test_translation_versions_are_retained_in_supplemental_details():
     first_time = mock_sup_det['es']['_versions'][0]['_dateCreated']
 
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         value = second.pop('value', None)
@@ -488,7 +488,7 @@ def test_translation_versions_are_retained_in_supplemental_details():
     assert mock_sup_det['fr']['_dateCreated'] == mock_sup_det['fr']['_dateModified']
 
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         value = third.pop('value', None)
@@ -524,7 +524,7 @@ def test_latest_version_is_first():
     mock_sup_det = EMPTY_SUPPLEMENT
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second, third:
@@ -545,7 +545,7 @@ def test_cannot_revise_data_without_transcription():
 
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         mock_service.process_data.return_value = {
@@ -658,7 +658,7 @@ def test_text_source_translation_stores_its_source_language():
     mock_service.process_data.side_effect = process_data
 
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         result = action.revise_data(
@@ -700,7 +700,7 @@ def test_async_translation_timeout_schedules_background_polling():
     submission = {'meta/rootUuid': '123-abdc'}
 
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         mock_service.process_data.return_value = {'status': 'in_progress'}
@@ -739,7 +739,7 @@ def test_google_quota_error_schedules_background_polling_for_async_translation()
     submission = {'meta/rootUuid': '123-abdc'}
 
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         mock_service.process_data.side_effect = ServiceQuotaExceededError(
@@ -768,7 +768,7 @@ def test_transform_data_for_output():
     mock_sup_det = EMPTY_SUPPLEMENT
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second, third:
@@ -806,7 +806,7 @@ def test_transform_data_for_output_with_delete():
     mock_sup_det = EMPTY_SUPPLEMENT
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second, third, fourth:

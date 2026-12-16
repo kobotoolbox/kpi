@@ -1,4 +1,3 @@
-# coding: utf-8
 from django.shortcuts import get_object_or_404
 from rest_framework import exceptions, status
 from rest_framework.authtoken.models import Token

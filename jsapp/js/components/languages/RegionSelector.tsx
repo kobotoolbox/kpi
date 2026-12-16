@@ -97,7 +97,7 @@ const RegionSelector = ({
 
   if (isError) {
     return (
-      <Text c='var(--mantine-color-red-5)' size='sm'>
+      <Text c='var(--mantine-color-error)' size='sm'>
         {t('Failed to load regions')}
       </Text>
     )
@@ -116,7 +116,7 @@ const RegionSelector = ({
       rightSection={isLoading ? <Loader size='xs' /> : undefined}
       nothingFoundMessage={
         isLoading ? undefined : (
-          <Group gap={'xs'} align='center' style={{ cursor: 'pointer' }} c='var(--mantine-color-blue-5)'>
+          <Group gap={'xs'} align='center' style={{ cursor: 'pointer' }} c='var(--mantine-color-blue-6)'>
             <KoboIcon icon={IconInfoCircleFilled} size='sm' />
             <Text>{t('No language regions available')}</Text>
           </Group>

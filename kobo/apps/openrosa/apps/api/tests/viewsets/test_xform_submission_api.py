@@ -348,7 +348,7 @@ class TestXFormSubmissionApi(TestAbstractViewSet):
                 s + '.xml',
             )
             with patch(
-                'kobo.apps.openrosa.libs.utils.logger_tools.ServiceUsageCalculator.get_usage_balances'  # noqa
+                'kobo.apps.openrosa.libs.utils.logger_tools.ServiceUsageCalculator.get_usage_balances'  # noqa: E501
             ) as patched_balances:
                 with open(submission_path) as sf:
                     data = {'xml_submission_file': sf, 'media_file': f}

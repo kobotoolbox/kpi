@@ -1,4 +1,3 @@
-# coding: utf-8
 import django.utils.timezone
 import private_storage.fields
 import private_storage.storage.files

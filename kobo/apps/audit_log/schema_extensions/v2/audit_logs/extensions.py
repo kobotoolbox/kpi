@@ -12,7 +12,7 @@ from kpi.schema_extensions.v2.generic.schema import (
 
 
 class MetadataFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kobo.apps.audit_log.schema_extensions.v2.audit_logs.fields.AuditLogMetadataField'  # noqa
+    target_class = 'kobo.apps.audit_log.schema_extensions.v2.audit_logs.fields.AuditLogMetadataField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(
@@ -121,7 +121,7 @@ class MetadataFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class ProjectHistoryMetadataFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kobo.apps.audit_log.schema_extensions.v2.audit_logs.fields.ProjectHistoryMetadataField'  # noqa
+    target_class = 'kobo.apps.audit_log.schema_extensions.v2.audit_logs.fields.ProjectHistoryMetadataField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(

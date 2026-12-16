@@ -1,4 +1,3 @@
-# coding: utf-8
 from allauth.account.models import EmailAddress
 from constance.test import override_config
 from django.conf import settings

@@ -1,4 +1,4 @@
-# flake8: noqa E501,Q000
+# flake8: noqa: E501, Q000
 from django.apps import apps
 from django.core.checks import Error
 from django.db import connections

@@ -76,24 +76,6 @@ export const BRIDGE_FAILURE_HANDLERS: ReadonlyArray<BridgeFailureHandler> = [
     },
   },
   {
-    endpoint: `POST ${endpoints.ASSET_DEPLOYMENT_URL}`,
-    refluxAction: 'actions.resources.deployAsset.failed',
-    matches: ({ deploymentAssetUid }) => Boolean(deploymentAssetUid),
-    run: ({ legacyFailurePayload }) => {
-      actions.resources.deployAsset.failed(legacyFailurePayload, false)
-    },
-  },
-  {
-    // PATCH /deployment/ is overloaded: `version_id` means redeploy, otherwise it is set-active.
-    endpoint: `PATCH ${endpoints.ASSET_DEPLOYMENT_URL}`,
-    refluxAction: 'actions.resources.deployAsset.failed (redeployment)',
-    matches: ({ deploymentAssetUid, requestBody }) =>
-      Boolean(deploymentAssetUid && requestBody && 'version_id' in requestBody),
-    run: ({ legacyFailurePayload }) => {
-      actions.resources.deployAsset.failed(legacyFailurePayload, true)
-    },
-  },
-  {
     endpoint: `PATCH ${endpoints.ASSET_DEPLOYMENT_URL}`,
     refluxAction: 'actions.resources.setDeploymentActive.failed',
     matches: ({ deploymentAssetUid, requestBody }) =>

@@ -171,7 +171,7 @@ class MockDataExportsBase(TestCase):
                         '$kuid': '5fa1fc59',
                         'label': [
                             'Do you have body fluids that occupy intracellular space?',
-                            '\xbfTienes fluidos corporales que ocupan espacio intracelular?',  # noqa
+                            '\xbfTienes fluidos corporales que ocupan espacio intracelular?',  # noqa: E501
                         ],
                         'name': 'Do_you_have_body_flu_intracellular_space',
                         'required': False,
