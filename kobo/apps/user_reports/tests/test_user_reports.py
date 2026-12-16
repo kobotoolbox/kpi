@@ -539,6 +539,7 @@ class UserReportsViewSetAPITestCase(BaseTestCase):
         The field comes from COALESCE(sub.stripe_data->'default_tax_rates', '[]'::jsonb)
         and must be a list (empty or populated), not a rich object.
         """
+
         from djstripe.enums import BillingScheme
         from djstripe.models import Customer
 

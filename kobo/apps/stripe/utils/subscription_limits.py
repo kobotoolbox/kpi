@@ -362,11 +362,11 @@ def get_plan_name(organization: Organization, **kwargs) -> str | None:
     subscriptions = Subscription.objects.filter(
         customer__subscriber_id=organization.id,
         stripe_data__status__in=ACTIVE_STRIPE_STATUSES,
-    )
+    ).prefetch_related('items__price__product')
 
     unique_products = set()
     for subscription in subscriptions:
-        for item in subscription.items.select_related('price__product').all():
+        for item in subscription.items.all():
             if item.price and item.price.product:
                 unique_products.add(item.price.product)
 
