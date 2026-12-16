@@ -25,11 +25,11 @@
   &[data-variant='outline'] {
     &:active {
       background-color: var(--button-bg);
-      border-color: var(--mantine-color-gray-5);
+      border-color: var(--mantine-color-gray-3);
     }
 
     &[data-disabled] {
-      border: 1px solid var(--mantine-color-gray-6);
+      border: 1px solid var(--mantine-color-gray-2);
     }
   }
 }

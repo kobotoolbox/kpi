@@ -252,13 +252,13 @@ export default function FormbuilderHeader(props: FormbuilderHeaderProps) {
       >
         <Box>
           {cascadeMessage ? (
-            <Text c={cascadeMessage.msgType === 'warning' ? 'red' : 'teal.3'}>
+            <Text c={cascadeMessage.msgType === 'warning' ? 'red' : 'teal.6'}>
               {cascadeMessage.addCascadeMessage ?? cascadeMessage.message}
             </Text>
           ) : (
             <Text>{t('Paste your formatted table from excel in the box below.')}</Text>
           )}
-          {cascadeReady && <Text c='teal.3'>{t('OK')}</Text>}
+          {cascadeReady && <Text c='teal.6'>{t('OK')}</Text>}
           <Textarea onChange={cascadePopupChange} value={cascadeTextareaValue} mt='md' mb='md' rows={8} />
           {envStore.isReady && envStore.data.support_url && (
             <Group justify='flex-end'>

@@ -38,7 +38,7 @@ export default function RadioGroup({ options, value, onChange, disabled }: Radio
                 disabled={disabled || option.disabled}
               />
               {showHints && option.hint && (
-                <Text pl='26px' fz='xs' m='0' ta='left' c='var(--mantine-color-gray-2)'>
+                <Text pl='26px' fz='xs' m='0' ta='left' c='var(--mantine-color-gray-7)'>
                   {option.hint}
                 </Text>
               )}
