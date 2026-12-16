@@ -4,7 +4,7 @@ from django.db import migrations
 
 
 def add_long_running_migration(apps, schema_editor):
-    LongRunningMigration = apps.get_model('long_running_migrations', 'LongRunningMigration')  # noqa
+    LongRunningMigration = apps.get_model('long_running_migrations', 'LongRunningMigration')  # noqa: E501
     LongRunningMigration.objects.create(
         name='0002_fix_project_ownership_transfer_with_media_files'
     )

@@ -21,10 +21,10 @@ import {
 import { stripeCustomerPortalMock, stripePlanSubscriptionsMock } from '#/endpoints/stripeBilling.mocks'
 import { seedEnvStore } from '#/envStore.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
-import OwnershipTransferModal from './OwnershipTransferModal'
+import AcceptOwnershipTransferModal from '.'
 
 /**
- * Which state shows when is tested in `ownershipTransferModalState.tests.ts`. Stories here are previews of each state,
+ * Which state shows when is tested in `acceptModalState.tests.ts`. Stories here are previews of each state,
  * plus a few that check the API's answers to accepting actually reach that decision.
  */
 
@@ -41,9 +41,9 @@ const findPendingDialog = async () => {
 /** Signed in as the transfer mocks' user, so the modal can tell sender from recipient */
 const signedInAsMeMock = sessionAuthenticatedMock({ username: meMockResponse.username })
 
-const meta: Meta<typeof OwnershipTransferModal> = {
-  title: 'Features/OwnershipTransferModal',
-  component: OwnershipTransferModal,
+const meta: Meta<typeof AcceptOwnershipTransferModal> = {
+  title: 'Features/AcceptOwnershipTransferModal',
+  component: AcceptOwnershipTransferModal,
   tags: ['!autodocs'],
   args: {
     orgId: OWNERSHIP_TRANSFER_ORG_ID,
@@ -60,9 +60,9 @@ const meta: Meta<typeof OwnershipTransferModal> = {
 }
 
 export default meta
-type Story = StoryObj<typeof OwnershipTransferModal>
+type Story = StoryObj<typeof AcceptOwnershipTransferModal>
 
-type DefaultStoryArgs = ComponentProps<typeof OwnershipTransferModal> & {
+type DefaultStoryArgs = ComponentProps<typeof AcceptOwnershipTransferModal> & {
   loadResponse: OwnershipTransferScenario['load']
   transferStatus: OwnershipTransferScenario['status']
   openedBy: OwnershipTransferScenario['openedBy']
@@ -145,7 +145,7 @@ function ScenarioModal({
   scenarioKey,
   onOpen,
   ...props
-}: ComponentProps<typeof OwnershipTransferModal> & { scenarioKey: string; onOpen: () => void }) {
+}: ComponentProps<typeof AcceptOwnershipTransferModal> & { scenarioKey: string; onOpen: () => void }) {
   const queryClient = useQueryClient()
   const [openingCount, setOpeningCount] = useState(0)
 
@@ -171,7 +171,7 @@ function ScenarioModal({
       >
         {t('Open modal')}
       </ButtonNew>
-      <OwnershipTransferModal key={`${scenarioKey}|${openingCount}`} {...props} />
+      <AcceptOwnershipTransferModal key={`${scenarioKey}|${openingCount}`} {...props} />
     </>
   )
 }

@@ -9,5 +9,15 @@
  * **General note**: All projects (whether deployed or draft), as well as all library content (questions, blocks, templates, and collections) in the user-facing application are represented in the API as "assets".
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
+import type { AssetReportCustomReportStyle } from './assetReportCustomReportStyle'
+import type { AssetReportCustomSpecified } from './assetReportCustomSpecified'
 
-export type AssetReportCustom = { [key: string]: unknown }
+export type AssetReportCustom = {
+  [key: string]: {
+    crid: string
+    name: string
+    questions: string[]
+    reportStyle: AssetReportCustomReportStyle
+    specified?: AssetReportCustomSpecified
+  }
+}

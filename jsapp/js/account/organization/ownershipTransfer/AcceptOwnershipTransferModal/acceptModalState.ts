@@ -1,8 +1,8 @@
 import { OrganizationOwnershipTransferStatusEnum } from '#/api/models/organizationOwnershipTransferStatusEnum'
 
-// What `OwnershipTransferModal` shows, kept apart from the component for testing purposes.
+// What `AcceptOwnershipTransferModal` shows, kept apart from the component for testing purposes.
 
-export type OwnershipTransferModalState =
+export type AcceptModalState =
   | 'loading'
   | 'inaccessible'
   | 'loadFailed'
@@ -11,7 +11,7 @@ export type OwnershipTransferModalState =
   | 'pending'
   | 'billingReview'
 
-export interface OwnershipTransferModalInput {
+export interface AcceptModalInput {
   /** first fetch is in flight */
   isLoading: boolean
   /** first fetch failed, as opposed to a background refetch */
@@ -33,7 +33,7 @@ export interface OwnershipTransferModalInput {
 }
 
 /** Returns `null` when there is nothing to show yet, e.g. while the query is disabled. */
-export function getOwnershipTransferModalState({
+export function getAcceptModalState({
   isLoading,
   isLoadingError,
   fetchErrorStatus,
@@ -43,7 +43,7 @@ export function getOwnershipTransferModalState({
   responseErrorStatus,
   isAccepted,
   isBillingReviewRequested,
-}: OwnershipTransferModalInput): OwnershipTransferModalState | null {
+}: AcceptModalInput): AcceptModalState | null {
   // The transfer is done at this point, so nothing about it, e.g. a failed background refetch, should replace this step
   if (isAccepted && isBillingReviewRequested) {
     return 'billingReview'

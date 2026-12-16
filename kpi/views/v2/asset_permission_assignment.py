@@ -162,9 +162,9 @@ class AssetPermissionAssignmentViewSet(
     - bulk            → POST /api/v2/assets/{uid_asset}/permission-assignments/bulk/  # noqa
     - clone           → PATCH /api/v2/assets/{uid_asset}/permission-assignments/clone/  # noqa
     - create          → DELETE /api/v2/assets/{uid_asset}/permission-assignments/  # noqa
-    - delete          → POST /api/v2/assets/{uid_asset}/permission-assignments/{uid_permission_assignment}/  # noqa
+    - delete          → POST /api/v2/assets/{uid_asset}/permission-assignments/{uid_permission_assignment}/  # noqa: E501
     - list            → GET /api/v2/assets/{uid_asset}/permission-assignments/
-    - retrieve        → GET /api/v2/assets/{uid_asset}/permission-assignments/{uid_permission_assignment}/  # noqa
+    - retrieve        → GET /api/v2/assets/{uid_asset}/permission-assignments/{uid_permission_assignment}/  # noqa: E501
 
     Documentation:
     - docs/api/v2/asset_permission_assignments/bulk_delete.md

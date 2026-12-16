@@ -1,10 +1,12 @@
 import { Box } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import DocumentTitle from 'react-document-title'
 import toast from 'react-hot-toast'
 import { useNavigate, useParams } from 'react-router-dom'
 import { actions } from '#/actions'
+import type { ErrorDetail } from '#/api/models/errorDetail'
+import type { ErrorValidation } from '#/api/models/errorValidation'
 import { useAssetsPermissionAssignmentsBulkDestroy } from '#/api/react-query/manage-permissions'
 import {
   getAssetsListQueryKey,
@@ -26,6 +28,7 @@ import { ROUTES } from '#/router/routerConstants'
 import profileStore from '#/stores/profile'
 import { notify } from '#/utils'
 import FormLandingRedeploymentAlert from '../FormLandingRedeploymentAlert'
+import { DeployValidationError, getDeployError } from './DeployValidationError'
 import FormLandingActions from './FormLandingActions'
 import FormLandingArchivedAlert from './FormLandingArchivedAlert'
 import FormLandingClonePrompt from './FormLandingClonePrompt'
@@ -33,6 +36,7 @@ import FormLandingCollectData from './FormLandingCollectData'
 import FormLandingHistory from './FormLandingHistory'
 import FormLandingInfo from './FormLandingInfo'
 import FormLandingLanguages from './FormLandingLanguages'
+import FormLandingRedeployPrompt from './FormLandingRedeployPrompt'
 import FormLandingUnarchivePrompt from './FormLandingUnarchivePrompt'
 
 export type FormLandingCloneAssetType = AssetTypeName.survey | AssetTypeName.template
@@ -40,6 +44,7 @@ export type FormLandingCloneAssetType = AssetTypeName.survey | AssetTypeName.tem
 // `type` identifies which prompt to render as each variant carries only that prompt's required data.
 export type FormLandingPromptState =
   | { type: 'unarchive' }
+  | { type: 'redeploy' }
   | { type: 'clone'; assetType: FormLandingCloneAssetType; versionUid?: string }
 
 export default function FormLanding() {
@@ -47,6 +52,8 @@ export default function FormLanding() {
   const { uid = '' } = useParams<{ uid: string }>()
   const [prompt, setPrompt] = useState<FormLandingPromptState | null>(null)
   const [cloneName, setCloneName] = useState('')
+  // Mutation callbacks capture state when `mutate()` runs, so they read this ref for whether the prompt is still open.
+  const isRedeployPromptOpenRef = useRef(false)
 
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -87,6 +94,13 @@ export default function FormLanding() {
     }
   }, [queryClient, uid])
 
+  useEffect(() => {
+    isRedeployPromptOpenRef.current = prompt?.type === 'redeploy'
+    return () => {
+      isRedeployPromptOpenRef.current = false
+    }
+  }, [prompt])
+
   const asset = assetQuery.data?.status === 200 ? parsed({ ...assetQuery.data.data }) : undefined
 
   const createAssetMutation = useAssetsCreate({
@@ -99,9 +113,39 @@ export default function FormLanding() {
       headers: { 'Content-Type': 'application/json' },
     },
   })
+  // Mutation-level callbacks (unlike the ones passed to `mutate()`) still run if the user navigates away mid-request.
+  // We need to manually call loadAsset.completed until assetStore has migrated to React Query.
   const deployMutation = useAssetsDeploymentCreate({
-    mutation: { onSettled: invalidateAssetQueries },
+    mutation: {
+      // TODO: notify has no dismiss, so toast is imported directly
+      onMutate: () => notify.warning(t('deploying to kobocat...'), { duration: 60 * 1000 }),
+      onSuccess: (_data, { uidAsset }) => {
+        actions.resources.loadAsset({ id: uidAsset }, true)
+        notify(t('deployed form'))
+      },
+      onError: (err) => handleError(err),
+      onSettled: (_data, _err, _variables, deployingToast) => {
+        toast.dismiss(deployingToast)
+        invalidateAssetQueries()
+      },
+    },
   })
+  const redeploymentUpdateMutation = useAssetsDeploymentPartialUpdate({
+    mutation: {
+      onSuccess: (_data, { uidAsset }) => {
+        actions.resources.loadAsset({ id: uidAsset }, true)
+        notify(t('redeployed form'))
+      },
+      // The open prompt shows the error inline; otherwise (closed, or the user left the page) report it globally.
+      onError: (err) => {
+        if (!isRedeployPromptOpenRef.current) {
+          handleError(err)
+        }
+      },
+      onSettled: invalidateAssetQueries,
+    },
+  })
+
   const deploymentUpdateMutation = useAssetsDeploymentPartialUpdate({
     mutation: { onSettled: invalidateAssetQueries },
   })
@@ -119,50 +163,48 @@ export default function FormLanding() {
   }
   const isFormRedeploymentNeeded = (loadedAsset: AssetResponse) =>
     !isCurrentVersionDeployed(loadedAsset) && userCan('change_asset', loadedAsset)
-  // We need to manually call loadAsset.completed until assetStore has migrated to React Query.
-  const deployAsset = (loadedAsset: AssetResponse) => {
-    if (loadedAsset.has_deployment) {
-      openKoboConfirmModal({
-        title: t('Overwrite existing deployment'),
-        children: (
-          <>
-            {t('This form has already been deployed. Are you sure you want overwrite the existing deployment?')}
-            <br />
-            <br />
-            <strong>{t('This action cannot be undone.')}</strong>
-          </>
-        ),
-        labels: { confirm: t('Ok'), cancel: t('Cancel') },
-        onConfirm: () => {
-          deploymentUpdateMutation.mutate(
-            { uidAsset: loadedAsset.uid, data: { active: true, version_id: loadedAsset.version_id ?? undefined } },
-            {
-              onSuccess: () => {
-                actions.resources.loadAsset({ id: loadedAsset.uid }, true)
-                notify(t('redeployed form'))
-              },
-            },
-          )
-        },
-      })
+
+  const handleError = (err: ErrorDetail | ErrorValidation) => {
+    const deployError = getDeployError(err)
+
+    if (deployError.type === 'generic') {
+      notify.error(deployError.message)
       return
     }
 
-    // TODO: notify has no dismiss, so toast is imported directly
-    const deployingToast = notify.warning(t('deploying to kobocat...'), { duration: 60 * 1000 })
+    // A global modal, so it still shows if the user has left this page.
+    openKoboConfirmModal({
+      title: t('Unable to deploy'),
+      children: <DeployValidationError error={deployError.error} />,
+      labels: { confirm: t('Ok'), cancel: '' },
+      cancelProps: { display: 'none' },
+      confirmProps: { variant: 'filled' },
+      centered: false,
+    })
+  }
+
+  const deployAsset = (loadedAsset: AssetResponse) => {
+    if (loadedAsset.has_deployment) {
+      redeploymentUpdateMutation.reset()
+      setPrompt({ type: 'redeploy' })
+      return
+    }
+
     deployMutation.mutate(
       { uidAsset: loadedAsset.uid, data: { active: true } },
-      {
-        onSuccess: () => {
-          actions.resources.loadAsset({ id: loadedAsset.uid }, true)
-          toast.dismiss(deployingToast)
-          notify(t('deployed form'))
-          navigate(`/forms/${loadedAsset.uid}`)
-        },
-        onError: () => toast.dismiss(deployingToast),
-      },
+      // Per-call, so we only navigate if the user is still on this page.
+      { onSuccess: () => navigate(`/forms/${loadedAsset.uid}`) },
     )
   }
+
+  const confirmRedeploy = (loadedAsset: AssetResponse) =>
+    redeploymentUpdateMutation.mutate(
+      {
+        uidAsset: loadedAsset.uid,
+        data: { active: true, version_id: loadedAsset.version_id ?? undefined },
+      },
+      { onSuccess: () => setPrompt(null) },
+    )
 
   const cloneAsset = (assetType: FormLandingCloneAssetType, versionUid?: string) => {
     if (!asset) return
@@ -267,6 +309,7 @@ export default function FormLanding() {
                 isCurrentVersionDeployed={isCurrentVersionDeployed(asset)}
                 isRedeployDisabled={assetQuery.isFetching}
                 onDeploy={() => deployAsset(asset)}
+                isPending={deployMutation.isPending || redeploymentUpdateMutation.isPending}
                 onUnarchive={callUnarchiveAsset}
               />
               <FormLandingLanguages asset={asset} canEdit={userCanEdit} onManageLanguages={showLanguagesModal} />
@@ -285,6 +328,14 @@ export default function FormLanding() {
           onClose={() => setPrompt(null)}
           onConfirm={confirmUnarchive}
           isPending={deploymentUpdateMutation.isPending}
+        />
+      )}
+      {prompt?.type === 'redeploy' && asset && (
+        <FormLandingRedeployPrompt
+          onClose={() => setPrompt(null)}
+          onConfirm={() => confirmRedeploy(asset)}
+          isPending={redeploymentUpdateMutation.isPending}
+          error={redeploymentUpdateMutation.error ? getDeployError(redeploymentUpdateMutation.error) : null}
         />
       )}
       {prompt?.type === 'clone' && (

@@ -1,3 +1,2 @@
-# coding: utf-8
-from .user_profile import UserProfile  # flake8: noqa
+from .user_profile import UserProfile  # noqa: F401
 from .meta_data import MetaData

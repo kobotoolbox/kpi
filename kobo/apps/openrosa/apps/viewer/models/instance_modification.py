@@ -1,4 +1,3 @@
-# coding: utf-8
 from django.db import models
 
 from kobo.apps.kobo_auth.shortcuts import User

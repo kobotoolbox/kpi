@@ -1,4 +1,3 @@
-# coding: utf-8
 from copy import deepcopy
 
 from formpack.utils.expand_content import SCHEMA_VERSION, expand_content

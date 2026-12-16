@@ -261,7 +261,7 @@ class SubmissionSupplementAPITestCase(SubsequenceBaseTestCase):
         }
 
         with patch(
-            'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa
+            'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa: E501
             return_value=mock_service,
         ):
             response = self.client.patch(
@@ -297,7 +297,7 @@ class SubmissionSupplementAPITestCase(SubsequenceBaseTestCase):
         }
 
         with patch(
-            'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+            'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
             return_value=mock_service,
         ):
             response = self.client.patch(
@@ -360,7 +360,7 @@ class SubmissionSupplementAPITestCase(SubsequenceBaseTestCase):
         mock_service.process_data.return_value = {'status': 'in_progress'}
 
         with patch(
-            'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+            'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
             return_value=mock_service,
         ):
             response = self.client.patch(
@@ -739,7 +739,7 @@ class SubmissionSupplementAPIValidationTestCase(SubsequenceBaseTestCase):
         mock_service.process_data.return_value = {'status': 'in_progress'}
 
         with patch(
-            'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa
+            'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa: E501
             return_value=mock_service,
         ):
             response = self.client.patch(
@@ -777,7 +777,7 @@ class SubmissionSupplementAPIValidationTestCase(SubsequenceBaseTestCase):
         mock_service.process_data.return_value = {'status': 'in_progress'}
 
         with patch(
-            'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+            'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
             return_value=mock_service,
         ):
             response = self.client.patch(
@@ -1328,7 +1328,7 @@ class SubmissionSupplementAPIUsageLimitsTestCase(SubsequenceBaseTestCase):
             return {'status': 'complete', 'value': 'Hello'}
 
         with patch(
-            'kobo.apps.stripe.utils.limit_enforcement.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.stripe.utils.limit_enforcement.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
             return_value=mock_balances,
         ):
             with override_config(USAGE_LIMIT_ENFORCEMENT=usage_limit_enforcement):

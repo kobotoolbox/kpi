@@ -1,4 +1,3 @@
-# coding: utf-8
 import datetime
 import re
 
@@ -76,7 +75,7 @@ from kpi.utils.viewset_mixins import AssetNestedObjectViewsetMixin
             ),
         ],
         responses=open_api_200_ok_response(
-            description='Will return a content type with the type of the attachment as well as the attachment itself.',  # noqa
+            description='Will return a content type with the type of the attachment as well as the attachment itself.',  # noqa: E501
             require_auth=False,
             raise_access_forbidden=False,
         ),

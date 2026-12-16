@@ -18,7 +18,7 @@ def run():
         org_ids = list(
             Organization.objects.filter(
                 owner__organization_user__user__is_active=False,
-                owner__organization_user__user__extra_details__date_removed__isnull=False  # noqa
+                owner__organization_user__user__extra_details__date_removed__isnull=False  # noqa: E501
             ).annotate(
                 user_count=Count('organization_users')
             ).filter(
