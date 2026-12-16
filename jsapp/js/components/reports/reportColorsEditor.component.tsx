@@ -36,11 +36,11 @@ export default function ReportColorsEditor(props: ReportColorsEditorProps) {
       onChange={(value) => onStyleChange(Number.parseInt(value))}
     >
       <Group>
-        {CHART_COLOR_SETS.map((set, index) => (
-          <Radio.Card key={set.label} className={styles.card} name='chart_colors' value={index.toString()}>
+        {CHART_COLOR_SETS.map((set, outerIndex) => (
+          <Radio.Card key={set.label} className={styles.card} name='chart_colors' value={outerIndex.toString()}>
             <Group justify='center' gap={0} className={styles.colors}>
-              {CHART_COLOR_SETS[index].colors.map((color, index) => (
-                <Box key={index} bg={color} />
+              {CHART_COLOR_SETS[outerIndex].colors.map((color, innerIndex) => (
+                <Box key={innerIndex} bg={color} />
               ))}
             </Group>
           </Radio.Card>
