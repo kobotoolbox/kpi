@@ -160,10 +160,7 @@ export default class ReportStyleSettingsSingleQuestion extends React.Component<
       <ModalNew opened size='lg' onClose={this.props.onClose} title={t('Question Style')}>
         <Tabs value={this.state.activeModalTab} onChange={(v) => v && this.toggleTab(v as ReportsModalTabNames)}>
           <Tabs.List>
-            <ReportsModalTabs
-              tabs={[ReportsModalTabNames['chart-type'], ReportsModalTabNames.colors]}
-              activeTabName={this.state.activeModalTab}
-            />
+            <ReportsModalTabs tabs={[ReportsModalTabNames['chart-type'], ReportsModalTabNames.colors]} />
           </Tabs.List>
           <Tabs.Panel pt='xl' value={ReportsModalTabNames['chart-type']}>
             <ReportTypeEditor style={this.state.reportStyle} onChange={this.onReportTypeChange.bind(this)} />

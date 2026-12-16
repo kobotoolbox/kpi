@@ -191,7 +191,7 @@ export default class ReportStyleSettings extends React.Component<ReportStyleSett
       <ModalNew opened size='lg' title={t('Edit Report Style')} onClose={this.props.onClose}>
         <Tabs value={this.state.activeModalTab} onChange={(v) => v && this.toggleTab(v as ReportsModalTabNames)}>
           <Tabs.List>
-            <ReportsModalTabs tabs={tabs} activeTabName={this.state.activeModalTab} />
+            <ReportsModalTabs tabs={tabs} />
           </Tabs.List>
           <Tabs.Panel pt='xl' value={ReportsModalTabNames['chart-type']}>
             <ReportTypeEditor style={reportStyle} onChange={this.onReportTypeChange.bind(this)} />

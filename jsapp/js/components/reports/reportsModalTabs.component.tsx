@@ -13,7 +13,6 @@ export const DEFAULT_REPORTS_MODAL_TAB = ReportsModalTabNames['chart-type']
 interface ReportsModalTabsProps {
   /** A list of tabs to be displayed */
   tabs: ReportsModalTabNames[]
-  activeTabName: ReportsModalTabNames
 }
 
 /**
