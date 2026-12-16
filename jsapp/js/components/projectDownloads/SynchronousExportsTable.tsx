@@ -72,15 +72,15 @@ export default function SynchronousExportsTable(props: SynchronousExportsTablePr
             {t('Synchronous exports')}
           </Text>
           <ActionIcon
+            icon={IconHelpCircleFilled}
             size='sm'
             variant='transparent'
+            c='gray.5'
             tooltip={t(
               'Synchronous exports provide a link to current project data as a CSV or XLSX file that updates as new data is submitted.',
             )}
             aria-label={t('About synchronous exports')}
-          >
-            <KoboIcon icon={IconHelpCircleFilled} color='var(--mantine-color-gray-7)' size='sm' />
-          </ActionIcon>
+          />
         </Group>
         {envStore.isReady && envStore.data.support_url && (
           <Anchor
