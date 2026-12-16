@@ -126,7 +126,7 @@ class MediaCell extends React.Component<MediaCellProps, {}> {
           {this.props.showProcessingAction && this.props.xpath !== undefined && (
             <ActionIcon
               variant='transparent'
-              tooltip={t('Open')}
+              tooltip={t('Process image')}
               icon={IconPencilStar}
               size='sm'
               onClick={this.openProcessing}

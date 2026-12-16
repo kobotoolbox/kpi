@@ -456,7 +456,7 @@ export const isNlpSupported = (questionType: AnyRowTypeName | undefined): boolea
 
 /** The label of an action that opens Processing for a question: images can only be analyzed. */
 export const getProcessingActionLabel = (questionType: AnyRowTypeName | undefined): string =>
-  isImageQuestionType(questionType) ? t('Analyze image') : t('Translate & analyze')
+  isImageQuestionType(questionType) ? t('Process image') : t('Translate & analyze')
 
 /**
  * Whether there is a source the automatic qualitative analysis can run on. Text
