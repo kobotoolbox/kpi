@@ -1,4 +1,3 @@
-# coding: utf-8
 import json
 from ipaddress import ip_address
 from mimetypes import guess_type

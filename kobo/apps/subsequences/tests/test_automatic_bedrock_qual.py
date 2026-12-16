@@ -515,7 +515,7 @@ class TestAutomaticBedrockQualExternalProcess(BaseAutomaticBedrockQualTestCase):
         choice_count = len(qa_choices)
         with patch.dict(PROMPTS_BY_QUESTION_TYPE, mock_templates_by_type):
             with patch(
-                'kobo.apps.subsequences.actions.automatic_bedrock_qual.get_example_format',  # noqa
+                'kobo.apps.subsequences.actions.automatic_bedrock_qual.get_example_format',  # noqa: E501
                 return_value='example format string',
             ):
                 prompt = self.action.generate_llm_text_prompt(action_data, {})
@@ -677,7 +677,7 @@ class TestAutomaticBedrockQualExternalProcess(BaseAutomaticBedrockQualTestCase):
         }
         with patch.dict(IMAGE_SOURCE_PROMPTS_BY_QUESTION_TYPE, mock_templates_by_type):
             with patch(
-                'kobo.apps.subsequences.actions.automatic_bedrock_qual.base64.b64encode',  # noqa
+                'kobo.apps.subsequences.actions.automatic_bedrock_qual.base64.b64encode',  # noqa: E501
                 return_value=b'123',
             ):
                 request = self.image_action.construct_external_request(
@@ -829,7 +829,7 @@ class TestAutomaticBedrockQualExternalProcess(BaseAutomaticBedrockQualTestCase):
             self.action, 'get_response_from_llm', return_value='response'
         ) as patched_get_response_from_llm:
             with patch(
-                f'kobo.apps.subsequences.actions.automatic_bedrock_qual.parse_text_response',  # noqa
+                'kobo.apps.subsequences.actions.automatic_bedrock_qual.parse_text_response',  # noqa: E501
                 # first call errors, second call succeeds
                 side_effect=[
                     error_class(*args),
@@ -1000,7 +1000,7 @@ class TestAutomaticBedrockQualForImages(BaseAutomaticBedrockQualTestCase):
         }
         with patch.dict(IMAGE_SOURCE_PROMPTS_BY_QUESTION_TYPE, mock_templates_by_type):
             with patch(
-                'kobo.apps.subsequences.actions.automatic_bedrock_qual.base64.b64encode',  # noqa
+                'kobo.apps.subsequences.actions.automatic_bedrock_qual.base64.b64encode',  # noqa: E501
                 return_value=b'123',
             ):
                 request = self.action.construct_external_request(

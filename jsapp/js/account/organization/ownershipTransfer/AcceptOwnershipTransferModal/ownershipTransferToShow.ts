@@ -1,7 +1,7 @@
 import type { OrganizationOwnershipTransfer } from '#/api/models/organizationOwnershipTransfer'
 import { OrganizationOwnershipTransferStatusEnum } from '#/api/models/organizationOwnershipTransferStatusEnum'
 
-// Which ownership transfer `OwnershipTransferModal` opens for, kept apart from the hook for testing purposes.
+// Which ownership transfer `AcceptOwnershipTransferModal` opens for, kept apart from the hook for testing purposes.
 
 export interface OwnershipTransferIds {
   orgId: string

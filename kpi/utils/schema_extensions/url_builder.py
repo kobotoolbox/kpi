@@ -30,12 +30,12 @@ def build_url_type(viewname: str, **kwargs) -> dict:
 
     urls_pattern_mapping = {
         'asset-detail': '/api/v2/assets/{uid_asset}/',
-        'asset-permission-assignment-detail': '/api/v2/assets/{uid_asset}/permission-assignments/{uid_permission_assignment}/',  # noqa
+        'asset-permission-assignment-detail': '/api/v2/assets/{uid_asset}/permission-assignments/{uid_permission_assignment}/',  # noqa: E501
         'permission-detail': '/api/v2/permissions/{codename}/',
         'user-kpi-detail': '/api/v2/users/{username}/',
         'assetsnapshot-detail': '/api/v2/asset_snapshots/{uid_asset_snapshot}/',
         'assetsnapshot-preview': '/api/v2/asset_snapshots/{uid_asset_snapshot}/preview/',
-        'assetsnapshot-xml-with-disclaimer': '/api/v2/asset_snapshots/{uid_asset_snapshot}/xml_with_disclaimer/',  # noqa
+        'assetsnapshot-xml-with-disclaimer': '/api/v2/asset_snapshots/{uid_asset_snapshot}/xml_with_disclaimer/',  # noqa: E501
         'assetsnapshot-manifest-openrosa': '/api/v2/asset_snapshots/{uid_asset_snapshot}/manifest',
         'userassetsubscription-detail': '/api/v2/asset_subscription/{uid_asset_subscription}/',
         'asset-version-detail': '/api/v2/assets/{uid_asset}/versions/{uid_version}/',
@@ -45,20 +45,20 @@ def build_url_type(viewname: str, **kwargs) -> dict:
         'asset-export-list': '/api/v2/assets/{uid_asset}/exports/',
         'submission-list': '/api/v2/assets/{uid_asset}/data/',
         'paired-data-list': '/api/v2/assets/{uid_asset}/paired-data/',
-        'attachment-detail': '/api/v2/assets/{uid_asset}/data/{uid_data}/attachments/{pk}',  # noqa
-        'attachment-thumb': '/api/v2/assets/{uid_asset}/data/{uid_data}/attachments/{pk}/{suffix}/',  # noqa
-        'paired-data-detail': '/api/v2/assets/{uid_asset}/paired-data/{uid_paired_data}/',  # noqa
-        'project-ownership-transfer-detail': '/api/v2/project-ownership/invites/{uid_invite}/transfers/{uid_transfer}/',  # noqa
+        'attachment-detail': '/api/v2/assets/{uid_asset}/data/{uid_data}/attachments/{pk}',  # noqa: E501
+        'attachment-thumb': '/api/v2/assets/{uid_asset}/data/{uid_data}/attachments/{pk}/{suffix}/',  # noqa: E501
+        'paired-data-detail': '/api/v2/assets/{uid_asset}/paired-data/{uid_paired_data}/',  # noqa: E501
+        'project-ownership-transfer-detail': '/api/v2/project-ownership/invites/{uid_invite}/transfers/{uid_transfer}/',  # noqa: E501
         'asset-reports': '/api/v2/assets/{uid_asset}/reports/',
-        'asset-export-settings-detail': '/api/v2/assets/{uid_asset}/export-settings/{uid_export_setting}/',  # noqa
-        'asset-export-settings-detail-format': '/api/v2/assets/{uid_asset}/export-settings/{uid_export_setting}/data.{format}',  # noqa
+        'asset-export-settings-detail': '/api/v2/assets/{uid_asset}/export-settings/{uid_export_setting}/',  # noqa: E501
+        'asset-export-settings-detail-format': '/api/v2/assets/{uid_asset}/export-settings/{uid_export_setting}/data.{format}',  # noqa: E501
         'asset-export-detail': '/api/v2/assets/{uid_asset}/exports/{uid_export}/',
-        'serve_private_file': '/private-media/{username}/exports/assets-{username}-view_pvNNUan8EBhzfkrv6sCNuzR-2025-08-11T143443Z.csv',  # noqa
+        'serve_private_file': '/private-media/{username}/exports/assets-{username}-view_pvNNUan8EBhzfkrv6sCNuzR-2025-08-11T143443Z.csv',  # noqa: E501
         'serve_asset_private_file': '/{path}',
         'asset-file-detail': '/api/v2/assets/{uid_asset}/files/{uid_file}/',
         'asset-file-content': '/api/v2/assets/{uid_asset}/files/{uid_file}/content/',  # noqa
         'hook-log-list': '/api/v2/assets/{uid_asset}/hooks/{uid_hook}/logs/',  # noqa
-        'hook-log-detail': '/api/v2/assets/{uid_asset}/hooks/{uid_hook}/logs/{uid_log}/',  # noqa
+        'hook-log-detail': '/api/v2/assets/{uid_asset}/hooks/{uid_hook}/logs/{uid_log}/',  # noqa: E501
         'organization-members-list': '/api/v2/organizations/{uid_organization}/members/',
         'organizations-assets': '/api/v2/organizations/{uid_organization}/assets/',
         'organizations-service-usage': '/api/v2/organizations/{uid_organization}/service_usage/',
@@ -66,13 +66,13 @@ def build_url_type(viewname: str, **kwargs) -> dict:
         'organizations-detail': '/api/v2/organizations/{uid_organization}/',
         'language-detail': '/api/v2/language/{code}/',
         'user_profile': '/{username}',
-        'organization-invites-detail': '/api/v2/organizations/{uid_organization}/invites/{guid}/',  # noqa
+        'organization-invites-detail': '/api/v2/organizations/{uid_organization}/invites/{guid}/',  # noqa: E501
         'tags-list': '/api/v2/tags/',
         'terms-of-service-detail': '/api/v2/terms-of-service/{slug}/',
         'enketo_edit_link': '{path}',
         'enketo_view_link': '{path}',
         'importtask-detail': '/api/v2/imports/{uid_import}/',
-        'organization-members-detail': '/api/v2/organizations/{uid_organization}/members/{username}/',  # noqa
+        'organization-members-detail': '/api/v2/organizations/{uid_organization}/members/{username}/',  # noqa: E501
         'project-ownership-invite-detail': '/api/v2/project-ownership/invites/{uid_invite}/',
         'projectview-detail': '/api/v2/project-views/{uid_project_view}/',
         'projectview-assets': '/api/v2/project-views/{uid_project_view}/assets/',

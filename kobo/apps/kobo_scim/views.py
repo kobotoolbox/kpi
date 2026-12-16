@@ -275,7 +275,7 @@ class ScimUserViewSet(
                 apply_scim_user_metadata(
                     user,
                     data,
-                    enforce_strict_validation=self.idp.enforce_strict_metadata_validation,  # noqa E501
+                    enforce_strict_validation=self.idp.enforce_strict_metadata_validation,  # noqa: E501
                 )
 
                 audit_action = (
@@ -587,7 +587,7 @@ class ScimUserViewSet(
                 metadata_processed = apply_scim_user_metadata(
                     instance,
                     scim_patch_data,
-                    enforce_strict_validation=self.idp.enforce_strict_metadata_validation,  # noqa E501
+                    enforce_strict_validation=self.idp.enforce_strict_metadata_validation,  # noqa: E501
                 )
 
         if metadata_processed or active_status is not None:
