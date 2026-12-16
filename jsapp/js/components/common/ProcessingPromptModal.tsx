@@ -8,8 +8,8 @@ import ProcessingActionButton from '#/components/common/ProcessingActionButton'
 export interface ProcessingPromptModalProps extends Omit<ModalProps, 'title'> {
   /** Rendered as-is, so callers can combine an icon with the title text. */
   title: ReactNode
-  /** Action button text, already translated. Falls back to default */
-  label?: string
+  /** Action button text, already translated. */
+  label: string
   /** Main content of the dialog, e.g. a media preview relevant to the question type. */
   children: ReactNode
   /** Omit to hide the action button, e.g. when Processing isn't reachable for this response. */
@@ -33,7 +33,7 @@ export default function ProcessingPromptModal(props: ProcessingPromptModalProps)
 
         {onAction && (
           <Group justify='flex-end'>
-            <ProcessingActionButton label={label ? label : t('Translate & analyze')} onClick={onAction} />
+            <ProcessingActionButton label={label} onClick={onAction} />
           </Group>
         )}
       </Stack>
