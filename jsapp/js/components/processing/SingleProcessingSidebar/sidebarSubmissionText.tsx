@@ -30,7 +30,7 @@ export default function SidebarSubmissionText({ xpath, submission }: SidebarSubm
     <Stack bg='white' p='lg' mah={200} gap='sm' style={{ borderRadius: 'var(--mantine-radius-default)' }}>
       <Group gap='xs' style={{ flexShrink: 0 }}>
         <Icon name='qt-text' size='m' />
-        <Text fw={600} c='blue.3' component='span'>
+        <Text fw={600} c='blue.8' component='span'>
           {t('Original response')}
         </Text>
       </Group>

@@ -1,35 +1,35 @@
 .pill {
-  background-color: var(--mantine-color-gray-6);
+  background-color: var(--mantine-color-gray-2);
   border-radius: var(--mantine-radius-sm);
   font-size: var(--mantine-font-size-md);
-  color: var(--mantine-color-gray-1);
+  color: var(--mantine-color-gray-8);
 }
 
 .input {
-  border-color: var(--mantine-color-gray-6);
+  border-color: var(--mantine-color-gray-2);
 
   &::placeholder {
-    color: var(--mantine-color-gray-3);
+    color: var(--mantine-color-gray-5);
     opacity: 1;
   }
 }
 
 .input:has(input:disabled) {
-  background-color: var(--mantine-color-gray-7);
-  border-color: var(--mantine-color-gray-3);
+  background-color: var(--mantine-color-gray-1);
+  border-color: var(--mantine-color-gray-5);
 
   &::placeholder {
-    color: var(--mantine-color-gray-2);
+    color: var(--mantine-color-gray-7);
   }
 }
 
 .dropdown {
   border-color: transparent;
-  box-shadow: 3px 3px 37px 0 var(--mantine-color-blue-8);
+  box-shadow: 3px 3px 37px 0 var(--mantine-color-blue-1);
 }
 
 .option {
   &:hover {
-    background-color: var(--mantine-color-gray-8);
+    background-color: var(--mantine-color-gray-0);
   }
 }

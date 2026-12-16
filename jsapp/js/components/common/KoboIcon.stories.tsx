@@ -45,7 +45,7 @@ const meta: Meta<typeof KoboIcon> = {
   argTypes: {
     color: {
       control: { type: 'text' },
-      description: `Supports semantic tokens (${iconColorTokens.join(', ')}) and any CSS color string (e.g. #ff6600, rgb(255, 102, 0), var(--mantine-color-blue-5)).`,
+      description: `Supports semantic tokens (${iconColorTokens.join(', ')}) and any CSS color string (e.g. #ff6600, rgb(255, 102, 0), var(--mantine-color-blue-6)).`,
     },
     size: {
       options: iconSizes,
@@ -103,7 +103,7 @@ export const LegacyMigrationCatalog: Story = {
           key={item.legacyName}
           style={{
             alignItems: 'center',
-            border: '1px solid var(--mantine-color-gray-6)',
+            border: '1px solid var(--mantine-color-gray-2)',
             borderRadius: '6px',
             display: 'grid',
             gap: '10px',
@@ -120,7 +120,7 @@ export const LegacyMigrationCatalog: Story = {
           <div style={{ alignItems: 'center', display: 'flex', justifyContent: 'center' }}>
             {item.icon ? <KoboIcon icon={item.icon} size='md' /> : null}
           </div>
-          <code style={{ color: item.tablerIconName ? 'inherit' : 'var(--mantine-color-red-6)' }}>
+          <code style={{ color: item.tablerIconName ? 'inherit' : 'var(--mantine-color-error)' }}>
             {item.tablerIconName ?? 'undefined'}
           </code>
         </div>

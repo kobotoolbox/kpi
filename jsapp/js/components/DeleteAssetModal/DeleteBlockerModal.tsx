@@ -51,7 +51,7 @@ export function DeleteBlockerModal({ assets, blockedAssets, reason, onRequestClo
             pl='md'
             aria-label={t('Projects that cannot be deleted')}
             icon={
-              <Text span aria-hidden size='sm' c='blue.4'>
+              <Text span aria-hidden size='sm' c='blue.7'>
                 •
               </Text>
             }
@@ -60,7 +60,7 @@ export function DeleteBlockerModal({ assets, blockedAssets, reason, onRequestClo
               <List.Item key={asset.uid}>
                 <Link
                   to={ROUTES.FORM_LANDING.replace(':uid', asset.uid)}
-                  style={{ color: 'var(--mantine-color-blue-4)', textDecoration: 'underline' }}
+                  style={{ color: 'var(--mantine-color-blue-7)', textDecoration: 'underline' }}
                   onClick={onRequestClose}
                 >
                   {asset.name}
