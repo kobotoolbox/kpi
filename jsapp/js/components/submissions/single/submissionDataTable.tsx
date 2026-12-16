@@ -38,6 +38,15 @@ bem.SubmissionDataTable__column = makeBem(bem.SubmissionDataTable, 'column')
 bem.SubmissionDataTable__XMLName = makeBem(bem.SubmissionDataTable, 'xml-name')
 bem.SubmissionDataTable__value = makeBem(bem.SubmissionDataTable, 'value')
 
+/** A geopoint answer: latitude and longitude, then optional altitude and accuracy, all space separated. */
+function isGeopointValue(value: unknown): value is string {
+  if (typeof value !== 'string') {
+    return false
+  }
+  const parts = value.split(' ')
+  return parts.length >= 2 && parts.length <= 4 && parts.every((part) => part !== '' && Number.isFinite(Number(part)))
+}
+
 interface SubmissionDataTableProps {
   asset: AssetResponse
   submissionData: SubmissionResponse
@@ -331,8 +340,8 @@ class SubmissionDataTable extends React.Component<SubmissionDataTableProps> {
         </bem.SubmissionDataTable__column>
 
         <bem.SubmissionDataTable__column m='data'>
-          {/* The one meta question holding coordinates, so it gets the same table as geopoint answers */}
-          {isStartGeopoint && typeof value === 'string' && value !== '' ? (
+          {/* Same table as geopoint answers, but only for real coordinates: a deleted question may share the name */}
+          {isStartGeopoint && isGeopointValue(value) ? (
             this.renderPointsData(value)
           ) : (
             <bem.SubmissionDataTable__value>{value}</bem.SubmissionDataTable__value>

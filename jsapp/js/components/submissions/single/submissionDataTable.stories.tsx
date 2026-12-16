@@ -70,3 +70,17 @@ export const StartGeopointFromOlderFormVersion: Story = {
   },
   play: WithStartGeopoint.play,
 }
+
+/** A deleted text question that happened to be called `start-geopoint`. */
+export const DeletedQuestionNamedStartGeopoint: Story = {
+  args: {
+    asset: assetWithoutStartGeopoint,
+    submissionData: assetDataFactory(1, { age: '42', 'start-geopoint': 'near the village' }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await expect(canvas.getByText('near the village')).toBeInTheDocument()
+    await expect(canvas.queryByRole('table')).not.toBeInTheDocument()
+  },
+}
