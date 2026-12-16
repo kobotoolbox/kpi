@@ -314,6 +314,10 @@ class SubmissionDataTable extends React.Component<SubmissionDataTableProps> {
     // submission properties like `_id` are added by Back end, so they get no icon.
     const questionType = this.props.asset.content?.survey?.find((row) => getRowName(row) === dataName)?.type
     const value = this.props.submissionData[dataName]
+    // Older submissions keep it after the form drops the row, leaving only the name to go by
+    const isStartGeopoint =
+      questionType === META_QUESTION_TYPES['start-geopoint'] ||
+      (questionType === undefined && dataName === META_QUESTION_TYPES['start-geopoint'])
 
     return (
       <bem.SubmissionDataTable__row m={['columns', 'response', 'metadata']} key={dataName} dir='auto'>
@@ -328,7 +332,7 @@ class SubmissionDataTable extends React.Component<SubmissionDataTableProps> {
 
         <bem.SubmissionDataTable__column m='data'>
           {/* The one meta question holding coordinates, so it gets the same table as geopoint answers */}
-          {questionType === META_QUESTION_TYPES['start-geopoint'] && typeof value === 'string' ? (
+          {isStartGeopoint && typeof value === 'string' && value !== '' ? (
             this.renderPointsData(value)
           ) : (
             <bem.SubmissionDataTable__value>{value}</bem.SubmissionDataTable__value>
