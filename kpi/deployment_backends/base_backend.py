@@ -400,6 +400,21 @@ class BaseDeploymentBackend(abc.ABC):
         return None
 
     @abc.abstractmethod
+    def get_submission_ids(
+        self,
+        user: settings.AUTH_USER_MODEL,
+        submission_ids: Optional[list] = None,
+        **mongo_query_params,
+    ) -> list[int]:
+        """
+        Retrieve the ids of the submissions that `user` is allowed to access.
+
+        Takes the same filters as `get_submissions()`, but reads only the ids.
+        """
+
+        pass
+
+    @abc.abstractmethod
     def get_submissions(
         self,
         user: settings.AUTH_USER_MODEL,
@@ -752,13 +767,9 @@ class BaseDeploymentBackend(abc.ABC):
             # Thus, we need to fetch all the submissions the user is allowed to
             # see in order to compare the requested subset of submissions to
             # all
-            all_submissions = self.get_submissions(
-                user=user,
-                partial_perm=perm,
-                fields=['_id'],
-                skip_count=True,
+            allowed_submission_ids = self.get_submission_ids(
+                user=user, partial_perm=perm
             )
-            allowed_submission_ids = [r['_id'] for r in all_submissions]
 
             # User should see at least one submission to be allowed to do
             # something
@@ -770,18 +781,12 @@ class BaseDeploymentBackend(abc.ABC):
             if not query:
                 return allowed_submission_ids
 
-        submissions = self.get_submissions(
+        requested_submission_ids = self.get_submission_ids(
             user=user,
             partial_perm=perm,
-            fields=['_id'],
             submission_ids=submission_ids,
             query=query,
-            skip_count=True,
         )
-
-        requested_submission_ids = [
-            r['_id'] for r in submissions
-        ]
 
         if not requested_submission_ids:
             raise PermissionDenied
