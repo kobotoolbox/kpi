@@ -26,6 +26,9 @@ jest.mock('#/router/routerUtils', () => ({
   getRouteAssetUid: jest.fn(),
 }))
 jest.mock('#/api/orval.mutator', () => ({ fetchWithAuth: jest.fn() }))
+// Both stores send a request on import. It fails in jsdom soon after and breaks the suite if a test is still running.
+jest.mock('#/envStore', () => ({ __esModule: true, default: { data: {} } }))
+jest.mock('#/stores/profile', () => ({ __esModule: true, default: {} }))
 
 const mockGetRouteAssetUid = getRouteAssetUid as jest.Mock
 const mockFetchWithAuth = fetchWithAuth as jest.Mock
