@@ -45,7 +45,20 @@ ALLAUTH_PAGE_REDIRECTS = {
 # with KPI's views where KPI adds rules of its own
 HEADLESS_URLPATTERNS = replace_route_views(
     exclude_routes(
-        headless_urls.urlpatterns, {'manage_email', 'account:change_password'}
+        headless_urls.urlpatterns,
+        {
+            'manage_email',
+            'account:change_password',
+            # Not called by the frontend
+            'config',
+            'confirm_login_code',  # Login by code is off
+            'resend_email_verification_code',  # Email verification by code is off
+            'manage_phone',  # Phone numbers are not used
+            'verify_phone',
+            'resend_phone_verification_code',
+            'provider_token',  # Single sign-on goes through `provider/redirect`
+            'sessions',  # `/logout-all/` ends the other sessions
+        },
     ),
     {
         'mfa:authenticate': HeadlessMfaAuthenticateView,
