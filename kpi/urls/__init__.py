@@ -89,7 +89,7 @@ if settings.DEBUG and settings.ENV == 'dev':
         # `handler404`/`handler500` never run. These routes make the standalone error
         # app reachable in a browser during development.
         re_path(
-            r'^__dev__/error/(?P<error_code>404|500)/$',
+            r'^__dev__/error/(?P<error_code>403|404|500)/$',
             dev_error_page_preview,
             name='dev-error-page-preview',
         ),

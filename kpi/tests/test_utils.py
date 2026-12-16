@@ -6,11 +6,15 @@ from copy import deepcopy
 import pytest
 import responses
 from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
+from django.core.exceptions import PermissionDenied
 from django.db.models import Q
+from django.http import HttpResponse
 from django.test import RequestFactory, TestCase, override_settings
 from rest_framework import status
 from ssrf_protect.exceptions import SSRFProtectException
 
+from kobo.apps.kobo_auth.shortcuts import User
 from kpi.constants import API_NAMESPACES
 from kpi.deployment_backends.kc_access.storage import default_kobocat_storage
 from kpi.exceptions import (
@@ -25,6 +29,7 @@ from kpi.utils.autoname import (
     autovalue_choices_in_place,
 )
 from kpi.utils.hash import calculate_hash
+from kpi.utils.permissions import user_passes_test_or_403
 from kpi.utils.pyxform_compatibility import allow_choice_duplicates
 from kpi.utils.query_parser import parse
 from kpi.utils.sluggify import sluggify, sluggify_label
@@ -958,3 +963,35 @@ class SsrfUtilsTestCase(TestCase):
         with SSRFProtectedSession() as session, pytest.raises(SSRFProtectException):
             session.post('http://127.0.0.1/hook')
         self.assertEqual(len(responses.calls), 0)
+
+
+class UserPassesTestOr403TestCase(TestCase):
+    def setUp(self):
+        self.request = RequestFactory().get('/reports/')
+        self.view = user_passes_test_or_403(lambda user: user.is_superuser)(
+            lambda request: HttpResponse('report')
+        )
+
+    def test_signed_in_user_failing_the_test_is_refused(self):
+        self.request.user = User.objects.create_user(username='someuser')
+
+        with pytest.raises(PermissionDenied):
+            self.view(self.request)
+
+    def test_signed_in_user_passing_the_test_gets_the_view(self):
+        self.request.user = User.objects.create_superuser(
+            username='superuser', email='su@example.com'
+        )
+
+        response = self.view(self.request)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.content == b'report'
+
+    def test_signed_out_user_is_sent_to_log_in(self):
+        self.request.user = AnonymousUser()
+
+        response = self.view(self.request)
+
+        assert response.status_code == status.HTTP_302_FOUND
+        assert response['Location'] == f'{settings.LOGIN_URL}?next=/reports/'

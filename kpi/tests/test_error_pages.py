@@ -1,6 +1,7 @@
 from unittest import mock
 
 from constance.test import override_config
+from django.core.exceptions import PermissionDenied
 from django.db.utils import OperationalError
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import path
@@ -15,9 +16,18 @@ def crashing_view(request):
     raise OperationalError('connection to server failed')
 
 
-# The real URLconf plus one route that always crashes, so `handler500` can be
-# exercised. The handlers themselves are the real ones from `kobo/urls.py`
-urlpatterns = [path('__crash__/', crashing_view)] + kobo.urls.urlpatterns
+def forbidden_view(request):
+    raise PermissionDenied
+
+
+# The real URLconf plus routes that always crash or refuse, so `handler500` and
+# `handler403` can be exercised. The handlers themselves are the real ones from
+# `kobo/urls.py`
+urlpatterns = [
+    path('__crash__/', crashing_view),
+    path('__forbidden__/', forbidden_view),
+] + kobo.urls.urlpatterns
+handler403 = kobo.urls.handler403
 handler404 = kobo.urls.handler404
 handler500 = kobo.urls.handler500
 
@@ -41,6 +51,20 @@ class ErrorPageHandlersTestCase(TestCase):
         self.assertContains(
             response, f'data-error-code="{error_code}"', status_code=error_code
         )
+
+    def test_403_html_request_serves_error_app(self):
+        response = self.client.get('/__forbidden__/', **HTML)
+
+        self.assert_error_app_page(response, 403)
+        # The no-JS fallback copy
+        assert 'Access denied (403)' in response.content.decode()
+
+    def test_403_data_request_serves_plain_text(self):
+        response = self.client.get('/__forbidden__/', **JSON)
+
+        assert response.status_code == 403
+        assert response.content == b'Permission denied (403)'
+        self.assertTemplateNotUsed(response, 'error_page.html')
 
     def test_404_html_request_serves_error_app(self):
         response = self.client.get('/accounts/blahblah/', **HTML)
@@ -141,7 +165,7 @@ class DevErrorPagePreviewTestCase(TestCase):
 
     def test_preview_matches_real_error_page(self):
         # Called directly: the route is only registered with `DEBUG` on
-        for error_code in [404, 500]:
+        for error_code in [403, 404, 500]:
             with self.subTest(error_code=error_code):
                 request = RequestFactory().get(f'/__dev__/error/{error_code}/')
                 response = dev_error_page_preview(request, str(error_code))

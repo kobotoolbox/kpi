@@ -1,13 +1,13 @@
 import re
 from datetime import date, datetime
 
-from django.contrib.auth.decorators import user_passes_test
 from django.core.files.storage import default_storage
 from django.http import Http404, HttpResponse, StreamingHttpResponse
 from django.urls import reverse
 from django.utils import timezone
 
 from kobo.settings.base import KOBOFORM_URL
+from kpi.utils.permissions import user_passes_test_or_403
 from .tasks import (
     generate_continued_usage_report,
     generate_country_report,
@@ -27,7 +27,7 @@ def _base_filename_to_full_filename(base_filename, username):
     ])
 
 
-@user_passes_test(lambda u: u.is_superuser)
+@user_passes_test_or_403(lambda user: user.is_superuser)
 def country_report(request):
     """
     Generates a report which counts the number of submissions and forms
@@ -75,7 +75,7 @@ def country_report(request):
     return HttpResponse(template_ish)
 
 
-@user_passes_test(lambda u: u.is_superuser)
+@user_passes_test_or_403(lambda user: user.is_superuser)
 def continued_usage_report(request):
     """
     Tracks users usage over a given year with the last day being set by
@@ -117,7 +117,7 @@ def continued_usage_report(request):
     return HttpResponse(template_ish)
 
 
-@user_passes_test(lambda u: u.is_superuser)
+@user_passes_test_or_403(lambda user: user.is_superuser)
 def domain_report(request):
     """
     Generates a report which counts the amount of users
@@ -169,7 +169,7 @@ def domain_report(request):
     return HttpResponse(template_ish)
 
 
-@user_passes_test(lambda u: u.is_superuser)
+@user_passes_test_or_403(lambda user: user.is_superuser)
 def forms_count_by_submission_report(request):
     """
     generates a report counting the number of forms within a
@@ -196,7 +196,7 @@ def forms_count_by_submission_report(request):
     return HttpResponse(template_ish)
 
 
-@user_passes_test(lambda u: u.is_superuser)
+@user_passes_test_or_403(lambda user: user.is_superuser)
 def media_storage(request):
     """
     Generates a report which totals the amount of GB a user
@@ -221,7 +221,7 @@ def media_storage(request):
     return HttpResponse(template_ish)
 
 
-@user_passes_test(lambda u: u.is_superuser)
+@user_passes_test_or_403(lambda user: user.is_superuser)
 def user_report(request):
     """
     Generates a detailed report with a users details
@@ -245,7 +245,7 @@ def user_report(request):
     return HttpResponse(template_ish)
 
 
-@user_passes_test(lambda u: u.is_superuser)
+@user_passes_test_or_403(lambda user: user.is_superuser)
 def user_statistics_report(request):
     """
     View for the User Statistics Report
@@ -299,7 +299,7 @@ def user_statistics_report(request):
     return HttpResponse(template_ish)
 
 
-@user_passes_test(lambda u: u.is_superuser)
+@user_passes_test_or_403(lambda user: user.is_superuser)
 def user_details_report(request):
 
     # Get the date filters from the query and set defaults
@@ -341,7 +341,7 @@ def user_details_report(request):
     return HttpResponse(template_ish)
 
 
-@user_passes_test(lambda u: u.is_superuser)
+@user_passes_test_or_403(lambda user: user.is_superuser)
 def retrieve_reports(request, base_filename):
     """
     Retrieves the generated report from the storage system
