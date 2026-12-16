@@ -455,8 +455,14 @@ export const isNlpSupported = (questionType: AnyRowTypeName | undefined): boolea
   isAudioQuestionType(questionType) || isTextQuestionType(questionType) || isImageQuestionType(questionType)
 
 /** The label of an action that opens Processing for a question: images can only be analyzed. */
-export const getProcessingActionLabel = (questionType: AnyRowTypeName | undefined): string =>
-  isImageQuestionType(questionType) ? t('Process image') : t('Translate & analyze')
+export const getProcessingActionLabel = (questionType: AnyRowTypeName | undefined): string => {
+  if (isImageQuestionType(questionType)) {
+    return t('Process image')
+  } else if (isAudioQuestionType(questionType)) {
+    return t('Process audio')
+  }
+  return t('Process text')
+}
 
 /**
  * Whether there is a source the automatic qualitative analysis can run on. Text
