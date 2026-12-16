@@ -2,12 +2,14 @@ import importlib.metadata
 from unittest.mock import patch
 
 import stripe
-from djstripe.models import Customer, Invoice, LineItem
+from djstripe.enums import APIKeyType
+from djstripe.models import Account, APIKey, Customer, Invoice, LineItem
 from model_bakery import baker
 from packaging.version import Version
 
 from kpi.tests.kpi_test_case import BaseTestCase
 
+API_KEY = 'sk_test_' + 'x' * 24
 PERIOD = {'start': 1765900000, 'end': 1768578400}
 
 
@@ -15,6 +17,16 @@ class InvoiceSyncTestCase(BaseTestCase):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
+        # dj-stripe looks up the account of the API key on each sync: store both
+        # so that the test needs neither a key in the settings nor a Stripe call
+        account = baker.make(Account, livemode=False)
+        baker.make(
+            APIKey,
+            djstripe_owner_account=account,
+            livemode=False,
+            secret=API_KEY,
+            type=APIKeyType.secret,
+        )
         cls.customer = baker.make(Customer, livemode=False)
 
     # TODO(DEV-3651): remove this test with the dj-stripe 2.11 upgrade
@@ -52,10 +64,10 @@ class InvoiceSyncTestCase(BaseTestCase):
                 'period': PERIOD,
                 'proration': True,
             },
-            'sk_test_fake',
+            API_KEY,
         )
 
-        Invoice.sync_from_stripe_data(self._get_invoice_data())
+        Invoice.sync_from_stripe_data(self._get_invoice_data(), api_key=API_KEY)
 
         line_item = LineItem.objects.get(id='il_proration')
         assert line_item.invoice_item.invoice_id == 'in_proration'
@@ -87,5 +99,5 @@ class InvoiceSyncTestCase(BaseTestCase):
                     'url': '/v1/invoices/in_proration/lines',
                 },
             },
-            'sk_test_fake',
+            API_KEY,
         )
