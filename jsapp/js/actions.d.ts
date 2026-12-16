@@ -69,6 +69,8 @@ interface DeleteAssetFailedDefinition extends Function {
 export interface UpdateAssetDefinitionParams {
   onComplete?: (response: AssetResponse) => void
   onFailed?: (response: FailResponse) => void
+  /** Already translated. Replaces the default success notification. */
+  successMessage?: string
 }
 
 interface UpdateAssetDefinition extends Function {

@@ -102,7 +102,7 @@ actions.resources.updateAsset.listen((uid, values, params = {}) => {
       if (typeof params.onComplete === 'function') {
         params.onComplete(asset, uid, values)
       }
-      notify(t('successfully updated'))
+      notify(params.successMessage || t('successfully updated'))
     })
     .fail((resp) => {
       actions.resources.updateAsset.failed(resp)

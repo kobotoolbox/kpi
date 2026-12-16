@@ -5,6 +5,7 @@ from freezegun import freeze_time
 from rest_framework import status
 
 from kobo.apps.kobo_auth.shortcuts import User
+from kobo.apps.openrosa.apps.main.models import UserProfile
 from kpi.tests.kpi_test_case import KpiTestCase
 from .utils import activate_mfa_for_user
 
@@ -70,6 +71,32 @@ class LoginTests(KpiTestCase):
         assert response['Location'] == (
             f"{reverse('account_login')}?next={reverse('admin:login')}"
         )
+
+    def test_admin_refuses_signed_in_user_who_is_not_staff(self):
+        """
+        A signed-in user who isn't staff gets a 403, not the login screen,
+        which can't help someone already signed in
+        """
+
+        self.client.force_login(self.anotheruser)
+
+        response = self.client.get(reverse('admin:index'), follow=True)
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert 'data-error-code="403"' in response.content.decode()
+        assert response.redirect_chain == [
+            (f"{reverse('admin:login')}?next={reverse('admin:index')}", 302)
+        ]
+
+    def test_admin_lets_staff_through(self):
+        staff = User.objects.create_user(username='staff', is_staff=True)
+        UserProfile.objects.create(user=staff, validated_password=True)
+        self.client.force_login(staff)
+
+        response = self.client.get(reverse('admin:login'))
+
+        assert response.status_code == status.HTTP_302_FOUND
+        assert response['Location'] == reverse('admin:index')
 
     def _login(self, username):
         return self.client.post(

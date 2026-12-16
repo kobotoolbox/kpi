@@ -2071,6 +2071,9 @@ WEBPACK_LOADER = {
 # The default is the URL of the server. Set to blank to fit the email requirements
 ACCOUNT_EMAIL_SUBJECT_PREFIX = ''
 
+# The frontend is the only client. allauth's `app` client, for native apps
+# signing in with a session token header, is not served
+HEADLESS_CLIENTS = ('browser',)
 # Enable serving django-allauth Headless OpenAPI specs (we ingest these into
 # DRF-Spectacular)
 HEADLESS_SERVE_SPECIFICATION = True

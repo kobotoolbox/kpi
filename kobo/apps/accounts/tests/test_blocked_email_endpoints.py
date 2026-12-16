@@ -146,6 +146,6 @@ class BlockedAllauthEmailEndpointsTestCase(TestCase):
             {'paths': {}}, generator=None, request=None, public=True
         )
 
-        for client in ('browser', 'app'):
-            assert f'/api/v2/allauth/{client}/v1/account/email' not in result['paths']
+        for client in headless_settings.CLIENTS:
+            assert HEADLESS_EMAIL_URL.format(client=client) not in result['paths']
             assert f'/api/v2/allauth/{client}/v1/auth/email/verify' in result['paths']
