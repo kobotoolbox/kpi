@@ -17,8 +17,7 @@ interface ReportsModalTabsProps {
 
 /**
  * This is a helper component that displays tabs for reports modals. You can
- * tell it which tabs you want to display, and it uses a callback whenever one
- * of the tabs is selected.
+ * tell it which tabs you want to display.
  */
 export default function ReportsModalTabs(props: ReportsModalTabsProps) {
   const displayedTabs: Array<{ name: ReportsModalTabNames; label: string }> = []
