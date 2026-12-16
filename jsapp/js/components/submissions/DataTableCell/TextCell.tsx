@@ -66,7 +66,7 @@ export default function TextCell(props: TextCellProps) {
         {canOpenProcessing && (
           <ActionIcon
             variant='transparent'
-            tooltip={t('Open')}
+            tooltip={t('Process text')}
             icon={IconPencilStar}
             size='sm'
             onClick={openProcessing}
@@ -75,6 +75,7 @@ export default function TextCell(props: TextCellProps) {
       </Group>
 
       <ProcessingPromptModal
+        label={t('Process text')}
         opened={isDetailsDialogOpen}
         onClose={() => setIsDetailsDialogOpen(false)}
         title={
