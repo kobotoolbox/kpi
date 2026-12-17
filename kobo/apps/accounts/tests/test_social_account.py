@@ -254,7 +254,7 @@ class SingleSocialAccountConnectFlowTestCase(TestCase):
 
         response = self._simulate_connect_callback()
 
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
         # The second account was never created, and the first is untouched
         accounts = SocialAccount.objects.filter(user=self.user)
         self.assertEqual(accounts.count(), 1)
