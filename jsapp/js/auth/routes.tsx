@@ -18,6 +18,9 @@ const ResetPasswordRoute = React.lazy(
 const NewPasswordRoute = React.lazy(() => import(/* webpackPrefetch: true */ './NewPasswordRoute/NewPasswordRoute'))
 const ProviderLoginRoute = React.lazy(() => import(/* webpackPrefetch: true */ './ProviderRoute/ProviderLoginRoute'))
 const ProviderSignupRoute = React.lazy(() => import(/* webpackPrefetch: true */ './ProviderRoute/ProviderSignupRoute'))
+const ProviderProvisioningRoute = React.lazy(
+  () => import(/* webpackPrefetch: true */ './ProviderRoute/ProviderProvisioningRoute'),
+)
 
 /**
  * The authentication screens you reach without a session.
@@ -59,11 +62,12 @@ export default function authRoutes() {
       <Route path={AUTH_ROUTES.NEW_PASSWORD} element={<NewPasswordRoute />} />
 
       {/*
-        Both halves of the single sign-on flow. `PROVIDER_SIGNUP` is also where allauth returns the browser
-        after the provider round trip, whatever the outcome - see `ProviderSignupRoute`.
+        The single sign-on flow. `PROVIDER_SIGNUP` is also where allauth returns the browser after the
+        provider round trip, whatever the outcome - see `ProviderSignupRoute`.
       */}
       <Route path={AUTH_ROUTES.PROVIDER_SIGNUP} element={<ProviderSignupRoute />} />
       <Route path={AUTH_ROUTES.PROVIDER_LOGIN} element={<ProviderLoginRoute />} />
+      <Route path={AUTH_ROUTES.PROVIDER_PROVISIONING} element={<ProviderProvisioningRoute />} />
 
       {/* Anything else under `/auth`, such as an old or mistyped link, starts over at the login screen */}
       <Route path='*' element={<Navigate to={AUTH_ROUTES.LOGIN} replace />} />
