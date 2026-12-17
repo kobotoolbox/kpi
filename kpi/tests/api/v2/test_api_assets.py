@@ -2556,6 +2556,45 @@ class AssetDetailApiTests(PermissionsTestMixin, BaseAssetDetailTestCase):
         assert 'Group 1 Q1' in response.content.decode()
         assert 'Group 2 Q1' in response.content.decode()
 
+    def test_table_view_renders_form_content_as_text(self):
+        """
+        `table_view` and `xls` must show markup found in form content as text
+        """
+        self.asset.content = {
+            'survey': [
+                {
+                    'name': 'q1',
+                    'type': 'text',
+                    'label': '<img src="logo.png">',
+                    'hint': ['<i>nested</i>'],
+                    '<b>col</b>': 'x',
+                },
+                {
+                    'name': 'q2',
+                    'type': 'select_one colors',
+                    'label': '</pre></code><b>out</b>',
+                },
+                {'name': 'q3', 'type': 'note', 'label': '&lt;b&gt;pre&lt;/b&gt;'},
+            ],
+            'choices': [
+                {'list_name': 'colors', 'name': 'red', 'label': '<u>Red</u>'},
+            ],
+        }
+        self.asset.save()
+
+        prefix = '<!doctype html>\n<html><body><code><pre>'
+        for endpoint in ('asset-table-view', 'asset-xls'):
+            response = self.client.get(
+                reverse(self._get_endpoint(endpoint), args=(self.asset.uid,))
+            )
+            body = response.content.decode()
+            assert response.status_code == status.HTTP_200_OK
+            assert response['Content-Type'].startswith('text/html')
+            assert body.startswith(prefix)
+            assert '<' not in body.removeprefix(prefix)
+            assert '&lt;img src=&quot;logo.png&quot;&gt;' in body
+            assert '&amp;lt;b&amp;gt;pre' in body
+
 
 class AssetsXmlExportApiTests(KpiTestCase):
 
