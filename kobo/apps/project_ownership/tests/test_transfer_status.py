@@ -367,8 +367,7 @@ class ProjectOwnershipSeparateDbCommitBoundaryTestCase(TransactionTestCase):
                 DATABASE_ROUTERS=['kpi.db_routers.DefaultDatabaseRouter'],
             ),
             patch(
-                'kobo.apps.project_ownership.models.transfer.'
-                'kc_transaction_atomic',
+                'kobo.apps.project_ownership.models.transfer.' 'kc_transaction_atomic',
                 side_effect=lambda *a, **kw: transaction.atomic(using='kobocat'),
             ),
         ):
