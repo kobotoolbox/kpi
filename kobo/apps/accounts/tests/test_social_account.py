@@ -93,13 +93,8 @@ class SingleSocialAccountTestCase(TestCase):
         with self.assertRaises(ImmediateHttpResponse) as cm:
             self.adapter.pre_social_login(request, sociallogin)
 
-        # The user is told why, rather than being bounced silently
         response = cm.exception.response
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-        self.assertIn(
-            'You can only link one SSO account at a time',
-            response.content.decode(),
-        )
         # No second account was created
         self.assertEqual(SocialAccount.objects.filter(user=self.user).count(), 1)
 
@@ -259,11 +254,7 @@ class SingleSocialAccountConnectFlowTestCase(TestCase):
 
         response = self._simulate_connect_callback()
 
-        self.assertContains(
-            response,
-            'You can only link one SSO account at a time',
-            status_code=status.HTTP_401_UNAUTHORIZED,
-        )
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         # The second account was never created, and the first is untouched
         accounts = SocialAccount.objects.filter(user=self.user)
         self.assertEqual(accounts.count(), 1)

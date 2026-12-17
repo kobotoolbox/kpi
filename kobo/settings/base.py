@@ -1372,12 +1372,9 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.messages.context_processors.messages',
                 # Additional processors
-                'kpi.context_processors.custom_password_guidance_text',
                 'kpi.context_processors.external_service_tokens',
                 'kpi.context_processors.email',
-                'kpi.context_processors.sitewide_messages',
                 'kpi.context_processors.config',
-                'kpi.context_processors.mfa',
                 'kpi.context_processors.django_settings',
                 'kpi.context_processors.kobocat',
             ],
@@ -2007,9 +2004,6 @@ ACCOUNT_EMAIL_VERIFICATION = env.str('ACCOUNT_EMAIL_VERIFICATION', 'mandatory')
 ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = env.int(
     'ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS', 1
 )
-ACCOUNT_FORMS = {
-    'signup': 'kobo.apps.accounts.forms.SignupForm',
-}
 ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
 ACCOUNT_AUTHENTICATED_LOGIN_REDIRECTS = False
 # Accounts can share an email, so login stays username-only: allauth rejects
@@ -2052,9 +2046,6 @@ ALLAUTH_TRUSTED_PROXY_COUNT = 1
 SOCIALACCOUNT_ADAPTER = 'kobo.apps.accounts.adapter.SocialAccountAdapter'
 SOCIALACCOUNT_EMAIL_VERIFICATION = env.str('SOCIALACCOUNT_EMAIL_VERIFICATION', 'none')
 SOCIALACCOUNT_AUTO_SIGNUP = False
-SOCIALACCOUNT_FORMS = {
-    'signup': 'kobo.apps.accounts.forms.SocialSignupForm',
-}
 
 
 WEBPACK_LOADER = {
@@ -2469,10 +2460,6 @@ add_type('application/geo+json', '.geojson')
 
 KOBOCAT_MEDIA_URL = f'{KOBOCAT_URL}/media/'
 
-MFA_FORMS = {
-    'authenticate': 'kobo.apps.accounts.mfa.forms.MfaAuthenticateForm',
-    'reauthenticate': 'kobo.apps.accounts.mfa.forms.MfaReauthenticateForm',
-}
 MFA_ADAPTER = 'kobo.apps.accounts.mfa.adapter.MfaAdapter'
 MFA_TOTP_DIGITS = env.int('MFA_CODE_LENGTH', 6)
 MFA_TOTP_PERIOD = env.int('MFA_CODE_VALIDITY_PERIOD', 30)

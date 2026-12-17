@@ -1,8 +1,5 @@
 from allauth.mfa.adapter import get_adapter
-from allauth.mfa.base.forms import AuthenticateForm, ReauthenticateForm
 from allauth.mfa.base.internal.flows import check_rate_limit
-from django import forms
-from django.utils.translation import gettext_lazy as t
 
 from .utils import get_totp_authenticator, validate_mfa_code
 
@@ -28,27 +25,3 @@ class MfaAuthenticateMixin:
             # Like allauth, report the failure against the main authenticator
             self._emit_authentication_failed(totp)
         raise get_adapter().validation_error('incorrect_code')
-
-
-class MfaAuthenticateForm(MfaAuthenticateMixin, AuthenticateForm):
-    code = forms.CharField(
-        label=t('Code'),
-        widget=forms.TextInput(
-            attrs={
-                'placeholder': t('Enter token or backup code'),
-                'autocomplete': 'one-time-code',
-            },
-        ),
-    )
-
-
-class MfaReauthenticateForm(MfaAuthenticateMixin, ReauthenticateForm):
-    code = forms.CharField(
-        label=t('Code'),
-        widget=forms.TextInput(
-            attrs={
-                'placeholder': t('Enter token or backup code'),
-                'autocomplete': 'one-time-code',
-            },
-        ),
-    )

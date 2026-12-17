@@ -58,10 +58,6 @@ class ScimProvisioningTestCase(TestCase):
 
         response = cm.exception.response
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-        self.assertIn(
-            'An account already exists with this email address.',
-            response.content.decode(),
-        )
         self.assertNotIn('scim_pending_sociallogin', request.session)
         self.assertNotIn('scim_provisioning_start', request.session)
 

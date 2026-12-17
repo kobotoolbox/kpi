@@ -41,7 +41,7 @@ class HeadlessLegacyRecoveryCodesTestCase(BaseTestCase):
     """
     Recovery codes migrated from the former 2FA system are stored hashed, which
     allauth's own code check cannot compare. The headless 2FA screens must
-    accept them like the templated pages do
+    accept them anyway
     """
 
     fixtures = ['test_data']

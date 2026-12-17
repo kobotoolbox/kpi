@@ -49,6 +49,22 @@ class MarkdownxUploaderViewsTestCase(BaseTestCase):
         assert response.status_code == 400
         assert not MarkdownxUploaderFile.objects.exists()
 
+    def test_only_signed_in_users_can_read_uploaded_files(self):
+        self.client.force_login(self.superuser)
+        image_code = self._upload().json()['image_code']
+        file_url = image_code.removeprefix('![](').removesuffix(')')
+        self.client.logout()
+
+        # A Referer header grants nothing, whatever page it names
+        response = self.client.get(
+            file_url, headers={'referer': 'http://kf.kobo.local/accounts/signup/'}
+        )
+        assert response.status_code == 403
+
+        self.client.force_login(self.user)
+        response = self.client.get(file_url)
+        assert response.status_code == 200
+
     def test_markdownify_requires_superuser(self):
         response = self.client.post(self.markdownify_url, {'content': '**x**'})
         assert response.status_code == 302
