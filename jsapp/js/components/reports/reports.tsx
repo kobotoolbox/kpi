@@ -13,7 +13,6 @@ import Button from '#/components/common/button'
 import CenteredMessage from '#/components/common/centeredMessage.component'
 import InlineMessage from '#/components/common/inlineMessage'
 import LoadingSpinner from '#/components/common/loadingSpinner'
-import Modal from '#/components/common/modal'
 import { userCan } from '#/components/permissions/utils'
 import { dataInterface } from '#/dataInterface'
 import type { AssetResponse, FailResponse, SurveyRow } from '#/dataInterface'
@@ -476,14 +475,6 @@ export default function Reports(props: ReportsProps) {
         currentQuestionGraph: questionName,
       }))
     }
-  }
-
-  function renderQuestionSettings() {
-    return (
-      <bem.GraphSettings>
-        <Modal.Body />
-      </bem.GraphSettings>
-    )
   }
 
   function closeQuestionSettings() {
