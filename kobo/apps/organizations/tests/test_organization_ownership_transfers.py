@@ -2120,3 +2120,95 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
             html_body = sent_email.alternatives[0][0]
             assert 'This transfer request will expire in 1 day.' in html_body
             assert '7 days' not in html_body
+
+    def test_single_project_failure_isolated_and_retry_completes(self):
+        """
+        A failure on one project does not abort transferring sibling projects
+        in the same org batch, and retrying the FAILED org transfer after the
+        underlying issue is resolved finalizes as COMPLETE.
+        """
+
+        self._create_transfer(self.owner_user, self.admin_user.username)
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
+        self.owner_user.assets.all().delete()
+        bad_asset = Asset.objects.create(name='Bad Project', owner=self.owner_user)
+        good_asset = Asset.objects.create(name='Good Project', owner=self.owner_user)
+        mail.outbox.clear()
+
+        original_update_flag = Transfer._update_project_exclusion_flag
+
+        def fail_only_bad_asset(transfer_self):
+            if transfer_self.asset_id == bad_asset.pk:
+                raise RuntimeError('transient failure')
+            return original_update_flag(transfer_self)
+
+        with (
+            immediate_on_commit(),
+            patch.object(
+                Transfer,
+                '_update_project_exclusion_flag',
+                autospec=True,
+                side_effect=fail_only_bad_asset,
+            ),
+        ):
+            transfer_organization_ownership(transfer.pk)
+
+        good_asset.refresh_from_db()
+        bad_asset.refresh_from_db()
+        transfer.refresh_from_db()
+        assert good_asset.owner == self.admin_user
+        assert bad_asset.owner == self.owner_user
+        assert transfer.status == InviteStatusChoices.FAILED
+        assert len(mail.outbox) == 0
+
+        # Retrying after the failure is resolved transfers only the remaining
+        # project and completes the org transfer despite the prior FAILED batch.
+        with immediate_on_commit():
+            transfer_organization_ownership(transfer.pk)
+
+        bad_asset.refresh_from_db()
+        transfer.refresh_from_db()
+        assert bad_asset.owner == self.admin_user
+        assert transfer.status == InviteStatusChoices.COMPLETE
+        assert len(mail.outbox) == 2
+
+    def test_finalize_waits_for_active_sibling_transfers_in_failed_batch(self):
+        """
+        When a batch invite flips to FAILED on one project while a sibling
+        project is still IN_PROGRESS, org finalization waits until the sibling
+        finishes and then triggers automatically.
+        """
+
+        self._create_transfer(self.owner_user, self.admin_user.username)
+        transfer = self._accept_transfer_without_worker(
+            OrgOwnershipTransferInvite.objects.first()
+        )
+        transfer.status = InviteStatusChoices.IN_PROGRESS
+        transfer.metadata['batches_dispatched'] = True
+        transfer.save(update_fields=['status', 'metadata'])
+
+        failed_asset = Asset.objects.create(name='Failed Asset', owner=self.owner_user)
+        active_asset = Asset.objects.create(name='Active Asset', owner=self.admin_user)
+        batch_invite = OrgMembershipAutoInvite.objects.create(
+            sender=self.owner_user, recipient=self.admin_user
+        )
+        failed_transfer = Transfer.objects.create(
+            invite=batch_invite, asset=failed_asset
+        )
+        active_transfer = Transfer.objects.create(
+            invite=batch_invite, asset=active_asset
+        )
+        active_transfer.status = TransferStatusChoices.IN_PROGRESS
+        failed_transfer.status = TransferStatusChoices.FAILED
+
+        finalize_org_ownership_transfer(self.owner_user.pk, self.admin_user.pk)
+        transfer.refresh_from_db()
+        assert transfer.status == InviteStatusChoices.IN_PROGRESS
+
+        with immediate_on_commit():
+            active_transfer.status = TransferStatusChoices.SUCCESS
+
+        transfer.refresh_from_db()
+        assert transfer.status == InviteStatusChoices.FAILED

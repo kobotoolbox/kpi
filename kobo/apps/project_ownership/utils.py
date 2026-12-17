@@ -2,6 +2,7 @@ import os
 import time
 from typing import Literal, Optional, Union
 
+from celery.exceptions import SoftTimeLimitExceeded, TimeLimitExceeded
 from django.apps import apps
 from django.conf import settings
 from django.db import transaction
@@ -21,6 +22,7 @@ from .models.choices import (
     TransferStatusErrorLevelChoices,
     TransferStatusTypeChoices,
 )
+from .models.invite import InviteType
 
 
 def create_invite(
@@ -352,7 +354,21 @@ def update_invite(
             .order_by('pk')
         )
         for transfer in transfers:
-            transfer.transfer_project()
+            try:
+                transfer.transfer_project()
+            except (SoftTimeLimitExceeded, TimeLimitExceeded):
+                raise
+            except Exception as e:
+                if invite.invite_type != InviteType.ORG_MEMBERSHIP:
+                    raise
+                # Isolate per-project failures within org batches so healthy
+                # projects still transfer; the failed Transfer marks the batch
+                # and parent org transfer FAILED.
+                logging.exception(
+                    f'Project transfer {transfer.pk} '
+                    f'(asset {transfer.asset.uid}) in invite {invite.uid} '
+                    f'failed: {e}'
+                )
 
     if not invite.auto_accept_invites:
         if status == InviteStatusChoices.DECLINED:

@@ -346,43 +346,62 @@ class Transfer(AbstractTimeStampedModel):
         )
         previous_status = invite.status
         is_complete = True
+        has_active_transfers = False
+        has_failed = False
 
         # One of the transfers has begun, mark the invite as `in_progress`
         if invite.status == InviteStatusChoices.PENDING:
             invite.status = InviteStatusChoices.IN_PROGRESS
 
         for transfer in invite.transfers.all():
-            if transfer.status == TransferStatusChoices.FAILED:
-                invite.status = InviteStatusChoices.FAILED
+            transfer_status = transfer.status
+            if transfer_status == TransferStatusChoices.FAILED:
+                has_failed = True
                 is_complete = False
-                break
-            elif transfer.status != TransferStatusChoices.SUCCESS:
+            elif transfer_status != TransferStatusChoices.SUCCESS:
                 is_complete = False
+                if transfer_status in (
+                    TransferStatusChoices.PENDING,
+                    TransferStatusChoices.IN_PROGRESS,
+                ):
+                    has_active_transfers = True
 
-        if is_complete:
+        if has_failed:
+            invite.status = InviteStatusChoices.FAILED
+        elif is_complete:
             invite.status = InviteStatusChoices.COMPLETE
+
+        should_finalize_org_transfer = (
+            invite.invite_type == InviteType.ORG_MEMBERSHIP
+            and not has_active_transfers
+            and invite.status
+            in (
+                InviteStatusChoices.COMPLETE,
+                InviteStatusChoices.FAILED,
+            )
+        )
 
         if previous_status != invite.status:
             invite.save(update_fields=['status', 'date_modified'])
             if invite.status == InviteStatusChoices.FAILED:
                 send_email_to_admins.delay(invite.uid)
 
-            if invite.invite_type == InviteType.ORG_MEMBERSHIP and invite.status in (
-                InviteStatusChoices.COMPLETE,
-                InviteStatusChoices.FAILED,
-            ):
-                sender_id = invite.sender_id
-                recipient_id = invite.recipient_id
-                transaction.on_commit(
-                    lambda: celery_app.send_task(
-                        'kobo.apps.organizations.tasks.finalize_org_ownership_transfer',
-                        args=(sender_id, recipient_id),
-                        queue='kpi_queue',
-                    )
-                )
-
             self.invite.status = invite.status
             self.invite.date_modified = invite.date_modified
+
+        if should_finalize_org_transfer and (
+            previous_status != invite.status
+            or invite.status == InviteStatusChoices.FAILED
+        ):
+            sender_id = invite.sender_id
+            recipient_id = invite.recipient_id
+            transaction.on_commit(
+                lambda: celery_app.send_task(
+                    'kobo.apps.organizations.tasks.finalize_org_ownership_transfer',
+                    args=(sender_id, recipient_id),
+                    queue='kpi_queue',
+                )
+            )
 
     def _update_project_exclusion_flag(self):
         """

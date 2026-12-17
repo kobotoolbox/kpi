@@ -191,6 +191,14 @@ def transfer_organization_ownership(transfer_id: int):
                         f'organization transfer {transfer_id} was already '
                         'processed; skipping.'
                     )
+                except (SoftTimeLimitExceeded, TimeLimitExceeded):
+                    raise
+                except Exception as e:
+                    logging.exception(
+                        f'Project transfer {pending_transfer.pk} '
+                        f'(asset {pending_transfer.asset.uid}) for '
+                        f'organization transfer {transfer_id} failed: {e}'
+                    )
             OrgOwnershipTransferInvite.objects.filter(pk=transfer_id).update(
                 date_modified=timezone.now()
             )
@@ -333,18 +341,46 @@ def _try_finalize_org_ownership_transfer(transfer_id: int) -> bool:
         ).exists():
             return False
 
-        has_failed_batches = batch_invites.filter(
-            status=InviteStatusChoices.FAILED
+        # A batch invite flips to FAILED as soon as one project fails, while
+        # sibling projects in the same batch may still have async jobs running.
+        has_active_transfers = Transfer.objects.filter(
+            invite__in=batch_invites,
+            statuses__status_type=TransferStatusTypeChoices.GLOBAL,
+            statuses__status__in=(
+                TransferStatusChoices.PENDING,
+                TransferStatusChoices.IN_PROGRESS,
+            ),
         ).exists()
-        has_failed_transfers = Transfer.objects.filter(
-            asset__owner=transfer.sender,
+        if has_active_transfers:
+            return False
+
+        # Treat a failed project transfer as resolved if a later transfer for
+        # the same asset succeeded (e.g. after retrying a FAILED org transfer).
+        later_successful_transfer = Transfer.objects.filter(
+            asset_id=OuterRef('asset_id'),
             invite__sender=transfer.sender,
             invite__recipient=transfer.recipient,
-            date_created__gte=transfer.date_created,
-            statuses__status=TransferStatusChoices.FAILED,
-        ).exists()
+            pk__gt=OuterRef('pk'),
+            statuses__status_type=TransferStatusTypeChoices.GLOBAL,
+            statuses__status=TransferStatusChoices.SUCCESS,
+        )
+        has_unresolved_failed_transfers = (
+            Transfer.objects.filter(
+                invite__sender=transfer.sender,
+                invite__recipient=transfer.recipient,
+                date_created__gte=transfer.date_created,
+                statuses__status=TransferStatusChoices.FAILED,
+            )
+            .exclude(Exists(later_successful_transfer))
+            .exists()
+        )
+        has_empty_failed_batches = (
+            batch_invites.filter(status=InviteStatusChoices.FAILED)
+            .filter(transfers__isnull=True)
+            .exists()
+        )
 
-        if has_failed_batches or has_failed_transfers:
+        if has_unresolved_failed_transfers or has_empty_failed_batches:
             logging.error(
                 f'Organization ownership transfer {transfer_id} completed '
                 'with one or more failed project transfers.'
