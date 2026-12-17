@@ -129,7 +129,7 @@ export default function DataTableCell(props: DataTableCellProps) {
         if (mediaAttachment !== null && questionXpath !== undefined) {
           return (
             <AudioCell
-              assetUid={props.asset.uid}
+              asset={props.asset}
               xpath={questionXpath}
               submissionData={props.submissionData}
               mediaAttachment={mediaAttachment}
