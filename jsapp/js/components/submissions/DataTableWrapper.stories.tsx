@@ -423,10 +423,10 @@ export const Default: Story = {
   loaders: [loadAssetForStory],
 }
 
-/** Records the `sort` of each submissions request, then falls through to `assetDataMock`. */
+/** Records the params of each submissions request, then falls through to `assetDataMock`. */
 const onSubmissionsRequest = fn()
 const submissionsRequestSpy = http.get(endpoints.ASSET_DATA_URL, ({ request }) => {
-  onSubmissionsRequest(new URL(request.url).searchParams.get('sort'))
+  onSubmissionsRequest(Object.fromEntries(new URL(request.url).searchParams))
 })
 
 /** `tableStore` outlives a story, so we drop the settings other runs saved. */
@@ -475,12 +475,29 @@ export const SettingsChanges: Story = {
     // The previous story's table may still send a request, so we don't count the ones before the freeze.
     await clickColumnMenuItem(canvasElement, column, 'Sort A→Z')
     await waitFor(() => getHeaderCell(canvasElement, column, 'is-sorted'))
-    expect(onSubmissionsRequest).toHaveBeenCalledWith(expect.stringContaining('"Record_a_sound":1'))
+    expect(onSubmissionsRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: expect.stringContaining('"Record_a_sound":1') }),
+    )
 
     onSubmissionsRequest.mockClear()
     await clickColumnMenuItem(canvasElement, column, 'Freeze field')
     await waitFor(() => getHeaderCell(canvasElement, column, 'is-frozen'))
     expect(onSubmissionsRequest).not.toHaveBeenCalled()
+  },
+}
+
+/** Symbols in a search reach the API as typed, URL and regex ones alike. */
+export const SearchWithSymbols: Story = {
+  ...SettingsChanges,
+  play: async ({ canvasElement }) => {
+    const [versionSearch] = await within(canvasElement).findAllByPlaceholderText('Search')
+    await userEvent.type(versionSearch, '#&*')
+
+    await waitFor(() =>
+      expect(JSON.parse(onSubmissionsRequest.mock.lastCall?.[0].query)).toEqual({
+        __version__: { $regex: '#&\\*', $options: 'i' },
+      }),
+    )
   },
 }
 
