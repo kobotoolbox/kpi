@@ -137,16 +137,6 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
     return () => unlisten()
   }, [asset.uid])
 
-  // modal handling
-
-  const switchTab = (newActiveTab: MapSettingsTabNames) => {
-    setActiveModalTab(newActiveTab)
-  }
-
-  const onSave = () => {
-    saveMapSettings(mapSettings)
-  }
-
   const saveMapSettings = (newSettings: AssetMapStyles) => {
     const assetUid = asset.uid
     if (userCan('change_asset', asset)) {
@@ -280,7 +270,7 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
   return (
     <ModalNew size='lg' opened onClose={toggleMapSettings} title={t('Map Settings')}>
       <Stack>
-        <Tabs value={activeTab} onChange={(value) => switchTab(value as MapSettingsTabNames)}>
+        <Tabs value={activeTab} onChange={(value) => setActiveModalTab(value as MapSettingsTabNames)}>
           <Tabs.List>
             {tabsToDisplay.map((tabId) => (
               <Tabs.Tab key={tabId} value={tabId}>
@@ -319,56 +309,54 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
                     ))}
                   </div>
                 )}
-                <div className='layer-upload'>
-                  <Text pb='md'>
-                    {t(
-                      'Use the form below to upload files with map data in one of these formats: CSV, KML, KMZ or GEOJSON. The data will be made available as layers for display on the map.',
-                    )}
-                  </Text>
-                  {pendingFile ? (
-                    <TextInput
-                      type='text'
-                      label={t('Layer name')}
-                      disabled={isFileUploading}
-                      placeholder={t('Layer name')}
-                      value={layerName}
-                      onChange={onLayerNameChange}
-                    />
-                  ) : (
-                    <DropzoneNew
-                      onDrop={([file]) => {
-                        if (file) {
-                          setPendingFile(file)
-                          setLayerName(file.name)
-                        }
-                      }}
-                      onReject={onFilesRejected}
-                      multiple={false}
-                      accept={MAP_LAYER_DROPZONE_ACCEPT}
-                    >
-                      <Stack gap='xs' align='center' style={{ pointerEvents: 'none' }}>
-                        <KoboIcon icon={IconFileTypography} size={52} />
-                        <Text ta='center' fw={500}>
-                          {t('Drag and drop the map data file here or click to browse')}
-                        </Text>
-                      </Stack>
-                    </DropzoneNew>
+                <Text pb='md'>
+                  {t(
+                    'Use the form below to upload files with map data in one of these formats: CSV, KML, KMZ or GEOJSON. The data will be made available as layers for display on the map.',
                   )}
-                  <Group pt='md' justify='flex-end'>
-                    {pendingFile && (
-                      <ButtonNew disabled={isFileUploading} variant='light' onClick={() => setPendingFile(null)}>
-                        {t('Back')}
-                      </ButtonNew>
-                    )}
-                    <ButtonNew
-                      loading={isFileUploading}
-                      disabled={!pendingFile || !layerName}
-                      onClick={() => uploadFile(pendingFile!)}
-                    >
-                      {t('Save')}
+                </Text>
+                {pendingFile ? (
+                  <TextInput
+                    type='text'
+                    label={t('Layer name')}
+                    disabled={isFileUploading}
+                    placeholder={t('Layer name')}
+                    value={layerName}
+                    onChange={onLayerNameChange}
+                  />
+                ) : (
+                  <DropzoneNew
+                    onDrop={([file]) => {
+                      if (file) {
+                        setPendingFile(file)
+                        setLayerName(file.name)
+                      }
+                    }}
+                    onReject={onFilesRejected}
+                    multiple={false}
+                    accept={MAP_LAYER_DROPZONE_ACCEPT}
+                  >
+                    <Stack gap='xs' align='center' style={{ pointerEvents: 'none' }}>
+                      <KoboIcon icon={IconFileTypography} size={52} />
+                      <Text ta='center' fw={500}>
+                        {t('Drag and drop the map data file here or click to browse')}
+                      </Text>
+                    </Stack>
+                  </DropzoneNew>
+                )}
+                <Group pt='md' justify='flex-end'>
+                  {pendingFile && (
+                    <ButtonNew disabled={isFileUploading} variant='light' onClick={() => setPendingFile(null)}>
+                      {t('Back')}
                     </ButtonNew>
-                  </Group>
-                </div>
+                  )}
+                  <ButtonNew
+                    loading={isFileUploading}
+                    disabled={!pendingFile || !layerName}
+                    onClick={() => uploadFile(pendingFile!)}
+                  >
+                    {t('Save')}
+                  </ButtonNew>
+                </Group>
               </div>
             </Tabs.Panel>
             <Tabs.Panel value={MapSettingsTabNames.colors} pt='lg'>
@@ -404,7 +392,7 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
           activeTab,
         ) && (
           <Group justify='flex-end'>
-            <ButtonNew onClick={onSave}>{t('Save')}</ButtonNew>
+            <ButtonNew onClick={() => saveMapSettings(mapSettings)}>{t('Save')}</ButtonNew>
           </Group>
         )}
       </Stack>
