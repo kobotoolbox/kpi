@@ -2,22 +2,73 @@ from decimal import Decimal
 from typing import Any, Dict
 
 from django.utils.translation import gettext as t
+from djstripe import enums
 from djstripe.models import (
+    Plan,
     Price,
     Product,
     Subscription,
     SubscriptionItem,
     SubscriptionSchedule,
+    TaxRate,
 )
+from djstripe.utils import convert_tstamp
 from drf_spectacular.utils import OpenApiTypes, extend_schema_field
 from rest_framework import serializers
 
 from kobo.apps.stripe.models import PlanAddOn
 from kpi.schema_extensions.v2.stripe.schema import (
     INTERVAL_ENUM,
+    PRICE_TYPE_ENUM,
+    PRODUCT_TYPE_ENUM,
     SUBSCRIPTION_SCHEDULE_PHASES_SCHEMA,
     USAGE_TYPE_ENUM,
 )
+
+# Bounds of the integer columns that dj-stripe 2.10 replaced with `stripe_data`
+INT32_RANGE = {'min_value': -(2**31), 'max_value': 2**31 - 1}
+INT64_RANGE = {'min_value': -(2**63), 'max_value': 2**63 - 1}
+POSITIVE_INT32_RANGE = {'min_value': 0, 'max_value': 2**31 - 1}
+
+
+class StripeDataPrimaryKeyRelatedField(serializers.PrimaryKeyRelatedField):
+    """
+    Serialize a dj-stripe object that `stripe_data` references by its Stripe ID,
+    or embeds, as its dj-stripe primary key.
+    """
+
+    def to_representation(self, value):
+        return (
+            self.get_queryset()
+            .filter(id=_get_stripe_id(value))
+            .values_list('pk', flat=True)
+            .first()
+        )
+
+    def use_pk_only_optimization(self):
+        return False
+
+
+class StripeIdField(serializers.CharField):
+    """
+    Serialize a Stripe object that `stripe_data` references by its ID, or embeds,
+    as its Stripe ID.
+    """
+
+    def to_representation(self, value):
+        return super().to_representation(_get_stripe_id(value))
+
+
+class StripeTimestampField(serializers.DateTimeField):
+    """
+    Serialize a Stripe timestamp, which dj-stripe returns either as an epoch or as
+    a datetime.
+    """
+
+    def to_representation(self, value):
+        if isinstance(value, int):
+            value = convert_tstamp(value)
+        return super().to_representation(value)
 
 
 class OneTimeAddOnSerializer(serializers.ModelSerializer):
@@ -36,7 +87,11 @@ class OneTimeAddOnSerializer(serializers.ModelSerializer):
 
 
 class BaseProductSerializer(serializers.ModelSerializer):
+    description = serializers.CharField(
+        allow_blank=True, allow_null=True, required=False
+    )
     metadata = serializers.SerializerMethodField()
+    type = serializers.ChoiceField(choices=PRODUCT_TYPE_ENUM)
 
     class Meta:
         model = Product
@@ -56,6 +111,10 @@ class RecurringSerializer(serializers.Serializer):
 class BasePriceSerializer(serializers.ModelSerializer):
     human_readable_price = serializers.SerializerMethodField()
     recurring = RecurringSerializer(required=True, allow_null=True)
+    type = serializers.ChoiceField(choices=PRICE_TYPE_ENUM)
+    unit_amount = serializers.IntegerField(
+        allow_null=True, required=False, **INT64_RANGE
+    )
 
     class Meta:
         model = Price
@@ -93,7 +152,7 @@ class ChangePlanSerializer(PriceIdSerializer):
     subscription_id = serializers.SlugRelatedField(
         'id',
         queryset=Subscription.objects.filter(
-            status__in=['active'],
+            stripe_data__status__in=['active'],
         ),
         required=True,
         allow_empty=False,
@@ -171,6 +230,8 @@ class CheckoutLinkSerializer(PriceIdSerializer):
 
 
 class PriceSerializer(BasePriceSerializer):
+    transform_quantity = serializers.JSONField(allow_null=True, required=False)
+
     class Meta(BasePriceSerializer.Meta):
         fields = (
             'id',
@@ -200,6 +261,9 @@ class ProductSerializer(BaseProductSerializer):
 
 class SubscriptionItemSerializer(serializers.ModelSerializer):
     price = PriceWithProductSerializer()
+    quantity = serializers.IntegerField(
+        allow_null=True, required=False, **POSITIVE_INT32_RANGE
+    )
 
     class Meta:
         model = SubscriptionItem
@@ -213,6 +277,14 @@ class SubscriptionScheduleSerializer(serializers.ModelSerializer):
         model = SubscriptionSchedule
         fields = ('phases', 'status')
         read_only_fields = ('phases', 'status')
+
+    def get_attribute(self, subscription):
+        # `Subscription.schedule` returns the Stripe ID of the schedule, or the
+        # schedule itself if Stripe expanded it
+        schedule_id = _get_stripe_id(super().get_attribute(subscription))
+        if not schedule_id:
+            return None
+        return SubscriptionSchedule.objects.filter(id=schedule_id).first()
 
     @extend_schema_field(SUBSCRIPTION_SCHEDULE_PHASES_SCHEMA)
     def get_phases(self, obj) -> list[dict[str, Any]] | None:
@@ -230,7 +302,113 @@ class SubscriptionSerializer(serializers.ModelSerializer):
         required=True,
         allow_null=True,
     )
+    description = serializers.CharField(
+        source='stripe_data.description',
+        allow_blank=True,
+        allow_null=True,
+        required=False,
+    )
+    billing_cycle_anchor = StripeTimestampField(allow_null=True, required=False)
+    billing_thresholds = serializers.JSONField(allow_null=True, required=False)
+    cancel_at = StripeTimestampField(allow_null=True, required=False)
+    cancel_at_period_end = serializers.BooleanField(required=False)
+    canceled_at = StripeTimestampField(allow_null=True, required=False)
+    collection_method = serializers.ChoiceField(
+        choices=enums.InvoiceCollectionMethod.choices
+    )
+    current_period_end = StripeTimestampField()
+    current_period_start = StripeTimestampField()
+    days_until_due = serializers.IntegerField(
+        allow_null=True, required=False, **INT32_RANGE
+    )
+    discount = serializers.JSONField(allow_null=True, required=False)
+    ended_at = StripeTimestampField(allow_null=True, required=False)
+    next_pending_invoice_item_invoice = StripeTimestampField(
+        allow_null=True, required=False
+    )
+    pause_collection = serializers.JSONField(allow_null=True, required=False)
+    pending_invoice_item_interval = serializers.JSONField(
+        allow_null=True, required=False
+    )
+    pending_update = serializers.JSONField(allow_null=True, required=False)
+    proration_behavior = serializers.ChoiceField(
+        choices=enums.SubscriptionProrationBehavior.choices,
+        source='stripe_data.proration_behavior',
+        allow_blank=True,
+        required=False,
+    )
+    proration_date = StripeTimestampField(
+        source='stripe_data.proration_date', allow_null=True, required=False
+    )
+    quantity = serializers.IntegerField(allow_null=True, required=False, **INT32_RANGE)
+    start_date = StripeTimestampField(allow_null=True, required=False)
+    status = serializers.ChoiceField(choices=enums.SubscriptionStatus.choices)
+    trial_end = StripeTimestampField(allow_null=True, required=False)
+    trial_start = StripeTimestampField(allow_null=True, required=False)
+    default_payment_method = StripeIdField(allow_null=True, required=False)
+    default_source = StripeIdField(allow_null=True, required=False)
+    latest_invoice = StripeIdField(allow_null=True, required=False)
+    pending_setup_intent = StripeIdField(allow_null=True, required=False)
+    plan = StripeDataPrimaryKeyRelatedField(
+        queryset=Plan.objects.all(), allow_null=True, required=False
+    )
+    default_tax_rates = StripeDataPrimaryKeyRelatedField(
+        queryset=TaxRate.objects.all(), many=True, required=False
+    )
 
     class Meta:
         model = Subscription
-        exclude = ('djstripe_id',)
+        fields = (
+            'items',
+            'schedule',
+            'application_fee_percent',
+            'djstripe_created',
+            'djstripe_updated',
+            'stripe_data',
+            'id',
+            'livemode',
+            'created',
+            'metadata',
+            'description',
+            'billing_cycle_anchor',
+            'billing_thresholds',
+            'cancel_at',
+            'cancel_at_period_end',
+            'canceled_at',
+            'collection_method',
+            'current_period_end',
+            'current_period_start',
+            'days_until_due',
+            'discount',
+            'ended_at',
+            'next_pending_invoice_item_invoice',
+            'pause_collection',
+            'pending_invoice_item_interval',
+            'pending_update',
+            'proration_behavior',
+            'proration_date',
+            'quantity',
+            'start_date',
+            'status',
+            'trial_end',
+            'trial_start',
+            'djstripe_owner_account',
+            'customer',
+            'default_payment_method',
+            'default_source',
+            'latest_invoice',
+            'pending_setup_intent',
+            'plan',
+            'default_tax_rates',
+        )
+
+
+def _get_stripe_id(value: dict | str | None) -> str | None:
+    """
+    Return the Stripe ID of an object that `stripe_data` references by its ID,
+    or embeds.
+    """
+
+    if isinstance(value, dict):
+        return value.get('id')
+    return value

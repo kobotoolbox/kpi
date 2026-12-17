@@ -1,5 +1,5 @@
 /**
- * Entry point of the standalone error pages app (404 / 50x), built as its own
+ * Entry point of the standalone error pages app (403 / 404 / 50x), built as its own
  * webpack bundle so it renders even when the main app can't.
  *
  * NOTE: Keep this bundle self-contained: don't import from `#/theme`,
@@ -29,7 +29,7 @@ import { errorTheme } from './errorTheme'
 setupGoogleAnalytics()
 
 const MOUNT_NODE_ID = 'kobo-error-app'
-const SUPPORTED_ERROR_CODES: ErrorCode[] = [404, 500]
+const SUPPORTED_ERROR_CODES: ErrorCode[] = [403, 404, 500]
 
 function parseErrorCode(value: string | undefined): ErrorCode {
   const matched = SUPPORTED_ERROR_CODES.find((code) => String(code) === value)

@@ -83,7 +83,7 @@ DEBUG = env.bool('DJANGO_DEBUG', False)
 ALLOWED_HOSTS = env.str('DJANGO_ALLOWED_HOSTS', '*').split(' ')
 
 LOGIN_REDIRECT_URL = 'kpi-root'
-LOGOUT_REDIRECT_URL = 'kobo_login'  # Use URL pattern instead of hard-coded value
+LOGOUT_REDIRECT_URL = 'account_login'  # Use URL pattern instead of hard-coded value
 
 # Application definition
 
@@ -1542,6 +1542,8 @@ DJSTRIPE_SUBSCRIBER_MODEL = 'organizations.Organization'
 DJSTRIPE_SUBSCRIBER_MODEL_REQUEST_CALLBACK = dj_stripe_request_callback_method
 DJSTRIPE_FOREIGN_KEY_TO_FIELD = 'id'
 DJSTRIPE_USE_NATIVE_JSONFIELD = True
+# Stripe payload shapes change between API versions: bump this on purpose only
+STRIPE_API_VERSION = '2025-02-24.acacia'
 STRIPE_LIVE_MODE = env.bool('STRIPE_LIVE_MODE', False)
 STRIPE_TEST_PUBLIC_KEY = env.str(
     'STRIPE_TEST_PUBLIC_KEY', 'pk_test_qliDXQRyVGPWmsYR69tB1NPx00ndTrJfVM'
@@ -2008,10 +2010,7 @@ ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = env.int(
     'ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS', 1
 )
 ACCOUNT_FORMS = {
-    'login': 'kobo.apps.accounts.forms.LoginForm',
     'signup': 'kobo.apps.accounts.forms.SignupForm',
-    'reset_password': 'kobo.apps.accounts.forms.ResetPasswordForm',
-    'user_token': 'kobo.apps.accounts.forms.UserTokenForm',
 }
 ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
 ACCOUNT_AUTHENTICATED_LOGIN_REDIRECTS = False

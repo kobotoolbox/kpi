@@ -10,7 +10,4 @@
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
 
-/**
- * Specifies an interval for how often to bill for any pending invoice items. It is analogous to calling Create an invoice for the given subscription at the specified interval.
- */
 export type SubscriptionPendingInvoiceItemInterval = unknown | null

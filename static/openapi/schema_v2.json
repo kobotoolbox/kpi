@@ -16793,7 +16793,7 @@
         "/api/v2/social-accounts/provisioning/": {
             "post": {
                 "operationId": "api_v2_social_accounts_provisioning_create",
-                "description": "## Check social account provisioning status\n\nPolls whether background SCIM user provisioning has completed for an ongoing single sign-on (SSO) login flow.\n\nWhen a first-time user authenticates via a SCIM-enabled Identity Provider, the browser is redirected to the provisioning wait screen while Keycloak or Okta asynchronously provisions the account in Kobo via SCIM. The client polls this endpoint to detect when the account has been provisioned and complete the login.\n\n### Session Requirement\nRequires an active browser session with the pending `scim_pending_sociallogin` state generated during the OIDC callback. If no pending provisioning session exists or it has expired, the endpoint responds with `200 OK` and `expired: true` (never `401 Unauthorized`).\n\n### Timeout Behavior\nThe pending provisioning state expires after 60 seconds (`SCIM_PROVISIONING_TIMEOUT`). If SCIM provisioning does not arrive within this window, the pending session is cleared and the endpoint returns `expired: true`.\n\nExamples:\n```shell\n  curl -X POST https://kf.kobotoolbox.org/api/v2/social-accounts/provisioning/ \\\n       -H \"Cookie: sessionid=...; csrftoken=...\" \\\n       -H \"X-CSRFToken: ...\"\n```\n\n> Response 200 (Waiting for SCIM)\n```json\n{\n    \"ready\": false,\n    \"expired\": false,\n    \"redirect_url\": null\n}\n```\n\n> Response 200 (Account Provisioned & Logged In)\n```json\n{\n    \"ready\": true,\n    \"expired\": false,\n    \"redirect_url\": \"/\"\n}\n```\n\n> Response 200 (Timed Out)\n```json\n{\n    \"ready\": false,\n    \"expired\": true,\n    \"redirect_url\": null\n}\n```\n",
+                "description": "## Check social account provisioning status\n\nPolls whether background SCIM user provisioning has completed for an ongoing single sign-on (SSO) login flow.\n\nWhen a first-time user authenticates via a SCIM-enabled Identity Provider, the browser is redirected to the provisioning wait screen while Keycloak or Okta asynchronously provisions the account in Kobo via SCIM. The client polls this endpoint to detect when the account has been provisioned and complete the login.\n\n### Session Requirement\nRequires an active browser session with the pending `scim_pending_sociallogin` state generated during the OIDC callback. If no pending provisioning session exists or it has expired, the endpoint responds with `200 OK` and `expired: true` (never `401 Unauthorized`).\n\n### Timeout Behavior\nThe pending provisioning state expires after 60 seconds (`SCIM_PROVISIONING_TIMEOUT`). If SCIM provisioning does not arrive within this window, the pending session is cleared and the endpoint returns `expired: true`.\n\nExamples:\n```shell\n  curl -X POST https://kf.kobotoolbox.org/api/v2/social-accounts/provisioning/ \\\n       -H \"Cookie: sessionid=...; csrftoken=...\" \\\n       -H \"X-CSRFToken: ...\"\n```\n\n> Response 200 (Waiting for SCIM)\n```json\n{\n    \"ready\": false,\n    \"expired\": false,\n    \"redirect_url\": null\n}\n```\n\n> Response 200 (Account Provisioned & Logged In)\n```json\n{\n    \"ready\": true,\n    \"expired\": false,\n    \"redirect_url\": \"/\",\n    \"verification_email\": null\n}\n```\n\n> Response 200 (Account Provisioned, Waiting on Email Verification)\n```json\n{\n    \"ready\": true,\n    \"expired\": false,\n    \"redirect_url\": \"/accounts/confirm-email/\",\n    \"verification_email\": \"user@example.com\"\n}\n```\n\n> Response 200 (Timed Out)\n```json\n{\n    \"ready\": false,\n    \"expired\": true,\n    \"redirect_url\": null\n}\n```\n",
                 "tags": [
                     "Authentication"
                 ],
@@ -22873,16 +22873,10 @@
                         "type": [
                             "string",
                             "null"
-                        ],
-                        "description": "A description of this object."
+                        ]
                     },
                     "type": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/StripeProductType"
-                            }
-                        ],
-                        "description": "The type of the product. The product is either of type `good`, which is eligible for use with Orders and SKUs, or `service`, which is eligible for use with Subscriptions and Plans.\n\n* `good` - Good\n* `service` - Service"
+                        "$ref": "#/components/schemas/StripeProductType"
                     },
                     "metadata": {
                         "type": "object",
@@ -30592,12 +30586,7 @@
                         "maxLength": 3
                     },
                     "type": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/StripePriceType"
-                            }
-                        ],
-                        "description": "Whether the price is for a one-time purchase or a recurring (subscription) purchase.\n\n* `one_time` - One-time\n* `recurring` - Recurring"
+                        "$ref": "#/components/schemas/StripePriceType"
                     },
                     "recurring": {
                         "oneOf": [
@@ -30616,8 +30605,7 @@
                         ],
                         "maximum": 9223372036854775807,
                         "minimum": -9223372036854775808,
-                        "format": "int64",
-                        "description": "The unit amount in cents to be charged, represented as a whole integer if possible. Null if a sub-cent precision is required."
+                        "format": "int64"
                     },
                     "human_readable_price": {
                         "type": "string",
@@ -30646,8 +30634,7 @@
                             {
                                 "type": "null"
                             }
-                        ],
-                        "description": "Apply a transformation to the reported usage or set quantity before computing the amount billed. Cannot be combined with `tiers`."
+                        ]
                     }
                 },
                 "required": [
@@ -30678,12 +30665,7 @@
                         "maxLength": 3
                     },
                     "type": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/StripePriceType"
-                            }
-                        ],
-                        "description": "Whether the price is for a one-time purchase or a recurring (subscription) purchase.\n\n* `one_time` - One-time\n* `recurring` - Recurring"
+                        "$ref": "#/components/schemas/StripePriceType"
                     },
                     "recurring": {
                         "oneOf": [
@@ -30702,8 +30684,7 @@
                         ],
                         "maximum": 9223372036854775807,
                         "minimum": -9223372036854775808,
-                        "format": "int64",
-                        "description": "The unit amount in cents to be charged, represented as a whole integer if possible. Null if a sub-cent precision is required."
+                        "format": "int64"
                     },
                     "human_readable_price": {
                         "type": "string",
@@ -30731,8 +30712,7 @@
                             {
                                 "type": "null"
                             }
-                        ],
-                        "description": "Apply a transformation to the reported usage or set quantity before computing the amount billed. Cannot be combined with `tiers`."
+                        ]
                     }
                 },
                 "required": [
@@ -30761,16 +30741,10 @@
                         "type": [
                             "string",
                             "null"
-                        ],
-                        "description": "A description of this object."
+                        ]
                     },
                     "type": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/StripeProductType"
-                            }
-                        ],
-                        "description": "The type of the product. The product is either of type `good`, which is eligible for use with Orders and SKUs, or `service`, which is eligible for use with Subscriptions and Plans.\n\n* `good` - Good\n* `service` - Service"
+                        "$ref": "#/components/schemas/StripeProductType"
                     },
                     "prices": {
                         "type": "array",
@@ -32480,6 +32454,14 @@
                             "null"
                         ],
                         "description": "Destination URL to redirect to once logged in."
+                    },
+                    "verification_email": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "email",
+                        "description": "Address the verification link was sent to, when the login is waiting on email verification."
                     }
                 },
                 "required": [
@@ -32646,16 +32628,14 @@
                         "type": [
                             "string",
                             "null"
-                        ],
-                        "description": "A description of this object."
+                        ]
                     },
                     "billing_cycle_anchor": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "format": "date-time",
-                        "description": "Determines the date of the first full invoice, and, for plans with `month` or `year` intervals, the day of the month for subsequent invoices."
+                        "format": "date-time"
                     },
                     "billing_thresholds": {
                         "oneOf": [
@@ -32663,46 +32643,35 @@
                             {
                                 "type": "null"
                             }
-                        ],
-                        "description": "Define thresholds at which an invoice will be sent, and the subscription advanced to a new billing period."
+                        ]
                     },
                     "cancel_at": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "format": "date-time",
-                        "description": "A date in the future at which the subscription will automatically get canceled."
+                        "format": "date-time"
                     },
                     "cancel_at_period_end": {
-                        "type": "boolean",
-                        "description": "If the subscription has been canceled with the ``at_period_end`` flag set to true, ``cancel_at_period_end`` on the subscription will be true. You can use this attribute to determine whether a subscription that has a status of active is scheduled to be canceled at the end of the current period."
+                        "type": "boolean"
                     },
                     "canceled_at": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "format": "date-time",
-                        "description": "If the subscription has been canceled, the date of that cancellation. If the subscription was canceled with ``cancel_at_period_end``, canceled_at will still reflect the date of the initial cancellation request, not the end of the subscription period when the subscription is automatically moved to a canceled state."
+                        "format": "date-time"
                     },
                     "collection_method": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/CollectionMethodEnum"
-                            }
-                        ],
-                        "description": "Either `charge_automatically`, or `send_invoice`. When charging automatically, Stripe will attempt to pay this subscription at the end of the cycle using the default source attached to the customer. When sending an invoice, Stripe will email your customer an invoice with payment instructions.\n\n* `charge_automatically` - Charge automatically\n* `send_invoice` - Send invoice"
+                        "$ref": "#/components/schemas/CollectionMethodEnum"
                     },
                     "current_period_end": {
                         "type": "string",
-                        "format": "date-time",
-                        "description": "End of the current period for which the subscription has been invoiced. At the end of this period, a new invoice will be created."
+                        "format": "date-time"
                     },
                     "current_period_start": {
                         "type": "string",
-                        "format": "date-time",
-                        "description": "Start of the current period for which the subscription has been invoiced."
+                        "format": "date-time"
                     },
                     "days_until_due": {
                         "type": [
@@ -32710,8 +32679,7 @@
                             "null"
                         ],
                         "maximum": 2147483647,
-                        "minimum": -2147483648,
-                        "description": "Number of days a customer has to pay invoices generated by this subscription. This value will be `null` for subscriptions where `billing=charge_automatically`."
+                        "minimum": -2147483648
                     },
                     "discount": {
                         "oneOf": [
@@ -32719,24 +32687,21 @@
                             {
                                 "type": "null"
                             }
-                        ],
-                        "description": "Describes the current discount applied to this subscription, if there is one. When billing, a discount applied to a subscription overrides a discount applied on a customer-wide basis."
+                        ]
                     },
                     "ended_at": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "format": "date-time",
-                        "description": "If the subscription has ended (either because it was canceled or because the customer was switched to a subscription to a new plan), the date the subscription ended."
+                        "format": "date-time"
                     },
                     "next_pending_invoice_item_invoice": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "format": "date-time",
-                        "description": "Specifies the approximate timestamp on which any pending invoice items will be billed according to the schedule provided at pending_invoice_item_interval."
+                        "format": "date-time"
                     },
                     "pause_collection": {
                         "oneOf": [
@@ -32744,8 +32709,7 @@
                             {
                                 "type": "null"
                             }
-                        ],
-                        "description": "If specified, payment collection for this subscription will be paused."
+                        ]
                     },
                     "pending_invoice_item_interval": {
                         "oneOf": [
@@ -32753,8 +32717,7 @@
                             {
                                 "type": "null"
                             }
-                        ],
-                        "description": "Specifies an interval for how often to bill for any pending invoice items. It is analogous to calling Create an invoice for the given subscription at the specified interval."
+                        ]
                     },
                     "pending_update": {
                         "oneOf": [
@@ -32762,11 +32725,9 @@
                             {
                                 "type": "null"
                             }
-                        ],
-                        "description": "If specified, pending updates that will be applied to the subscription once the latest_invoice has been paid."
+                        ]
                     },
                     "proration_behavior": {
-                        "description": "Determines how to handle prorations when the billing cycle changes (e.g., when switching plans, resetting billing_cycle_anchor=now, or starting a trial), or if an item’s quantity changes\n\n* `always_invoice` - Always invoice\n* `create_prorations` - Create prorations\n* `none` - None",
                         "oneOf": [
                             {
                                 "$ref": "#/components/schemas/ProrationBehaviorEnum"
@@ -32781,8 +32742,7 @@
                             "string",
                             "null"
                         ],
-                        "format": "date-time",
-                        "description": "If set, the proration will be calculated as though the subscription was updated at the given time. This can be used to apply exactly the same proration that was previewed with upcoming invoice endpoint. It can also be used to implement custom proration logic, such as prorating by day instead of by second, by providing the time that you wish to use for proration calculations"
+                        "format": "date-time"
                     },
                     "quantity": {
                         "type": [
@@ -32790,40 +32750,31 @@
                             "null"
                         ],
                         "maximum": 2147483647,
-                        "minimum": -2147483648,
-                        "description": "The quantity applied to this subscription. This value will be `null` for multi-plan subscriptions"
+                        "minimum": -2147483648
                     },
                     "start_date": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "format": "date-time",
-                        "description": "Date when the subscription was first created. The date might differ from the created date due to backdating."
+                        "format": "date-time"
                     },
                     "status": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/SubscriptionStatusEnum"
-                            }
-                        ],
-                        "description": "The status of this subscription.\n\n* `active` - Active\n* `canceled` - Canceled\n* `incomplete` - Incomplete\n* `incomplete_expired` - Incomplete Expired\n* `past_due` - Past due\n* `trialing` - Trialing\n* `unpaid` - Unpaid"
+                        "$ref": "#/components/schemas/SubscriptionStatusEnum"
                     },
                     "trial_end": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "format": "date-time",
-                        "description": "If the subscription has a trial, the end of that trial."
+                        "format": "date-time"
                     },
                     "trial_start": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "format": "date-time",
-                        "description": "If the subscription has a trial, the beginning of that trial."
+                        "format": "date-time"
                     },
                     "djstripe_owner_account": {
                         "type": [
@@ -32840,45 +32791,39 @@
                         "type": [
                             "string",
                             "null"
-                        ],
-                        "description": "The default payment method for the subscription. It must belong to the customer associated with the subscription. If not set, invoices will use the default payment method in the customer's invoice settings."
+                        ]
                     },
                     "default_source": {
                         "type": [
                             "string",
                             "null"
-                        ],
-                        "description": "The default payment source for the subscription. It must belong to the customer associated with the subscription and be in a chargeable state. If not set, defaults to the customer's default source."
+                        ]
                     },
                     "latest_invoice": {
                         "type": [
                             "string",
                             "null"
-                        ],
-                        "description": "The most recent invoice this subscription has generated."
+                        ]
                     },
                     "pending_setup_intent": {
                         "type": [
                             "string",
                             "null"
-                        ],
-                        "description": "We can use this SetupIntent to collect user authentication when creating a subscription without immediate payment or updating a subscription's payment method, allowing you to optimize for off-session payments."
+                        ]
                     },
                     "plan": {
                         "type": [
                             "integer",
                             "null"
                         ],
-                        "title": "ID",
-                        "description": "The plan associated with this subscription. This value will be `null` for multi-plan subscriptions"
+                        "title": "ID"
                     },
                     "default_tax_rates": {
                         "type": "array",
                         "items": {
                             "type": "integer",
                             "title": "ID"
-                        },
-                        "description": "The tax rates that will apply to any subscription item that does not have tax_rates set. Invoices created will have their default_tax_rates populated from the subscription."
+                        }
                     }
                 },
                 "required": [
@@ -32911,8 +32856,7 @@
                             "null"
                         ],
                         "maximum": 2147483647,
-                        "minimum": 0,
-                        "description": "The quantity of the plan to which the customer should be subscribed."
+                        "minimum": 0
                     }
                 },
                 "required": [

@@ -14,7 +14,7 @@ dependencies = [
     ('mfa', '0003_authenticator_type_uniq'),
 ]
 if 'djstripe' in settings.INSTALLED_APPS:
-    dependencies.append(('djstripe', '0013_2_9'))
+    dependencies.append(('djstripe', '0001_initial'))
 
 expected_sql_version = '20261021'
 
