@@ -1,8 +1,15 @@
+from contextlib import contextmanager
+from unittest.mock import MagicMock, PropertyMock, patch
+
+import pytest
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.test import TestCase
 
+from kpi.exceptions import MissingXFormException
 from kpi.models import Asset
 from kpi.tests.utils.transaction import immediate_on_commit
+from ..exceptions import TransferAlreadyProcessedException
 from ..models import (
     Invite,
     InviteStatusChoices,
@@ -173,3 +180,97 @@ class ProjectOwnershipTransferStatusTestCase(TestCase):
             self.transfer.transfer_project()
         asset.refresh_from_db()
         assert asset.asset_versions.count() == initial_version_count
+
+    def test_transfer_project_marks_in_progress_atomically_with_reassignment(self):
+        depth = 0
+        top_level_atomics = 0
+        original_atomic = transaction.atomic
+
+        @contextmanager
+        def counting_atomic(*args, **kwargs):
+            nonlocal depth, top_level_atomics
+            if depth == 0:
+                top_level_atomics += 1
+            depth += 1
+            try:
+                with original_atomic(*args, **kwargs):
+                    yield
+            finally:
+                depth -= 1
+
+        with (
+            patch(
+                'kobo.apps.project_ownership.models.transfer.transaction.atomic',
+                side_effect=counting_atomic,
+            ),
+            patch.object(Transfer, '_start_async_jobs'),
+        ):
+            self.transfer.transfer_project()
+
+        self.transfer.asset.refresh_from_db()
+        assert top_level_atomics == 1
+        assert self.transfer.status == TransferStatusChoices.IN_PROGRESS
+        assert self.transfer.asset.owner == self.invite.recipient
+
+    def test_transfer_project_already_processed_preserves_status(self):
+        self.transfer.status = TransferStatusChoices.IN_PROGRESS
+
+        with (
+            patch.object(Transfer, '_start_async_jobs') as patched_async_jobs,
+            pytest.raises(TransferAlreadyProcessedException),
+        ):
+            self.transfer.transfer_project()
+
+        global_status = self.transfer.statuses.get(
+            status_type=TransferStatusTypeChoices.GLOBAL
+        )
+        assert global_status.status == TransferStatusChoices.IN_PROGRESS
+        assert global_status.errors.count() == 0
+        patched_async_jobs.assert_not_called()
+
+    def test_transfer_project_rolls_back_owner_on_error(self):
+        with (
+            patch.object(
+                Transfer,
+                '_update_project_exclusion_flag',
+                side_effect=RuntimeError('boom'),
+            ),
+            patch.object(Transfer, '_start_async_jobs') as patched_async_jobs,
+            pytest.raises(RuntimeError, match='boom'),
+        ):
+            self.transfer.transfer_project()
+
+        self.transfer.asset.refresh_from_db()
+        assert self.transfer.asset.owner == self.invite.sender
+        assert self.transfer.status == TransferStatusChoices.FAILED
+        patched_async_jobs.assert_not_called()
+
+    def test_transfer_project_missing_xform_records_single_error(self):
+        mock_deployment = MagicMock()
+        type(mock_deployment).xform = PropertyMock(side_effect=MissingXFormException)
+        mock_deployment.xform_id_string = 'missing_xform'
+
+        with (
+            patch.object(
+                Asset, 'has_deployment', new_callable=PropertyMock, return_value=True
+            ),
+            patch.object(
+                Asset,
+                'deployment',
+                new_callable=PropertyMock,
+                return_value=mock_deployment,
+            ),
+            patch.object(Transfer, '_start_async_jobs') as patched_async_jobs,
+        ):
+            self.transfer.transfer_project()
+
+        self.transfer.asset.refresh_from_db()
+        global_status = self.transfer.statuses.get(
+            status_type=TransferStatusTypeChoices.GLOBAL
+        )
+        assert self.transfer.asset.owner == self.invite.sender
+        assert global_status.status == TransferStatusChoices.FAILED
+        errors = list(global_status.errors.all())
+        assert len(errors) == 1
+        assert 'missing_xform' in errors[0].error
+        patched_async_jobs.assert_not_called()

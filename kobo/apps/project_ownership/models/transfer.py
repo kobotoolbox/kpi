@@ -22,7 +22,7 @@ from kpi.models.abstract_models import AbstractTimeStampedModel
 from kpi.utils.log import logging
 from ..exceptions import TransferAlreadyProcessedException
 from ..tasks import async_task, send_email_to_admins
-from ..utils import get_target_folder
+from ..utils import _recover_moved_file, get_target_folder
 from .choices import (
     InviteStatusChoices,
     TransferStatusChoices,
@@ -107,16 +107,27 @@ class Transfer(AbstractTimeStampedModel):
             self._update_invite_status()
 
     def transfer_project(self):
-        if self.status != TransferStatusChoices.PENDING:
-            raise TransferAlreadyProcessedException()
-
-        self.status = TransferStatusChoices.IN_PROGRESS
         new_owner = get_real_owner(self.invite.recipient)
+        # Keep the GLOBAL `PENDING -> IN_PROGRESS` transition inside the same
+        # transaction as ownership reassignment so a hard worker kill rolls
+        # back both instead of leaving `asset.owner` unchanged with `GLOBAL`
+        # stuck in `IN_PROGRESS`.
         success = False
+        already_processed = False
+        missing_xform_error = None
         try:
-            if not self.asset.has_deployment:
-                _rewrite_mongo = False
-                with transaction.atomic():
+            with transaction.atomic():
+                global_status = self.statuses.select_for_update().get(
+                    status_type=TransferStatusTypeChoices.GLOBAL
+                )
+                if global_status.status != TransferStatusChoices.PENDING:
+                    already_processed = True
+                    raise TransferAlreadyProcessedException()
+
+                self.status = TransferStatusChoices.IN_PROGRESS
+
+                if not self.asset.has_deployment:
+                    _rewrite_mongo = False
                     self._reassign_project_permissions(update_deployment=False)
                     self._sent_in_app_messages()
                     # Draft projects do not have submissions or attachments to
@@ -130,55 +141,61 @@ class Transfer(AbstractTimeStampedModel):
                     )
                     # Update `is_excluded_from_projects_list` flag
                     self._update_project_exclusion_flag()
-            else:
-                _rewrite_mongo = True
-                with transaction.atomic():
+                else:
+                    _rewrite_mongo = True
                     with kc_transaction_atomic():
                         deployment = self.asset.deployment
                         try:
                             xform = deployment.xform
                         except (InvalidXFormException, MissingXFormException):
                             id_string = deployment.xform_id_string
-                            self.status = (
-                                TransferStatusChoices.FAILED,
-                                f'Project `{self.asset.uid}` could not be transferred '
-                                f'because XForm `{id_string}` does not exist.',
+                            missing_xform_error = (
+                                f'Project `{self.asset.uid}` could not be '
+                                f'transferred because XForm `{id_string}` '
+                                'does not exist.'
                             )
-                            return
+                        else:
+                            with deployment.suspend_submissions():
+                                old_id_string = None
+                                if XForm.objects.filter(
+                                    id_string=xform.id_string,
+                                    user_id=new_owner.pk,
+                                ).exists():
+                                    old_id_string = xform.id_string
+                                    deployment.reset_backend_response_id_string()
 
-                        with deployment.suspend_submissions():
-                            old_id_string = None
-                            if XForm.objects.filter(
-                                id_string=xform.id_string,
-                                user_id=new_owner.pk,
-                            ).exists():
-                                old_id_string = xform.id_string
-                                deployment.reset_backend_response_id_string()
+                                # Update counters
+                                deployment.transfer_counters_ownership(new_owner)
+                                previous_owner_username = self.asset.owner.username
+                                self._reassign_project_permissions(
+                                    update_deployment=True
+                                )
 
-                            # Update counters
-                            deployment.transfer_counters_ownership(new_owner)
-                            previous_owner_username = self.asset.owner.username
-                            self._reassign_project_permissions(
-                                update_deployment=True
+                            self._sent_in_app_messages()
+                            # Redis is not transactional: keep this last in the
+                            # KoboCAT transaction (committed first) so that a Redis
+                            # failure rolls back both databases.
+                            deployment.transfer_enketo_links(
+                                previous_owner_username, old_id_string
                             )
 
-                        self._sent_in_app_messages()
-                        # Redis is not transactional: keep this last in the
-                        # KoboCAT transaction (committed first) so that a Redis
-                        # failure rolls back both databases.
-                        deployment.transfer_enketo_links(
-                            previous_owner_username, old_id_string
+                    if missing_xform_error:
+                        self.status = (
+                            TransferStatusChoices.FAILED,
+                            missing_xform_error,
                         )
+                        success = True
+                        return
 
                     # Update `is_excluded_from_projects_list` flag
                     self._update_project_exclusion_flag()
 
-            # Do not delegate anything to Celery before the transaction has
-            # been validated. Otherwise, Celery could fetch outdated data.
-            transaction.on_commit(lambda: self._start_async_jobs(_rewrite_mongo))
-            success = True
+                # Do not delegate anything to Celery before the transaction has
+                # been validated. Otherwise, Celery could fetch outdated data.
+                transaction.on_commit(lambda: self._start_async_jobs(_rewrite_mongo))
+                success = True
         finally:
-            if not success:
+            if not success and not already_processed:
                 # We do not know which error has been raised, so no logs are
                 # saved. Sentry is our friend to find out what's going on.
                 self.status = (
@@ -222,7 +239,9 @@ class Transfer(AbstractTimeStampedModel):
                     old_owner.username, new_owner.username, xform.xls.name
                 )
             ):
-                xform.xls.move(target_folder)
+                old_xls_path = xform.xls.name
+                if not xform.xls.move(target_folder):
+                    _recover_moved_file(xform.xls, target_folder, old_xls_path)
 
             xform.save(update_fields=['user_id', 'xls'])
             backend_response = self.asset.deployment.backend_response
