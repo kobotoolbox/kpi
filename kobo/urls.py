@@ -3,7 +3,8 @@ from allauth.headless import urls as headless_urls
 from django.conf import settings
 from django.contrib import admin
 from django.http import HttpRequest, HttpResponse
-from django.urls import include, path, re_path
+from django.urls import include, path, re_path, reverse_lazy
+from django.utils.text import format_lazy
 from django.views.generic.base import RedirectView
 from drf_spectacular.views import SpectacularAPIView
 from markdownx.views import MarkdownifyView
@@ -18,7 +19,6 @@ from kobo.apps.accounts.views import (
     HeadlessRequestPasswordResetView,
     HeadlessResetPasswordView,
 )
-from kobo.apps.kobo_scim.provisioning import SocialAccountProvisioningHTMLView
 from kpi.utils.permissions import user_passes_test_or_403
 from kpi.utils.spectacular_processing import (
     OpenRosaAPISchemaGenerator,
@@ -190,7 +190,11 @@ urlpatterns = [
     path('', include('kobo.apps.accounts.mfa.urls')),
     path(
         'accounts/social/provisioning/',
-        SocialAccountProvisioningHTMLView.as_view(),
+        # Lazy, so the app root is resolved per request and keeps `KPI_PREFIX`
+        RedirectView.as_view(
+            url=format_lazy('{}#/auth/provider/provisioning', reverse_lazy('kpi-root')),
+            permanent=False,
+        ),
         name='socialaccount_provisioning',
     ),
     path(
