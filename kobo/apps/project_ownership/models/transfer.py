@@ -148,7 +148,14 @@ class Transfer(AbstractTimeStampedModel):
                         deployment = self.asset.deployment
                         try:
                             xform = deployment.xform
-                        except (InvalidXFormException, MissingXFormException):
+                        except InvalidXFormException:
+                            xform = self._recover_reassigned_xform(
+                                deployment, new_owner
+                            )
+                        except MissingXFormException:
+                            xform = None
+
+                        if xform is None:
                             id_string = deployment.xform_id_string
                             missing_xform_error = (
                                 f'Project `{self.asset.uid}` could not be '
@@ -158,10 +165,26 @@ class Transfer(AbstractTimeStampedModel):
                         else:
                             with deployment.suspend_submissions():
                                 old_id_string = None
-                                if XForm.objects.filter(
-                                    id_string=xform.id_string,
-                                    user_id=new_owner.pk,
-                                ).exists():
+                                if xform.id_string != deployment.xform_id_string:
+                                    # KoboCAT already reset `id_string` before
+                                    # KPI rolled back; re-sync KPI's metadata.
+                                    old_id_string = deployment.xform_id_string
+                                    backend_response = deployment.backend_response
+                                    backend_response['previous_id_string'] = (
+                                        old_id_string
+                                    )
+                                    backend_response['id_string'] = xform.id_string
+                                    deployment.store_data(
+                                        {'backend_response': backend_response}
+                                    )
+                                elif (
+                                    XForm.objects.filter(
+                                        id_string=xform.id_string,
+                                        user_id=new_owner.pk,
+                                    )
+                                    .exclude(pk=xform.pk)
+                                    .exists()
+                                ):
                                     old_id_string = xform.id_string
                                     deployment.reset_backend_response_id_string()
 
@@ -191,9 +214,6 @@ class Transfer(AbstractTimeStampedModel):
                     # Update `is_excluded_from_projects_list` flag
                     self._update_project_exclusion_flag()
 
-                # Do not delegate anything to Celery before the transaction has
-                # been validated. Otherwise, Celery could fetch outdated data.
-                transaction.on_commit(lambda: self._start_async_jobs(_rewrite_mongo))
                 success = True
         except TransferAlreadyProcessedException:
             already_processed = True
@@ -216,6 +236,11 @@ class Transfer(AbstractTimeStampedModel):
                     TransferStatusChoices.FAILED,
                     'Error occurred while processing transfer',
                 )
+
+        # Registered outside `try/except` so a broker error while publishing
+        # async jobs does not mark an already-committed transfer `FAILED`,
+        # allowing `task_restarter` to pick up any unpublished `PENDING` jobs.
+        transaction.on_commit(lambda: self._start_async_jobs(_rewrite_mongo))
 
     def _init_statuses(self):
         TransferStatus.objects.bulk_create(
@@ -248,7 +273,7 @@ class Transfer(AbstractTimeStampedModel):
             owner_perms += list(Asset.CALCULATED_PERMISSIONS)
             xform = self.asset.deployment.xform
             xform.user_id = new_owner.pk
-            if (
+            if not (xform.xls.name or '').startswith(f'{new_owner.username}/') and (
                 target_folder := get_target_folder(
                     old_owner.username, new_owner.username, xform.xls.name
                 )
@@ -282,6 +307,35 @@ class Transfer(AbstractTimeStampedModel):
             self.asset.assign_perm(
                 self.invite.recipient, PERM_MANAGE_ASSET
             )
+
+    def _recover_reassigned_xform(self, deployment, new_owner):
+        """
+        Return the KoboCAT XForm if a previous attempt committed the KoboCAT
+        transaction before the outer KPI transaction rolled back.
+        """
+
+        form_id = deployment.backend_response.get('formid')
+        if not form_id:
+            return None
+
+        xform = (
+            XForm.all_objects.filter(pk=form_id, user_id=new_owner.pk)
+            .defer('xml', 'json')
+            .select_related('user')
+            .first()
+        )
+        if not xform:
+            return None
+
+        if xform.id_string not in (deployment.xform_id_string, self.asset.uid):
+            return None
+
+        deployment._xform = xform
+        logging.info(
+            f'Recovered already-reassigned KoboCAT XForm {xform.pk} '
+            f'for transfer {self.pk} (asset {self.asset.uid}).'
+        )
+        return xform
 
     def _sent_in_app_messages(self):
 

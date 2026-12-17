@@ -3,10 +3,12 @@ from unittest.mock import MagicMock, PropertyMock, patch
 
 import pytest
 from django.contrib.auth import get_user_model
-from django.db import transaction
-from django.test import TestCase
+from django.db import connections, transaction
+from django.test import TestCase, TransactionTestCase, override_settings
 
-from kpi.exceptions import MissingXFormException
+from kobo.apps.openrosa.apps.logger.models import XForm
+from kpi.deployment_backends.openrosa_backend import OpenRosaDeploymentBackend
+from kpi.exceptions import InvalidXFormException, MissingXFormException
 from kpi.models import Asset
 from kpi.tests.utils.transaction import immediate_on_commit
 from ..exceptions import TransferAlreadyProcessedException
@@ -18,6 +20,7 @@ from ..models import (
     TransferStatusChoices,
     TransferStatusTypeChoices,
 )
+from ..models.transfer import TransferStatusError
 
 
 class ProjectOwnershipTransferStatusTestCase(TestCase):
@@ -274,3 +277,155 @@ class ProjectOwnershipTransferStatusTestCase(TestCase):
         assert len(errors) == 1
         assert 'missing_xform' in errors[0].error
         patched_async_jobs.assert_not_called()
+
+    def test_transfer_project_keeps_in_progress_when_async_dispatch_fails(self):
+        with (
+            immediate_on_commit(),
+            patch.object(
+                Transfer,
+                '_start_async_jobs',
+                side_effect=RuntimeError('broker down'),
+            ),
+            pytest.raises(RuntimeError, match='broker down'),
+        ):
+            self.transfer.transfer_project()
+
+        self.transfer.asset.refresh_from_db()
+        global_status = self.transfer.statuses.get(
+            status_type=TransferStatusTypeChoices.GLOBAL
+        )
+        assert self.transfer.asset.owner == self.invite.recipient
+        assert global_status.status == TransferStatusChoices.IN_PROGRESS
+        assert global_status.errors.count() == 0
+
+
+class ProjectOwnershipSeparateDbCommitBoundaryTestCase(TransactionTestCase):
+    """
+    Exercise the two-database commit boundary between KoboCAT (`kobocat`) and
+    KPI (`default`) when `kc_transaction_atomic()` commits and the outer KPI
+    transaction rolls back before committing.
+    """
+
+    databases = '__all__'
+    fixtures = ['test_data']
+
+    def _pre_setup(self):
+        # Register `kobocat` as a mirror of `default` before `super()._pre_setup()`
+        # so Django allows queries on the separate `kobocat` connection while
+        # still loading/flushing fixtures only once on `default`.
+        kobocat_conf = dict(connections.databases['default'])
+        kobocat_conf['TEST'] = {
+            **kobocat_conf.get('TEST', {}),
+            'MIRROR': 'default',
+        }
+        connections.databases['kobocat'] = kobocat_conf
+        super()._pre_setup()
+
+    def _post_teardown(self):
+        try:
+            if 'kobocat' in connections:
+                connections['kobocat'].close()
+            super()._post_teardown()
+        finally:
+            if 'kobocat' in connections:
+                connections['kobocat'].close()
+                del connections['kobocat']
+            connections.databases.pop('kobocat', None)
+
+    def setUp(self):
+        User = get_user_model()  # noqa
+        self.someuser = User.objects.get(username='someuser')
+        self.anotheruser = User.objects.get(username='anotheruser')
+        self.asset = Asset.objects.create(
+            content={
+                'survey': [
+                    {
+                        'type': 'text',
+                        'label': 'q1',
+                        'required': 'false',
+                        '$kuid': 'abcd',
+                    },
+                ]
+            },
+            owner=self.someuser,
+            asset_type='survey',
+        )
+        self.asset.deploy(backend='mock', active=True)
+        self.xform_pk = self.asset.deployment.xform.pk
+        self.invite = Invite.objects.create(
+            sender=self.someuser,
+            recipient=self.anotheruser,
+            status=InviteStatusChoices.ACCEPTED,
+        )
+        self.transfer = Transfer.objects.create(invite=self.invite, asset=self.asset)
+
+    @contextmanager
+    def _separate_kobocat_connection(self):
+        with (
+            override_settings(
+                OPENROSA_DB_ALIAS='kobocat',
+                DATABASE_ROUTERS=['kpi.db_routers.DefaultDatabaseRouter'],
+            ),
+            patch(
+                'kobo.apps.project_ownership.models.transfer.'
+                'kc_transaction_atomic',
+                side_effect=lambda *a, **kw: transaction.atomic(using='kobocat'),
+            ),
+        ):
+            yield
+
+    def test_recovers_after_kobocat_commit_and_kpi_rollback(self):
+        with (
+            self._separate_kobocat_connection(),
+            patch.object(OpenRosaDeploymentBackend, 'transfer_enketo_links'),
+            patch.object(Transfer, '_start_async_jobs') as patched_async_jobs,
+        ):
+            # Fail after `kc_transaction_atomic()` commits on `kobocat` and
+            # before the outer KPI transaction commits on `default`.
+            with (
+                patch.object(
+                    Transfer,
+                    '_update_project_exclusion_flag',
+                    side_effect=RuntimeError('worker died before KPI commit'),
+                ),
+                pytest.raises(RuntimeError, match='worker died before KPI commit'),
+            ):
+                self.transfer.transfer_project()
+
+            # KoboCAT committed the new owner; KPI rolled back `asset.owner`.
+            fresh_asset = Asset.objects.get(pk=self.asset.pk)
+            assert fresh_asset.owner == self.someuser
+            assert (
+                XForm.all_objects.get(pk=self.xform_pk).user_id == self.anotheruser.pk
+            )
+            with pytest.raises(InvalidXFormException):
+                _ = fresh_asset.deployment.xform
+
+            # Simulate a hard worker kill (`SIGKILL`) where `GLOBAL` rolled
+            # back to `PENDING` without running `except`/`finally`.
+            TransferStatus.objects.filter(
+                transfer=self.transfer,
+                status_type=TransferStatusTypeChoices.GLOBAL,
+            ).update(status=TransferStatusChoices.PENDING)
+            TransferStatusError.objects.filter(
+                transfer_status__transfer=self.transfer
+            ).delete()
+
+            # Retry from a fresh Transfer instance (uncached deployment/xform).
+            retried_transfer = Transfer.objects.get(pk=self.transfer.pk)
+            retried_transfer.transfer_project()
+
+            reloaded_asset = Asset.objects.get(pk=self.asset.pk)
+            assert retried_transfer.status == TransferStatusChoices.IN_PROGRESS
+            assert reloaded_asset.owner == self.anotheruser
+            assert (
+                XForm.all_objects.get(pk=self.xform_pk).user_id == self.anotheruser.pk
+            )
+            assert reloaded_asset.deployment.xform.pk == self.xform_pk
+            assert (
+                retried_transfer.statuses.get(
+                    status_type=TransferStatusTypeChoices.GLOBAL
+                ).errors.count()
+                == 0
+            )
+            patched_async_jobs.assert_called_once_with(True)
