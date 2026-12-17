@@ -6,7 +6,7 @@ from kpi.schema_extensions.v2.generic.schema import GENERIC_STRING_SCHEMA
 
 
 class SubmissionMetadataFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kobo.apps.openrosa.schema_extensions.v2.submission.fields.SubmissionMetadataField'  # noqa
+    target_class = 'kobo.apps.openrosa.schema_extensions.v2.submission.fields.SubmissionMetadataField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(

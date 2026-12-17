@@ -121,7 +121,7 @@ def test_plain_language_request_without_locale_can_complete():
 
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa: E501
         return_value=mock_service,
     ):
         mock_service.process_data.return_value = {
@@ -222,7 +222,7 @@ def test_valid_result_passes_validation():
 
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second, third, fourth, fifth, six:
@@ -285,7 +285,7 @@ def test_acceptance_does_not_produce_versions():
 
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second:
@@ -324,7 +324,7 @@ def test_invalid_result_fails_validation():
 
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second, third, fourth, fifth, six:
@@ -472,7 +472,7 @@ def test_transcription_versions_are_retained_in_supplemental_details():
     second = {'language': 'fr', 'value': 'Aucune idée'}
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa: E501
         return_value=mock_service,
     ):
         value = first.pop('value', None)
@@ -487,7 +487,7 @@ def test_transcription_versions_are_retained_in_supplemental_details():
     first_time = mock_sup_det['_dateCreated']
 
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa: E501
         return_value=mock_service,
     ):
         value = second.pop('value', None)
@@ -525,7 +525,7 @@ def test_latest_version_is_first():
     mock_sup_det = EMPTY_SUPPLEMENT
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second, third:
@@ -553,7 +553,7 @@ def test_transform_data_for_output():
     mock_sup_det = EMPTY_SUPPLEMENT
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second, third:
@@ -589,7 +589,7 @@ def test_transform_data_for_output_with_delete():
     mock_sup_det = EMPTY_SUPPLEMENT
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_transcription.GoogleTranscriptionService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second, third:

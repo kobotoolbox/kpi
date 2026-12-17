@@ -160,7 +160,7 @@ class SMTPAuthMixin:
 
     def _login_xoauth2(self, user, initial_response_ok):
         access_token = get_smtp_oauth_access_token()
-        # https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth#sasl-xoauth2  # noqa
+        # https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth#sasl-xoauth2  # noqa: E501
         auth_string = f'user={user}\x01auth=Bearer {access_token}\x01\x01'
 
         def respond(challenge=None):
@@ -297,8 +297,8 @@ class Mailer:
     #
     # Sources:
     # - SES: https://docs.aws.amazon.com/ses/latest/dg/manage-sending-quotas-errors.html
-    # - SendGrid: https://twilio.com/docs/sendgrid/for-developers/sending-email/smtp-errors-and-troubleshooting  # noqa
-    # - Office365/Exchange: https://learn.microsoft.com/en-us/troubleshoot/exchange/email-delivery/ndr/non-delivery-reports-in-exchange-online.  # noqa
+    # - SendGrid: https://twilio.com/docs/sendgrid/for-developers/sending-email/smtp-errors-and-troubleshooting  # noqa: E501
+    # - Office365/Exchange: https://learn.microsoft.com/en-us/troubleshoot/exchange/email-delivery/ndr/non-delivery-reports-in-exchange-online.  # noqa: E501
     #   Enhanced codes there are listed without a paired basic SMTP code; 550
     #   is Microsoft's documented convention for a 5.x.x enhanced code
     #   returned live at submission time.

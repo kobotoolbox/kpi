@@ -15,9 +15,10 @@ dependencies = [
 ]
 if 'djstripe' in settings.INSTALLED_APPS:
     # 0013_2_9 is the first djstripe migration that alters columns the MV
-    # depends on (price.type, product.type). Make sure that's done before kicking
-    # off another drop-and-rebuild
-    dependencies.append(('djstripe', '0013_2_9'))
+    # depends on (price.type, product.type). dj-stripe 2.10 squashed it into
+    # 0001_initial, and system check KPI.E025 makes sure that existing databases
+    # ran it. Make sure that's done before kicking off another drop-and-rebuild
+    dependencies.append(('djstripe', '0001_initial'))
 
 expected_sql_version = '20260807'
 

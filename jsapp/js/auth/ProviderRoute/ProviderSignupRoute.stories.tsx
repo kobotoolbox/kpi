@@ -74,11 +74,12 @@ const onAuthenticated = fn()
 
 const Subject = () => <ProviderSignupRoute onAuthenticated={onAuthenticated} />
 
-/** Renders the story as `/auth/provider/signup`, where allauth's `callback_url` points. */
-const providerSignupRouting = reactRouterParameters({
-  location: { path: AUTH_ROUTES.PROVIDER_SIGNUP },
-  routing: reactRouterOutlet({ path: ROUTES.AUTH_ROOT }, { path: 'provider/signup', element: <Subject /> }),
-})
+/** Renders the story as `/auth/provider/signup`, where allauth's `callback_url` points, with an optional search. */
+const providerSignupRouting = (searchParams?: Record<string, string>) =>
+  reactRouterParameters({
+    location: { path: AUTH_ROUTES.PROVIDER_SIGNUP, searchParams },
+    routing: reactRouterOutlet({ path: ROUTES.AUTH_ROOT }, { path: 'provider/signup', element: <Subject /> }),
+  })
 
 const meta: Meta<typeof AuthContainer> = {
   title: 'Features/ProviderSignupRoute',
@@ -88,7 +89,7 @@ const meta: Meta<typeof AuthContainer> = {
   parameters: {
     layout: 'fullscreen',
     msw: { handlers: storyHandlers() },
-    reactRouter: providerSignupRouting,
+    reactRouter: providerSignupRouting(),
   },
   // Nobody is logged in while their account is still being created. Returning the teardown is not optional.
   beforeEach: () => {
@@ -234,6 +235,24 @@ export const NothingPending: Story = {
     await canvas.findByRole('heading', { level: 1, name: 'Your login attempt has expired' })
     expect(canvas.getByRole('link', { name: 'Back to login' })).toHaveAttribute('href', AUTH_ROUTES.LOGIN)
     expect(onAuthenticated).not.toHaveBeenCalled()
+  },
+}
+
+/**
+ * KPI's SCIM check refused the login, as the address belongs to an account not connected to the provider. Seeded onto
+ * the route here; a real code arrives before the `#`.
+ */
+export const EmailTaken: Story = {
+  parameters: {
+    msw: { handlers: nothingPendingHandlers() },
+    reactRouter: providerSignupRouting({ error: 'email_taken', error_process: 'login' }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await canvas.findByRole('heading', { level: 1, name: 'We could not log you in' })
+    expect(canvas.getByText(/^An account already exists with this email address/)).toBeInTheDocument()
+    expect(canvas.getByRole('link', { name: 'Back to login' })).toHaveAttribute('href', AUTH_ROUTES.LOGIN)
   },
 }
 

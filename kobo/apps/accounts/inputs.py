@@ -13,8 +13,7 @@ from .utils import user_is_managed_by_sso
 
 class SsoManagedResetKeyMixin:
     """
-    Refuses a password reset key for an SSO-managed account, as KPI's
-    `UserTokenForm` does
+    Refuses a password reset key for an SSO-managed account
     """
 
     def clean_key(self):

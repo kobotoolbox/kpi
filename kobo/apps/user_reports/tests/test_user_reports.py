@@ -138,7 +138,7 @@ class UserReportsViewSetAPITestCase(BaseTestCase):
             'djstripe.Subscription',
             customer=self.customer,
             items__price__livemode=False,
-            items__price__billing_scheme=BillingScheme.per_unit,
+            items__price__stripe_data={'billing_scheme': BillingScheme.per_unit},
             livemode=False,
             metadata={'organization_id': str(self.organization.id)},
         )
@@ -189,7 +189,7 @@ class UserReportsViewSetAPITestCase(BaseTestCase):
             'djstripe.Subscription',
             customer=customer,
             items__price__livemode=False,
-            items__price__billing_scheme=BillingScheme.per_unit,
+            items__price__stripe_data={'billing_scheme': BillingScheme.per_unit},
             livemode=False,
             metadata={'organization_id': str(self.organization.id)},
         )
@@ -197,7 +197,7 @@ class UserReportsViewSetAPITestCase(BaseTestCase):
             'djstripe.Subscription',
             customer=customer,
             items__price__livemode=False,
-            items__price__billing_scheme=BillingScheme.per_unit,
+            items__price__stripe_data={'billing_scheme': BillingScheme.per_unit},
             livemode=False,
             metadata={'organization_id': str(self.organization.id)},
         )
@@ -493,10 +493,10 @@ class UserReportsViewSetAPITestCase(BaseTestCase):
             'djstripe.Subscription',
             customer=customer,
             items__price__livemode=False,
-            items__price__billing_scheme=BillingScheme.per_unit,
+            items__price__stripe_data={'billing_scheme': BillingScheme.per_unit},
             livemode=False,
             metadata={},
-            status='active'
+            stripe_data={'status': 'active'},
         )
 
         # Verify that the subscription is not visible in the API
@@ -529,6 +529,37 @@ class UserReportsViewSetAPITestCase(BaseTestCase):
                 assert len(response.data['results']) == 10
                 response = self.client.get(self.url, {**mode_params, 'limit': 100})
                 assert len(response.data['results']) == 10
+
+    @pytest.mark.skipif(
+        not settings.STRIPE_ENABLED, reason='Requires stripe functionality'
+    )
+    def test_default_tax_rates_is_array(self):
+        """
+        Ensure default_tax_rates is always an array in subscription data.
+        The field comes from COALESCE(sub.stripe_data->'default_tax_rates', '[]'::jsonb)
+        and must be a list (empty or populated), not a rich object.
+        """
+
+        from djstripe.enums import BillingScheme
+        from djstripe.models import Customer
+
+        customer = baker.make(Customer, subscriber=self.organization)
+        baker.make(
+            'djstripe.Subscription',
+            customer=customer,
+            items__price__livemode=False,
+            items__price__stripe_data={'billing_scheme': BillingScheme.per_unit},
+            livemode=False,
+            metadata={'organization_id': str(self.organization.id)},
+        )
+        refresh_user_reports_materialized_view(concurrently=False)
+
+        user_data = self._get_someuser_data()
+        assert len(user_data['subscriptions']) == 1
+
+        sub = user_data['subscriptions'][0]
+        assert 'default_tax_rates' in sub
+        assert isinstance(sub['default_tax_rates'], list)
 
     def _get_someuser_data(self):
         response = self.client.get(self.url)
@@ -765,9 +796,10 @@ class UserReportsFilterAndOrderingTestCase(BaseTestCase):
             'djstripe.Subscription',
             customer=self.customer,
             items__price__livemode=False,
-            items__price__billing_scheme=BillingScheme.per_unit,
+            items__price__stripe_data={'billing_scheme': BillingScheme.per_unit},
             livemode=False,
             metadata={'organization_id': str(self.organization.id)},
+            stripe_data={'status': 'active'},
         )
         refresh_user_reports_materialized_view(concurrently=False)
 

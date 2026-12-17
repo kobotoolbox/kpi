@@ -3,6 +3,8 @@ import './AudioCell.scss'
 import { Group, Text } from '@mantine/core'
 import { IconArrowsDiagonal, IconPencilStar, IconVolume } from '@tabler/icons-react'
 import React, { useState } from 'react'
+import { actions } from '#/actions'
+import AttachmentActionButtons from '#/attachments/AttachmentActionButtons'
 import DeletedAttachment from '#/attachments/deletedAttachment.component'
 import bem, { makeBem } from '#/bem'
 import ActionIcon from '#/components/common/ActionIcon'
@@ -12,7 +14,7 @@ import AudioPlayer from '#/components/common/audioPlayer'
 import Icon from '#/components/common/icon'
 import MiniAudioPlayer from '#/components/common/miniAudioPlayer'
 import { goToProcessing } from '#/components/processing/routes.utils'
-import type { SubmissionAttachment, SubmissionResponse } from '#/dataInterface'
+import type { AssetResponse, SubmissionAttachment, SubmissionResponse } from '#/dataInterface'
 import { getSubmissionRootUuid } from '#/utils'
 import { useAttachmentDuration } from '../AudioDurationsContext'
 import { shouldProcessingBeAccessible } from '../submissionUtils'
@@ -20,7 +22,7 @@ import { shouldProcessingBeAccessible } from '../submissionUtils'
 bem.AudioCell = makeBem(null, 'audio-cell')
 
 interface AudioCellProps {
-  assetUid: string
+  asset: AssetResponse
   xpath: string
   submissionData: SubmissionResponse
   /** Required by the mini player. String passed is an error message */
@@ -31,16 +33,16 @@ interface AudioCellProps {
 
 /**
  * An alternative component to MediaCell for audio columns. It's a transitional
- * component created with Processing View in mind. It omits the modal.
+ * component created with Processing View in mind. It has its own details
+ * dialog instead of the media preview modal.
  */
 export default function AudioCell(props: AudioCellProps) {
   const submissionEditId = getSubmissionRootUuid(props.submissionData)
 
-  const attachmentUid = typeof props.mediaAttachment === 'string' ? undefined : props.mediaAttachment?.uid
-  const durationSeconds = useAttachmentDuration(attachmentUid)
+  const attachment = typeof props.mediaAttachment === 'string' ? undefined : props.mediaAttachment
+  const durationSeconds = useAttachmentDuration(attachment?.uid)
 
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false)
-  const downloadUrl = typeof props.mediaAttachment === 'string' ? undefined : props.mediaAttachment?.download_url
 
   return (
     <bem.AudioCell>
@@ -73,13 +75,13 @@ export default function AudioCell(props: AudioCellProps) {
               icon={IconPencilStar}
               size='sm'
               onClick={() => {
-                goToProcessing(props.assetUid, props.xpath, submissionEditId)
+                goToProcessing(props.asset.uid, props.xpath, submissionEditId)
               }}
             />
           </Group>
         )}
 
-      {downloadUrl && (
+      {attachment?.download_url && (
         <ProcessingPromptModal
           label={t('Process audio')}
           opened={isDetailsDialogOpen}
@@ -92,10 +94,21 @@ export default function AudioCell(props: AudioCellProps) {
           }
           onAction={() => {
             setIsDetailsDialogOpen(false)
-            goToProcessing(props.assetUid, props.xpath, submissionEditId)
+            goToProcessing(props.asset.uid, props.xpath, submissionEditId)
           }}
+          footerActions={
+            <AttachmentActionButtons
+              asset={props.asset}
+              submission={props.submissionData}
+              attachmentUid={attachment.uid}
+              onDeleted={() => {
+                setIsDetailsDialogOpen(false)
+                actions.resources.refreshTableSubmissions()
+              }}
+            />
+          }
         >
-          <AudioPlayer mediaURL={downloadUrl} />
+          <AudioPlayer mediaURL={attachment.download_url} />
         </ProcessingPromptModal>
       )}
     </bem.AudioCell>

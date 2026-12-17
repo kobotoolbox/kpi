@@ -1,4 +1,3 @@
-# coding: utf-8
 from constance import config
 from rest_framework.permissions import BasePermission
 

@@ -4,7 +4,7 @@ from drf_spectacular.plumbing import (
 )
 from rest_framework import serializers
 
-from kobo.apps.project_ownership.schema_extensions.v2.project_ownership.invites.extensions import (  # noqa
+from kobo.apps.project_ownership.schema_extensions.v2.project_ownership.invites.extensions import (  # noqa: E501
     StatusEnumFieldExtension,
 )
 from kpi.schema_extensions.v2.generic.schema import (

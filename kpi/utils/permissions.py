@@ -1,7 +1,11 @@
-# coding: utf-8
+from collections.abc import Callable
+from functools import wraps
+
 from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 
 """
@@ -80,3 +84,21 @@ def grant_all_model_level_perms(
 def is_user_anonymous(user):
     return user.is_anonymous or user.pk == settings.ANONYMOUS_USER_ID
 
+
+def user_passes_test_or_403(test_func: Callable) -> Callable:
+    """
+    Like Django's `user_passes_test()`, but refuse a signed-in user who fails
+    `test_func` with a 403 instead of sending them to log in, which can't help
+    someone already signed in. Signed-out users are still sent to log in.
+    """
+
+    def decorator(view_func: Callable) -> Callable:
+        @wraps(view_func)
+        def view(request, *args, **kwargs):
+            if not test_func(request.user):
+                raise PermissionDenied
+            return view_func(request, *args, **kwargs)
+
+        return login_required(view)
+
+    return decorator

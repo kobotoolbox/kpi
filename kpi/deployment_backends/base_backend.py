@@ -632,13 +632,6 @@ class BaseDeploymentBackend(abc.ABC):
             )
 
         if validate_count is False and format_type == SUBMISSION_FORMAT_TYPE_XML:
-            if 'sort' in mongo_query_params:
-                # FIXME. Use Mongo to sort data and ask PostgreSQL to follow the order
-                # See. https://stackoverflow.com/a/867578
-                raise serializers.ValidationError({
-                    'sort': t('This param is not supported in `XML` format')
-                })
-
             if 'fields' in mongo_query_params:
                 raise serializers.ValidationError({
                     'fields': t('This is not supported in `XML` format')
@@ -1051,7 +1044,7 @@ class BaseDeploymentBackend(abc.ABC):
 
         # Django uses a 7-character random string as a suffix when avoiding filename
         # collisions.
-        # See: https://github.com/django/django/blob/4.2/django/core/files/storage/base.py#L52-L58 # noqa
+        # See: https://github.com/django/django/blob/4.2/django/core/files/storage/base.py#L52-L58  # noqa: E501
         if len(suffix) != 7:
             return filename
 

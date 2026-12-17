@@ -6,7 +6,7 @@ from django.db.migrations.recorder import MigrationRecorder
 from django.db.models.query import QuerySet
 
 from kobo.apps.mass_emails.user_queries import get_active_users
-from kobo.apps.openrosa.apps.logger.management.commands.add_tz_information_to_submission_times import (  # noqa
+from kobo.apps.openrosa.apps.logger.management.commands.add_tz_information_to_submission_times import (  # noqa: E501
     process_xform,
 )
 from kobo.apps.openrosa.apps.logger.models import XForm

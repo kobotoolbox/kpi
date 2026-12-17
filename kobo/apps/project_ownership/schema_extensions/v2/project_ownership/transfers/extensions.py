@@ -9,14 +9,14 @@ from kpi.utils.schema_extensions.url_builder import build_url_type
 
 
 class AssetUrlFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.transfers.fields.AssetUrlField'  # noqa
+    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.transfers.fields.AssetUrlField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return ASSET_URL_SCHEMA
 
 
 class StatusesFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.transfers.fields.StatusesField'  # noqa
+    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.transfers.fields.StatusesField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return build_array_type(
@@ -31,7 +31,7 @@ class StatusesFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class TransferUrlFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.transfers.fields.TransferUrlField'  # noqa
+    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.transfers.fields.TransferUrlField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return build_url_type(

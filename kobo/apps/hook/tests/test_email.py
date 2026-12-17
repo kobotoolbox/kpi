@@ -1,4 +1,3 @@
-# coding: utf-8
 from ipaddress import ip_address
 from unittest.mock import MagicMock, patch
 

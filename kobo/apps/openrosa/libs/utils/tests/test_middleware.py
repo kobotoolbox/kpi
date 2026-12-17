@@ -1,4 +1,3 @@
-# coding: utf-8
 from ddt import data, ddt
 from django.conf import settings
 from django.http import HttpResponseNotFound

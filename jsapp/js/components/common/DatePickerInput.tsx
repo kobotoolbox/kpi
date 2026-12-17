@@ -20,7 +20,7 @@ export function DatePickerInputFallback(props: DatePickerInputProps) {
       // Keeps the white background and pointer cursor of the picker's button. Our theme greys out read-only inputs.
       pointer
       // The picker's placeholder is darker, see `DatePickerInput.module.css`.
-      styles={{ input: { '--input-placeholder-color': 'var(--mantine-color-gray-2)' } }}
+      styles={{ input: { '--input-placeholder-color': 'var(--mantine-color-gray-7)' } }}
       value={typeof value === 'string' ? formatDate(value, false) : ''}
       placeholder={props.placeholder}
       label={props.label}

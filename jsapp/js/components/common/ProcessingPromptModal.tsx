@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import type { ModalProps } from '@mantine/core'
-import { Group, Stack } from '@mantine/core'
+import { Box, Group, Stack } from '@mantine/core'
 import ModalNew from '#/components/common/ModalNew'
 import ProcessingActionButton from '#/components/common/ProcessingActionButton'
 
@@ -14,6 +14,8 @@ export interface ProcessingPromptModalProps extends Omit<ModalProps, 'title'> {
   children: ReactNode
   /** Omit to hide the action button, e.g. when Processing isn't reachable for this response. */
   onAction?: () => void
+  /** Shown at the start of the footer, e.g. `AttachmentActionButtons`. */
+  footerActions?: ReactNode
 }
 
 /**
@@ -24,16 +26,17 @@ export interface ProcessingPromptModalProps extends Omit<ModalProps, 'title'> {
  * question types other than audio in the future.
  */
 export default function ProcessingPromptModal(props: ProcessingPromptModalProps) {
-  const { title, label, children, onAction, ...modalProps } = props
+  const { title, label, children, onAction, footerActions, ...modalProps } = props
 
   return (
     <ModalNew title={title} size='md' {...modalProps}>
       <Stack>
         {children}
 
-        {onAction && (
+        {(onAction || footerActions) && (
           <Group justify='flex-end'>
-            <ProcessingActionButton label={label} onClick={onAction} />
+            {footerActions && <Box me='auto'>{footerActions}</Box>}
+            {onAction && <ProcessingActionButton label={label} onClick={onAction} />}
           </Group>
         )}
       </Stack>
