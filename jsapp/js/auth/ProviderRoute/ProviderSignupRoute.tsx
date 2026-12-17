@@ -204,7 +204,8 @@ export default function ProviderSignupRoute({ onAuthenticated = goToPage }: Prov
     },
   })
   const sessionState = session.data
-  const isSignedIn = sessionState?.kind === 'authenticated'
+  // Either this form just created the session, or the login that came back here already had one.
+  const isSignedIn = outcome?.kind === 'authenticated' || sessionState?.kind === 'authenticated'
   // Not `isPending`: a disabled query stays pending for good.
   const isSessionUndecided = isLoginPossiblyComplete && sessionState === undefined && !session.isError
   // A 5xx or a dead connection leaves "are they already signed in?" unanswered, which is not the same as a no.
@@ -213,26 +214,20 @@ export default function ProviderSignupRoute({ onAuthenticated = goToPage }: Prov
   // The `next` allauth carried back through `callback_url`, or the app root.
   const destinationUrl = getUrlForNextRoute(useNextRoute())
 
-  // Leaving for the app is a side effect, so it cannot happen while rendering the panel that announces it.
+  // Leaving for the app is a side effect, so it cannot happen while rendering the panel that announces it. Leave only
+  // from here, since one sign-in usually shows up in both the outcome and the session reading.
   useEffect(() => {
     if (isSignedIn) {
       onAuthenticated(destinationUrl)
     }
   }, [isSignedIn, onAuthenticated, destinationUrl])
 
-  function handleOutcome(next: ProviderSignupOutcome) {
-    setOutcome(next)
-    if (next.kind === 'authenticated') {
-      onAuthenticated(destinationUrl)
-    }
-  }
-
   /**
    * `mfaExpired` becomes `flowExpired` here: unlike the login screen there is no password step on this one to
    * send anyone back to, so allauth dropping the held login simply ends the flow.
    */
   function handleMfaOutcome(next: MfaOutcome) {
-    handleOutcome(next.kind === 'authenticated' ? { kind: 'authenticated' } : { kind: 'flowExpired' })
+    setOutcome(next.kind === 'authenticated' ? { kind: 'authenticated' } : { kind: 'flowExpired' })
   }
 
   function renderCard() {
@@ -244,8 +239,7 @@ export default function ProviderSignupRoute({ onAuthenticated = goToPage }: Prov
       />
     )
 
-    // Either this form just created the session, or the login that came back here already had one.
-    if (outcome?.kind === 'authenticated' || isSignedIn) {
+    if (isSignedIn) {
       return (
         <AuthCard>
           <SigningInPanel />
@@ -339,7 +333,7 @@ export default function ProviderSignupRoute({ onAuthenticated = goToPage }: Prov
           termsOfServiceUrl={environment?.termsOfServiceUrl}
           privacyPolicyUrl={environment?.privacyPolicyUrl}
           isConfigurationPending={isEnvironmentPending}
-          onOutcome={handleOutcome}
+          onOutcome={setOutcome}
         />
       </AuthCard>
     )
