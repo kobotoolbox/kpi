@@ -6,6 +6,7 @@ from operator import itemgetter
 from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils.html import escape
 from drf_spectacular.utils import (
     OpenApiExample,
     OpenApiParameter,
@@ -1057,7 +1058,10 @@ class AssetViewSet(
         md_table = ss_structure_to_mdtable(
             sa.ordered_xlsform_content(handle_duplicates=HandleDuplicatesOptions.IGNORE)
         )
-        return Response('<!doctype html>\n<html><body><code><pre>' + md_table.strip())
+        # Form content is user input: render it as text
+        return Response(
+            '<!doctype html>\n<html><body><code><pre>' + escape(md_table.strip())
+        )
 
     @action(detail=True, renderer_classes=[renderers.TemplateHTMLRenderer])
     def xform(self, request, *args, **kwargs):
