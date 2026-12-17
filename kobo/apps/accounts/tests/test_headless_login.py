@@ -2,7 +2,6 @@ from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import Client, TestCase
-from django.urls import reverse
 
 from hub.models.sitewide_message import SitewideMessage
 
@@ -14,8 +13,7 @@ PASSWORD = 'a-Sufficiently-Long-Passphrase-42'
 class UnverifiedLoginConfirmationEmailTestCase(TestCase):
     """
     An unverified user logging in through the headless API is not sent another
-    confirmation link; the SPA offers an explicit resend instead. The templated
-    pages keep sending one until they are retired
+    confirmation link; the SPA offers an explicit resend instead
     """
 
     def setUp(self):
@@ -46,16 +44,6 @@ class UnverifiedLoginConfirmationEmailTestCase(TestCase):
         ]
         assert pending_flows == ['verify_email']
         assert len(mail.outbox) == 0
-
-    def test_templated_login_still_sends_email(self):
-        response = self.client.post(
-            reverse('account_login'),
-            {'login': 'unverified', 'password': PASSWORD},
-        )
-
-        assert response.status_code == 302
-        assert len(mail.outbox) == 1
-        assert mail.outbox[0].to == ['unverified@example.com']
 
     def test_headless_signup_still_sends_activation_email(self):
         SitewideMessage.objects.create(slug='terms_of_service', body='tos agreement')
