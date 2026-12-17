@@ -160,7 +160,12 @@ def transfer_organization_ownership(transfer_id: int):
         sender = transfer.sender
         recipient = transfer.recipient
         batch_size = settings.USER_ASSET_ORG_TRANSFER_BATCH_SIZE
+        logging.info(
+            f'Starting organization ownership transfer {transfer_id} for '
+            f'organization {org_id} ({sender.username} -> {recipient.username}).'
+        )
 
+        resumed_count = 0
         last_pending_pk = 0
         while True:
             pending_batch = list(
@@ -182,6 +187,7 @@ def transfer_organization_ownership(transfer_id: int):
                 break
 
             last_pending_pk = pending_batch[-1].pk
+            resumed_count += len(pending_batch)
             for pending_transfer in pending_batch:
                 try:
                     pending_transfer.transfer_project()
@@ -217,6 +223,7 @@ def transfer_organization_ownership(transfer_id: int):
             statuses__status_type=TransferStatusTypeChoices.GLOBAL,
             statuses__status=TransferStatusChoices.FAILED,
         )
+        dispatched_count = 0
         last_pk = 0
 
         while True:
@@ -230,6 +237,7 @@ def transfer_organization_ownership(transfer_id: int):
                 break
 
             last_pk = asset_batch[-1].pk
+            dispatched_count += len(asset_batch)
             create_invite(
                 sender=sender,
                 recipient=recipient,
@@ -252,6 +260,11 @@ def transfer_organization_ownership(transfer_id: int):
             transfer.metadata['batches_dispatched'] = True
             transfer.save(update_fields=['metadata', 'date_modified'])
 
+        logging.info(
+            f'Organization ownership transfer {transfer_id} dispatched: '
+            f'resumed {resumed_count} pending transfer(s), '
+            f'created {dispatched_count} new project transfer(s).'
+        )
         _try_finalize_org_ownership_transfer(transfer_id)
 
     except (SoftTimeLimitExceeded, TimeLimitExceeded):
@@ -388,6 +401,10 @@ def _try_finalize_org_ownership_transfer(transfer_id: int) -> bool:
             transfer.status = InviteStatusChoices.FAILED
             transfer.save(update_fields=['status', 'date_modified'])
         else:
+            logging.info(
+                f'Organization ownership transfer {transfer_id} finalized '
+                'as complete.'
+            )
             transfer.status = InviteStatusChoices.COMPLETE
             transfer.save(update_fields=['status', 'date_modified'])
             transaction.on_commit(transfer.send_completion_email)
@@ -488,6 +505,11 @@ def restart_stuck_org_ownership_transfers():
 
             transfer.metadata['restart_count'] = restart_count + 1
             transfer.save(update_fields=['metadata', 'date_modified'])
+            logging.info(
+                f'Re-queueing stuck organization ownership transfer '
+                f'{transfer.pk} (restart {restart_count + 1}/'
+                f'{MAX_OWNERSHIP_TRANSFER_RESTARTS}).'
+            )
             transaction.on_commit(
                 lambda pk=transfer.pk: transfer_organization_ownership.delay(pk)
             )

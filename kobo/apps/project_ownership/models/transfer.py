@@ -114,6 +114,7 @@ class Transfer(AbstractTimeStampedModel):
         # stuck in `IN_PROGRESS`.
         success = False
         already_processed = False
+        failed_recorded = False
         missing_xform_error = None
         try:
             with transaction.atomic():
@@ -194,10 +195,23 @@ class Transfer(AbstractTimeStampedModel):
                 # been validated. Otherwise, Celery could fetch outdated data.
                 transaction.on_commit(lambda: self._start_async_jobs(_rewrite_mongo))
                 success = True
+        except TransferAlreadyProcessedException:
+            already_processed = True
+            raise
+        except Exception as e:
+            logging.exception(
+                f'Error occurred while processing transfer {self.pk} '
+                f'(asset {self.asset.uid}): {e}'
+            )
+            self.status = (
+                TransferStatusChoices.FAILED,
+                f'Error occurred while processing transfer: '
+                f'{type(e).__name__}: {e}',
+            )
+            failed_recorded = True
+            raise
         finally:
-            if not success and not already_processed:
-                # We do not know which error has been raised, so no logs are
-                # saved. Sentry is our friend to find out what's going on.
+            if not success and not already_processed and not failed_recorded:
                 self.status = (
                     TransferStatusChoices.FAILED,
                     'Error occurred while processing transfer',
