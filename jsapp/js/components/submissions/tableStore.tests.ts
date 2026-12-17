@@ -1,10 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import { createElement } from 'react'
 import { ServerError } from '#/api/ServerError'
 import type { UserAssetSettingsSettings } from '#/api/models/userAssetSettingsSettings'
 import { applyUserTeamOrganizationMutationDefaults } from '#/api/mutation-defaults/user-team-organization-usage'
 import { fetchWithAuth } from '#/api/orval.mutator'
+import { queryClient } from '#/api/queryClient'
 import {
   getMeAssetSettingsRetrieveQueryKey,
   getMeAssetSettingsUpdateUrl,
@@ -39,11 +40,27 @@ const settingsResponse = (settings: UserAssetSettingsSettings) => ({
   data: getMeAssetSettingsRetrieveResponseMock({ settings }),
 })
 
-/** Answers every request with the settings it sent, or `{}` for a GET. */
-const echoSettings = async (_url: string, config: RequestInit) =>
-  settingsResponse(config.body ? JSON.parse(config.body as string).settings : {})
+const serverError = () => ServerError.new(new Response('Server Error (500)', { status: 500 }))
 
-let queryClient: QueryClient
+let serverSettings: UserAssetSettingsSettings
+
+/** Keeps the settings of the last save and returns them, like the endpoint. */
+const fakeEndpoint = async (_url: string, config: RequestInit) => {
+  if (config.method === 'PUT') serverSettings = JSON.parse(config.body as string).settings
+  return settingsResponse(serverSettings)
+}
+
+/** Keeps the next request waiting until the test lets it through or fails it. */
+function holdNextRequest() {
+  let release = (_isFailing: boolean) => {}
+  mockFetchWithAuth.mockImplementationOnce(
+    (url, config) =>
+      new Promise((resolve, reject) => {
+        release = (isFailing) => (isFailing ? serverError().then(reject) : resolve(fakeEndpoint(url, config)))
+      }),
+  )
+  return { finish: () => release(false), fail: () => release(true) }
+}
 
 function seedSettings(settings: UserAssetSettingsSettings, assetUid = 'assetA') {
   queryClient.setQueryData(
@@ -62,20 +79,24 @@ const settle = () => new Promise((resolve) => setTimeout(resolve))
 
 const getSettings = () => tableStore.getTableSettings()
 
+const countRequests = (method: 'GET' | 'PUT') =>
+  mockFetchWithAuth.mock.calls.filter(([, config]) => config.method === method).length
+
 /** Settings in the PUT bodies, in the order they went out. */
 const getSavedSettings = () =>
   mockFetchWithAuth.mock.calls
     .filter(([, config]) => config.method === 'PUT')
     .map(([url, config]) => [url, JSON.parse(config.body).settings])
 
+// Tests use the app's client, as the global rollback and refetch callbacks only act on it.
+applyUserTeamOrganizationMutationDefaults(queryClient)
+
 describe('tableStore', () => {
   beforeEach(() => {
     mockGetRouteAssetUid.mockReturnValue('assetA')
-    mockFetchWithAuth.mockReset().mockImplementation(echoSettings)
-    // App defaults, retries included.
-    queryClient = new QueryClient()
-    applyUserTeamOrganizationMutationDefaults(queryClient)
-    tableStore.setQueryClient(queryClient)
+    mockFetchWithAuth.mockReset().mockImplementation(fakeEndpoint)
+    serverSettings = {}
+    queryClient.clear()
     seedSettings({})
   })
 
@@ -111,7 +132,7 @@ describe('tableStore', () => {
   })
 
   it('should show the change before the save is done', async () => {
-    mockFetchWithAuth.mockImplementationOnce(() => new Promise(() => {}))
+    holdNextRequest()
 
     tableStore.setFrozenColumn('Age', true)
     await settle()
@@ -120,10 +141,7 @@ describe('tableStore', () => {
   })
 
   it('should send one save at a time', async () => {
-    let finishFirstSave = () => {}
-    mockFetchWithAuth.mockImplementationOnce(
-      (url, config) => new Promise((resolve) => (finishFirstSave = () => resolve(echoSettings(url, config)))),
-    )
+    const firstSave = holdNextRequest()
 
     tableStore.setFrozenColumn('Name', true)
     await settle()
@@ -131,7 +149,7 @@ describe('tableStore', () => {
     await settle()
     chai.expect(getSavedSettings()).to.have.length(1)
 
-    finishFirstSave()
+    firstSave.finish()
     await settle()
     chai
       .expect(getSavedSettings().map(([, settings]) => settings))
@@ -139,6 +157,65 @@ describe('tableStore', () => {
         { [DATA_TABLE_SETTINGS.FROZEN_COLUMN]: ['Name'] },
         { [DATA_TABLE_SETTINGS.FROZEN_COLUMN]: ['Name', 'Age'] },
       ])
+  })
+
+  it('should roll back a failed save', async () => {
+    mockFetchWithAuth.mockRejectedValueOnce(await serverError())
+
+    tableStore.setFrozenColumn('Age', true)
+    await waitFor(() => chai.expect(queryClient.isMutating()).to.equal(0))
+
+    chai.expect(isFieldFrozen(getSettings(), 'Age')).to.equal(false)
+  })
+
+  it('should keep the queued settings when an earlier save fails', async () => {
+    const firstSave = holdNextRequest()
+
+    tableStore.setFrozenColumn('Name', true)
+    await settle()
+    tableStore.setFrozenColumn('Age', true)
+    await settle()
+    firstSave.fail()
+    await waitFor(() => chai.expect(queryClient.isMutating()).to.equal(0))
+
+    // The queued save sent both columns.
+    chai.expect(serverSettings).to.deep.equal({ [DATA_TABLE_SETTINGS.FROZEN_COLUMN]: ['Name', 'Age'] })
+    chai.expect(getSettings()).to.deep.equal(serverSettings)
+  })
+
+  it('should not refetch settings while a save is running', async () => {
+    const firstSave = holdNextRequest()
+
+    tableStore.setFrozenColumn('Name', true)
+    await settle()
+    // Like opening Table Settings, which mounts another `useTableSettingsQuery`.
+    const { result } = renderTableSettingsQuery()
+    await settle()
+    tableStore.setFrozenColumn('Age', true)
+    firstSave.finish()
+    await waitFor(() => chai.expect(queryClient.isMutating()).to.equal(0))
+
+    chai.expect(serverSettings).to.deep.equal({ [DATA_TABLE_SETTINGS.FROZEN_COLUMN]: ['Name', 'Age'] })
+    await waitFor(() => chai.expect(result.current.data).to.deep.equal(serverSettings))
+  })
+
+  it('should refetch settings once the last queued save is done', async () => {
+    const { result } = renderTableSettingsQuery()
+    await waitFor(() => chai.expect(queryClient.isFetching()).to.equal(0))
+    const firstSave = holdNextRequest()
+    const secondSave = holdNextRequest()
+
+    tableStore.setFrozenColumn('Name', true)
+    await settle()
+    tableStore.setFrozenColumn('Age', true)
+    await settle()
+    firstSave.finish()
+    await waitFor(() => chai.expect(countRequests('PUT')).to.equal(2))
+    chai.expect(countRequests('GET')).to.equal(1)
+
+    secondSave.finish()
+    await waitFor(() => chai.expect(countRequests('GET')).to.equal(2))
+    await waitFor(() => chai.expect(result.current.data).to.deep.equal(serverSettings))
   })
 
   it('should start with defaults until settings load', () => {
@@ -243,7 +320,7 @@ describe('tableStore', () => {
 
   it('should not retry settings the server failed to load', async () => {
     queryClient.clear()
-    mockFetchWithAuth.mockRejectedValueOnce(await ServerError.new(new Response('Server Error (500)', { status: 500 })))
+    mockFetchWithAuth.mockRejectedValueOnce(await serverError())
 
     const { result } = renderTableSettingsQuery()
 

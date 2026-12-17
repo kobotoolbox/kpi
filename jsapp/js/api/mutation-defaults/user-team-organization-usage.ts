@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import {
   getMeAssetSettingsRetrieveQueryKey,
+  getMeAssetSettingsUpdateMutationKey,
   getMeAssetSettingsUpdateMutationOptions,
   getMeEmailsCreateMutationOptions,
   getMeEmailsListQueryKey,
@@ -359,23 +360,28 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
   )
 
   client.setMutationDefaults(
-    getMeAssetSettingsUpdateMutationOptions().mutationKey!,
+    getMeAssetSettingsUpdateMutationKey(),
     getMeAssetSettingsUpdateMutationOptions({
       mutation: {
         // Each save sends all settings, so saves run one at a time and the last one wins.
         scope: { id: 'meAssetSettingsUpdate' },
+        // Not `snapshots`, or the global rollback of a failed save would also undo the saves queued after it.
         onMutate: async ({ uidAsset, displayType, data: { settings } }) => ({
-          snapshots: [
-            await optimisticallyUpdateItem<meAssetSettingsRetrieveResponse>(
-              getMeAssetSettingsRetrieveQueryKey(uidAsset, displayType),
-              (response) =>
-                response?.status === 200 || response?.status === 201
-                  ? { ...response, data: { ...response.data, settings } }
-                  : response,
-              client,
-            ),
-          ],
+          snapshot: await optimisticallyUpdateItem<meAssetSettingsRetrieveResponse>(
+            getMeAssetSettingsRetrieveQueryKey(uidAsset, displayType),
+            (response) =>
+              response?.status === 200 || response?.status === 201
+                ? { ...response, data: { ...response.data, settings } }
+                : response,
+            client,
+          ),
         }),
+        onSettled: (_data, error, { uidAsset, displayType }, context) => {
+          // Queued saves send these settings again, so only the last one rolls back and refetches.
+          if (client.isMutating({ mutationKey: getMeAssetSettingsUpdateMutationKey() }) !== 1) return
+          if (error && context) client.setQueryData(...context.snapshot)
+          client.invalidateQueries({ queryKey: getMeAssetSettingsRetrieveQueryKey(uidAsset, displayType) })
+        },
       },
     }),
   )

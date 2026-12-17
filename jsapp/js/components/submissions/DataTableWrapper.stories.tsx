@@ -18,6 +18,7 @@ import { endpoints } from '#/api.endpoints'
 import { ActionIdEnum } from '#/api/models/actionIdEnum'
 import { BulkActionResponseStatusEnum } from '#/api/models/bulkActionResponseStatusEnum'
 import { BulkActionSubmissionStatusResponseStatusEnum } from '#/api/models/bulkActionSubmissionStatusResponseStatusEnum'
+import type { UserAssetSettingsSettings } from '#/api/models/userAssetSettingsSettings'
 import {
   getAssetsRetrieveMockHandler,
   getAssetsRetrieveResponseMock,
@@ -159,12 +160,16 @@ const getRouterParams = (assetUid: string) =>
     routing: { path: ROUTES.FORM_TABLE },
   })
 
-/** No saved settings yet, and every save answered with what it sent. */
+let savedTableSettings: UserAssetSettingsSettings = {}
+
+/** Serves back what the story saved last, as the table refetches settings after each save. */
 const tableSettingsMocks = [
-  getMeAssetSettingsRetrieveMockHandler(getMeAssetSettingsRetrieveResponseMock({ settings: {} })),
-  getMeAssetSettingsUpdateMockHandler(async ({ request }) =>
-    getMeAssetSettingsUpdateResponseMock(await request.json()),
-  ),
+  getMeAssetSettingsRetrieveMockHandler(() => getMeAssetSettingsRetrieveResponseMock({ settings: savedTableSettings })),
+  getMeAssetSettingsUpdateMockHandler(async ({ request }) => {
+    const body = await request.json()
+    savedTableSettings = body.settings
+    return getMeAssetSettingsUpdateResponseMock(body)
+  }),
 ]
 
 // Minimal asset and submissions for simple stories
@@ -405,6 +410,9 @@ const meta: Meta<typeof DataTableWrapper> = {
     },
   },
   decorators: [withRouter, queryClientDecorator, fixedHeightDecorator, setAssetHashDecorator],
+  beforeEach: () => {
+    savedTableSettings = {}
+  },
   // No global loaders - use per-story loader for asset isolation. With global loader stories stop working and I already
   // spent too much time debugging this.
 }
