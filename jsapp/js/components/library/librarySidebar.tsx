@@ -1,6 +1,7 @@
 import React from 'react'
 
 import { NavLink } from 'react-router-dom'
+import { type LimitedCount, formatCount } from '#/api/limitedCount'
 import bem from '#/bem'
 import Button from '#/components/common/button'
 import profileStore from '#/stores/profile'
@@ -8,7 +9,7 @@ import { openLibraryNewItemModal } from '../modalForms/openLibraryNewItemModal'
 import myLibraryStore from './myLibraryStore'
 
 interface LibrarySidebarState {
-  myLibraryCount: number | null
+  myLibraryCount: LimitedCount | null
   isLoading: boolean
 }
 
@@ -17,7 +18,7 @@ interface LibrarySidebarState {
  * pointing to "My Library" and "Public Collections".
  */
 export default class LibrarySidebar extends React.Component<{}, LibrarySidebarState> {
-  state = {
+  state: LibrarySidebarState = {
     myLibraryCount: 0,
     isLoading: true,
   }
@@ -66,7 +67,9 @@ export default class LibrarySidebar extends React.Component<{}, LibrarySidebarSt
               <bem.FormSidebar__label m={{ selected: isActive }}>
                 <i className='k-icon k-icon-library' />
                 <bem.FormSidebar__labelText>{t('My Library')}</bem.FormSidebar__labelText>
-                <bem.FormSidebar__labelCount>{this.state.myLibraryCount}</bem.FormSidebar__labelCount>
+                <bem.FormSidebar__labelCount>
+                  {this.state.myLibraryCount !== null && formatCount(this.state.myLibraryCount)}
+                </bem.FormSidebar__labelCount>
               </bem.FormSidebar__label>
             )}
           </NavLink>

@@ -1,5 +1,6 @@
 import './assetsTable.scss'
 import React from 'react'
+import { type LimitedCount, formatCount } from '#/api/limitedCount'
 import bem, { makeBem } from '#/bem'
 import Menu from '#/components/common/Menu'
 import Button from '#/components/common/button'
@@ -36,7 +37,7 @@ interface AssetsTableProps {
   /** List of assets to be displayed. */
   assets: AssetResponse[]
   /** Number of assets on all pages. */
-  totalAssets: number | null
+  totalAssets: LimitedCount | null
   /** List of available filters values. */
   metadata?: MetadataResponse // this type ??
   /** Seleceted order column id, one of ASSETS_TABLE_COLUMNS. */
@@ -52,11 +53,14 @@ interface AssetsTableProps {
   /** Called when user selects a column for filtering. */
   onFilterChange: FilterChangeCallback
   /**
-   * For displaying pagination. If you omit any of these, pagination will simply
-   * not be rendered. Good to use when you actually don't need it.
+   * For displaying pagination. If you omit `currentPage`, `onSwitchPage`, or both
+   * `totalPages` and `hasNextPage`, pagination will simply not be rendered.
+   * Good to use when you actually don't need it.
    */
   currentPage?: number
+  /** Omit when the total isn't known exactly; `hasNextPage` then decides whether "Next" is enabled */
   totalPages?: number
+  hasNextPage?: boolean
   /** Called when user clicks page change. */
   onSwitchPage?: SwitchPageCallback
 }
@@ -292,10 +296,14 @@ export default class AssetsTable extends React.Component<AssetsTableProps, Asset
     if (
       // Note that `currentPage` and `totalPages` might be `0`
       typeof this.props.currentPage === 'number' &&
-      typeof this.props.totalPages === 'number' &&
+      (typeof this.props.totalPages === 'number' || typeof this.props.hasNextPage === 'boolean') &&
       typeof this.props.onSwitchPage === 'function'
     ) {
       const naturalCurrentPage = this.props.currentPage + 1
+      const isLastPage =
+        typeof this.props.totalPages === 'number'
+          ? naturalCurrentPage >= this.props.totalPages
+          : !this.props.hasNextPage
       return (
         <bem.AssetsTablePagination>
           <Button
@@ -309,7 +317,9 @@ export default class AssetsTable extends React.Component<AssetsTableProps, Asset
 
           <span>
             {/* we avoid displaying 1/0 as it doesn't make sense to humans */}
-            {naturalCurrentPage}/{this.props.totalPages || 1}
+            {typeof this.props.totalPages === 'number'
+              ? `${naturalCurrentPage}/${this.props.totalPages || 1}`
+              : naturalCurrentPage}
           </span>
 
           <Button
@@ -317,7 +327,7 @@ export default class AssetsTable extends React.Component<AssetsTableProps, Asset
             size='s'
             endIcon='angle-right'
             label={t('Next')}
-            isDisabled={naturalCurrentPage >= this.props.totalPages}
+            isDisabled={isLastPage}
             onClick={this.switchPage.bind(this, this.props.currentPage + 1)}
           />
         </bem.AssetsTablePagination>
@@ -331,7 +341,7 @@ export default class AssetsTable extends React.Component<AssetsTableProps, Asset
     return (
       <bem.AssetsTable__footer>
         {this.props.totalAssets !== null && (
-          <span>{t('##count## items').replace('##count##', String(this.props.totalAssets))}</span>
+          <span>{t('##count## items').replace('##count##', formatCount(this.props.totalAssets))}</span>
         )}
 
         {this.renderPagination()}
