@@ -340,7 +340,7 @@ export default class AssetsTable extends React.Component<AssetsTableProps, Asset
   renderFooter() {
     return (
       <bem.AssetsTable__footer>
-        {this.props.totalAssets !== null && (
+        {this.props.totalAssets !== null && this.props.totalAssets !== 'unknown' && (
           <span>{t('##count## items').replace('##count##', formatCount(this.props.totalAssets))}</span>
         )}
 

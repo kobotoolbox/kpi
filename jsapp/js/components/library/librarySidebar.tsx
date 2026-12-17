@@ -68,7 +68,9 @@ export default class LibrarySidebar extends React.Component<{}, LibrarySidebarSt
                 <i className='k-icon k-icon-library' />
                 <bem.FormSidebar__labelText>{t('My Library')}</bem.FormSidebar__labelText>
                 <bem.FormSidebar__labelCount>
-                  {this.state.myLibraryCount !== null && formatCount(this.state.myLibraryCount)}
+                  {this.state.myLibraryCount !== null &&
+                    this.state.myLibraryCount !== 'unknown' &&
+                    formatCount(this.state.myLibraryCount)}
                 </bem.FormSidebar__labelCount>
               </bem.FormSidebar__label>
             )}
