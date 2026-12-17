@@ -7,7 +7,7 @@ from celery.signals import task_failure, task_retry
 from constance import config
 from django.apps import apps
 from django.conf import settings
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as t
@@ -21,6 +21,7 @@ from .exceptions import AsyncTaskException, TransferStillPendingException
 from .models.choices import (
     InviteStatusChoices,
     TransferStatusChoices,
+    TransferStatusErrorLevelChoices,
     TransferStatusTypeChoices,
 )
 from .utils import move_attachments, move_media_files, rewrite_mongo_userform_id
@@ -32,7 +33,7 @@ from .utils import move_attachments, move_media_files, rewrite_mongo_userform_id
         TimeLimitExceeded,
         TransferStillPendingException,
     ),
-    max_retry=5,
+    max_retries=5,
     retry_backoff=60,
     retry_jitter=False,
     queue='kpi_low_priority_queue',
@@ -101,8 +102,9 @@ def async_task_failure(sender=None, **kwargs):
 
 @task_retry.connect(sender=async_task)
 def async_task_retry(sender=None, **kwargs):
-    # This may be useless because errors can be overwritten at a later retry, but
-    # it could help to debug if something breaks before retry
+    # Log the retry reason without marking the status FAILED; flipping status
+    # to FAILED cascades to `transfer.status = FAILED` and causes the retry
+    # itself to abort in `async_task`.
 
     # Avoid circular import
     TransferStatus = apps.get_model('project_ownership', 'TransferStatus')  # noqa
@@ -111,9 +113,15 @@ def async_task_retry(sender=None, **kwargs):
     error = str(kwargs['reason'])
     transfer_id = kwargs['request'].get('args')[0]
 
-    TransferStatus.update_status(
-       transfer_id, TransferStatusChoices.FAILED, async_task_type, error
-    )
+    transfer_status = TransferStatus.objects.filter(
+        transfer_id=transfer_id, status_type=async_task_type
+    ).first()
+    if transfer_status and transfer_status.status != TransferStatusChoices.SUCCESS:
+        TransferStatus._add_error(
+            transfer_status,
+            error,
+            level=TransferStatusErrorLevelChoices.WARNING,
+        )
 
 
 @celery_app.task
@@ -295,8 +303,21 @@ def task_restarter():
         transfer__invite__status=InviteStatusChoices.PENDING,
     )
 
-    # Don't start pending attachment tasks independently.
-    # The submission task should take care of it
+    completed_submissions = TransferStatus.objects.filter(
+        transfer_id=OuterRef('transfer_id'),
+        status_type=TransferStatusTypeChoices.SUBMISSIONS,
+        status=TransferStatusChoices.SUCCESS,
+        date_modified__lte=resume_threshold,
+    )
+    in_progress_global = TransferStatus.objects.filter(
+        transfer_id=OuterRef('transfer_id'),
+        status_type=TransferStatusTypeChoices.GLOBAL,
+        status=TransferStatusChoices.IN_PROGRESS,
+    )
+
+    # Don't start pending attachment tasks while submissions are still running;
+    # once submissions has succeeded (and past `resume_threshold` so we don't
+    # double-queue a freshly handed-off task), restart dropped attachment tasks.
     still_pending_tasks = (
         Q(
             status=TransferStatusChoices.PENDING,
@@ -305,9 +326,18 @@ def task_restarter():
         & ~Q(status_type=TransferStatusTypeChoices.ATTACHMENTS)  # noqa
         & ~excluded_pending_user_ownership_invites  # noqa
     )
+    still_pending_attachments = (
+        Q(
+            status=TransferStatusChoices.PENDING,
+            status_type=TransferStatusTypeChoices.ATTACHMENTS,
+        )
+        & Q(Exists(completed_submissions))
+        & Q(Exists(in_progress_global))
+        & ~excluded_pending_user_ownership_invites
+    )
 
     queryset = TransferStatus.objects.filter(
-        stopped_in_progress_tasks | still_pending_tasks
+        stopped_in_progress_tasks | still_pending_tasks | still_pending_attachments
     ).order_by('date_modified')
 
     for transfer_status in queryset:
