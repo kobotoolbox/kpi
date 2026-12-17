@@ -4,12 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from kpi.models import Asset
-from ..models import (
-    Invite,
-    InviteStatusChoices,
-    Transfer,
-    TransferStatusChoices,
-)
+from ..models import Invite, InviteStatusChoices, Transfer, TransferStatusChoices
 from ..models.invite import InviteType
 from ..utils import _recover_moved_file, create_invite, update_invite
 
@@ -67,16 +62,12 @@ class CreateAndUpdateInviteTestCase(TestCase):
             )
 
         invite_types = list(
-            Transfer.objects.filter(invite=invite).values_list(
-                'invite_type', flat=True
-            )
+            Transfer.objects.filter(invite=invite).values_list('invite_type', flat=True)
         )
         assert invite_types == [InviteType.ORG_MEMBERSHIP]
 
     def test_update_invite_defers_asset_content(self):
-        invite = Invite.objects.create(
-            sender=self.someuser, recipient=self.anotheruser
-        )
+        invite = Invite.objects.create(sender=self.someuser, recipient=self.anotheruser)
         Transfer.objects.create(invite=invite, asset=self.asset)
         deferred_fields = []
 
@@ -98,9 +89,7 @@ class CreateAndUpdateInviteTestCase(TestCase):
         assert 'content' in deferred_fields[0]
 
     def test_update_invite_declined_cancels_all_transfer_statuses(self):
-        invite = Invite.objects.create(
-            sender=self.someuser, recipient=self.anotheruser
-        )
+        invite = Invite.objects.create(sender=self.someuser, recipient=self.anotheruser)
         transfer = Transfer.objects.create(invite=invite, asset=self.asset)
 
         with patch.object(Invite, 'send_refusal_email'):

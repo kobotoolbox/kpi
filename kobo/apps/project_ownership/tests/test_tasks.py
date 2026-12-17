@@ -229,9 +229,7 @@ class ProjectOwnershipTasksTestCase(TestCase):
                 ),
             )
 
-        with freeze_time(
-            timezone.now() - timedelta(minutes=submissions_age_minutes)
-        ):
+        with freeze_time(timezone.now() - timedelta(minutes=submissions_age_minutes)):
             TransferStatus.update_status(
                 transfer.id,
                 TransferStatusChoices.SUCCESS,
