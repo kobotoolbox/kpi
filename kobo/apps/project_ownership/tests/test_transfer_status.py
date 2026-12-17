@@ -309,8 +309,9 @@ class ProjectOwnershipSeparateDbCommitBoundaryTestCase(TransactionTestCase):
     databases = '__all__'
     fixtures = ['test_data']
 
-    def _pre_setup(self):
-        # Register `kobocat` as a mirror of `default` before `super()._pre_setup()`
+    @classmethod
+    def setUpClass(cls):
+        # Register `kobocat` as a mirror of `default` before `super().setUpClass()`
         # so Django allows queries on the separate `kobocat` connection while
         # still loading/flushing fixtures only once on `default`.
         kobocat_conf = dict(connections.databases['default'])
@@ -319,13 +320,14 @@ class ProjectOwnershipSeparateDbCommitBoundaryTestCase(TransactionTestCase):
             'MIRROR': 'default',
         }
         connections.databases['kobocat'] = kobocat_conf
-        super()._pre_setup()
+        super().setUpClass()
 
-    def _post_teardown(self):
+    @classmethod
+    def tearDownClass(cls):
         try:
             if 'kobocat' in connections:
                 connections['kobocat'].close()
-            super()._post_teardown()
+            super().tearDownClass()
         finally:
             if 'kobocat' in connections:
                 connections['kobocat'].close()
@@ -358,6 +360,11 @@ class ProjectOwnershipSeparateDbCommitBoundaryTestCase(TransactionTestCase):
             status=InviteStatusChoices.ACCEPTED,
         )
         self.transfer = Transfer.objects.create(invite=self.invite, asset=self.asset)
+
+    def tearDown(self):
+        if 'kobocat' in connections:
+            connections['kobocat'].close()
+        super().tearDown()
 
     @contextmanager
     def _separate_kobocat_connection(self):
