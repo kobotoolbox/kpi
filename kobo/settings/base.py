@@ -2079,19 +2079,17 @@ HEADLESS_CLIENTS = ('browser',)
 # Enable serving django-allauth Headless OpenAPI specs (we ingest these into
 # DRF-Spectacular)
 HEADLESS_SERVE_SPECIFICATION = True
-# Adds `has_validated_password` to the user payload on the session endpoint
+# Adds `has_validated_password` to the user payload on the session endpoint,
+# and the app's root to the links built from `HEADLESS_FRONTEND_URLS`
 HEADLESS_ADAPTER = 'kobo.apps.accounts.adapter.HeadlessAdapter'
 # Where links in allauth's emails lead: the frontend's screens, which take the
 # key from the path (`jsapp/js/router/routerConstants.ts`, `AUTH_ROUTES`).
-# allauth only adds the host to them, so they carry `KPI_PREFIX` themselves
+# Paths are from the app's root, which `HEADLESS_ADAPTER` adds
 HEADLESS_FRONTEND_URLS = {
-    name: (KPI_PREFIX or '').rstrip('/') + path
-    for name, path in {
-        'account_confirm_email': '/#/auth/confirm-email/{key}',
-        'account_reset_password': '/#/auth/password/reset',
-        'account_reset_password_from_key': '/#/auth/password/reset/key/{key}',
-        'account_signup': '/#/auth/signup',
-    }.items()
+    'account_confirm_email': '/#/auth/confirm-email/{key}',
+    'account_reset_password': '/#/auth/password/reset',
+    'account_reset_password_from_key': '/#/auth/password/reset/key/{key}',
+    'account_signup': '/#/auth/signup',
 }
 
 
