@@ -1,4 +1,3 @@
-# coding: utf-8
 from django.conf import settings
 from django.http import HttpResponse
 from django.utils.translation import gettext as t

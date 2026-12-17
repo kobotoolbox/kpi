@@ -14,7 +14,7 @@ class ConditionalRedirects(MiddlewareMixin):
         )
         view_name = view.__name__
 
-        if view_name in ['login', 'MfaLoginView'] and is_legacy_domain:
+        if view_name == 'login' and is_legacy_domain:
             return HttpResponseRedirect(koboform.login_url())
 
         return

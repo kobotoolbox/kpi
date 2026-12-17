@@ -1,4 +1,3 @@
-# coding: utf-8
 from django.conf import settings
 from django.utils.translation import gettext
 from rest_framework import exceptions

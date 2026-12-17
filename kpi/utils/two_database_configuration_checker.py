@@ -1,4 +1,3 @@
-# coding: utf-8
 from django.conf import settings
 from django.core.checks import Error
 from django.db import connections

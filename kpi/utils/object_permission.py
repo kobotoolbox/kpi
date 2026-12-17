@@ -1,4 +1,3 @@
-# coding: utf-8
 from collections import defaultdict
 from typing import Union
 
@@ -162,7 +161,7 @@ def get_objects_for_user(
     # asset that has only inherited permissions). Fixing it properly would
     # require a correlated subquery (EXISTS) that runs for every asset in the
     # result set, penalizing the common case to handle a rare one.
-    # See https://linear.app/kobotoolbox/issue/DEV-1846/collection-shows-children-with-explicitly-revoked-inherited  # noqa
+    # See https://linear.app/kobotoolbox/issue/DEV-1846/collection-shows-children-with-explicitly-revoked-inherited  # noqa: E501
     if all_perms_required:
         for codename in codenames:
             perm_id = get_perm_ids_from_code_names(codename)

@@ -202,8 +202,9 @@ $button-border-radius: 6px;
 .k-button.k-button--type-danger {
   @include button-colors(
     $textColor: colors.$kobo-white,
-    $mainBgColor: colors.$kobo-red,
-    $hoverBgColor: colors.$kobo-dark-red,
+    // Same reds as the Mantine danger button.
+    $mainBgColor: var(--mantine-color-red-7),
+    $hoverBgColor: var(--mantine-color-red-8),
   );
 }
 

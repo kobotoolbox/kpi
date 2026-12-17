@@ -1,37 +1,41 @@
 import React from 'react'
 
 import { Toaster } from 'react-hot-toast'
+import { KOBO_COLORS } from '#/theme/kobo/colors'
+
+// Icon glyphs (`secondary`) use the toast background, so they look cut out.
+const TOAST_BG = KOBO_COLORS.gray[9]
 
 export default function ToasterConfig() {
   // Default position of all notifications, page specific ones can be overwritten
   return (
     <Toaster
       toastOptions={{
-        // TODO: get colours from a single file: https://github.com/kobotoolbox/kobo-common/issues/1
         style: {
           borderRadius: '6px',
           padding: '16px',
-          background: '#1e2129', // $kobo-gray-900
-          color: '#fff', // $kobo-white
+          background: TOAST_BG,
+          color: '#fff',
           maxHeight: '90vh',
           overflow: 'hidden',
         },
+        // Dark toasts, so icons use the dark-mode `400` steps.
         success: {
           iconTheme: {
-            primary: '#96eb9e', // $kobo-green
-            secondary: '#1e2129', // $kobo-gray-900
+            primary: KOBO_COLORS.green[4],
+            secondary: TOAST_BG,
           },
         },
         error: {
           iconTheme: {
-            primary: '#ff8080', // $kobo-mid-red
-            secondary: '#1e2129', // $kobo-gray-900
+            primary: KOBO_COLORS.red[4],
+            secondary: TOAST_BG,
           },
         },
         loading: {
           iconTheme: {
-            primary: '#979fb4', // $kobo-gray-500
-            secondary: '#1e2129', // $kobo-gray-900
+            primary: KOBO_COLORS.gray[4],
+            secondary: TOAST_BG,
           },
         },
         duration: 5000, // 5 seconds

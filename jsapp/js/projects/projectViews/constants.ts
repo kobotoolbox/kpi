@@ -29,7 +29,7 @@ export type FilterConditionName =
   | 'endsWith'
   | 'is'
   | 'isEmpty'
-  // *Object conditions are for sector, language, and countries fields
+  // *Object conditions are for the sector field, a JSON object. List fields use the plain ones.
   | 'isEmptyObject'
   | 'isNot'
   | 'isNotEmpty'
@@ -130,6 +130,7 @@ export const FILTER_CONDITIONS: FilterConditions = {
 
 export type ProjectFieldName =
   | 'countries'
+  | 'createdBy'
   | 'dateDeployed'
   | 'dateModified'
   | 'description'
@@ -153,7 +154,7 @@ export interface ProjectFieldDefinition {
   apiOrderingName: string
   /** Some of the fields (e.g. `submission`) doesn't allow any filtering yet. */
   availableConditions: FilterConditionName[]
-  /** Fixed values to pick from, shown as a multiselect. */
+  /** Fixed values to pick from, shown as a multiselect. Sector and countries use `envStore` choices instead. */
   valueOptions?: Array<ComboboxItem<string>>
   /** Filtered with a date picker, and values are `YYYY-MM-DD`. */
   isDate?: boolean
@@ -266,6 +267,13 @@ export const PROJECT_FIELDS: ProjectFields = {
     apiOrderingName: 'last_modified_by',
     availableConditions: ['contains', 'doesNotContain', 'endsWith', 'is', 'isNot', 'startsWith'],
   },
+  createdBy: {
+    name: 'createdBy',
+    label: t('Created by'),
+    apiFilteringName: 'created_by',
+    apiOrderingName: 'created_by',
+    availableConditions: ['contains', 'doesNotContain', 'endsWith', 'is', 'isNot', 'startsWith'],
+  },
   dateModified: {
     name: 'dateModified',
     label: t('Date modified'),
@@ -294,14 +302,14 @@ export const PROJECT_FIELDS: ProjectFields = {
     label: t('Countries'),
     apiFilteringName: 'settings__country_codes[]',
     apiOrderingName: 'settings__country_codes[]',
-    availableConditions: ['contains', 'doesNotContain', 'is', 'isEmptyObject', 'isNot', 'isNotEmptyObject'],
+    availableConditions: ['contains', 'doesNotContain', 'is', 'isEmpty', 'isNot', 'isNotEmpty'],
   },
   languages: {
     name: 'languages',
     label: t('Languages'),
     apiFilteringName: 'summary__languages[]',
     apiOrderingName: 'summary__languages[]',
-    availableConditions: ['contains', 'doesNotContain', 'is', 'isEmptyObject', 'isNot', 'isNotEmptyObject'],
+    availableConditions: ['contains', 'doesNotContain', 'is', 'isEmpty', 'isNot', 'isNotEmpty'],
   },
   submissions: {
     name: 'submissions',
@@ -317,6 +325,7 @@ export const PROJECT_FIELDS: ProjectFields = {
  * to order the data by. AKA the default orderable fields.
  */
 export const DEFAULT_ORDERABLE_FIELDS: ProjectFieldName[] = [
+  'createdBy',
   'dateDeployed',
   'dateModified',
   'description',
@@ -334,6 +343,7 @@ export const DEFAULT_ORDERABLE_FIELDS: ProjectFieldName[] = [
  * the orderable fields for the "My Projects" route.
  */
 export const HOME_ORDERABLE_FIELDS: ProjectFieldName[] = [
+  'createdBy',
   'dateModified',
   'dateDeployed',
   'lastModifiedBy',

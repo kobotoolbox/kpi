@@ -1,4 +1,3 @@
-# coding: utf-8
 from datetime import timedelta
 
 from django.db.models import Max

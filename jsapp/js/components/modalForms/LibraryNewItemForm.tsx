@@ -73,28 +73,28 @@ export default function LibraryNewItemForm({ onRequestClose, reopenHomeModal }: 
       <bem.FormModal__item m='form-source-buttons'>
         <button onClick={goToAssetCreator}>
           <Stack gap={5} align='center'>
-            <KoboIcon icon={IconLibrary} size='xl' color='var(--mantine-color-gray-2)' />
+            <KoboIcon icon={IconLibrary} size='xl' color='var(--mantine-color-gray-7)' />
             {t('Question Block')}
           </Stack>
         </button>
 
         <button onClick={goToTemplate}>
           <Stack gap={5} align='center'>
-            <KoboIcon icon={IconTemplate} size='xl' color='var(--mantine-color-gray-2)' />
+            <KoboIcon icon={IconTemplate} size='xl' color='var(--mantine-color-gray-7)' />
             {t('Template')}
           </Stack>
         </button>
 
         <button onClick={goToUpload}>
           <Stack gap={5} align='center'>
-            <KoboIcon icon={IconUpload} size='xl' color='var(--mantine-color-gray-2)' />
+            <KoboIcon icon={IconUpload} size='xl' color='var(--mantine-color-gray-7)' />
             {t('Upload')}
           </Stack>
         </button>
 
         <button onClick={goToCollection}>
           <Stack gap={5} align='center'>
-            <KoboIcon icon={IconFolderFilled} size='xl' color='var(--mantine-color-gray-2)' />
+            <KoboIcon icon={IconFolderFilled} size='xl' color='var(--mantine-color-gray-7)' />
             {t('Collection')}
           </Stack>
         </button>

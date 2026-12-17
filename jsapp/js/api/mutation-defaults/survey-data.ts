@@ -331,7 +331,8 @@ export function applySurveyDataMutationDefaults(client: QueryClient): void {
                 snapshots: [itemSnapshot],
               }
             }
-            case ActionEnum.automatic_google_transcription: {
+            case ActionEnum.automatic_google_transcription:
+            case ActionEnum.automatic_gemini_transcription: {
               const datumTyped = datum as PatchedDataSupplementPayloadOneOfAutomaticGoogleTranscription
               const itemSnapshot = await optimisticallyUpdateItem<assetsDataSupplementRetrieveResponse>(
                 getAssetsDataSupplementRetrieveQueryKey(uidAsset, rootUuid),

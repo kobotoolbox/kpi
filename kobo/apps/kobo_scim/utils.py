@@ -213,7 +213,7 @@ def get_scim_extension_schemas():
                 'schemas': [SCIM_SCHEMA_SCHEMA],
                 'id': urn,
                 'name': f'{urn_name} Extension',
-                'description': f'Custom {urn_name} attributes mapped from Kobo USER_METADATA_FIELDS',  # noqa E501
+                'description': f'Custom {urn_name} attributes mapped from Kobo USER_METADATA_FIELDS',  # noqa: E501
                 'attributes': [],
             }
 

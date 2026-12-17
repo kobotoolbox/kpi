@@ -85,12 +85,12 @@ class AttachmentApiTests(BaseAssetTestCase):
             'meta/instanceID': f'uuid:{_uuid}',
             '_attachments': [
                 {
-                    'download_url': 'http://testserver/someuser/audio_conversion_test_clip.3gp',  # noqa
+                    'download_url': 'http://testserver/someuser/audio_conversion_test_clip.3gp',  # noqa: E501
                     'filename': 'someuser/audio_conversion_test_clip.3gp',
                     'mimetype': 'video/3gpp',
                 },
                 {
-                    'download_url': 'http://testserver/someuser/audio_conversion_test_image.jpg',  # noqa
+                    'download_url': 'http://testserver/someuser/audio_conversion_test_image.jpg',  # noqa: E501
                     'filename': 'someuser/audio_conversion_test_image.jpg',
                     'mimetype': 'image/jpeg',
                 },

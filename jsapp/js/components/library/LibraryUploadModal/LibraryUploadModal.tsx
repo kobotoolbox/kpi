@@ -286,12 +286,12 @@ export default function LibraryUploadModal(props: LibraryUploadModalProps) {
                 {currentFile?.name || t('Drag and drop the XLSForm file here or click to browse')}
               </Text>
               <DropzoneNew.Accept>
-                <Text size='sm' c='blue.5'>
+                <Text size='sm' c='blue.6'>
                   {t('Drop file to select it')}
                 </Text>
               </DropzoneNew.Accept>
               <DropzoneNew.Reject>
-                <Text size='sm' c='red.6'>
+                <Text size='sm' c='var(--mantine-color-error)'>
                   {t('Only .xls and .xlsx files are supported')}
                 </Text>
               </DropzoneNew.Reject>

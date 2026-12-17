@@ -26,7 +26,7 @@ import {
 import type { DisplayResponse } from '#/components/submissions/submissionUtils'
 import { METADATA_COLUMN_LABELS } from '#/components/submissions/tableConstants'
 import { getMetadataColumns } from '#/components/submissions/tableUtils'
-import { QUESTION_TYPES, RANK_LEVEL_TYPE, SCORE_ROW_TYPE } from '#/constants'
+import { META_QUESTION_TYPES, QUESTION_TYPES, RANK_LEVEL_TYPE, SCORE_ROW_TYPE } from '#/constants'
 import type { AnyRowTypeName, MetaQuestionTypeName } from '#/constants'
 import type { AssetResponse, SubmissionResponse } from '#/dataInterface'
 import { formatDate, formatTimeDate, getSubmissionRootUuid } from '#/utils'
@@ -37,6 +37,15 @@ bem.SubmissionDataTable__row = makeBem(bem.SubmissionDataTable, 'row')
 bem.SubmissionDataTable__column = makeBem(bem.SubmissionDataTable, 'column')
 bem.SubmissionDataTable__XMLName = makeBem(bem.SubmissionDataTable, 'xml-name')
 bem.SubmissionDataTable__value = makeBem(bem.SubmissionDataTable, 'value')
+
+/** A geopoint answer: latitude and longitude, then optional altitude and accuracy, all space separated. */
+function isGeopointValue(value: unknown): value is string {
+  if (typeof value !== 'string') {
+    return false
+  }
+  const parts = value.split(' ')
+  return parts.length >= 2 && parts.length <= 4 && parts.every((part) => part !== '' && Number.isFinite(Number(part)))
+}
 
 interface SubmissionDataTableProps {
   asset: AssetResponse
@@ -313,6 +322,11 @@ class SubmissionDataTable extends React.Component<SubmissionDataTableProps> {
     // Only meta questions have a survey row (and thus an icon) - the additional
     // submission properties like `_id` are added by Back end, so they get no icon.
     const questionType = this.props.asset.content?.survey?.find((row) => getRowName(row) === dataName)?.type
+    const value = this.props.submissionData[dataName]
+    // Older submissions keep it after the form drops the row, leaving only the name to go by
+    const isStartGeopoint =
+      questionType === META_QUESTION_TYPES['start-geopoint'] ||
+      (questionType === undefined && dataName === META_QUESTION_TYPES['start-geopoint'])
 
     return (
       <bem.SubmissionDataTable__row m={['columns', 'response', 'metadata']} key={dataName} dir='auto'>
@@ -326,7 +340,12 @@ class SubmissionDataTable extends React.Component<SubmissionDataTableProps> {
         </bem.SubmissionDataTable__column>
 
         <bem.SubmissionDataTable__column m='data'>
-          <bem.SubmissionDataTable__value>{this.props.submissionData[dataName]}</bem.SubmissionDataTable__value>
+          {/* Same table as geopoint answers, but only for real coordinates: a deleted question may share the name */}
+          {isStartGeopoint && isGeopointValue(value) ? (
+            this.renderPointsData(value)
+          ) : (
+            <bem.SubmissionDataTable__value>{value}</bem.SubmissionDataTable__value>
+          )}
         </bem.SubmissionDataTable__column>
       </bem.SubmissionDataTable__row>
     )

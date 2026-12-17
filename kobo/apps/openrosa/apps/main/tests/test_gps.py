@@ -1,4 +1,3 @@
-# coding: utf-8
 import os
 
 from kobo.apps.openrosa.apps.viewer.models.data_dictionary import DataDictionary

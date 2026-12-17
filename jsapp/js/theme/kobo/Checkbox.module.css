@@ -13,12 +13,12 @@
 }
 
 .label {
-  color: var(--mantine-color-gray-1);
+  color: var(--mantine-color-gray-8);
 }
 
 /* Mantine's dimmed colour is too faint for hints */
 .description {
-  color: var(--mantine-color-gray-2);
+  color: var(--mantine-color-gray-7);
 }
 
 .input:focus-visible {

@@ -42,8 +42,8 @@ class TransferViewSet(viewsets.ReadOnlyModelViewSet):
     Viewset for transfers
 
     Available actions:
-    - list           → GET       /api/v2/project-ownership/invites/{uid_invite}/transfers/  # noqa
-    - retrieve       → GET       /api/v2/project-ownership/invites/{uid_invite}/transfers/{uid_transfer}/  # noqa
+    - list           → GET       /api/v2/project-ownership/invites/{uid_invite}/transfers/  # noqa: E501
+    - retrieve       → GET       /api/v2/project-ownership/invites/{uid_invite}/transfers/{uid_transfer}/  # noqa: E501
 
     Documentation:
     - docs/api/v2/transfers/list.md

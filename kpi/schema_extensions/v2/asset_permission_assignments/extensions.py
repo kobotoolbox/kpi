@@ -14,14 +14,14 @@ from .schema import (
 
 
 class AssetPermissionAssignmentUrlFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.asset_permission_assignments.fields.AssetPermissionAssignmentUrlField'  # noqa
+    target_class = 'kpi.schema_extensions.v2.asset_permission_assignments.fields.AssetPermissionAssignmentUrlField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return ASSET_PERMISSION_ASSIGNMENT_URL_SCHEMA
 
 
 class AssetPermissionUrlFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.asset_permission_assignments.fields.AssetPermissionUrlField'  # noqa
+    target_class = 'kpi.schema_extensions.v2.asset_permission_assignments.fields.AssetPermissionUrlField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return PERMISSION_URL_SCHEMA
@@ -37,7 +37,7 @@ class LabelFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class AssetPartialPermissionAssignmentFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.asset_permission_assignments.fields.AssetPartialPermissionAssignmentField'  # noqa
+    target_class = 'kpi.schema_extensions.v2.asset_permission_assignments.fields.AssetPartialPermissionAssignmentField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(
@@ -51,7 +51,7 @@ class AssetPartialPermissionAssignmentFieldExtension(OpenApiSerializerFieldExten
 
 class AssetPermissionCreateAssignmentSerializerExtension(OpenApiSerializerExtension):
 
-    target_class = 'kpi.schema_extensions.v2.asset_permission_assignments.serializers.PermissionAssignmentCreateRequest'  # noqa
+    target_class = 'kpi.schema_extensions.v2.asset_permission_assignments.serializers.PermissionAssignmentCreateRequest'  # noqa: E501
 
     def map_serializer(self, auto_schema, direction):
         return {
@@ -74,7 +74,7 @@ class AssetPermissionCreateAssignmentSerializerExtension(OpenApiSerializerExtens
                         'user',
                     ],
                     properties={
-                        'partial_permission': ASSET_PARTIAL_PERMISSION_ASSIGNMENT_SCHEMA,  # noqa
+                        'partial_permission': ASSET_PARTIAL_PERMISSION_ASSIGNMENT_SCHEMA,  # noqa: E501
                         'permission': PERMISSION_URL_SCHEMA,
                         'user': USER_URL_SCHEMA,
                     },
