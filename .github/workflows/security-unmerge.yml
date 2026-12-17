@@ -1,0 +1,96 @@
+name: Security unmerge
+
+# kpi-private only, by hand: unmerge every security fix merged but not landed yet, e.g. to stop a release midway.
+# See the handbook's "Security Fixes" page.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: security-repo
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+
+  unmerge:
+    if: ${{ github.repository == 'kobotoolbox/kpi-private' }}
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v7
+    - uses: ./.github/actions/checkout-with-github-app-token
+      id: app-token
+      with:
+        client-id: ${{ secrets.KOBO_BOT_CLIENT_ID }}
+        private-key: ${{ secrets.KOBO_BOT_PRIVATE_KEY }}
+
+    # Resets each release branch with commits not landed yet to public, and keeps its old tip on
+    # unmerge/<time>/<branch>, e.g. for commits merged without a PR. GitHub can't reopen a merged PR, so each merged PR
+    # is opened again as a new one, with its head branch restored if it was deleted.
+    - name: Unmerge
+      env:
+        GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        PUBLIC_URL: https://github.com/kobotoolbox/kpi.git
+      run: |
+        set -euo pipefail
+        # origin is kpi-private, checked out in full above.
+        git remote add public "$PUBLIC_URL"
+        git fetch -q --no-tags public '+refs/heads/release/*:refs/remotes/public/release/*'
+
+        backup="unmerge/$(date -u +%Y-%m-%dT%H-%M-%SZ)"
+        updates=()
+        shas=()
+        for branch in $(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/public/release/); do
+          priv=$(git rev-parse -q --verify "origin/$branch" || true)
+          [[ -z "$priv" ]] && continue
+          list=$(git rev-list --no-merges --right-only --cherry-pick "public/$branch...origin/$branch")
+          [[ -n "$list" ]] || continue
+          mapfile -t fixes <<< "$list"
+          shas+=("${fixes[@]}")
+          updates+=("$priv:refs/heads/$backup/$branch" "--force-with-lease=refs/heads/$branch:$priv")
+          updates+=("$(git rev-parse "public/$branch"):refs/heads/$branch")
+        done
+        if (( ! ${#updates[@]} )); then echo "Nothing to unmerge."; exit 0; fi
+
+        # Find the PRs that merged these commits, to reopen them below. Before the reset, so that a failed lookup
+        # stops the run before anything is reset.
+        list=$(for sha in $(printf '%s\n' "${shas[@]}" | sort -u); do
+          gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" --jq '.[] | select(.merged_at) | .number'
+        done | sort -un)
+        prs=()
+        [[ -n "$list" ]] && mapfile -t prs <<< "$list"
+
+        git push -q --atomic origin "${updates[@]}"
+        echo "Reset $(( ${#updates[@]} / 3 )) branches to public, old tips kept on $backup/."
+
+        for pr in "${prs[@]}"; do
+          api="repos/$GITHUB_REPOSITORY/pulls/$pr"
+          head=$(gh api "$api" --jq .head.ref)
+          base=$(gh api "$api" --jq .base.ref)
+          git fetch -q origin "+refs/pull/$pr/head:refs/unmerge/$pr"
+          git push -q origin "refs/unmerge/$pr:refs/heads/$head" || true  # kept as is if it still exists
+          url=$(gh api "$api" --jq '.body // ""' | gh pr create -R "$GITHUB_REPOSITORY" --base "$base" --head "$head" \
+            --title "$(gh api "$api" --jq .title)" --body-file -)
+          gh pr edit "$url" --add-assignee "$(gh api "$api" --jq .user.login)" || true
+          for reviewer in $(gh api "$api/reviews" --jq '[.[].user.login] | unique | .[]'); do
+            gh pr edit "$url" --add-reviewer "$reviewer" || true
+          done
+          gh pr comment "$url" --body "Reopened from #$pr: it was unmerged from \`$base\`."
+          gh pr comment "$pr" -R "$GITHUB_REPOSITORY" --body "Unmerged. Reopened as $url."
+        done
+        echo "Reopened ${#prs[@]} PRs."
+
+
+  notify:
+    needs:
+      - unmerge
+    if: ${{ github.repository == 'kobotoolbox/kpi-private' && !cancelled() }}
+    uses: './.github/workflows/zulip.yml'
+    secrets: inherit
+    with:
+      topic: 'security fixes'
+      # The Dev stream isn't private: a link only.
+      content: ":rewind: @*devs*, security fixes merged in kpi-private were unmerged, or the unmerge failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      private_ok: true

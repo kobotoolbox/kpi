@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   get-commit-title:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     name: Get latest 'main' commit info
     runs-on: ubuntu-24.04
     outputs:
@@ -29,6 +30,7 @@ jobs:
         run: echo "${{ steps.get-head-commit-sha.outputs.sha }}"
 
   check-date:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     name: Check latest 'main' commit date
     runs-on: ubuntu-24.04
     outputs:
@@ -49,7 +51,7 @@ jobs:
     name: Run Chromatic test
     runs-on: ubuntu-24.04
     needs: check-date
-    if: ${{ needs.check-date.outputs.should-run != 'false' }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' && (needs.check-date.outputs.should-run != 'false') }}
     outputs:
       chromatic-code: ${{ steps.run-chromatic.outputs.code }}
       chromatic-url: ${{ steps.run-chromatic.outputs.url }}
@@ -86,7 +88,7 @@ jobs:
       - chromatic
       - get-commit-title
     # Any code that isn't 0 means some error happening, see https://www.chromatic.com/docs/cli/#exit-codes
-    if: ${{ !cancelled() && (needs.chromatic.outputs.chromatic-code != 0) }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' && (!cancelled() && (needs.chromatic.outputs.chromatic-code != 0)) }}
     uses: './.github/workflows/zulip.yml'
     secrets: inherit
     with:

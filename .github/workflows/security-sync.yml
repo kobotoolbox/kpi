@@ -1,0 +1,97 @@
+name: Security sync
+
+# kpi-private only: mirror the public branches, so that security PRs are based on current code.
+# See the handbook's "Security Fixes" page.
+
+on:
+  repository_dispatch:
+    types: [public-push]  # sent by the public repo, see security-dispatch.yml
+  workflow_dispatch:  # to retry by hand, e.g. after a failed dispatch
+
+concurrency:
+  group: security-repo
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+
+  sync:
+    if: ${{ github.repository == 'kobotoolbox/kpi-private' }}
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v7
+    - uses: ./.github/actions/checkout-with-github-app-token
+      id: app-token
+      with:
+        client-id: ${{ secrets.KOBO_BOT_CLIENT_ID }}
+        private-key: ${{ secrets.KOBO_BOT_PRIVATE_KEY }}
+
+    # For each public branch (main and release/*), fast-forward the private one. A private branch with security fixes
+    # merged but not landed yet is left alone: it lands at the next tag. If public moved under it, it's stuck:
+    # alert.
+    # After landing, the private branch has the fixes under other SHAs (landing rewrites their titles): reset it.
+    - name: Sync
+      env:
+        GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        PUBLIC_URL: https://github.com/kobotoolbox/kpi.git
+      run: |
+        set -euo pipefail
+        # origin is kpi-private, checked out in full above.
+        git remote add public "$PUBLIC_URL"
+        git fetch -q --no-tags public \
+          '+refs/heads/main:refs/remotes/public/main' '+refs/heads/release/*:refs/remotes/public/release/*'
+
+        updates=()
+        stuck=0
+        for branch in $(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/public/); do
+          pub=$(git rev-parse "public/$branch")
+          priv=$(git rev-parse -q --verify "origin/$branch" || true)
+          [[ "$priv" == "$pub" ]] && continue
+          # Non-merge commits on the private branch with no equivalent on the public one: fixes not landed yet.
+          # An assignment on its own line, so that a failed rev-list stops the run.
+          not_landed=""
+          if [[ -n "$priv" ]]; then
+            not_landed=$(git rev-list --no-merges --right-only --cherry-pick "public/$branch...origin/$branch")
+          fi
+          if [[ -z "$priv" ]] || git merge-base --is-ancestor "$priv" "$pub" || [[ -z "$not_landed" ]]; then
+            updates+=("--force-with-lease=refs/heads/$branch:$priv" "$pub:refs/heads/$branch")
+          elif git merge-base --is-ancestor "$pub" "$priv"; then
+            echo "$branch: security fixes merged, waiting to land."
+          else
+            echo "::warning::$branch: public moved under merged security fixes. Unmerge them, then merge their new PRs again."
+            stuck=$((stuck + 1))
+          fi
+        done
+
+        # Deleted in public (skip release): delete it here too, unless it has security work.
+        for branch in $(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin/release/); do
+          git rev-parse -q --verify "public/$branch" > /dev/null && continue
+          priv=$(git rev-parse "origin/$branch")
+          fixes=$(git rev-list --count --no-merges "$priv" --not --glob='refs/remotes/public/*')
+          prs=$(gh pr list -R "$GITHUB_REPOSITORY" --base "$branch" --state open --json number --jq length)
+          if (( fixes || prs )); then
+            echo "::warning::$branch: deleted in public, but has $fixes security fixes and $prs PRs here. Move them."
+            stuck=$((stuck + 1))
+          else
+            updates+=("--force-with-lease=refs/heads/$branch:$priv" ":refs/heads/$branch")
+          fi
+        done
+
+        if (( ${#updates[@]} )); then git push -q --atomic origin "${updates[@]}"; fi
+        echo "Updated $(( ${#updates[@]} / 2 )) branches."
+        (( stuck == 0 ))  # Fail after the push, so that the other branches still sync.
+
+
+  notify:
+    needs:
+      - sync
+    if: ${{ github.repository == 'kobotoolbox/kpi-private' && !cancelled() && failure() }}
+    uses: './.github/workflows/zulip.yml'
+    secrets: inherit
+    with:
+      topic: 'security fixes'
+      # The Dev stream isn't private: a link only.
+      content: ":warning: @*devs*, kpi-private couldn't mirror some public branches: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      private_ok: true

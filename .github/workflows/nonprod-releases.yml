@@ -18,7 +18,9 @@ jobs:
   resolve-actor:
     uses: './.github/workflows/resolve-actor.yml'
 
+  # Public repo only: kpi-private mirrors it, except for security fixes merged right before they land.
   deploy:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -79,7 +81,7 @@ jobs:
   trigger-main-deploy:
     needs: deploy
     runs-on: ubuntu-latest
-    if: github.ref_name == 'main'
+    if: github.repository == 'kobotoolbox/kpi' && github.ref_name == 'main'
     steps:
       - name: Generate GitHub App Token
         id: app-token

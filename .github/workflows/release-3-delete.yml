@@ -23,10 +23,12 @@ jobs:
 
 
   resolve-actor:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: './.github/workflows/resolve-actor.yml'
 
 
   version:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     secrets: inherit
     uses: './.github/workflows/find-releases.yml'
     with:
@@ -34,6 +36,7 @@ jobs:
 
 
   validate:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     needs:
       - version
     runs-on: ubuntu-24.04
@@ -64,6 +67,7 @@ jobs:
 
 
   retarget-prs:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     needs:
       - validate
     runs-on: ubuntu-24.04
@@ -89,6 +93,7 @@ jobs:
 
 
   delete-branch:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     needs:
       - version
       - validate
@@ -123,6 +128,7 @@ jobs:
 
 
   delete-linear-release:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     needs:
       - version
       - delete-branch
@@ -177,7 +183,7 @@ jobs:
       - version
       - delete-branch
       - delete-linear-release
-    if: ${{ !cancelled() && !failure() }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' && (!cancelled() && !failure()) }}
     uses: './.github/workflows/zulip.yml'
     secrets: inherit
     with:
@@ -193,7 +199,7 @@ jobs:
       - retarget-prs
       - delete-branch
       - delete-linear-release
-    if: ${{ !cancelled() && (needs.version.result == 'failure' || needs.validate.result == 'failure' || needs.retarget-prs.result == 'failure' || needs.delete-branch.result == 'failure' || needs.delete-linear-release.result == 'failure') }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' && (!cancelled() && (needs.version.result == 'failure' || needs.validate.result == 'failure' || needs.retarget-prs.result == 'failure' || needs.delete-branch.result == 'failure' || needs.delete-linear-release.result == 'failure')) }}
     secrets: inherit
     uses: './.github/workflows/zulip.yml'
     with:

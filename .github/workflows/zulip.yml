@@ -13,6 +13,11 @@ on:
         required: false
         type: string
         default: "Dev"
+      private_ok:
+        description: "Send from kpi-private too. Only for content without private titles or paths."
+        required: false
+        type: boolean
+        default: false
     secrets:
       ZULIP_API_KEY_GITHUB_ACTIONS_BOT:
         required: true
@@ -21,7 +26,9 @@ permissions:
   contents: read
 
 jobs:
+  # The private repo sends only messages marked private_ok: other messages carry private commit titles.
   zulip:
+    if: ${{ github.repository == 'kobotoolbox/kpi' || inputs.private_ok }}
     runs-on: ubuntu-24.04
     steps:
 
@@ -53,6 +60,6 @@ jobs:
         email: "github-actions-bot@chat.kobotoolbox.org"
         organization-url: "https://chat.kobotoolbox.org"
         type: "stream"
-        to: ${{inputs.stream}}
+        to: ${{ inputs.stream }}
         topic: ${{ inputs.topic }}
         content: ${{ steps.title.outputs.CONTENT }}
