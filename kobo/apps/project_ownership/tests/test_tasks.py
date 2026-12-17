@@ -249,7 +249,9 @@ class ProjectOwnershipTasksTestCase(TestCase):
             patched_task.assert_not_called()
 
     def test_async_task_retry_preserves_status_and_logs_warning(self):
-        transfer = self.create_standard_transfer()
+        transfer = self.create_standard_transfer(
+            invite_status=InviteStatusChoices.IN_PROGRESS
+        )
         transfer.status = TransferStatusChoices.IN_PROGRESS
         TransferStatus.update_status(
             transfer.id,

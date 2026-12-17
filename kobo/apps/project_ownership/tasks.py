@@ -372,18 +372,16 @@ def task_restarter():
 
     if all_tasks_to_restart:
         logging.info(
-            'Restarting %d project ownership async task(s): %s',
-            len(all_tasks_to_restart),
-            all_tasks_to_restart,
+            f'Restarting {len(all_tasks_to_restart)} project ownership '
+            f'async task(s): {all_tasks_to_restart}'
         )
     for transfer_id, status_type in all_tasks_to_restart:
         async_task.delay(transfer_id, status_type)
     if full_transfer_pks:
         restarted_pks = full_transfer_pks[: settings.MAX_RESTARTED_TRANSFERS]
         logging.info(
-            'Restarting %d pending project ownership transfer(s): %s',
-            len(restarted_pks),
-            restarted_pks,
+            f'Restarting {len(restarted_pks)} pending project ownership '
+            f'transfer(s): {restarted_pks}'
         )
     for transfer in transfers_to_restart:
         transfer.transfer_project()
