@@ -26,7 +26,7 @@ import type {
   PaginatedResponse,
 } from '#/dataInterface'
 import { findFirstGeopoint, notify } from '#/utils'
-import KoboIcon from '../common/KoboIcon'
+import KoboIcon from '#/components/common/KoboIcon'
 
 enum MapSettingsTabNames {
   colors = 'colors',
