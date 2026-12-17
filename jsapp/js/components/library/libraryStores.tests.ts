@@ -4,6 +4,14 @@ import myLibraryStore from './myLibraryStore'
 import publicCollectionsStore from './publicCollectionsStore'
 import singleCollectionStore from './singleCollectionStore'
 
+// The real stores request `/environment/` and `/me/` as soon as they load
+jest.mock('#/envStore', () => {
+  return { __esModule: true, default: { data: { limited_count_max_rows: 4999 } } }
+})
+jest.mock('#/stores/profile', () => {
+  return { __esModule: true, default: { currentAccount: { username: 'testuser' } } }
+})
+
 const asset = { uid: 'aTestAsset', asset_type: 'question', parent: null } as unknown as AssetResponse
 
 function buildResponse(count: LimitedCount, hasNext: boolean, results = [asset]): AssetsResponse {
