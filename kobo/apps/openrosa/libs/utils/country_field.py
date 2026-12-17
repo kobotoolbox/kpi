@@ -1,4 +1,3 @@
-# coding: utf-8
 from django.utils.translation import gettext_lazy as t
 
 # http://www.unece.org/cefact/locode/service/location.html

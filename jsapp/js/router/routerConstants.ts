@@ -1,6 +1,5 @@
 // List of server routes
 export const PATHS = Object.freeze({
-  RESET: '/accounts/password/reset/',
   MS_SSO: '/accounts/microsoft/login/',
 })
 

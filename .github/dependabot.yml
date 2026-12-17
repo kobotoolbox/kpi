@@ -77,6 +77,10 @@ updates:
     labels:
       - "dependencies"
       - "Back end"
+    # By default only packages named in requirements.in get updates; this adds
+    # the ones we only get through them, which are pinned in the locks too.
+    allow:
+      - dependency-type: "all"
     groups:
       minor-and-patch:
         patterns:

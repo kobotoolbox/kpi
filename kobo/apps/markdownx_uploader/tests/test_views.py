@@ -29,7 +29,7 @@ class MarkdownxUploaderViewsTestCase(BaseTestCase):
     def test_regular_user_cannot_upload(self):
         self.client.force_login(self.user)
         response = self._upload()
-        assert response.status_code == 302
+        assert response.status_code == 403
         assert not MarkdownxUploaderFile.objects.exists()
 
     def test_superuser_can_upload(self):
@@ -55,7 +55,7 @@ class MarkdownxUploaderViewsTestCase(BaseTestCase):
 
         self.client.force_login(self.user)
         response = self.client.post(self.markdownify_url, {'content': '**x**'})
-        assert response.status_code == 302
+        assert response.status_code == 403
 
         self.client.force_login(self.superuser)
         response = self.client.post(self.markdownify_url, {'content': '**x**'})

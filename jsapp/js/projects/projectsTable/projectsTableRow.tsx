@@ -56,6 +56,11 @@ export default function ProjectsTableRow(props: ProjectsTableRowProps) {
           return null
         }
         return <Avatar username={props.asset.last_modified_by} size='s' isUsernameVisible />
+      case 'createdBy':
+        if (props.asset.created_by === null) {
+          return null
+        }
+        return <Avatar username={props.asset.created_by} size='s' isUsernameVisible />
       case 'dateModified':
         return props.asset.date_modified ? formatTime(props.asset.date_modified) : '-'
       case 'dateDeployed':

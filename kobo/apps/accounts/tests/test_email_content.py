@@ -2,10 +2,11 @@ from constance.test import override_config
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import TestCase, override_settings
-from django.urls import reverse
 from rest_framework import status
 
 from kobo.apps.accounts.models import EmailContent
+
+HEADLESS_SIGNUP_URL = '/api/v2/allauth/browser/v1/auth/signup'
 
 
 class EmailContentModelTestCase(TestCase):
@@ -13,9 +14,6 @@ class EmailContentModelTestCase(TestCase):
     These tests are to ensure both the custom activation email and the default
     activation emails work as expected
     """
-    def setUp(self) -> None:
-        self.signup_url = reverse('account_signup')
-
     @override_settings(
         CACHES={
             'default': {'BACKEND': 'django.core.cache.backends.dummy.DummyCache'}
@@ -44,17 +42,16 @@ class EmailContentModelTestCase(TestCase):
         username = 'user001'
         email = username + '@example.com'
         data = {
-            'name': 'username',
             'email': email,
-            'password1': username,
-            'password2': username,
+            'password': username,
             'username': username,
         }
-        request = self.client.post(self.signup_url, data)
-        user = get_user_model().objects.get(email=email)
-        assert request.status_code == status.HTTP_302_FOUND
-        self.client.login(username=user.username, password=user.password)
-        self.client.get(reverse('account_email_verification_sent'))
+        response = self.client.post(
+            HEADLESS_SIGNUP_URL, data, content_type='application/json'
+        )
+        # A successful signup awaits the email verification, hence a 401
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+        assert get_user_model().objects.filter(email=email).exists()
         assert len(mail.outbox) == 1
         assert mail.outbox[0].subject == email_subject.content
         assert email_content.content in mail.outbox[0].body
@@ -92,10 +89,8 @@ class EmailContentModelTestCase(TestCase):
         username = 'user002'
         email = username + '@example.com'
         data = {
-            'name': username,
             'email': email,
-            'password1': username,
-            'password2': username,
+            'password': username,
             'username': username,
         }
         default = 'Thanks for signing up with KoboToolbox!'
@@ -108,12 +103,13 @@ class EmailContentModelTestCase(TestCase):
         # logged. I'm disabling the assertion for now. —jnm
         #
         # with self.assertNumQueries(42):
-        #    request = self.client.post(self.signup_url, data)
-        request = self.client.post(self.signup_url, data)
-        user = get_user_model().objects.get(email=email)
-        assert request.status_code == status.HTTP_302_FOUND
-        self.client.login(username=user.username, password=user.password)
-        self.client.get(reverse('account_email_verification_sent'))
+        #    request = self.client.post(HEADLESS_SIGNUP_URL, data)
+        response = self.client.post(
+            HEADLESS_SIGNUP_URL, data, content_type='application/json'
+        )
+        # A successful signup awaits the email verification, hence a 401
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+        assert get_user_model().objects.filter(email=email).exists()
         assert len(mail.outbox) == 1
         assert mail.outbox[0].subject == 'Activate your KoboToolbox account'
         assert email_content.content in mail.outbox[0].body
@@ -137,10 +133,8 @@ class EmailContentModelTestCase(TestCase):
         username = 'user003'
         email = username + '@example.com'
         data = {
-            'name': username,
             'email': email,
-            'password1': username,
-            'password2': username,
+            'password': username,
             'username': username,
         }
         default_subject = 'Activate your KoboToolbox account'
@@ -152,11 +146,12 @@ class EmailContentModelTestCase(TestCase):
             'To get the most out of KoboToolbox, check out the following resources '
             'and join the community:'
         )
-        request = self.client.post(self.signup_url, data)
-        user = get_user_model().objects.get(email=email)
-        assert request.status_code == status.HTTP_302_FOUND
-        self.client.login(username=user.username, password=user.password)
-        self.client.get(reverse('account_email_verification_sent'))
+        response = self.client.post(
+            HEADLESS_SIGNUP_URL, data, content_type='application/json'
+        )
+        # A successful signup awaits the email verification, hence a 401
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+        assert get_user_model().objects.filter(email=email).exists()
         assert len(mail.outbox) == 1
         assert mail.outbox[0].subject == default_subject
         assert default_greeting in mail.outbox[0].body

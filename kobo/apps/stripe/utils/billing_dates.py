@@ -121,7 +121,7 @@ def get_current_billing_period_dates_based_on_canceled_plans(
     all_cancellation_dates = (
         all_orgs.filter(
             djstripe_customers__subscriptions__status='canceled',
-            djstripe_customers__subscriptions__items__price__product__metadata__product_type='plan',  # noqa
+            djstripe_customers__subscriptions__items__price__product__metadata__product_type='plan',  # noqa: E501
         )
         .values('id')
         .annotate(
@@ -211,7 +211,7 @@ def get_current_billing_period_dates_for_active_plans(
     all_active_plans = (
         orgs.filter(
             djstripe_customers__subscriptions__status__in=ACTIVE_STRIPE_STATUSES,
-            djstripe_customers__subscriptions__items__price__product__metadata__product_type='plan',  # noqa
+            djstripe_customers__subscriptions__items__price__product__metadata__product_type='plan',  # noqa: E501
         )
         .values(
             org_id=F('id'),

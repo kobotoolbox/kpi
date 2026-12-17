@@ -2,6 +2,7 @@ import { Loader, Pill } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { BulkActionPatchRequestStatusEnum } from '#/api/models/bulkActionPatchRequestStatusEnum'
 import { useAssetsAdvancedFeaturesBulkActionsPartialUpdate } from '#/api/react-query/survey-data'
+import { isAutomaticTranscriptionAction } from '#/components/processing/common/utils'
 import { QueryKeys } from '#/query/queryKeys'
 import ButtonNew from '../common/ButtonNew'
 import Avatar from '../common/avatar'
@@ -34,7 +35,7 @@ export function BulkProcessingActivityMessage({ data, assetUid }: BulkProcessing
 
   // Determine the action type
   let actionType = ''
-  if (action_id === BULK_PROCESSING_ACTION_IDS.automaticGoogleTranscription) {
+  if (action_id && isAutomaticTranscriptionAction(action_id)) {
     actionType = t('bulk transcribed audio files')
   } else if (action_id === BULK_PROCESSING_ACTION_IDS.automaticGoogleTranslation) {
     actionType = t('bulk translated transcriptions')
@@ -63,7 +64,7 @@ export function BulkProcessingActivityMessage({ data, assetUid }: BulkProcessing
       </span>
       <span>{t('in progress')} </span>
       <Pill ml={8} size='xs' variant='amber-light'>
-        <Loader type='oval' size='xxs' color='var(--mantine-color-amber-1)' /> {processed_count}/{total_count}
+        <Loader type='oval' size='xxs' color='var(--mantine-color-amber-8)' /> {processed_count}/{total_count}
       </Pill>
       {uid && (
         <ButtonNew

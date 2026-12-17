@@ -1,4 +1,3 @@
-# coding: utf-8
 import copy
 import os
 from collections import defaultdict
@@ -987,7 +986,7 @@ class AssetExportTaskTestV2(MockDataExportsBase, BaseTestCase):
         synchronous_export_response = self.client.get(
             synchronous_exports_url,
             headers={
-                'user-agent': 'Microsoft.Data.Mashup (https://go.microsoft.com/fwlink/?LinkID=304225)'  # noqa E501
+                'user-agent': 'Microsoft.Data.Mashup (https://go.microsoft.com/fwlink/?LinkID=304225)'  # noqa: E501
             },
         )
         assert synchronous_export_response.status_code == status.HTTP_200_OK

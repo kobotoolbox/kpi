@@ -1,4 +1,3 @@
-# coding: utf-8
 from django.utils.timezone import now
 from rest_framework import status
 from rest_framework.response import Response

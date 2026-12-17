@@ -969,7 +969,9 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         )
 
     def remove_enketo_links_for_single_data_collector(self, token):
-        remove_data_collector_enketo_links(token, [self.xform.id_string])
+        # The `id_string` of the deployment, which `xform` checks against the
+        # XForm: no query to KoboCAT, and no error once the XForm is gone
+        remove_data_collector_enketo_links(token, [self.xform_id_string])
 
     def rename_enketo_id_key(
         self,
@@ -994,7 +996,7 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
             redis_client = redis_client or get_redis_connection('enketo_redis_main')
             redis_client.rename(
                 src=f'or:{domain_name}/{previous_owner_username},{project_identifier}',
-                dst=f'or:{domain_name}/{self.asset.owner.username},{self.xform.id_string}',  # noqa E501
+                dst=f'or:{domain_name}/{self.asset.owner.username},{self.xform.id_string}',  # noqa: E501
             )
         except InvalidCacheBackendError:
             # TODO: This handles the case when the cache is disabled and
@@ -1480,7 +1482,7 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
             mongo_query = {
                 '$or': [
                     {'_userform_id': f'{previous_owner_username}_{previous_id_string}'},
-                    {'_userform_id': f'{previous_owner_username}_{self.xform_id_string}'},  # noqa E501
+                    {'_userform_id': f'{previous_owner_username}_{self.xform_id_string}'},  # noqa: E501
                 ],
             }
         else:

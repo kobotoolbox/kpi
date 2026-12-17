@@ -1,11 +1,11 @@
 .root {
-  background-color: var(--mantine-color-gray-1);
+  background-color: var(--mantine-color-gray-8);
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
 }
 
 /* Links are not requied in notifications, but if there is a link, it will have these styles */
 .root a {
-  color: var(--mantine-color-blue-7);
+  color: var(--mantine-color-blue-2);
   text-decoration: underline;
 }
 

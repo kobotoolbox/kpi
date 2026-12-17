@@ -15,7 +15,13 @@ from rest_framework.test import APITestCase
 from rest_framework.throttling import ScopedRateThrottle
 
 from kpi.tests.utils.fuzzy_int import FuzzyInt
-from .utils import clear_email_change_throttle, record_authentication
+from .utils import (
+    CONFIRM_EMAIL_ROUTE,
+    HEADLESS_VERIFY_EMAIL_URL,
+    clear_email_change_throttle,
+    get_emailed_key,
+    record_authentication,
+)
 
 
 @override_settings(ACCOUNT_RATE_LIMITS=False)
@@ -93,14 +99,13 @@ class AccountsEmailTestCase(APITestCase):
         )
         data = {'email': 'new@example.com'}
         res = self.client.post(self.url_list, data, format='json')
-        # Locate confirm URL in email with HMAC value
-        for line in mail.outbox[0].body.splitlines():
-            if 'confirm-email' in line:
-                confirm_url = line.split('testserver')[1].rsplit('/', 1)[0]
+        key = get_emailed_key(mail.outbox[0], CONFIRM_EMAIL_ROUTE)
         queries = FuzzyInt(15, 20)
         with self.assertNumQueries(queries):
-            res = self.client.post(confirm_url + '/')
-        self.assertEqual(res.status_code, 302)
+            res = self.client.post(
+                HEADLESS_VERIFY_EMAIL_URL, {'key': key}, format='json'
+            )
+        assert res.status_code == status.HTTP_200_OK
         self.assertTrue(
             self.user.emailaddress_set.filter(
                 email=data['email'], verified=True
