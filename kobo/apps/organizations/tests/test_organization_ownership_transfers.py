@@ -2207,8 +2207,19 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
         transfer.refresh_from_db()
         assert transfer.status == InviteStatusChoices.IN_PROGRESS
 
-        with immediate_on_commit():
+        with (
+            immediate_on_commit(),
+            patch(
+                'kobo.apps.project_ownership.models.transfer.celery_app.send_task'
+            ) as mock_send_task,
+        ):
             active_transfer.status = TransferStatusChoices.SUCCESS
 
+        mock_send_task.assert_called_once_with(
+            'kobo.apps.organizations.tasks.finalize_org_ownership_transfer',
+            args=(self.owner_user.pk, self.admin_user.pk),
+            queue='kpi_queue',
+        )
+        finalize_org_ownership_transfer(self.owner_user.pk, self.admin_user.pk)
         transfer.refresh_from_db()
         assert transfer.status == InviteStatusChoices.FAILED
