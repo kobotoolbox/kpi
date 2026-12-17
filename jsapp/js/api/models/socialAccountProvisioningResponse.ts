@@ -23,4 +23,9 @@ export interface SocialAccountProvisioningResponse {
    * @nullable
    */
   redirect_url?: string | null
+  /**
+   * Address the verification link was sent to, when the login is waiting on email verification.
+   * @nullable
+   */
+  verification_email?: string | null
 }

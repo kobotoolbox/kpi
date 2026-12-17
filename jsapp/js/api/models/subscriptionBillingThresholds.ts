@@ -10,7 +10,4 @@
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
 
-/**
- * Define thresholds at which an invoice will be sent, and the subscription advanced to a new billing period.
- */
 export type SubscriptionBillingThresholds = unknown | null

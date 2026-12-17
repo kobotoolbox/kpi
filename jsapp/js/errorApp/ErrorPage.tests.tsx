@@ -38,6 +38,13 @@ describe('ErrorPage', () => {
     chai.expect(screen.queryByText(/This page does not exist on the server/)).to.not.equal(null)
   })
 
+  it('renders the 403 copy', () => {
+    renderErrorPage({ errorCode: 403 })
+
+    chai.expect(screen.getByRole('heading', { level: 1 }).textContent).to.equal('Access denied (403)')
+    chai.expect(screen.queryByText(/You do not have permission/)).to.not.equal(null)
+  })
+
   it('renders the 500 copy', () => {
     renderErrorPage({ errorCode: 500 })
 

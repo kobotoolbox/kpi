@@ -1,4 +1,3 @@
-# coding: utf-8
 from django.db import models
 from taggit.models import Tag
 from kpi.fields import KpiUidField

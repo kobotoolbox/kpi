@@ -1,4 +1,3 @@
-# coding: utf-8
 from django.test import TestCase
 
 from kpi.utils.kobo_to_xlsform import to_xlsform_structure

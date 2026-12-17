@@ -1,4 +1,3 @@
-# coding: utf-8
 from __future__ import annotations
 
 from drf_spectacular.utils import extend_schema_field

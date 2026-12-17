@@ -159,7 +159,7 @@ const LanguageSelector = (props: LanguageSelectorProps) => {
             gap={'xs'}
             align='center'
             style={{ cursor: 'pointer' }}
-            c='var(--mantine-color-blue-5)'
+            c='var(--mantine-color-blue-6)'
           >
             <KoboIcon icon={IconInfoCircleFilled} size='sm' />
             <Text>

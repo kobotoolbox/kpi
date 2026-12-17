@@ -1,7 +1,7 @@
 import { Stack, Text, Title } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import DocumentTitle from 'react-document-title'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { FlowId } from '#/api/models/flowId'
 import type { ProviderSignupResponseData } from '#/api/models/providerSignupResponseData'
 import {
@@ -13,15 +13,16 @@ import {
 import AuthAside, { shouldRenderAuthAside } from '#/auth/AuthContainer/AuthAside'
 import AuthCard from '#/auth/AuthContainer/AuthCard'
 import { useAuthEnvironment } from '#/auth/AuthContainer/useAuthEnvironment'
+import CheckInboxPanel from '#/auth/CheckInboxPanel'
 import MfaForm, { type MfaOutcome } from '#/auth/MfaForm/MfaForm'
-import CheckInboxPanel from '#/auth/RegisterRoute/CheckInboxPanel'
 import { getPendingFlowIds } from '#/auth/allauthErrors'
 import { getUrlForNextRoute, goToPage } from '#/auth/nextUrl'
 import { useAuthRouteWithNext, useNextRoute } from '#/auth/useNextRoute'
 import ButtonNew from '#/components/common/ButtonNew'
 import Alert from '#/components/common/alert'
 import ProviderSignupForm, { type ProviderSignupOutcome } from './ProviderSignupForm'
-import { getProviderRedirectErrorMessage, readProviderRedirectError } from './providerRedirect'
+import { getProviderRedirectErrorMessage } from './providerRedirect'
+import { useConsumedRedirectError } from './useConsumedRedirectError'
 
 /** Waiting on the lookup that says whether a provider signup is pending, and what the provider gave us. */
 function LoadingPanel() {
@@ -64,7 +65,7 @@ function NothingPendingPanel({ errorCode }: NothingPendingPanelProps) {
   return (
     <Stack gap='md' ta='center'>
       <Title order={1} size='h3'>
-        {t('Your login attempt has expired')}
+        {errorCode ? t('We could not log you in') : t('Your login attempt has expired')}
       </Title>
       <Text>
         {errorCode
@@ -151,7 +152,6 @@ export interface ProviderSignupRouteProps {
  * `?error=` and nothing pending.
  */
 export default function ProviderSignupRoute({ onAuthenticated = goToPage }: ProviderSignupRouteProps) {
-  const { search } = useLocation()
   const {
     data: environment,
     isPending: isEnvironmentPending,
@@ -161,7 +161,7 @@ export default function ProviderSignupRoute({ onAuthenticated = goToPage }: Prov
   } = useAuthEnvironment()
   const [outcome, setOutcome] = useState<ProviderSignupOutcome | null>(null)
 
-  const errorCode = readProviderRedirectError(window.location.search, search)
+  const errorCode = useConsumedRedirectError()
 
   // Explicit `TData`, or `select`'s narrowing is lost and the hook hands back the raw response.
   const pendingSignup = useAllauthBrowserV1AuthProviderSignupGet<ProviderSignupResponseData | null>({

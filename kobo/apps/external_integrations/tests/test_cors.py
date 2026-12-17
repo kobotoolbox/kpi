@@ -1,4 +1,3 @@
-# coding: utf-8
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 from rest_framework.test import APITestCase

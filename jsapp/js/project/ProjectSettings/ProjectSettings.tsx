@@ -477,10 +477,14 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
   }
 
   function updateAndOpenAsset() {
-    actions.resources.updateAsset(formAsset!.uid, {
-      name: fields.name,
-      settings: getSettingsForEndpoint(fields),
-    })
+    actions.resources.updateAsset(
+      formAsset!.uid,
+      {
+        name: fields.name,
+        settings: getSettingsForEndpoint(fields),
+      },
+      context === PROJECT_SETTINGS_CONTEXTS.NEW ? { successMessage: t('successfully uploaded') } : {},
+    )
   }
 
   function cloneTemplateAsSurvey(templateUid: string) {

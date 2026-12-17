@@ -1,16 +1,16 @@
 import { Image, Stack, Text, Title } from '@mantine/core'
 import ResendVerificationLink from '#/auth/ResendVerificationLink'
 import { replaceSupportEmail } from '#/textUtils'
-import emailEnvelopeIllustration from '../../../img/email-envelope-illustration.svg'
+import emailEnvelopeIllustration from '../../img/email-envelope-illustration.svg'
 
 export interface CheckInboxPanelProps {
-  /** The address the verification link went to. Masked before it is shown */
+  /** The address the verification link went to */
   email: string
 }
 
 /**
- * What the registration card shows once the account exists: which address to look in, and one button to
- * send the link again.
+ * What a sign-in screen shows once an account exists but its address still needs confirming: which address to look
+ * in, and one button to send the link again.
  */
 export default function CheckInboxPanel({ email }: CheckInboxPanelProps) {
   return (

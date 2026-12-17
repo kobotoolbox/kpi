@@ -69,7 +69,7 @@ thumbnail_suffixes_pattern = 'original|' + '|'.join(
             ),
         ],
         responses=open_api_200_ok_response(
-            description='Will return a content type with the type of the attachment as well as the attachment itself.',  # noqa
+            description='Will return a content type with the type of the attachment as well as the attachment itself.',  # noqa: E501
             error_media_type='application/json',
             require_auth=False,
             raise_access_forbidden=False,
@@ -94,7 +94,7 @@ thumbnail_suffixes_pattern = 'original|' + '|'.join(
             ),
         ],
         responses=open_api_200_ok_response(
-            description='Will return a content type with the type of the attachment as well as the attachment itself.',  # noqa
+            description='Will return a content type with the type of the attachment as well as the attachment itself.',  # noqa: E501
             error_media_type='application/json',
             require_auth=False,
             raise_access_forbidden=False,
@@ -104,7 +104,7 @@ thumbnail_suffixes_pattern = 'original|' + '|'.join(
     thumb=extend_schema(
         description=read_md('kpi', 'asset_attachments/suffix.md'),
         responses=open_api_200_ok_response(
-            description='Will return a content type with the type of the attachment as well as the attachment itself in the demanded format.',  # noqa
+            description='Will return a content type with the type of the attachment as well as the attachment itself in the demanded format.',  # noqa: E501
             require_auth=False,
             raise_access_forbidden=False,
             validate_payload=False,
@@ -141,7 +141,7 @@ class AttachmentViewSet(
     Available actions:
     - list            → GET /api/v2/assets/{uid_asset}/data/{uid_data}/attachments/
     - retrieve        → GET /api/v2/assets/{uid_asset}/data/{uid_data}/attachments/{id}/
-    - thumb (suffix)  → GET /api/v2/assets/{uid_asset}/data/{uid_data}/attachments/{id}/{suffix}/  # noqa
+    - thumb (suffix)  → GET /api/v2/assets/{uid_asset}/data/{uid_data}/attachments/{id}/{suffix}/  # noqa: E501
 
     Documentation:
     - docs/api/v2/asset_attachments/list.md

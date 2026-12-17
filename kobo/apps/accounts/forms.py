@@ -1,10 +1,8 @@
 import constance
 from allauth.account import app_settings
 from allauth.account.adapter import get_adapter
-from allauth.account.forms import LoginForm as BaseLoginForm
 from allauth.account.forms import ResetPasswordForm as BaseResetPasswordForm
 from allauth.account.forms import SignupForm as BaseSignupForm
-from allauth.account.forms import UserTokenForm as BaseUserTokenForm
 from allauth.account.utils import (
     get_user_model,
     user_email,
@@ -26,14 +24,6 @@ from .signup_fields import (
 SSO_MANAGED_PASSWORD_ERROR = t('Cannot set password for SSO-managed accounts')
 
 
-class LoginForm(BaseLoginForm):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['login'].widget.attrs['placeholder'] = ''
-        self.fields['password'].widget.attrs['placeholder'] = ''
-        self.label_suffix = ''
-
-
 class KoboSignupMixin(forms.Form):
     """
     The profile metadata collected by the HTML and SSO signup pages
@@ -48,7 +38,7 @@ class KoboSignupMixin(forms.Form):
     #       are saved to ExtraUserDetail, via django-allauth internals
     # SEE:
     #     - AccountAdapter (save_user) in kobo/apps/accounts/adapter.py
-    #     - https://docs.allauth.org/en/latest/account/advanced.html#creating-and-populating-user-instances    # noqa
+    #     - https://docs.allauth.org/en/latest/account/advanced.html#creating-and-populating-user-instances  # noqa: E501
     name = forms.CharField(
         label=USER_METADATA_DEFAULT_LABELS['name'],
         required=False,
@@ -285,14 +275,4 @@ class ResetPasswordForm(BaseResetPasswordForm):
                 # if the only user was an sso-managed user, raise an error
                 if self.users == []:
                     raise forms.ValidationError(SSO_MANAGED_PASSWORD_ERROR)
-        return cleaned
-
-
-class UserTokenForm(BaseUserTokenForm):
-    def clean(self):
-        cleaned = super().clean()
-        user = self.reset_user
-        if user:
-            if user_is_managed_by_sso(user):
-                raise forms.ValidationError(SSO_MANAGED_PASSWORD_ERROR)
         return cleaned

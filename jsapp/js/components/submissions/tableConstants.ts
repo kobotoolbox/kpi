@@ -83,6 +83,7 @@ export const METADATA_COLUMN_LABELS: { [key: string]: string } = {
   [META_QUESTION_TYPES.username]: t('username'),
   [META_QUESTION_TYPES.deviceid]: t('device ID'),
   [META_QUESTION_TYPES.phonenumber]: t('phone number'),
+  [META_QUESTION_TYPES['start-geopoint']]: t('start geopoint'),
   [ADDITIONAL_SUBMISSION_PROPS._submitted_by]: t('Submitted by'),
   [ADDITIONAL_SUBMISSION_PROPS['meta/rootUuid']]: t('rootUuid'),
 }

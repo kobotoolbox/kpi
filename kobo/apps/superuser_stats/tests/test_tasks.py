@@ -19,7 +19,8 @@ from kobo.apps.superuser_stats.tasks import (
 from kobo.apps.trackers.models import NLPUsageCounter
 from kpi.constants import ASSET_TYPE_SURVEY
 from kpi.models.asset import Asset, AssetDeploymentStatus
-from kpi.tests.utils import baker_generators  # noqa: F401 registers KpiUidField gen.
+# Registers the KpiUidField generator
+from kpi.tests.utils import baker_generators  # noqa: F401
 
 START_DATE = '2025-01-01'
 END_DATE = '2025-12-31'

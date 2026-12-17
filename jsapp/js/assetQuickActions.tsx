@@ -10,11 +10,9 @@ import React from 'react'
 
 import alertify from 'alertifyjs'
 import { escape } from 'lodash-es'
-import toast from 'react-hot-toast'
 import { PERMISSIONS_CODENAMES } from '#/components/permissions/permConstants'
 import profileStore from '#/stores/profile'
 import { actions } from './actions'
-import { renderJSXMessage } from './alertify'
 import assetUtils from './assetUtils'
 import { openAssetTagsModal } from './components/AssetTagsModal'
 import myLibraryStore from './components/library/myLibraryStore'
@@ -295,94 +293,6 @@ export function removeAssetSharing(uid: string) {
     },
   }
   dialog.set(opts).show()
-}
-
-function _deployAssetFirstTime(
-  asset: AssetResponse | ProjectViewAsset,
-  callback?: (response: DeploymentResponse) => void,
-) {
-  const deploymentToast = notify.warning(t('deploying to kobocat...'), {
-    duration: 60 * 1000,
-  })
-  actions.resources.deployAsset(asset, false, {
-    onDone: (response: DeploymentResponse) => {
-      notify(t('deployed form'))
-      actions.resources.loadAsset({ id: asset.uid })
-      router!.navigate(`/forms/${asset.uid}`)
-      toast.dismiss(deploymentToast)
-      if (typeof callback === 'function') {
-        callback(response)
-      }
-    },
-    onFail: () => {
-      toast.dismiss(deploymentToast)
-    },
-  })
-}
-
-function _redeployAsset(asset: AssetResponse | ProjectViewAsset, callback?: (response: DeploymentResponse) => void) {
-  const dialog = alertify.dialog('confirm')
-  const opts = {
-    title: t('Overwrite existing deployment'),
-    // We wrap the JSX code in curly braces inside of backticks to make a string
-    // out of it (alertify requires a string).
-    message: renderJSXMessage(
-      <span>
-        {t('This form has already been deployed. Are you sure you want overwrite the existing deployment?')}
-        <br />
-        <br />
-        <strong>{t('This action cannot be undone.')}</strong>
-      </span>,
-    ),
-    labels: { ok: t('Ok'), cancel: t('Cancel') },
-    onok: () => {
-      const okBtn = dialog.elements.buttons.primary.firstChild as HTMLElement
-      okBtn.setAttribute('disabled', 'true')
-      okBtn.innerText = t('Deploying...')
-      actions.resources.deployAsset(asset, true, {
-        onDone: (response: DeploymentResponse) => {
-          notify(t('redeployed form'))
-          // this ensures that after deploying an asset, we get the fresh data for it
-          actions.resources.loadAsset({ id: asset.uid }, true)
-          if (dialog && typeof dialog.destroy === 'function') {
-            dialog.destroy()
-          }
-          if (typeof callback === 'function') {
-            callback(response)
-          }
-        },
-        onFail: () => {
-          if (dialog && typeof dialog.destroy === 'function') {
-            dialog.destroy()
-          }
-        },
-      })
-      // keep the dialog open
-      return false
-    },
-    oncancel: () => {
-      dialog.destroy()
-    },
-  }
-  dialog.set(opts).show()
-}
-
-/**
- * Deploys a survey for the first time or re-deploys an existing deployment.
- */
-export function deployAsset(
-  asset: AssetResponse | ProjectViewAsset,
-  callback?: (response: DeploymentResponse) => void,
-) {
-  if (!asset || asset.asset_type !== ASSET_TYPES.survey.id) {
-    console.error('Asset not supplied or not of type "survey".')
-    return
-  }
-  if (asset.has_deployment) {
-    _redeployAsset(asset, callback)
-  } else {
-    _deployAssetFirstTime(asset, callback)
-  }
 }
 
 /** Opens a modal for sharing asset. */

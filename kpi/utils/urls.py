@@ -1,9 +1,10 @@
 from collections.abc import Callable
-from urllib.parse import urlparse
+from functools import wraps
+from urllib.parse import quote, urlparse
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import (
     URLPattern,
     URLResolver,
@@ -130,6 +131,46 @@ def exclude_routes(
     return kept
 
 
+def redirect_routes(
+    patterns: list[URLPattern | URLResolver],
+    urls: dict[str, str],
+    get_only: frozenset[str] = frozenset(),
+) -> list[URLPattern | URLResolver]:
+    """
+    Return `patterns` with each route named in `urls` redirecting to its URL,
+    at any depth
+
+    Use it to retire a third-party page while its route keeps its path, name
+    and namespaces, which the third party may still reverse. `{argument}` in a
+    URL is replaced by that argument of the route, quoted, and the query string
+    of the request is appended, so `next` and the like carry over. A route in
+    `get_only` redirects GET and HEAD only and still serves the other methods,
+    for a page whose POST does the work, such as starting a single sign-on.
+    Names are matched as in `exclude_routes()`. Raises `ImproperlyConfigured`
+    when a name matches no route, or a name in `get_only` is not in `urls`
+    """
+
+    if unknown := get_only - set(urls):
+        raise ImproperlyConfigured(
+            f'No redirect is given for {", ".join(sorted(unknown))}'
+        )
+
+    def redirect(pattern: URLPattern, name: str) -> URLPattern:
+        return URLPattern(
+            pattern.pattern,
+            _build_redirect_view(pattern.callback, urls[name], name in get_only),
+            pattern.default_args,
+            pattern.name,
+        )
+
+    redirected, matched = _rewrite_routes(patterns, set(urls), redirect)
+    if missing := set(urls) - matched:
+        raise ImproperlyConfigured(
+            f'No route to redirect is named {", ".join(sorted(missing))}'
+        )
+    return redirected
+
+
 def replace_route_views(
     patterns: list[URLPattern | URLResolver], views: dict[str, type[View]]
 ) -> list[URLPattern | URLResolver]:
@@ -168,6 +209,28 @@ def replace_route_views(
             f'No route to replace is named {", ".join(sorted(missing))}'
         )
     return replaced
+
+
+def _build_redirect_view(view: Callable, url: str, get_only: bool) -> Callable:
+    """
+    Return a view redirecting to `url` in place of `view`, which keeps serving
+    the methods other than GET and HEAD when `get_only` is set
+    """
+
+    # Copies the attributes that middleware reads off a view, e.g. `csrf_exempt`
+    @wraps(view)
+    def redirect_view(request: HttpRequest, *args, **kwargs) -> HttpResponse:
+        if get_only and request.method not in ('GET', 'HEAD'):
+            return view(request, *args, **kwargs)
+
+        location = url
+        for argument, value in kwargs.items():
+            location = location.replace(f'{{{argument}}}', quote(value))
+        if query_string := request.META.get('QUERY_STRING'):
+            location = f'{location}?{query_string}'
+        return HttpResponseRedirect(location)
+
+    return redirect_view
 
 
 def _rewrite_routes(
