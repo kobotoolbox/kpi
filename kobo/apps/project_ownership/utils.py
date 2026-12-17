@@ -37,7 +37,14 @@ def create_invite(
     with transaction.atomic():
         invite = InviteModel.objects.create(sender=sender, recipient=recipient)
         transfers = Transfer.objects.bulk_create(
-            [Transfer(invite=invite, asset=asset) for asset in assets]
+            [
+                Transfer(
+                    invite=invite,
+                    asset=asset,
+                    invite_type=invite.invite_type,
+                )
+                for asset in assets
+            ]
         )
         statuses = []
         for transfer in transfers:
@@ -318,6 +325,7 @@ def update_invite(
     invite: Union['Invite', 'OrgMembershipAutoInvite'],
     status: str,
 ) -> Union['Invite', 'OrgMembershipAutoInvite']:
+    TransferStatus = apps.get_model('project_ownership', 'TransferStatus')
 
     # Keep `status` value to email condition below
     invite.status = (
@@ -327,10 +335,23 @@ def update_invite(
     )
     invite.save(update_fields=['status', 'date_modified'])
 
-    for transfer in invite.transfers.all():
-        if invite.status != InviteStatusChoices.IN_PROGRESS:
-            transfer.statuses.update(status=TransferStatusChoices.CANCELLED)
-        else:
+    if invite.status != InviteStatusChoices.IN_PROGRESS:
+        TransferStatus.objects.filter(transfer__invite=invite).update(
+            status=TransferStatusChoices.CANCELLED
+        )
+    else:
+        transfers = (
+            invite.transfers.select_related(
+                'invite',
+                'invite__sender',
+                'invite__recipient',
+                'asset',
+                'asset__owner',
+            )
+            .defer('asset__content')
+            .order_by('pk')
+        )
+        for transfer in transfers:
             transfer.transfer_project()
 
     if not invite.auto_accept_invites:
