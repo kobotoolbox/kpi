@@ -394,7 +394,7 @@ export class DataTable extends React.Component<DataTableProps, DataTableState> {
     if (filter.length && this.props.asset.content?.survey) {
       const filterQuery = buildFilterQuery(this.props.asset.content?.survey, instance.state.filtered)
       if (filterQuery.queryString) {
-        filterQueryString = `&query=${filterQuery.queryString}`
+        filterQueryString = `&query=${encodeURIComponent(filterQuery.queryString)}`
       }
       list.filterQuery = filterQuery.queryObj
     }
