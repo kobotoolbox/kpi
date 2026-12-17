@@ -2082,12 +2082,16 @@ HEADLESS_SERVE_SPECIFICATION = True
 # Adds `has_validated_password` to the user payload on the session endpoint
 HEADLESS_ADAPTER = 'kobo.apps.accounts.adapter.HeadlessAdapter'
 # Where links in allauth's emails lead: the frontend's screens, which take the
-# key from the path (`jsapp/js/router/routerConstants.ts`, `AUTH_ROUTES`)
+# key from the path (`jsapp/js/router/routerConstants.ts`, `AUTH_ROUTES`).
+# allauth only adds the host to them, so they carry `KPI_PREFIX` themselves
 HEADLESS_FRONTEND_URLS = {
-    'account_confirm_email': '/#/auth/confirm-email/{key}',
-    'account_reset_password': '/#/auth/password/reset',
-    'account_reset_password_from_key': '/#/auth/password/reset/key/{key}',
-    'account_signup': '/#/auth/signup',
+    name: (KPI_PREFIX or '').rstrip('/') + path
+    for name, path in {
+        'account_confirm_email': '/#/auth/confirm-email/{key}',
+        'account_reset_password': '/#/auth/password/reset',
+        'account_reset_password_from_key': '/#/auth/password/reset/key/{key}',
+        'account_signup': '/#/auth/signup',
+    }.items()
 }
 
 
