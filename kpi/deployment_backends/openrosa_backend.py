@@ -4,6 +4,7 @@ import unicodedata
 from collections import defaultdict
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
+from itertools import batched
 from typing import Generator, Literal, Optional, Union
 from urllib.parse import urlparse
 from xml.etree.ElementTree import ParseError
@@ -1541,6 +1542,24 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         # Delete file in KPI if requested
         file_.delete(force=True)
 
+    def _iter_xml_by_batch(
+        self, submission_ids: list[int]
+    ) -> Generator[str, None, None]:
+        """
+        Yield the XML of `submission_ids` in the same order.
+
+        PostgreSQL is read one batch at a time, so that memory usage stays
+        bounded whatever the number of submissions.
+        """
+
+        xform_id = self.xform_id
+        for batch in batched(submission_ids, settings.DEFAULT_BATCH_SIZE):
+            queryset = Instance.objects.filter(xform_id=xform_id, id__in=batch)
+            xml_by_id = dict(queryset.values_list('id', 'xml'))
+            for submission_id in batch:
+                if submission_id in xml_by_id:
+                    yield xml_by_id[submission_id]
+
     def _last_submission_time(self):
         try:
             return self.xform.last_submission_time
@@ -1665,47 +1684,24 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
 
     def __get_submissions_in_xml(self, **params) -> Generator[str, None, None]:
         """
-        Retrieve submissions directly from PostgreSQL.
-        Submissions can be filtered with `params`.
+        Retrieve the XML of submissions from PostgreSQL.
+
+        MongoDB filters, sorts and paginates the submissions with `params`, and
+        counts them.
         """
+
         params.pop('for_output', False)
-        mongo_filters = ['query', 'permission_filters']
-        use_mongo = any(
-            mongo_filter in mongo_filters
-            for mongo_filter in params
-            if params.get(mongo_filter) is not None
+        # XML submissions come whole: `validate_submission_list_params()`
+        # rejects `fields` in XML
+        params.pop('fields', None)
+        # Apply a default sort of _id to prevent unpredictable natural sort
+        if not params.get('sort'):
+            params['sort'] = {'_id': 1}
+        submission_ids, count = MongoHelper.get_instance_ids(
+            self.mongo_userform_id, **params
         )
 
-        if use_mongo:
-            # We use Mongo to retrieve matching instances.
-            params['fields'] = ['_id']
-            # Force `sort` by `_id` for Mongo
-            # See FIXME about sort in `BaseDeploymentBackend.validate_submission_list_params()`  # noqa: E501
-            params['sort'] = {'_id': 1}
-            submissions, count = MongoHelper.get_instances(
-                self.mongo_userform_id, **params
-            )
-            submission_ids = [submission.get('_id') for submission in submissions]
-            self.current_submission_count = count
-
-        queryset = Instance.objects.filter(xform_id=self.xform_id)
-
-        if len(submission_ids) > 0 or use_mongo:
-            queryset = queryset.filter(id__in=submission_ids)
-
         # Python-only attribute used by `kpi.views.v2.data.DataViewSet.list()`
-        if not use_mongo:
-            self.current_submission_count = queryset.count()
+        self.current_submission_count = count
 
-        # Force Sort by id
-        # See FIXME about sort in `BaseDeploymentBackend.validate_submission_list_params()`  # noqa: E501
-        queryset = queryset.order_by('id')
-
-        # When using Mongo, data is already paginated,
-        # no need to do it with PostgreSQL too.
-        if not use_mongo:
-            offset = params.get('start')
-            limit = offset + params.get('limit')
-            queryset = queryset[offset:limit]
-
-        return (lazy_instance.xml for lazy_instance in queryset)
+        return self._iter_xml_by_batch(submission_ids)
