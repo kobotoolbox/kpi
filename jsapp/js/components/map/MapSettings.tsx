@@ -7,6 +7,7 @@ import { actions } from '#/actions'
 import { getQuestionOrChoiceDisplayName, getRowName } from '#/assetUtils'
 import ButtonNew from '#/components/common/ButtonNew'
 import DropzoneNew from '#/components/common/DropzoneNew'
+import KoboIcon from '#/components/common/KoboIcon'
 import ModalNew from '#/components/common/ModalNew'
 import Select from '#/components/common/Select'
 import TextInput from '#/components/common/TextInput'
@@ -26,7 +27,6 @@ import type {
   PaginatedResponse,
 } from '#/dataInterface'
 import { findFirstGeopoint, notify } from '#/utils'
-import KoboIcon from '#/components/common/KoboIcon'
 
 enum MapSettingsTabNames {
   colors = 'colors',
