@@ -20,7 +20,7 @@ base_dependencies = [
 if 'djstripe' in settings.INSTALLED_APPS:
     # The MV SQL joins djstripe_customer/subscription/price/product when
     # djstripe is installed; those tables are created in djstripe 0001_initial.
-    base_dependencies.append(('djstripe', '0012_2_8'))
+    base_dependencies.append(('djstripe', '0001_initial'))
 
 expected_sql_version = 'initial'
 if CREATE_MV_SQL_VERSIONS[-1] == expected_sql_version:
