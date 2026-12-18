@@ -165,6 +165,41 @@ class AssetImportTaskTest(BaseTestCase):
         self._post_import_task_and_compare_created_asset_to_source(task_data,
                                                                    self.asset)
 
+    @patch_ssrf_dns()
+    @responses.activate
+    @data(True, False)
+    def test_import_does_not_store_sheet_names(self, from_url):
+        """
+        pyxform returns the list of sheet names as if it were a sheet
+        """
+        sheets = [('survey', [['type', 'name', 'label'], ['text', 'q1', 'Q1']])]
+        task_data = self._construct_xlsx_for_import(sheets, name='Survey')
+        if from_url:
+            encoded_xlsx = task_data.pop('base64Encoded').removeprefix('base64:')
+            task_data['url'] = 'http://mock.kbtdev.org/form.xlsx'
+            responses.add(
+                responses.GET, task_data['url'], body=base64.b64decode(encoded_xlsx)
+            )
+        post_url = reverse(self._get_endpoint('importtask-list'))
+
+        # Create
+        response = self.client.post(post_url, task_data)
+        task = ImportTask.objects.get(uid=response.data['uid'])
+        asset = Asset.objects.get(uid=task.messages['created'][0]['uid'])
+        assert asset.content['survey'][0]['name'] == 'q1'
+        assert 'sheet_names' not in asset.content
+
+        # Replace
+        task_data['destination'] = reverse(
+            self._get_endpoint('asset-detail'), kwargs={'uid_asset': asset.uid}
+        )
+        response = self.client.post(post_url, task_data)
+        task = ImportTask.objects.get(uid=response.data['uid'])
+        assert task.messages['updated'][0]['uid'] == asset.uid
+        asset.refresh_from_db()
+        assert asset.content['survey'][0]['name'] == 'q1'
+        assert 'sheet_names' not in asset.content
+
     def test_import_asset_base64_xls(self):
         encoded_xls = base64.b64encode(self.asset.to_xlsx_io().read())
         task_data = {
@@ -719,7 +754,7 @@ class AssetImportTaskTest(BaseTestCase):
             created_asset.content['survey']
         )
         assert expected_content_settings == created_asset.content['settings']
-        assert not created_asset.content['kobo--locking-profiles']
+        assert not created_asset.content.get('kobo--locking-profiles')
 
     def test_import_locking_xls_as_question(self):
         survey_sheet_content = [
@@ -802,7 +837,7 @@ class AssetImportTaskTest(BaseTestCase):
             created_asset.content['survey']
         )
         assert expected_content_settings == created_asset.content['settings']
-        assert not created_asset.content['kobo--locking-profiles']
+        assert not created_asset.content.get('kobo--locking-profiles')
 
     def _test_import_library_bulk(self, filetype='xlsx'):
         library_sheet_content = [
