@@ -1,7 +1,7 @@
 name: Security unmerge
 
-# kpi-private only, by hand: unmerge every security fix merged but not public yet, e.g. to stop a release midway.
-# See the handbook's "Security Fixes" page.
+# kpi-private only, by hand, on a release branch: unmerge its security fixes merged but not public yet, e.g. to stop
+# a release midway. See the handbook's "Security Fixes" page.
 
 on:
   workflow_dispatch:
@@ -21,51 +21,48 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
     - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
     - uses: ./.github/actions/checkout-with-github-app-token
       id: app-token
       with:
         client-id: ${{ secrets.KOBO_BOT_CLIENT_ID }}
         private-key: ${{ secrets.KOBO_BOT_PRIVATE_KEY }}
 
-    # Resets each release branch with privately merged fixes to the public one, and keeps its old tip on
-    # unmerge/<time>/<branch>, e.g. for commits merged without a PR. GitHub can't reopen a merged PR, so each merged PR
-    # is opened again as a new one, with its head branch restored if it was deleted.
+    # Resets the branch to the public one, and keeps its old tip on unmerge/<time>/<branch>, e.g. for commits merged
+    # without a PR. GitHub can't reopen a merged PR, so each merged PR is opened again as a new one, with its head branch
+    # restored if it was deleted.
     - name: Unmerge
       env:
         GH_TOKEN: ${{ steps.app-token.outputs.token }}
         PUBLIC_URL: https://github.com/kobotoolbox/kpi.git
+        BRANCH: ${{ github.ref_name }}
       run: |
         set -euo pipefail
+        if [[ "$BRANCH" != release/* ]]; then echo "::error::Run it on a release branch."; exit 1; fi
         # origin is kpi-private, checked out in full above.
         git remote add public "$PUBLIC_URL"
-        git fetch -q --no-tags public '+refs/heads/release/*:refs/remotes/public/release/*'
+        git fetch -q --no-tags public "+refs/heads/$BRANCH:refs/remotes/public/$BRANCH"
 
-        backup="unmerge/$(date -u +%Y-%m-%dT%H-%M-%SZ)"
-        updates=()
-        shas=()
-        for branch in $(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/public/release/); do
-          priv=$(git rev-parse -q --verify "origin/$branch" || true)
-          [[ -z "$priv" ]] && continue
-          list=$(git rev-list --no-merges "public/$branch..origin/$branch")
-          [[ -n "$list" ]] || continue
-          mapfile -t fixes <<< "$list"
-          shas+=("${fixes[@]}")
-          updates+=("$priv:refs/heads/$backup/$branch" "--force-with-lease=refs/heads/$branch:$priv")
-          updates+=("$(git rev-parse "public/$branch"):refs/heads/$branch")
-        done
-        if (( ! ${#updates[@]} )); then echo "Nothing to unmerge."; exit 0; fi
+        priv=$(git rev-parse "origin/$BRANCH")
+        # An assignment on its own line, so that a failed rev-list stops the run.
+        list=$(git rev-list --no-merges "public/$BRANCH..$priv")
+        if [[ -z "$list" ]]; then echo "Nothing to unmerge on $BRANCH."; exit 0; fi
+        mapfile -t shas <<< "$list"
+        backup="unmerge/$(date -u +%Y-%m-%dT%H-%M-%SZ)/$BRANCH"
 
         # The PRs that merged these commits, to reopen them below: from each commit's Reviewed-on trailer, or its (#N)
         # if security-reword.yml didn't move it yet.
-        list=$(for sha in $(printf '%s\n' "${shas[@]}" | sort -u); do
+        list=$(for sha in "${shas[@]}"; do
           git log -1 --format='%(trailers:key=Reviewed-on,valueonly)%n%s' "$sha"
         done | sed -nE 's|^https://github.com/kobotoolbox/kpi-private/pull/([0-9]+)$|\1|p; s/.* \(#([0-9]+)\)$/\1/p' \
           | sort -un)
         prs=()
         [[ -n "$list" ]] && mapfile -t prs <<< "$list"
 
-        git push -q --atomic origin "${updates[@]}"
-        echo "Reset $(( ${#updates[@]} / 3 )) branches to public, old tips kept on $backup/."
+        git push -q --atomic origin "$priv:refs/heads/$backup" "--force-with-lease=refs/heads/$BRANCH:$priv" \
+          "$(git rev-parse "public/$BRANCH"):refs/heads/$BRANCH"
+        echo "Reset $BRANCH to public, old tip kept on $backup."
 
         for pr in "${prs[@]}"; do
           api="repos/$GITHUB_REPOSITORY/pulls/$pr"

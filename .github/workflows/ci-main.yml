@@ -7,42 +7,34 @@ on:
 permissions:
   contents: read
 
+# Public only: kpi-private's main only mirrors public main, which public already tested.
 jobs:
   resolve-actor:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: './.github/workflows/resolve-actor.yml'
 
-  # Skip the tests in `kpi-private` when public already ran them on this commit.
-  public-commit:
-    uses: './.github/workflows/public-commit.yml'
-
   darker:
-    needs: public-commit
-    if: ${{ needs.public-commit.outputs.in_public != 'true' }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: ./.github/workflows/darker.yml
 
   biome:
-    needs: public-commit
-    if: ${{ needs.public-commit.outputs.in_public != 'true' }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: ./.github/workflows/biome.yml
 
   openapi:
-    needs: public-commit
-    if: ${{ needs.public-commit.outputs.in_public != 'true' }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: ./.github/workflows/openapi.yml
 
   pytest:
-    needs: public-commit
-    if: ${{ needs.public-commit.outputs.in_public != 'true' }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: ./.github/workflows/pytest.yml
 
   npm-test:
-    needs: public-commit
-    if: ${{ needs.public-commit.outputs.in_public != 'true' }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: ./.github/workflows/npm-test.yml
 
   locale:
-    needs: public-commit
-    if: ${{ needs.public-commit.outputs.in_public != 'true' }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: './.github/workflows/locale.yml'
     with:
       base: 'HEAD^'
@@ -69,15 +61,3 @@ jobs:
     with:
       topic: "Github Actions (main)"
       content: ":boom: ${{ needs.resolve-actor.outputs.mention || '@*devs*' }}, [run #${{github.run_number}}](${{github.server_url}}/${{github.repository}}/actions/runs/${{github.run_id}}) failed on `main` at [\"$COMMIT_TITLE\"](${{ github.event.compare }})"
-
-
-  # kpi-private: tests failed on main. The Dev stream isn't private: a link only.
-  notify-private-failure:
-    needs: [darker, biome, openapi, pytest, npm-test, locale]
-    if: ${{ github.repository == 'kobotoolbox/kpi-private' && failure() }}
-    uses: './.github/workflows/zulip.yml'
-    secrets: inherit
-    with:
-      topic: 'security fixes'
-      content: ":boom: @*devs*, tests failed on `main` in kpi-private: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-      private_ok: true

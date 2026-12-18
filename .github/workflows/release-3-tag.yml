@@ -636,7 +636,7 @@ jobs:
         if (( SECURITY_FIXES > 0 )); then
           BODY=$(printf '%s\n' \
             "> [!WARNING]" \
-            "> This release has $SECURITY_FIXES security fixes that are now public: deploy it at the time agreed with the Release Manager." \
+            "> This release has $SECURITY_FIXES security fixes that are now public: deploy it right away, as agreed with the Release Manager." \
             "" \
             "$BODY")
         fi
