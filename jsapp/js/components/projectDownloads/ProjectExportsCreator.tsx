@@ -47,6 +47,7 @@ interface ProjectExportsCreatorProps {
   asset: AssetResponse
   selectedExportType: ExportTypeDefinition
   setSelectedExportType: (newType: ExportTypeDefinition) => void
+  shouldPreselectLastSettings: boolean
 }
 
 interface ProjectExportsCreatorState {
@@ -94,8 +95,9 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
   const createExportSettingMutation = useAssetsExportSettingsCreate()
   const updateExportSettingMutation = useAssetsExportSettingsPartialUpdate()
   // This guard lets us auto-apply the latest saved settings once, without
-  // overriding user edits on every background refetch.
-  const shouldPreselectLastSettingsRef = useRef(true)
+  // overriding user edits on every background refetch. It also takes into
+  // account switching between legacy and non-legacy exports.
+  const shouldPreselectLastSettingsRef = useRef(props.shouldPreselectLastSettings)
 
   function getAllSelectableRows() {
     let allRows: Set<string> = new Set()
