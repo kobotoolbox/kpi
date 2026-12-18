@@ -1,7 +1,8 @@
 name: Security reword
 
 # kpi-private only: right after a security PR is merged, move its private number, (#N), from the commit title to a
-# Reviewed-on trailer, because the changelog links (#N) to the public PR with that number. The tag workflow then
+# Reviewed-on trailer, because the changelog links (#N) to the public PR with that number. Other #N in the message
+# become kobotoolbox/kpi-private#N, so that they don't link to, or close, public issues. The tag workflow then
 # fast-forwards the public branch to the private one, so both repos have the same commits. See the handbook's
 # "Security Fixes" page.
 
@@ -58,7 +59,8 @@ jobs:
           msg=$(cat)
           pr=$(printf "%s\n" "$msg" | sed -nE "1s/.* \(#([0-9]+)\)$/\1/p")
           if [ -n "$pr" ]; then
-            printf "%s\n" "$msg" | sed -E "1s/ \(#[0-9]+\)$//" |
+            printf "%s\n" "$msg" | sed -E -e "1s/ \(#[0-9]+\)$//" \
+              -e "s@(^|[^[:alnum:]_/#&-])#([0-9]+)\b@\1kobotoolbox/kpi-private#\2@g" |
               git interpret-trailers --trailer "Reviewed-on: https://github.com/kobotoolbox/kpi-private/pull/$pr"
           else
             printf "%s\n" "$msg"

@@ -147,6 +147,7 @@ jobs:
     - name: Fast-forward security fixes
       env:
         PRIVATE_URL: https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/kobotoolbox/kpi-private.git
+        GH_TOKEN: ${{ steps.app-token.outputs.token }}
         BRANCH: ${{ needs.version.outputs.current_branch }}
       run: |
         set -euo pipefail
@@ -174,6 +175,15 @@ jobs:
         titles=$(git log --format=%s "$pub..$priv")
         if grep -qE ' \(#[0-9]+\)$' <<< "$titles"; then
           echo "::error::Some (#N) aren't moved to a trailer yet. Run the Security reword workflow in kpi-private on $BRANCH."
+          exit 1
+        fi
+
+        # The reword push doesn't run the tests, but keeps the files: find the stabilize run on the same tree.
+        tree=$(git rev-parse "$priv^{tree}")
+        runs=$(gh api "repos/kobotoolbox/kpi-private/actions/workflows/release-2-stabilize.yml/runs?branch=$BRANCH&event=push&per_page=30" \
+          --jq ".workflow_runs[] | select(.head_commit.tree_id == \"$tree\") | .conclusion")
+        if ! grep -qx success <<< "$runs"; then
+          echo "::error::The tests haven't passed in kpi-private on $BRANCH yet. Wait for them, or fix them first."
           exit 1
         fi
 
