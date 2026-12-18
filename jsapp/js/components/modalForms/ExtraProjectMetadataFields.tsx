@@ -23,6 +23,7 @@ interface ExtraProjectMetadataFieldProps {
   value: FieldRawValue
   onChange: FieldChangeHandler
   hasError?: boolean
+  disabled?: boolean
 }
 
 /**
@@ -34,7 +35,7 @@ interface ExtraProjectMetadataFieldProps {
  * string key or array of string keys) and the primitive value format expected
  * by the shared `Select` and `MultiSelect` components.
  */
-const ExtraProjectMetadataField = ({ field, value, onChange, hasError }: ExtraProjectMetadataFieldProps) => {
+const ExtraProjectMetadataField = ({ field, value, onChange, hasError, disabled }: ExtraProjectMetadataFieldProps) => {
   const label = envStore.data.getExtraFieldLabel(field, currentLang())
 
   if (
@@ -56,6 +57,7 @@ const ExtraProjectMetadataField = ({ field, value, onChange, hasError }: ExtraPr
     if (isMulti) {
       return (
         <MultiSelect
+          disabled={disabled}
           label={addRequiredToLabel(label, field.required)}
           value={multiSelectValue}
           onChange={(newValue) => onChange(field.name, newValue)}
@@ -68,6 +70,7 @@ const ExtraProjectMetadataField = ({ field, value, onChange, hasError }: ExtraPr
     } else {
       return (
         <Select
+          disabled={disabled}
           label={addRequiredToLabel(label, field.required)}
           value={singleSelectValue}
           onChange={(newValue) => onChange(field.name, newValue)}
@@ -82,6 +85,7 @@ const ExtraProjectMetadataField = ({ field, value, onChange, hasError }: ExtraPr
 
   return (
     <TextInput
+      disabled={disabled}
       size='md'
       value={typeof value === 'string' ? value : ''}
       onChange={(evt) => onChange(field.name, evt.currentTarget.value)}
@@ -103,6 +107,7 @@ interface ExtraProjectMetadataFieldsProps {
    */
   hasFieldError?: (fieldName: string) => boolean
   fieldClassName?: string
+  disabled?: boolean
 }
 
 /**
@@ -114,6 +119,7 @@ const ExtraProjectMetadataFields = ({
   onChange,
   hasFieldError = () => false,
   fieldClassName,
+  disabled,
 }: ExtraProjectMetadataFieldsProps) => {
   if (envStore.data.extra_project_metadata_fields.length === 0) {
     return null
@@ -128,6 +134,7 @@ const ExtraProjectMetadataFields = ({
           value={values[field.name]}
           onChange={onChange}
           hasError={hasFieldError(field.name)}
+          disabled={disabled}
         />
       ))}
     </Stack>

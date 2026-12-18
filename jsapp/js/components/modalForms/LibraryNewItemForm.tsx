@@ -11,6 +11,7 @@ import { ROUTES } from '#/router/routerConstants'
 import { getRouteAssetUid, isAnyLibraryItemRoute } from '#/router/routerUtils'
 import { useProfile } from '#/stores/useProfile'
 import KoboIcon from '../common/KoboIcon'
+import styles from './libraryNewItemForm.module.scss'
 
 export interface LibraryNewItemFormProps {
   /** Closes the modal this form is displayed in. */
@@ -70,7 +71,7 @@ export default function LibraryNewItemForm({ onRequestClose, reopenHomeModal }: 
 
   return (
     <bem.FormModal__form className='project-settings project-settings--form-source'>
-      <bem.FormModal__item m='form-source-buttons'>
+      <bem.FormModal__item m='form-source-buttons' className={styles.sourceButtons}>
         <button onClick={goToAssetCreator}>
           <Stack gap={5} align='center'>
             <KoboIcon icon={IconLibrary} size='xl' color='var(--mantine-color-gray-7)' />
