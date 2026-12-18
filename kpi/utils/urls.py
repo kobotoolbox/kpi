@@ -172,7 +172,7 @@ def redirect_view(path: str) -> Callable:
     argument of the route, quoted, and the query string of the request is
     appended, so `next` and the like carry over
     """
-    
+
     return _PathRedirectView.as_view(path=path)
 
 

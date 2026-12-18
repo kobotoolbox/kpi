@@ -185,6 +185,7 @@ class HeadlessMfaTestCase(BaseTestCase):
         In production the profile lives in KoboCAT's database, which would keep
         the flag of a TOTP authenticator whose creation was rolled back
         """
+
         with (
             patch.object(UserProfile, 'set_mfa_status') as set_mfa_status,
             self.captureOnCommitCallbacks(execute=True),
