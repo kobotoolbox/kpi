@@ -597,6 +597,7 @@ jobs:
         VERSION: ${{ needs.version.outputs.current_patch }}
         HAS_HEAVY: ${{ steps.heavy.outputs.has_heavy }}
         HEAVY_FILES: ${{ steps.heavy.outputs.heavy_files }}
+        PREV_PATCH: ${{ needs.version.outputs.prev_patch }}
         TEMPLATE: ${{ steps.template.outputs.body }}
       run: |
         # Build the heavy migrations warning block
@@ -616,6 +617,19 @@ jobs:
         # Substitute placeholders in template
         BODY="${TEMPLATE/\$HEAVY_MIGRATIONS/$HEAVY_BLOCK}"
         BODY="${BODY//\$VERSION/$VERSION}"
+
+        # Security fixes, merged in kpi-private or merged forward, are public from the fast-forward on, so the deploy
+        # is urgent. Counted from their trailer, so that a rerun of the tag workflow still counts them.
+        # An assignment on its own line, so that a failed git log stops the run.
+        trailers=$(git log --format='%(trailers:key=Reviewed-on,valueonly)' "$PREV_PATCH..HEAD")
+        SECURITY_FIXES=$(grep -c '^https://github.com/kobotoolbox/kpi-private/pull/' <<< "$trailers" || true)
+        if (( SECURITY_FIXES > 0 )); then
+          BODY=$(printf '%s\n' \
+            "> [!WARNING]" \
+            "> This release has $SECURITY_FIXES security fixes that are now public: deploy it at the time agreed with the Release Manager." \
+            "" \
+            "$BODY")
+        fi
 
         {
           echo 'body<<EOF'
