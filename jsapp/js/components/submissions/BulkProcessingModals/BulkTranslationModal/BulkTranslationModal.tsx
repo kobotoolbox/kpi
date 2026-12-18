@@ -25,14 +25,12 @@ import { BulkProcessingWarningModal } from '#/components/submissions/BulkProcess
 import { getBlockedBulkTranslationLanguages } from '#/components/submissions/bulkProcessingUtils'
 import { getSupplementalDetailsContent } from '#/components/submissions/submissionUtils'
 import type { SubmissionResponse } from '#/dataInterface'
-import envStore from '#/envStore'
 import { useProfile } from '#/stores/useProfile'
+import { getSupportUrl } from '#/supportUrls'
 import { notify } from '#/utils'
 import ActionIcon from '../../../common/ActionIcon'
 import BulkProcessingAlerts from '../alerts/BulkProcessingAlerts'
 import { useBulkProcessingAlerts } from '../alerts/useBulkProcessingAlerts'
-
-const GOOGLE_TRANSCRIPTION_LANGUAGE_SUPPORT_URL = 'transcription-translation.html#language-list'
 
 export interface BulkTranslationModalProps {
   fieldXpath: string
@@ -228,14 +226,14 @@ export function BulkTranslationModal(props: BulkTranslationModalProps) {
 
           <Text size='xs'>
             {t('Automatic translation is provided by Google Cloud Platform.')}
-            &nbsp;
-            <Anchor
-              target='_blank'
-              href={envStore.data.support_url + GOOGLE_TRANSCRIPTION_LANGUAGE_SUPPORT_URL}
-              underline='always'
-            >
-              {t('Learn more')}
-            </Anchor>
+            {getSupportUrl('translationLanguages') && (
+              <>
+                &nbsp;
+                <Anchor target='_blank' href={getSupportUrl('translationLanguages')} underline='always'>
+                  {t('Learn more')}
+                </Anchor>
+              </>
+            )}
           </Text>
 
           <Group justify='flex-end' mt='md'>

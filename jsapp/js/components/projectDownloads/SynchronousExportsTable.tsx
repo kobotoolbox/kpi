@@ -14,10 +14,8 @@ import {
   EXPORT_FORMATS,
   type ExportTypeName,
 } from '#/components/projectDownloads/exportsConstants'
-import envStore from '#/envStore'
+import { getSupportUrl } from '#/supportUrls'
 import { copyToClipboard, formatDate, getLangAsObject, notify } from '#/utils'
-
-const SYNCHRONOUS_EXPORT_SUPPORT_URL = 'pulling_data_into_powerbi.html'
 
 interface SynchronousExportsTableProps {
   assetUid: string
@@ -82,13 +80,8 @@ export default function SynchronousExportsTable(props: SynchronousExportsTablePr
             aria-label={t('About synchronous exports')}
           />
         </Group>
-        {envStore.isReady && envStore.data.support_url && (
-          <Anchor
-            href={envStore.data.support_url + SYNCHRONOUS_EXPORT_SUPPORT_URL}
-            target='_blank'
-            rel='noreferrer'
-            underline='hover'
-          >
+        {getSupportUrl('synchronousExports') && (
+          <Anchor href={getSupportUrl('synchronousExports')} target='_blank' rel='noreferrer' underline='hover'>
             <Group component='span' gap={4}>
               {t('Learn more about synchronous export links')}
               <KoboIcon icon={IconArrowUpRight} size='xs' aria-hidden />

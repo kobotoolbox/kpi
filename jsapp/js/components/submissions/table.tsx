@@ -104,7 +104,7 @@ import type {
 } from '#/dataInterface'
 import { dataInterface } from '#/dataInterface'
 import enketoHandler from '#/enketoHandler'
-import envStore from '#/envStore'
+import { getSupportUrl } from '#/supportUrls'
 import { addDefaultUuidPrefix, getSubmissionRootUuid, notify, recordKeys } from '#/utils'
 import ActionIcon from '../common/ActionIcon'
 import LimitNotifications from '../usageLimits/limitNotifications.component'
@@ -1241,9 +1241,15 @@ export class DataTable extends React.Component<DataTableProps, DataTableState> {
 
   render() {
     if (this.state.errorNumber === 500) {
-      const supportMessage = t(
+      let supportMessage = t(
         'Please try again later, or [contact the support team](##SUPPORT_URL##) if this happens repeatedly.',
-      ).replace('##SUPPORT_URL##', envStore.data.support_url)
+      )
+      const supportUrl = getSupportUrl()
+      if (supportUrl) {
+        supportMessage = supportMessage.replace('##SUPPORT_URL##', supportUrl)
+      } else {
+        supportMessage = supportMessage.replace(/\[(.+)]\(##SUPPORT_URL##\)/, '$1')
+      }
       return (
         <bem.FormView m='ui-panel'>
           <CenteredMessage
