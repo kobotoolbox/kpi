@@ -137,17 +137,19 @@ def redirect_routes(
     get_only: frozenset[str] = frozenset(),
 ) -> list[URLPattern | URLResolver]:
     """
-    Return `patterns` with each route named in `urls` redirecting to its URL,
+    Return `patterns` with each route named in `urls` redirecting to its path,
     at any depth
 
     Use it to retire a third-party page while its route keeps its path, name
-    and namespaces, which the third party may still reverse. `{argument}` in a
-    URL is replaced by that argument of the route, quoted, and the query string
-    of the request is appended, so `next` and the like carry over. A route in
-    `get_only` redirects GET and HEAD only and still serves the other methods,
-    for a page whose POST does the work, such as starting a single sign-on.
-    Names are matched as in `exclude_routes()`. Raises `ImproperlyConfigured`
-    when a name matches no route, or a name in `get_only` is not in `urls`
+    and namespaces, which the third party may still reverse. A path is relative
+    to the app's root, so `/#/x` leads to `/kpi/#/x` when the app is served
+    under `/kpi`. `{argument}` in a path is replaced by that argument of the
+    route, quoted, and the query string of the request is appended, so `next`
+    and the like carry over. A route in `get_only` redirects GET and HEAD
+    only and still serves the other methods, for a page whose POST does the
+    work, such as starting a single sign-on. Names are matched as in
+    `exclude_routes()`. Raises `ImproperlyConfigured` when a name matches no
+    route, or a name in `get_only` is not in `urls`
     """
 
     if unknown := get_only - set(urls):
@@ -213,8 +215,9 @@ def replace_route_views(
 
 def _build_redirect_view(view: Callable, url: str, get_only: bool) -> Callable:
     """
-    Return a view redirecting to `url` in place of `view`, which keeps serving
-    the methods other than GET and HEAD when `get_only` is set
+    Return a view redirecting to `url` under the app's root in place of
+    `view`, which keeps serving the methods other than GET and HEAD when
+    `get_only` is set
     """
 
     # Copies the attributes that middleware reads off a view, e.g. `csrf_exempt`
@@ -223,7 +226,7 @@ def _build_redirect_view(view: Callable, url: str, get_only: bool) -> Callable:
         if get_only and request.method not in ('GET', 'HEAD'):
             return view(request, *args, **kwargs)
 
-        location = url
+        location = get_script_prefix() + url.removeprefix('/')
         for argument, value in kwargs.items():
             location = location.replace(f'{{{argument}}}', quote(value))
         if query_string := request.META.get('QUERY_STRING'):

@@ -27,16 +27,9 @@ export interface Price {
    * @maxLength 3
    */
   currency: string
-  /**
-   * Whether the price is for a one-time purchase or a recurring (subscription) purchase.
-   *
-   * * `one_time` - One-time
-   * * `recurring` - Recurring
-   */
   type: StripePriceType
   recurring: PriceRecurring
   /**
-   * The unit amount in cents to be charged, represented as a whole integer if possible. Null if a sub-cent precision is required.
    * @minimum -9223372036854776000
    * @maximum 9223372036854776000
    * @nullable
@@ -49,6 +42,5 @@ export interface Price {
   active: boolean
   /** The product this price is associated with. */
   product: string
-  /** Apply a transformation to the reported usage or set quantity before computing the amount billed. Cannot be combined with `tiers`. */
   transform_quantity?: PriceTransformQuantity
 }

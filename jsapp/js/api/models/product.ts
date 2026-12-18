@@ -21,17 +21,8 @@ export interface Product {
    * @maxLength 5000
    */
   name: string
-  /**
-   * A description of this object.
-   * @nullable
-   */
+  /** @nullable */
   description?: string | null
-  /**
-   * The type of the product. The product is either of type `good`, which is eligible for use with Orders and SKUs, or `service`, which is eligible for use with Subscriptions and Plans.
-   *
-   * * `good` - Good
-   * * `service` - Service
-   */
   type: StripeProductType
   prices: Price[]
   readonly metadata: ProductMetadata

@@ -1537,6 +1537,8 @@ DJSTRIPE_SUBSCRIBER_MODEL = 'organizations.Organization'
 DJSTRIPE_SUBSCRIBER_MODEL_REQUEST_CALLBACK = dj_stripe_request_callback_method
 DJSTRIPE_FOREIGN_KEY_TO_FIELD = 'id'
 DJSTRIPE_USE_NATIVE_JSONFIELD = True
+# Stripe payload shapes change between API versions: bump this on purpose only
+STRIPE_API_VERSION = '2025-02-24.acacia'
 STRIPE_LIVE_MODE = env.bool('STRIPE_LIVE_MODE', False)
 STRIPE_TEST_PUBLIC_KEY = env.str(
     'STRIPE_TEST_PUBLIC_KEY', 'pk_test_qliDXQRyVGPWmsYR69tB1NPx00ndTrJfVM'
@@ -2065,10 +2067,12 @@ HEADLESS_CLIENTS = ('browser',)
 # Enable serving django-allauth Headless OpenAPI specs (we ingest these into
 # DRF-Spectacular)
 HEADLESS_SERVE_SPECIFICATION = True
-# Adds `has_validated_password` to the user payload on the session endpoint
+# Adds `has_validated_password` to the user payload on the session endpoint,
+# and the app's root to the links built from `HEADLESS_FRONTEND_URLS`
 HEADLESS_ADAPTER = 'kobo.apps.accounts.adapter.HeadlessAdapter'
 # Where links in allauth's emails lead: the frontend's screens, which take the
-# key from the path (`jsapp/js/router/routerConstants.ts`, `AUTH_ROUTES`)
+# key from the path (`jsapp/js/router/routerConstants.ts`, `AUTH_ROUTES`).
+# Paths are from the app's root, which `HEADLESS_ADAPTER` adds
 HEADLESS_FRONTEND_URLS = {
     'account_confirm_email': '/#/auth/confirm-email/{key}',
     'account_reset_password': '/#/auth/password/reset',

@@ -15,8 +15,8 @@ def get_default_community_plan_price() -> Price:
     price = (
         Price.objects.filter(
             active=True,
-            unit_amount=0,
-            recurring__interval='month',
+            stripe_data__unit_amount=0,
+            stripe_data__recurring__interval='month',
             product__active=True,
             product__metadata__default_free_plan='true',
             product__metadata__product_type='plan',

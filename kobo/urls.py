@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from allauth import urls as allauth_urls
 from allauth.headless import urls as headless_urls
 from django.conf import settings
@@ -138,6 +140,19 @@ REMOVED_V1_API_PREFIXES = [
     'upload',
 ]
 
+
+def _redirect_to_screen(screen: str) -> Callable:
+    """
+    Return a view redirecting to the frontend's `screen`, e.g. `/auth/signup`,
+    under the app's root
+    """
+
+    # Lazy, so the app root is resolved per request and keeps `KPI_PREFIX`
+    return RedirectView.as_view(
+        url=format_lazy('{}#{}', reverse_lazy('kpi-root'), screen), permanent=False
+    )
+
+
 urlpatterns = [
     # Must stay first: main.urls has a catch-all path('<str:username>/')
     # that would intercept single-segment paths before these can match.
@@ -190,11 +205,7 @@ urlpatterns = [
     path('', include('kobo.apps.accounts.mfa.urls')),
     path(
         'accounts/social/provisioning/',
-        # Lazy, so the app root is resolved per request and keeps `KPI_PREFIX`
-        RedirectView.as_view(
-            url=format_lazy('{}#/auth/provider/provisioning', reverse_lazy('kpi-root')),
-            permanent=False,
-        ),
+        _redirect_to_screen('/auth/provider/provisioning'),
         name='socialaccount_provisioning',
     ),
     path(
@@ -210,7 +221,7 @@ urlpatterns = [
     path('api/v2/allauth/', include((HEADLESS_URLPATTERNS, 'headless'))),
     re_path(
         r'^accounts/register/?',
-        RedirectView.as_view(url='/#/auth/signup', permanent=False),
+        _redirect_to_screen('/auth/signup'),
     ),
     path('', include('kpi.urls')),
     path('', include('kobo.apps.openrosa.apps.main.urls')),
