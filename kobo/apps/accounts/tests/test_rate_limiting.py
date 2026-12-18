@@ -51,16 +51,6 @@ class LoginFailedRateLimitTestCase(TestCase):
         self.one_second_later = self.now + datetime.timedelta(seconds=1)
         self.three_minutes_later = self.now + datetime.timedelta(minutes=3)
 
-    def get_allauth_cache_key(self, user, mfa, request=None):
-        if request is None:
-            request = RequestFactory(REMOTE_ADDR=IP_1).get('/')
-        if mfa:
-            return f'mfa-auth-user-{str(user.pk)}'
-        else:
-            return get_adapter()._get_login_attempts_cache_key(
-                request, username=user.username
-            )
-
     @data(*itertools.product(ALL_TEST_CONFIGS, [True, False], [True, False]))
     @unpack
     def test_credential_authentication_is_rate_limited(
@@ -200,7 +190,7 @@ class LoginFailedRateLimitTestCase(TestCase):
         user = user or self.u1
         ip = ip or IP_1
         request = RequestFactory(REMOTE_ADDR=ip).get('/')
-        cache_key = self.get_allauth_cache_key(request=request, user=user, mfa=mfa)
+        cache_key = self._get_allauth_cache_key(request=request, user=user, mfa=mfa)
         return ratelimit.consume(
             request=request,
             action='login_failed',
@@ -208,6 +198,16 @@ class LoginFailedRateLimitTestCase(TestCase):
             limit_get=True,
             app='allauth.account',
         )
+
+    def _get_allauth_cache_key(self, user, mfa, request=None):
+        if request is None:
+            request = RequestFactory(REMOTE_ADDR=IP_1).get('/')
+        if mfa:
+            return f'mfa-auth-user-{str(user.pk)}'
+        else:
+            return get_adapter()._get_login_attempts_cache_key(
+                request, username=user.username
+            )
 
     def _initialize_test(self, test_config):
         test_config.initialize_test(self.u1, self.u2)
