@@ -2,18 +2,11 @@
 @use 'scss/_variables';
 @use 'scss/mixins';
 
-// Note: we can't change this into a CSS Module, because some Form Builder code
-// relies on `.radio__input` being available.
-
 .radio {
   .radio__row {
     padding: 4px 0;
     cursor: pointer;
     display: block;
-
-    &.radio__row--title {
-      cursor: default;
-    }
   }
 
   .radio__input,
@@ -71,23 +64,6 @@
   // Idle checked state
   .radio__input:checked {
     color: colors.$kobo-blue;
-  }
-
-  // Disabled state
-  &.radio--disabled {
-    .radio__row {
-      pointer-events: none;
-      opacity: 0.5;
-    }
-
-    .radio__input:checked {
-      color: colors.$kobo-gray-700;
-    }
-  }
-
-  .radio__input[disabled] {
-    pointer-events: none;
-    opacity: 0.5;
   }
 
   // Hover unchecked state
