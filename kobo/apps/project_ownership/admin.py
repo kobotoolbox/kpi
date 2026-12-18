@@ -46,6 +46,9 @@ class InviteAdmin(admin.ModelAdmin):
 
     list_filter = [InviteTypeFilter]
     search_fields = [
+        'uid',
+        'sender__username',
+        'recipient__username',
         'transfers__asset__name',
         'transfers__asset__uid',
     ]
@@ -70,6 +73,8 @@ class InviteAdmin(admin.ModelAdmin):
                     'status',
                     'invite_type',
                     'date_created',
+                    'date_modified',
+                    'metadata',
                 )
             },
         ),
@@ -222,12 +227,15 @@ class TransferAdmin(admin.ModelAdmin):
 
     @admin.display(description='Statuses')
     def get_statuses(self, obj):
+        date_format = '%Y-%m-%d %H:%M:%S'
         html = '<ol>'
         for status in obj.statuses.exclude(
             status_type=TransferStatusTypeChoices.GLOBAL
         ):
+            modified = status.date_modified.strftime(date_format)
             html += (
-                f'<li>{status.status_type}: <i>{status.status}</i>'
+                f'<li>{status.status_type}: <i>{status.status}</i> '
+                f'<small>({modified})</small>'
                 f'{self._render_records(status)}</li>'
             )
         html += '</ol>'
@@ -238,7 +246,11 @@ class TransferAdmin(admin.ModelAdmin):
             status_type=TransferStatusTypeChoices.GLOBAL
         ).first()
         if global_status and (records := self._render_records(global_status)):
-            html += f'<p><strong>Global:</strong>{records}</p>'
+            modified = global_status.date_modified.strftime(date_format)
+            html += (
+                f'<p><strong>Global</strong> <small>({modified})</small>:'
+                f'{records}</p>'
+            )
 
         return mark_safe(html)
 

@@ -2,6 +2,7 @@ import os
 import time
 from typing import Literal, Optional, Union
 
+from celery.exceptions import SoftTimeLimitExceeded, TimeLimitExceeded
 from django.apps import apps
 from django.conf import settings
 from django.db import transaction
@@ -21,6 +22,7 @@ from .models.choices import (
     TransferStatusErrorLevelChoices,
     TransferStatusTypeChoices,
 )
+from .models.invite import InviteType
 
 
 def create_invite(
@@ -37,7 +39,14 @@ def create_invite(
     with transaction.atomic():
         invite = InviteModel.objects.create(sender=sender, recipient=recipient)
         transfers = Transfer.objects.bulk_create(
-            [Transfer(invite=invite, asset=asset) for asset in assets]
+            [
+                Transfer(
+                    invite=invite,
+                    asset=asset,
+                    invite_type=invite.invite_type,
+                )
+                for asset in assets
+            ]
         )
         statuses = []
         for transfer in transfers:
@@ -318,6 +327,7 @@ def update_invite(
     invite: Union['Invite', 'OrgMembershipAutoInvite'],
     status: str,
 ) -> Union['Invite', 'OrgMembershipAutoInvite']:
+    TransferStatus = apps.get_model('project_ownership', 'TransferStatus')
 
     # Keep `status` value to email condition below
     invite.status = (
@@ -327,11 +337,38 @@ def update_invite(
     )
     invite.save(update_fields=['status', 'date_modified'])
 
-    for transfer in invite.transfers.all():
-        if invite.status != InviteStatusChoices.IN_PROGRESS:
-            transfer.statuses.update(status=TransferStatusChoices.CANCELLED)
-        else:
-            transfer.transfer_project()
+    if invite.status != InviteStatusChoices.IN_PROGRESS:
+        TransferStatus.objects.filter(transfer__invite=invite).update(
+            status=TransferStatusChoices.CANCELLED
+        )
+    else:
+        transfers = (
+            invite.transfers.select_related(
+                'invite',
+                'invite__sender',
+                'invite__recipient',
+                'asset',
+                'asset__owner',
+            )
+            .defer('asset__content')
+            .order_by('pk')
+        )
+        for transfer in transfers:
+            try:
+                transfer.transfer_project()
+            except (SoftTimeLimitExceeded, TimeLimitExceeded):
+                raise
+            except Exception as e:
+                if invite.invite_type != InviteType.ORG_MEMBERSHIP:
+                    raise
+                # Isolate per-project failures within org batches so healthy
+                # projects still transfer; the failed Transfer marks the batch
+                # and parent org transfer FAILED.
+                logging.exception(
+                    f'Project transfer {transfer.pk} '
+                    f'(asset {transfer.asset.uid}) in invite {invite.uid} '
+                    f'failed: {e}'
+                )
 
     if not invite.auto_accept_invites:
         if status == InviteStatusChoices.DECLINED:
