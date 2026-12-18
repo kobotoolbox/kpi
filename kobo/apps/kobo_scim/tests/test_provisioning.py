@@ -156,35 +156,6 @@ class ScimProvisioningTestCase(TestCase):
         self.assertNotIn('scim_provisioning_start', self.client.session)
 
     @override_settings(SOCIALACCOUNT_EMAIL_VERIFICATION='mandatory')
-    def test_provisioning_w_mandatory_email_verification_goes_to_confirmation(self):
-        sociallogin = self._build_login(uid='cleo-uid', email='cleo@example.com')
-        # Simulate SCIM user creation (email unconfirmed)
-        cleo = User.objects.create_user(username='cleo', email='cleo@example.com')
-        SocialAccount.objects.create(user=cleo, provider='keycloak', uid='cleo-uid')
-
-        session = self.client.session
-        session['scim_pending_sociallogin'] = sociallogin.serialize()
-        session['scim_provisioning_start'] = timezone.now().timestamp()
-        session.save()
-
-        response = self.client.post(self.provisioning_url)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        data = response.json()
-        self.assertTrue(data['ready'])
-        self.assertFalse(data['expired'])
-        self.assertEqual(
-            data['redirect_url'], reverse('account_email_verification_sent')
-        )
-        assert data['verification_email'] == 'cleo@example.com'
-
-        # User is not logged in yet due to mandatory email verification
-        self.assertNotIn('_auth_user_id', self.client.session)
-
-        # Pending session is cleared
-        self.assertNotIn('scim_pending_sociallogin', self.client.session)
-        self.assertNotIn('scim_provisioning_start', self.client.session)
-
-    @override_settings(SOCIALACCOUNT_EMAIL_VERIFICATION='mandatory')
     def test_provisioning_headless_w_mandatory_email_verification_returns_email(self):
         # What the sign-in screen's provider redirect leaves in the state
         callback_url = 'http://testserver/#/auth/provider/signup'

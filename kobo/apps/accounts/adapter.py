@@ -448,8 +448,8 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
         if not blocking_accounts.exists():
             return
 
-        # With `state`, allauth redirects the SPA to its `next` URL with
-        # `?error=...` instead of rendering a page
+        # With `state`, allauth sends the SPA back to its own `next` URL, with
+        # `?error=...`
         raise ImmediateHttpResponse(
             render_authentication_error(
                 request,

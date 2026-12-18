@@ -1,5 +1,6 @@
 from allauth.account.models import EmailAddress
 from constance.test import override_config
+from django.conf import settings
 from django.urls import reverse
 from freezegun import freeze_time
 from rest_framework import status
@@ -69,7 +70,7 @@ class LoginTests(KpiTestCase):
 
         assert response.status_code == status.HTTP_302_FOUND
         assert response['Location'] == (
-            f"{reverse('account_login')}?next={reverse('admin:login')}"
+            f"{settings.LOGIN_URL}?next={reverse('admin:login')}"
         )
 
     def test_admin_refuses_signed_in_user_who_is_not_staff(self):

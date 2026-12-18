@@ -199,12 +199,6 @@ class BlockedPasswordChangeEndpointsTestCase(TestCase):
         assert response['Location'].partition('?')[0] == '/#/account/security'
         self._assert_password_unchanged()
 
-    def test_account_change_password_still_reverses_to_the_redirect(self):
-        # allauth reverses this name itself (after a password is set, from its
-        # templates); removing it would raise `NoReverseMatch` there
-        assert reverse('account_change_password') == '/accounts/password/change/'
-        assert reverse('mfa_deactivate_totp') == '/accounts/2fa/totp/deactivate/'
-
     def test_schema_excludes_blocked_endpoint(self):
         from kpi.utils.spectacular_processing import merge_allauth_headless_schema
 

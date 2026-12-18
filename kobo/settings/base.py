@@ -83,7 +83,8 @@ DEBUG = env.bool('DJANGO_DEBUG', False)
 ALLOWED_HOSTS = env.str('DJANGO_ALLOWED_HOSTS', '*').split(' ')
 
 LOGIN_REDIRECT_URL = 'kpi-root'
-LOGOUT_REDIRECT_URL = 'account_login'  # Use URL pattern instead of hard-coded value
+# The app's root, which shows signed-out users the login screen
+LOGOUT_REDIRECT_URL = 'kpi-root'
 
 # Application definition
 
@@ -2064,20 +2065,26 @@ ACCOUNT_EMAIL_SUBJECT_PREFIX = ''
 # The frontend is the only client. allauth's `app` client, for native apps
 # signing in with a session token header, is not served
 HEADLESS_CLIENTS = ('browser',)
+# The frontend has every screen, so allauth serves none of its pages, and sends
+# a single sign-on that fails to `socialaccount_login_error` below even when it
+# can't tell where the sign-on started
+HEADLESS_ONLY = True
 # Enable serving django-allauth Headless OpenAPI specs (we ingest these into
 # DRF-Spectacular)
 HEADLESS_SERVE_SPECIFICATION = True
 # Adds `has_validated_password` to the user payload on the session endpoint,
 # and the app's root to the links built from `HEADLESS_FRONTEND_URLS`
 HEADLESS_ADAPTER = 'kobo.apps.accounts.adapter.HeadlessAdapter'
-# Where links in allauth's emails lead: the frontend's screens, which take the
-# key from the path (`jsapp/js/router/routerConstants.ts`, `AUTH_ROUTES`).
+# The frontend's screens allauth sends users to: from the links in its emails,
+# which take the key from the path (`jsapp/js/router/routerConstants.ts`,
+# `AUTH_ROUTES`), and after a single sign-on fails, which reads `?error=`.
 # Paths are from the app's root, which `HEADLESS_ADAPTER` adds
 HEADLESS_FRONTEND_URLS = {
     'account_confirm_email': '/#/auth/confirm-email/{key}',
     'account_reset_password': '/#/auth/password/reset',
     'account_reset_password_from_key': '/#/auth/password/reset/key/{key}',
     'account_signup': '/#/auth/signup',
+    'socialaccount_login_error': '/#/auth/provider/signup',
 }
 
 
