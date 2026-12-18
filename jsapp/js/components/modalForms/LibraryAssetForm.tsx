@@ -20,7 +20,6 @@ import envStore from '#/envStore'
 import { getRouteAssetUid, isAnyLibraryRoute } from '#/router/routerUtils'
 import profileStore from '#/stores/profile'
 import { notify } from '#/utils'
-import styles from './libraryAssetForm.module.scss'
 
 interface LibraryAssetFormProps {
   asset?: AssetResponse
@@ -262,9 +261,10 @@ export const LibraryAssetForm = ({ asset, assetType, onBack, onRequestClose }: L
 
   return (
     <bem.FormModal__form className='project-settings'>
-      <bem.FormModal__item m='wrapper' disabled={isPending} className={isPending ? styles.disabled : undefined}>
+      <bem.FormModal__item m='wrapper'>
         <Stack gap={15}>
           <TextInput
+            disabled={isPending}
             value={fields.name}
             onChange={(evt) => setField('name', removeInvalidChars(evt.currentTarget.value))}
             label={t('Name')}
@@ -273,6 +273,7 @@ export const LibraryAssetForm = ({ asset, assetType, onBack, onRequestClose }: L
 
           {metadataFields.description && (
             <Textarea
+              disabled={isPending}
               autosize
               minRows={1}
               value={fields.description}
@@ -283,6 +284,7 @@ export const LibraryAssetForm = ({ asset, assetType, onBack, onRequestClose }: L
           )}
 
           <TextInput
+            disabled={isPending}
             value={fields.organization}
             onChange={(evt) => setField('organization', evt.currentTarget.value)}
             label={t('Organization')}
@@ -290,6 +292,7 @@ export const LibraryAssetForm = ({ asset, assetType, onBack, onRequestClose }: L
 
           {metadataFields.sector && (
             <Select
+              disabled={isPending}
               label={metadataFields.sector.label || t('Primary Sector')}
               value={toSingleSelectValue(fields.sector)}
               onChange={(newValue, option) => setField('sector', fromSingleSelectValue(newValue, option))}
@@ -301,6 +304,7 @@ export const LibraryAssetForm = ({ asset, assetType, onBack, onRequestClose }: L
 
           {metadataFields.country && (
             <MultiSelect
+              disabled={isPending}
               label={metadataFields.country.label || t('Country')}
               value={toMultiSelectValue(fields.country)}
               onChange={onCountryChange}
@@ -312,6 +316,7 @@ export const LibraryAssetForm = ({ asset, assetType, onBack, onRequestClose }: L
 
           {metadataFields.operational_purpose && (
             <Select
+              disabled={isPending}
               label={metadataFields.operational_purpose.label || t('Operational purpose of data')}
               value={toSingleSelectValue(fields.operational_purpose)}
               onChange={(newValue, option) => setField('operational_purpose', fromSingleSelectValue(newValue, option))}
@@ -323,6 +328,7 @@ export const LibraryAssetForm = ({ asset, assetType, onBack, onRequestClose }: L
 
           {metadataFields.collects_pii && (
             <Select
+              disabled={isPending}
               label={
                 metadataFields.collects_pii.label || t('Does this project collect personally identifiable information?')
               }
@@ -336,9 +342,10 @@ export const LibraryAssetForm = ({ asset, assetType, onBack, onRequestClose }: L
             />
           )}
 
-          <ExtraProjectMetadataFields values={extraMetadataFields} onChange={onExtraFieldChange} />
+          <ExtraProjectMetadataFields values={extraMetadataFields} onChange={onExtraFieldChange} disabled={isPending} />
 
           <TagsInput
+            disabled={isPending}
             value={fields.tags}
             onChange={(val) => setField('tags', cleanupAndUniqueTags(val))}
             label={t('Tags')}
