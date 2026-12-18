@@ -9,6 +9,7 @@ on:
 concurrency:
   group: security-repo
   cancel-in-progress: false
+  queue: max  # a newer pending run would otherwise cancel the waiting one
 
 permissions:
   contents: read
