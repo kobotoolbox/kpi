@@ -4,7 +4,7 @@ import { IconInfoCircleFilled, IconSparkles } from '@tabler/icons-react'
 import { useQueries } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { getLanguagesRetrieveQueryOptions, useLanguagesList } from '#/api/react-query/other'
-import envStore from '#/envStore'
+import { getSupportUrl } from '#/supportUrls'
 import { KOBO_Z_INDEX } from '#/theme/kobo/zIndex'
 import KoboIcon from '../common/KoboIcon'
 import Select from '../common/Select'
@@ -28,7 +28,6 @@ interface LanguageSelectorProps {
 const MINIMUM_SEARCH_LENGTH = 2
 // Timeout chosen based on same debounce time in old languageSelector.tsx
 const SEARCH_DEBOUNCE_MS = 300
-const LANGUAGE_SELECTOR_SUPPORT_URL = 'transcription-translation.html#language-list'
 
 function AutomaticServiceIcon({ type }: { type: AutomaticServiceType }) {
   const label = type === 'transcript' ? t('Automatic transcription available') : t('Automatic translation available')
@@ -126,7 +125,12 @@ const LanguageSelector = (props: LanguageSelectorProps) => {
   }
 
   const openSupportPage = () => {
-    window.open(envStore.data.support_url + LANGUAGE_SELECTOR_SUPPORT_URL, '_blank')
+    const supportUrl = getSupportUrl(
+      props.automaticServiceType === 'translation' ? 'translationLanguages' : 'transcriptionLanguages',
+    )
+    if (supportUrl) {
+      window.open(supportUrl, '_blank')
+    }
   }
 
   return (
