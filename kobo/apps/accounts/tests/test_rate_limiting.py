@@ -51,7 +51,7 @@ class LoginFailedRateLimitTestCase(TestCase):
         self.one_second_later = self.now + datetime.timedelta(seconds=1)
         self.three_minutes_later = self.now + datetime.timedelta(minutes=3)
 
-    def _get_allauth_cache_key(self, user, mfa, request=None):
+    def get_allauth_cache_key(self, user, mfa, request=None):
         if request is None:
             request = RequestFactory(REMOTE_ADDR=IP_1).get('/')
         if mfa:
@@ -61,53 +61,14 @@ class LoginFailedRateLimitTestCase(TestCase):
                 request, username=user.username
             )
 
-    def _consume_usage(self, user=None, ip=None, mfa=False):
-        # returns None if rate limit has been reached
-        user = user or self.u1
-        ip = ip or IP_1
-        request = RequestFactory(REMOTE_ADDR=ip).get('/')
-        cache_key = self._get_allauth_cache_key(request=request, user=user, mfa=mfa)
-        return ratelimit.consume(
-            request=request,
-            action='login_failed',
-            key=cache_key,
-            limit_get=True,
-            app='allauth.account',
-        )
-
-    def skip_test_if_not_applicable(self, test_config, change_user):
-        requires_pre_login = test_config.simple_configs.requires_pre_login
-        mfa = test_config.simple_configs.mfa
-        if (mfa or requires_pre_login) and change_user:
-            pytest.skip(
-                'Other users are not rate limited for'
-                ' mid-session endpoints or mfa-code failures'
-            )
-
-    def initialize_test(self, test_config):
-        test_config.initialize_test(self.u1, self.u2)
-        requires_pre_login = test_config.simple_configs.requires_pre_login
-        requires_cleanup = test_config.simple_configs.requires_cleanup
-        mfa = test_config.simple_configs.mfa
-        if mfa:
-            activate_mfa_for_user(self.client, self.u1)
-        if requires_pre_login:
-            test_config.login_with_password(
-                client=self.client,
-                username=self.u1.username,
-                ip=IP_1,
-                password=PASSWORD,
-            )
-        return requires_pre_login, requires_cleanup, mfa
-
     @data(*itertools.product(ALL_TEST_CONFIGS, [True, False], [True, False]))
     @unpack
     def test_credential_authentication_is_rate_limited(
         self, TestConfig, change_user, change_ip
     ):
         test_config = TestConfig()
-        self.skip_test_if_not_applicable(test_config, change_user)
-        requires_pre_login, requires_cleanup, mfa = self.initialize_test(test_config)
+        self._skip_test_if_not_applicable(test_config, change_user)
+        requires_pre_login, requires_cleanup, mfa = self._initialize_test(test_config)
 
         current_user = self.u1
         current_ip = IP_1
@@ -159,8 +120,8 @@ class LoginFailedRateLimitTestCase(TestCase):
         self, TestConfig, change_ip, change_user
     ):
         test_config = TestConfig()
-        self.skip_test_if_not_applicable(test_config, change_user)
-        requires_pre_login, requires_cleanup, mfa = self.initialize_test(test_config)
+        self._skip_test_if_not_applicable(test_config, change_user)
+        requires_pre_login, requires_cleanup, mfa = self._initialize_test(test_config)
 
         current_user = self.u1
         current_ip = IP_1
@@ -187,22 +148,11 @@ class LoginFailedRateLimitTestCase(TestCase):
                 assert usage is None
 
     @data(*ALL_TEST_CONFIGS)
-    def test_successful_authentication_does_not_consume_rate(self, TestConfig):
-        test_config = TestConfig()
-        _, _, mfa = self.initialize_test(test_config)
-        response = test_config.request_with_rate_limited_credential(
-            client=self.client, username=self.u1.username, ip=IP_1
-        )
-        test_config.assert_success(response)
-        usage = self._consume_usage(mfa=mfa)
-        assert usage is not None
-
-    @data(*ALL_TEST_CONFIGS)
     def test_non_auth_errors_do_not_consume_rate(self, TestConfig):
         test_config = TestConfig()
         if not test_config.simple_configs.has_other_data:
             pytest.skip('No other data passed to this endpoint')
-        _, _, mfa = self.initialize_test(test_config)
+        _, _, mfa = self._initialize_test(test_config)
         response = test_config.request_with_rate_limited_credential(
             client=self.client,
             username=self.u1.username,
@@ -211,6 +161,17 @@ class LoginFailedRateLimitTestCase(TestCase):
             bad_data=True,
         )
         assert response.status_code == test_config.simple_configs.data_failure_code
+        usage = self._consume_usage(mfa=mfa)
+        assert usage is not None
+
+    @data(*ALL_TEST_CONFIGS)
+    def test_successful_authentication_does_not_consume_rate(self, TestConfig):
+        test_config = TestConfig()
+        _, _, mfa = self._initialize_test(test_config)
+        response = test_config.request_with_rate_limited_credential(
+            client=self.client, username=self.u1.username, ip=IP_1
+        )
+        test_config.assert_success(response)
         usage = self._consume_usage(mfa=mfa)
         assert usage is not None
 
@@ -224,6 +185,7 @@ class LoginFailedRateLimitTestCase(TestCase):
     )
     @unpack
     def test_get_login_failed_retry_after(self, key_rates, ip_rate, expected_result):
+        # plumbing test
         rates = []
         if key_rates:
             rates.append(key_rates)
@@ -232,3 +194,42 @@ class LoginFailedRateLimitTestCase(TestCase):
         rate_str = ','.join(rates)
         with override_settings(ACCOUNT_RATE_LIMITS={'login_failed': rate_str}):
             assert get_login_failed_retry_after() == expected_result
+
+    def _consume_usage(self, user=None, ip=None, mfa=False):
+        # returns None if rate limit has been reached
+        user = user or self.u1
+        ip = ip or IP_1
+        request = RequestFactory(REMOTE_ADDR=ip).get('/')
+        cache_key = self.get_allauth_cache_key(request=request, user=user, mfa=mfa)
+        return ratelimit.consume(
+            request=request,
+            action='login_failed',
+            key=cache_key,
+            limit_get=True,
+            app='allauth.account',
+        )
+
+    def _initialize_test(self, test_config):
+        test_config.initialize_test(self.u1, self.u2)
+        requires_pre_login = test_config.simple_configs.requires_pre_login
+        requires_cleanup = test_config.simple_configs.requires_cleanup
+        mfa = test_config.simple_configs.mfa
+        if mfa:
+            activate_mfa_for_user(self.client, self.u1)
+        if requires_pre_login:
+            test_config.login_with_password(
+                client=self.client,
+                username=self.u1.username,
+                ip=IP_1,
+                password=PASSWORD,
+            )
+        return requires_pre_login, requires_cleanup, mfa
+
+    def _skip_test_if_not_applicable(self, test_config, change_user):
+        requires_pre_login = test_config.simple_configs.requires_pre_login
+        mfa = test_config.simple_configs.mfa
+        if (mfa or requires_pre_login) and change_user:
+            pytest.skip(
+                'Other users are not rate limited for'
+                ' mid-session endpoints or mfa-code failures'
+            )
