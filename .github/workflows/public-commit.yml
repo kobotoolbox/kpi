@@ -1,0 +1,36 @@
+name: Check whether public already has this commit
+
+# In `kpi-private`, most pushes come from mirroring public (security-sync.yml), with commits that the
+# public repo already tested. Callers skip their tests when `in_public` is true.
+# In the public repo, `in_public` is always false.
+
+on:
+  workflow_call:
+    outputs:
+      in_public:
+        description: "'true' if this commit is in the history of the same branch in the public repo."
+        value: ${{ jobs.check.outputs.in_public }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    outputs:
+      in_public: ${{ steps.compare.outputs.in_public }}
+    steps:
+    - id: compare
+      env:
+        GH_TOKEN: ${{ github.token }}
+        BRANCH: ${{ github.ref_name }}
+      run: |
+        in_public=false
+        if [ "$GITHUB_REPOSITORY" = kobotoolbox/kpi-private ]; then
+          # "identical" or "ahead": the public branch contains this commit. Any error (e.g. the commit is
+          # unknown to public) leaves it false, so the tests run.
+          status=$(gh api "repos/kobotoolbox/kpi/compare/${GITHUB_SHA}...${BRANCH}" --jq .status 2>/dev/null || true)
+          case "$status" in identical|ahead) in_public=true ;; esac
+        fi
+        echo "in_public=$in_public" >> "$GITHUB_OUTPUT"
+        echo "in_public=$in_public"

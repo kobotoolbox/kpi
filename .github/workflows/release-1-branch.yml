@@ -18,6 +18,7 @@ jobs:
 
 
   current-branch:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     runs-on: ubuntu-24.04
     outputs:
       current_branch: ${{ steps.branch.outputs.current_branch }}
@@ -41,6 +42,7 @@ jobs:
 
 
   version:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     needs:
       - current-branch
     secrets: inherit
@@ -52,7 +54,7 @@ jobs:
   create-current-branch:
     needs:
       - version
-    if: ${{ needs.version.outputs.prev_released == 'true' }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' && (needs.version.outputs.prev_released == 'true') }}
     runs-on: ubuntu-24.04
     steps:
     - uses: actions/checkout@v7
@@ -90,6 +92,7 @@ jobs:
   # Uses prev branch tip (not prev tag) so commits to be released as patches on
   # the previous minor are excluded.
   linear:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     needs:
       - version
       - create-current-branch
@@ -117,6 +120,7 @@ jobs:
 
 
   qa-issue:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     needs:
       - version
       - create-current-branch
@@ -163,6 +167,7 @@ jobs:
 
 
   notify-current:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     needs:
       - version
       - linear
@@ -177,6 +182,7 @@ jobs:
 
 
   notify-prev:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     needs:
       - version
       - create-current-branch
@@ -200,7 +206,7 @@ jobs:
       - qa-issue
       - notify-prev
       - notify-current
-    if: ${{ failure() }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' && (failure()) }}
     uses: './.github/workflows/zulip.yml'
     secrets: inherit
     with:

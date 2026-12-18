@@ -7,26 +7,34 @@ on:
 permissions:
   contents: read
 
+# Public only: kpi-private's main only mirrors public main, which public already tested.
 jobs:
   resolve-actor:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: './.github/workflows/resolve-actor.yml'
 
   darker:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: ./.github/workflows/darker.yml
 
   biome:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: ./.github/workflows/biome.yml
 
   openapi:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: ./.github/workflows/openapi.yml
 
   pytest:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: ./.github/workflows/pytest.yml
 
   npm-test:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: ./.github/workflows/npm-test.yml
 
   locale:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: './.github/workflows/locale.yml'
     with:
       base: 'HEAD^'
