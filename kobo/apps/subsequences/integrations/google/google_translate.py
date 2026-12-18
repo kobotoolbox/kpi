@@ -22,32 +22,30 @@ from google.protobuf.json_format import MessageToDict
 from kobo.apps.languages.exceptions import LanguageNotSupported
 from kobo.apps.languages.models.transcription import TranscriptionService
 from kobo.apps.languages.models.translation import TranslationService
+from kobo.apps.organizations.constants import UsageType
 from kpi.utils.log import logging
 from ...constants import (
     DEPENDENCY_ACTION_ID_FIELD,
     DEPENDENCY_SOURCE_SUBMISSION,
     GOOGLE_CACHE_TIMEOUT,
-    GOOGLE_CODE,
 )
 from ...exceptions import (
-    GoogleQuotaExceededError,
+    ServiceQuotaExceededError,
     SubsequenceTimeoutError,
     TranslationResultNotFound,
 )
+from ..rate_limit import ServiceRateLimitExceeded, require_service_quota
 from ..utils.google import google_credentials_from_constance_config
 from .base import GoogleService
 from .locations import get_translate_endpoint, get_translate_location
-from .rate_limit import (
-    GoogleServiceRateLimitExceeded,
-    get_google_retry_after_seconds,
-    require_google_service_quota,
-)
+from .rate_limit import get_google_retry_after_seconds
 
 
 class GoogleTranslationService(GoogleService):
     API_NAME = 'translate'
     API_VERSION = 'v3'
     API_RESOURCE = 'projects.locations.operations'
+    USAGE_TYPE = UsageType.MT_CHARACTERS
     MAX_SYNC_CHARS = 30720
 
     def __init__(self, submission: dict, asset: 'kpi.models.Asset', *args, **kwargs):
@@ -113,7 +111,7 @@ class GoogleTranslationService(GoogleService):
             f'{target_lang=}'
         )
         # Check Redis bucket and halt locally if we are exceeding allowed requests
-        require_google_service_quota('translate_v3_batch_translate_text')
+        require_service_quota('translate_v3_batch_translate_text')
         self._cleanup_batch_files(xpath, source_lang, target_lang)
 
         destination = self.bucket.blob(source_path)
@@ -156,6 +154,9 @@ class GoogleTranslationService(GoogleService):
         xpath: str,
         params: dict,
         bulk_action_uid: str | None = None,
+        *,
+        version_uuid: str | None,
+        is_launch: bool,
     ) -> dict:
         """
         Translate one submission value using either sync or async Google APIs
@@ -169,6 +170,9 @@ class GoogleTranslationService(GoogleService):
         that is being processed. It is only relevant for async translations and if no
         bulk action item is available, async translations fall back to the existing
         cache-based operation tracking.
+
+        `version_uuid` and `is_launch` are not used yet: a translation is never
+        split, and it keeps checking the usage limit on every new operation
 
         When this returns `in_progress`, `BaseAutomaticNLPAction.run_external_process()`
         schedules the `poll_run_external_process` Celery task, which calls this method
@@ -209,6 +213,7 @@ class GoogleTranslationService(GoogleService):
             return {'status': 'failed', 'error': message}
 
         if len(content) <= self.MAX_SYNC_CHARS:
+            self._before_new_operation()
             return self._translate_sync(
                 content,
                 source_language_code,
@@ -223,6 +228,7 @@ class GoogleTranslationService(GoogleService):
         )
 
         if not operation_name:
+            self._before_new_operation()
             return self._start_async_translation(
                 xpath,
                 content,
@@ -255,7 +261,7 @@ class GoogleTranslationService(GoogleService):
         )
         try:
             # Check Redis bucket and halt locally if we are exceeding allowed requests
-            require_google_service_quota('translate_v3_translate_text')
+            require_service_quota('translate_v3_translate_text')
             request = {
                 'contents': [content],
                 'target_language_code': target_language_code,
@@ -265,7 +271,7 @@ class GoogleTranslationService(GoogleService):
                 'source_language_code': source_language_code,
             }
             response = self.translate_client.translate_text(request=request)
-        except GoogleServiceRateLimitExceeded as err:
+        except ServiceRateLimitExceeded as err:
             logging.info(
                 'Deferred Google sync translation because project quota is '
                 'exhausted for '
@@ -278,7 +284,7 @@ class GoogleTranslationService(GoogleService):
                 'Google sync translation quota was exhausted for '
                 f'{self.submission_root_uuid=}, retry_after={retry_after}: {err}'
             )
-            raise GoogleQuotaExceededError(retry_after=retry_after) from err
+            raise ServiceQuotaExceededError(retry_after=retry_after) from err
         except InvalidArgument as err:
             logging.exception('Error when processing translation')
             return {
@@ -326,7 +332,7 @@ class GoogleTranslationService(GoogleService):
                 target_lang=target_language_code,
                 content=content,
             )
-        except GoogleServiceRateLimitExceeded as err:
+        except ServiceRateLimitExceeded as err:
             logging.info(
                 'Deferred Google async translation because project quota is '
                 f'exhausted for {xpath=}, retry_after={err.retry_after}'
@@ -338,7 +344,7 @@ class GoogleTranslationService(GoogleService):
                 'Google async translation quota was exhausted for '
                 f'{xpath=}, retry_after={retry_after}: {err}'
             )
-            raise GoogleQuotaExceededError(retry_after=retry_after) from err
+            raise ServiceQuotaExceededError(retry_after=retry_after) from err
         except InvalidArgument as err:
             logging.exception('Error when starting translation')
             return {
@@ -401,7 +407,7 @@ class GoogleTranslationService(GoogleService):
                 'Google async translation quota was exhausted while waiting for '
                 f'{xpath=}, retry_after={retry_after}: {err}'
             )
-            raise GoogleQuotaExceededError(retry_after=retry_after) from err
+            raise ServiceQuotaExceededError(retry_after=retry_after) from err
         except (GoogleAPIError, GoogleCloudError) as err:
             # Unable to reach Google to check on the operation, but the batch
             # job itself may still be running. Report 'in_progress' so
@@ -475,7 +481,7 @@ class GoogleTranslationService(GoogleService):
                 'Google async translation quota was exhausted while polling '
                 f'{xpath=}, retry_after={retry_after}: {err}'
             )
-            raise GoogleQuotaExceededError(retry_after=retry_after) from err
+            raise ServiceQuotaExceededError(retry_after=retry_after) from err
         except (GoogleAPIError, GoogleCloudError) as err:
             # Keep the operation reference so a later polling attempt can
             # resume instead of recreating the Google job
@@ -499,7 +505,7 @@ class GoogleTranslationService(GoogleService):
         """
         try:
             transcription_lang_service = TranscriptionService.objects.get(
-                code=GOOGLE_CODE
+                code=self.SERVICE_CODE
             )
         except TranscriptionService.DoesNotExist:
             raise LanguageNotSupported(
@@ -513,7 +519,7 @@ class GoogleTranslationService(GoogleService):
         """
         try:
             translation_lang_service = TranslationService.objects.get(
-                code=GOOGLE_CODE
+                code=self.SERVICE_CODE
             )
         except TranslationService.DoesNotExist:
             raise LanguageNotSupported(

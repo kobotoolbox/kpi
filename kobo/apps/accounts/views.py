@@ -1,9 +1,33 @@
+from http import HTTPStatus
+
 from allauth.account.models import EmailAddress
-from allauth.headless.account.views import LoginView as BaseHeadlessLoginView
-from allauth.headless.base.response import AuthenticationResponse
+from allauth.core.exceptions import ReauthenticationRequired
+from allauth.headless.account import response as headless_account_response
+from allauth.headless.account.views import (
+    RequestPasswordResetView as BaseHeadlessRequestPasswordResetView,
+)
+from allauth.headless.account.views import (
+    ResetPasswordView as BaseHeadlessResetPasswordView,
+)
+from allauth.headless.internal.restkit.response import ErrorResponse
+from allauth.headless.mfa.response import (
+    RecoveryCodesNotFoundResponse,
+    RecoveryCodesResponse,
+)
+from allauth.headless.mfa.views import (
+    AuthenticateView as BaseHeadlessMfaAuthenticateView,
+)
+from allauth.headless.mfa.views import (
+    ManageRecoveryCodesView as BaseHeadlessManageRecoveryCodesView,
+)
+from allauth.headless.mfa.views import ManageTOTPView as BaseHeadlessManageTOTPView
+from allauth.headless.mfa.views import (
+    ReauthenticateView as BaseHeadlessMfaReauthenticateView,
+)
+from allauth.mfa.adapter import get_adapter as get_mfa_adapter
+from allauth.mfa.recovery_codes.internal.flows import view_recovery_codes
 from allauth.socialaccount.adapter import get_adapter as get_socialaccount_adapter
 from allauth.socialaccount.models import SocialAccount, SocialApp
-from django.contrib.auth import logout
 from django.core.exceptions import MultipleObjectsReturned
 from django.http import Http404
 from drf_spectacular.utils import (
@@ -39,9 +63,17 @@ from .extend_schemas.api.v2.email.serializers import (
     EmailReauthenticationRequiredResponse,
     EmailRequestPayload,
 )
+from .inputs import (
+    RequestPasswordResetInput,
+    ResetPasswordInput,
+    ResetPasswordKeyInput,
+)
+from .mfa.inputs import MfaAuthenticateInput, MfaReauthenticateInput
+from .mfa.utils import has_hashed_migrated_codes
 from .mixins import MultipleFieldLookupMixin
 from .permissions import NotManagedSSOPermission
 from .reauthentication import (
+    did_recently_reauthenticate_with_mfa,
     is_session_authenticated,
     reauthentication_required,
     reauthentication_required_response,
@@ -419,22 +451,86 @@ class SocialAppView(generics.RetrieveAPIView):
         return social_app
 
 
-class HeadlessLoginView(BaseHeadlessLoginView):
+class HeadlessManageTOTPView(BaseHeadlessManageTOTPView):
     """
-    Lets an authenticated user log in as another account, which allauth would
-    refuse with a 409. Mirrors `MfaLoginView` for the templated login page
+    Adds two rules to turning MFA off:
+
+    - Refused when the MFA adapter forbids it (superusers while
+      `SUPERUSER_AUTH_ENFORCEMENT` is on). allauth only checks
+      `can_delete_authenticator()` in its templated form, not in headless mode
+    - Needs a recent re-authentication with a 2FA code, but not the password.
+      The request has no body: the code the frontend asks for only reaches the
+      backend through `mfa:reauthenticate`, and allauth accepts any recent
+      re-authentication, including one with the password alone. allauth's own
+      check still runs afterwards
     """
 
-    def post(self, request, *args, **kwargs):
-        # The credentials were already checked in `handle_input()`: a wrong
-        # password returned 400 before reaching here, so a failed attempt never
-        # drops the current session
-        user = request.user
-        if user.is_authenticated:
-            # Same account: already logged in, so answer like a successful login
-            if user.pk == self.input.login.user.pk:
-                return AuthenticationResponse(request)
-            # Log out before the login runs, not after: the MFA and email
-            # verification stages refuse authenticated requests
-            logout(request)
-        return super().post(request, *args, **kwargs)
+    def delete(self, request, *args, **kwargs):
+        authenticator = self._get_authenticator()
+        adapter = get_mfa_adapter()
+        if authenticator and not adapter.can_delete_authenticator(authenticator):
+            return ErrorResponse(
+                request,
+                exception=adapter.validation_error('cannot_delete_authenticator'),
+                status=HTTPStatus.FORBIDDEN,
+            )
+        if authenticator and not did_recently_reauthenticate_with_mfa(request):
+            # Answered by allauth's 401 listing the flows to go through
+            raise ReauthenticationRequired
+        return super().delete(request, *args, **kwargs)
+
+
+class HeadlessManageRecoveryCodesView(BaseHeadlessManageRecoveryCodesView):
+    """
+    Shows how many recovery codes migrated from the former 2FA system are left,
+    but not the codes: only their hashes are stored, which allauth would show
+    as if they were the codes
+    """
+
+    def get(self, request, *args, **kwargs):
+        recovery_codes, can_view = view_recovery_codes(request)
+        if not recovery_codes:
+            return RecoveryCodesNotFoundResponse(request)
+        return RecoveryCodesResponse(
+            request,
+            recovery_codes.instance,
+            can_view=can_view and not has_hashed_migrated_codes(recovery_codes),
+        )
+
+
+class HeadlessMfaAuthenticateView(BaseHeadlessMfaAuthenticateView):
+    """
+    The 2FA step of the login, accepting legacy recovery codes like the
+    templated page does
+    """
+
+    input_class = MfaAuthenticateInput
+
+
+class HeadlessMfaReauthenticateView(BaseHeadlessMfaReauthenticateView):
+    """
+    Re-authentication with a 2FA code, accepting legacy recovery codes like the
+    templated page does
+    """
+
+    input_class = MfaReauthenticateInput
+
+
+class HeadlessRequestPasswordResetView(BaseHeadlessRequestPasswordResetView):
+    input_class = RequestPasswordResetInput
+
+
+class HeadlessResetPasswordView(BaseHeadlessResetPasswordView):
+    input_class = ResetPasswordInput
+
+    def get(self, request, *args, **kwargs):
+        if self.process:
+            return super().get(request, *args, **kwargs)
+        # allauth's `get()` checks a reset link with its own input class
+        key = request.headers.get('X-Password-Reset-Key', '')
+        key_input = ResetPasswordKeyInput({'key': key})
+        if not key_input.is_valid():
+            return ErrorResponse(request, input=key_input)
+        return headless_account_response.PasswordResetKeyResponse(
+            request, key_input.user
+        )

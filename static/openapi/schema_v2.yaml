@@ -73,7 +73,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedSuperUserAccessLogResponseList'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -105,7 +105,7 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ExportListResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -134,7 +134,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExportCreateResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -218,7 +218,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedAccessLogResponseList'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -248,7 +248,7 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ExportListResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -275,7 +275,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExportCreateResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -323,7 +323,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedAssetSnapshotResponseList'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -391,7 +391,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AssetSnapshotResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -452,7 +452,7 @@ paths:
             application/xml:
               schema:
                 $ref: '#/components/schemas/AssetSnapshotResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -574,7 +574,7 @@ paths:
             application/xml:
               schema:
                 $ref: '#/components/schemas/OpenRosaXFormResponse'
-          description: null
+          description: ''
         '404':
           description: No response body
   /api/v2/asset_snapshots/{uid_asset_snapshot}/xml_with_disclaimer/:
@@ -604,7 +604,7 @@ paths:
             application/xml:
               schema:
                 $ref: '#/components/schemas/OpenRosaXFormResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -653,7 +653,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedAssetSubscriptionResponseList'
-          description: null
+          description: ''
     post:
       operationId: api_v2_asset_subscriptions_create
       description: |
@@ -678,7 +678,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AssetSubscriptionResponse'
-          description: null
+          description: ''
         '400':
           content:
             application/json:
@@ -714,7 +714,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AssetSubscriptionResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -794,7 +794,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedAssetUsageResponseList'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -896,7 +896,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedAssetList'
-          description: null
+          description: ''
     post:
       operationId: api_v2_assets_create
       description: |
@@ -952,7 +952,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Asset'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -1013,7 +1013,7 @@ paths:
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
               schema:
                 $ref: '#/components/schemas/Asset'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -1073,7 +1073,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Asset'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -1303,7 +1303,7 @@ paths:
                     - uuid: aaaaaaaa-bbbb-cccc-dddd-eeeeffffffff
                     uid: qa123456789AbCdEfGhIjklm
                   summary: Automatic Qualitative Analysis - Any question
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -1471,7 +1471,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdvancedFeatureCreateResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -1654,7 +1654,7 @@ paths:
                     - uuid: aaaaaaaa-bbbb-cccc-dddd-eeeeffffffff
                     uid: qa123456789AbCdEfGhIjklm
                   summary: Automatic Qualitative Analysis - Any question
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -1914,7 +1914,7 @@ paths:
                     - uuid: aaaaaaaa-bbbb-cccc-dddd-eeeeffffffff
                     uid: qa123456789AbCdEfGhIjklm
                   summary: Automatic Qualitative Analysis - Any question
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -2096,7 +2096,7 @@ paths:
                       date_modified: '2026-05-05T09:02:00Z'
                       cancelled_by: null
                   summary: Bulk translation job list response
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -2291,7 +2291,7 @@ paths:
                     currently being processed, they are excluded from the new bulk
                     action and listed in `skipped_uuids`. The job proceeds for the
                     remaining eligible submissions.
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -2413,7 +2413,7 @@ paths:
                     date_modified: '2026-05-05T09:02:00Z'
                     cancelled_by: null
                   summary: Bulk translation job response
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -2549,7 +2549,7 @@ paths:
                   summary: Cancelled bulk translation job response
                   description: The cancelled response includes the user who cancelled
                     the job in `cancelled_by`.
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -2777,7 +2777,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ContentResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -2842,7 +2842,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedAssetCountResponseList'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -2882,6 +2882,7 @@ paths:
 
         * `start`: Index (zero-based) from which the results start
         * `limit`: Number of results per page <span class='label label-warning'>Maximum results per page cannot exceed  **1000**, unless changed by server configuration</span>
+        * `count` in the response is exact up to the server's limit (`limited_count_max_rows` in `/api/v2/environment/`), `"many"` past it, and `"unknown"` when counting takes too long. Use `next` to page through results.
 
         ```shell
         curl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?start=0&limit=10
@@ -2899,6 +2900,50 @@ paths:
         curl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={"__version__": "vWvkKzNE8xCtfApJvabfjG"}
         curl https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={"_submission_time": {"$gt": "2019-09-01T01:02:03"}}
         ```
+
+        ### Detect modified submissions
+        Each submission has a `_date_modified` timestamp, in the same format as
+        `_submission_time` (UTC, to the second, e.g. `2026-07-16T08:26:30+00:00`).
+        `_submission_time` is set when the submission is created and never changes.
+        `_date_modified` starts with the same value and is refreshed every time:
+
+        * the submission is edited (one at a time or in bulk);
+        * its validation status is changed or removed (one at a time or in bulk);
+        * an attachment is added to it or deleted from it.
+
+        Use it in `query` to retrieve only the submissions created or modified since a
+        previous request, instead of downloading all of them again:
+
+        ```shell
+        curl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={"_date_modified": {"$gte": "2026-07-16T08:26:30%2B00:00"}}
+        ```
+
+        `_date_modified` tells that a submission has changed. It is not an exact
+        cursor: several changes can happen within the same second, and a change can
+        become visible shortly after its timestamp. To keep an external copy of the
+        data up to date:
+
+        1. Download all the submissions once, without `_date_modified` in `query`, and
+           keep the highest `_date_modified` received.
+        2. On each later run, request the submissions whose `_date_modified` is greater
+           than **or equal to** (`$gte`) that value minus a few minutes.
+        3. Insert or replace the submissions received using their `_id`, since some of
+           them were already received in the previous run. Keep the highest
+           `_date_modified` for the next run.
+
+        Please note that:
+
+        * Values are compared as text. Pass a value in `query` the way it is returned,
+          in UTC, not converted to another time zone. In a URL, its `+` must be encoded
+          as `%2B`, otherwise it is read as a space.
+        * Submissions which have not been modified since `_date_modified` was
+          introduced return their `_submission_time` as `_date_modified`, and are not
+          matched by a `query` on `_date_modified` until their next modification. This
+          is why the first download must not filter on it.
+        * Deleted submissions are not reported. To detect them, compare the `_id`s of
+          the external copy with the ones returned with `fields=["_id"]`.
+        * Changes to `_supplementalDetails` (e.g. transcripts and translations) do not
+          refresh `_date_modified`.
 
         ### About the GeoJSON format
         Requesting the `geojson` format returns a `FeatureCollection` where each
@@ -2938,12 +2983,6 @@ paths:
           - geojson
           - json
           - xml
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: ID of the data (when applicable)
-        required: true
       - name: limit
         required: false
         in: query
@@ -2993,7 +3032,7 @@ paths:
             text/xml:
               schema:
                 $ref: '#/components/schemas/PaginatedDataResponseXMLList'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -3078,7 +3117,7 @@ paths:
             text/xml:
               schema:
                 $ref: '#/components/schemas/DataResponseXML'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -3172,7 +3211,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -3230,7 +3269,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EnketoEditResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -3299,7 +3338,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EnketoEditResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -3368,7 +3407,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EnketoEditResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -3435,7 +3474,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EnketoViewResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -3502,7 +3541,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EnketoViewResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -3555,7 +3594,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataValidationStatusUpdateResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -3606,7 +3645,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataValidationStatusUpdateResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -3970,7 +4009,7 @@ paths:
                             _uuid: 23232323-4545-6767-8989-010101010101
                             verified: false
                   summary: Automatic Qualitative Analysis – Failed response
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -4468,7 +4507,7 @@ paths:
                             _uuid: 23232323-4545-6767-8989-010101010101
                             verified: false
                   summary: Automatic Qualitative Analysis – Failed response
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -4763,12 +4802,6 @@ paths:
         *"group_1/sub_group_1/.../sub_group_n/question_1": "new value"*
       parameters:
       - in: path
-        name: id
-        schema:
-          type: integer
-        description: ID of the data (when applicable)
-        required: true
-      - in: path
         name: uid_asset
         schema:
           type: string
@@ -4790,7 +4823,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataBulkUpdateResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -4835,12 +4868,6 @@ paths:
 
         _Due to limitations with DRF-Spectacular current version, `DELETE` actions do not support showing a request body OR a response body. This is due to the 'vague' nature of the action which generally does *not* recommend the use of a payload. To still document this endpoint, example for the payload and response will be included but it will not be possible to test this endpoint. The HTTP code and the errors example are, for their part, factual and can be considered when working with the endpoint._
       parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        description: ID of the data (when applicable)
-        required: true
       - in: path
         name: uid_asset
         schema:
@@ -4965,7 +4992,7 @@ paths:
                   value:
                     accepted_count: 472
                   summary: Bulk accept response
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -5010,12 +5037,6 @@ paths:
         >        }
       parameters:
       - in: path
-        name: id
-        schema:
-          type: integer
-        description: ID of the data (when applicable)
-        required: true
-      - in: path
         name: uid_asset
         schema:
           type: string
@@ -5037,7 +5058,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataStatusesUpdate'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -5088,12 +5109,6 @@ paths:
         _Due to limitations with DRF-Spectacular current version, `DELETE` actions do not support showing a request body OR a response body. This is due to the 'vague' nature of the action which generally does *not* recommend the use of a payload. To still document this endpoint, example for the payload and response will be included but it will not be possible to test this endpoint. The HTTP code and the errors example are, for their part, factual and can be considered when working with the endpoint._
       parameters:
       - in: path
-        name: id
-        schema:
-          type: integer
-        description: ID of the data (when applicable)
-        required: true
-      - in: path
         name: uid_asset
         schema:
           type: string
@@ -5140,7 +5155,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DeploymentResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -5181,7 +5196,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DeploymentResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -5246,7 +5261,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DeploymentResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -5325,7 +5340,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedExportSettingResponseList'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -5404,7 +5419,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExportSettingResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -5459,7 +5474,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExportSettingResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -5506,7 +5521,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExportSettingResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -5693,7 +5708,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedExportResponseList'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -5775,7 +5790,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExportResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -5839,7 +5854,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExportResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -5962,7 +5977,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedFilesResponseList'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -6047,7 +6062,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FilesResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -6099,7 +6114,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FilesResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -6372,7 +6387,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedHistoryListResponseList'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -6418,7 +6433,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HistoryActionResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -6466,7 +6481,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/historyExportResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -6533,7 +6548,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedHookList'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -6609,7 +6624,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Hook'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -6662,7 +6677,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Hook'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -6713,7 +6728,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Hook'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -6865,7 +6880,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedHookLogList'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -6922,7 +6937,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HookLog'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -6990,7 +7005,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LogsRetryResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -7046,7 +7061,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HookRetryResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -7104,7 +7119,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedPairedDataResponseList'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -7156,7 +7171,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PairedDataResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -7209,7 +7224,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PairedDataResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -7256,7 +7271,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PairedDataResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -7349,7 +7364,7 @@ paths:
             application/xml:
               schema:
                 $ref: '#/components/schemas/ExternalResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/xml:
@@ -7386,7 +7401,7 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/PermissionAssignmentResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -7458,7 +7473,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PermissionAssignmentResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -7522,7 +7537,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PermissionAssignmentResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -7627,7 +7642,7 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/PermissionAssignmentResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -7760,7 +7775,7 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/PermissionAssignmentResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -7855,7 +7870,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReportResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -7928,7 +7943,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AssetValidContentResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -7982,7 +7997,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedVersionListResponseList'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -8024,7 +8039,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VersionRetrieveResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -8188,7 +8203,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AssetBulkResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -8216,7 +8231,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AssetListCount'
-          description: null
+          description: ''
   /api/v2/assets/hash/:
     get:
       operationId: api_v2_assets_hash_retrieve
@@ -8235,7 +8250,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HashResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -8263,7 +8278,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AssetMetadataResponse'
-          description: null
+          description: ''
   /api/v2/assets/minimal-list/:
     get:
       operationId: api_v2_assets_minimal_list_retrieve
@@ -8302,7 +8317,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedAssetMinimalListList'
-          description: null
+          description: ''
   /api/v2/audit-logs/:
     get:
       operationId: api_v2_audit_logs_list
@@ -8396,7 +8411,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedAuditLogResponseList'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -8501,7 +8516,7 @@ paths:
                     detail: If that email address needs confirming, a new confirmation
                       email has been sent to it.
                   summary: Request accepted
-          description: null
+          description: ''
         '429':
           content:
             application/json:
@@ -8537,7 +8552,7 @@ paths:
         - Global static lists (sectors, countries, interface languages, operational purposes).
         - Metadata configuration (available project and user metadata fields).
         - Features configurations (MFA, password entropy meter, custom guidance text).
-        - Sign-in and account creation branding (theme, logos, background and supporting image, supporting text) and behaviour (whether registration is open, whether a username is accepted at sign-in).
+        - Sign-in and account creation branding (theme, logos, server tag, background and supporting image, supporting text) and behaviour (whether registration is open, whether a username is accepted at sign-in).
         - Additional integrations and features (Stripe public key, ASR & MT enablement, Social apps).
         - Pagination behaviour (row limit past which list counts are capped).
       tags:
@@ -8552,7 +8567,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EnvironmentResponse'
-          description: null
+          description: ''
   /api/v2/imports/:
     get:
       operationId: api_v2_imports_list
@@ -8590,7 +8605,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedImportResponseList'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -8625,7 +8640,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ImportCreateResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -8683,7 +8698,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ImportResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -8727,6 +8742,8 @@ paths:
         ```
 
         Results are order by `featured` first (descending order), then by their name.
+
+        The services of a language are ordered by `priority` (lower values first), then by name.
       parameters:
       - name: limit
         required: false
@@ -8763,7 +8780,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedLanguageListList'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -8782,6 +8799,8 @@ paths:
         ## Retrieve one language
 
         * `code` - is the unique identifier of a specific language
+
+        The services of a language are ordered by `priority` (lower values first), then by name.
       parameters:
       - in: path
         name: code
@@ -8799,7 +8818,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Language'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -8858,7 +8877,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedOrganizationResponseList'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -8893,7 +8912,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrganizationResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -8932,7 +8951,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrganizationResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -9003,7 +9022,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedCustomAssetUsageList'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -9047,7 +9066,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedAssetList'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -9082,7 +9101,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AssetListCount'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -9138,7 +9157,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedAssetMinimalListList'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -9192,7 +9211,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedInviteResponseList'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -9236,7 +9255,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InviteCreateResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -9289,7 +9308,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InviteResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -9347,7 +9366,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InviteResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -9516,7 +9535,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedMemberListResponseList'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -9559,7 +9578,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MemberListResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -9610,7 +9629,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MemberListResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -9705,6 +9724,498 @@ paths:
                     detail: Invalid request
                   summary: Bad request
           description: ''
+  /api/v2/organizations/{uid_organization}/ownership-transfers/:
+    get:
+      operationId: api_v2_organizations_ownership_transfers_list
+      description: |
+        ## List Organization Ownership Transfers
+
+        * List ownership transfers for the current user and organization.
+        * Accessible by organization owner and administrators.
+        * Transfers can be filtered by `status` query parameter (e.g. `pending`, `accepted`, `declined`, `cancelled`).
+      parameters:
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page. Use with `start`.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: Deprecated alias of `start`.
+        schema:
+          type: integer
+      - name: start
+        required: false
+        in: query
+        description: The initial index from which to return the results. Use with
+          `limit`.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Filter ownership transfers by status (e.g. pending, accepted).
+      - in: path
+        name: uid_organization
+        schema:
+          type: string
+        description: UID of the organization
+        required: true
+      tags:
+      - User / team / organization / usage
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOrganizationOwnershipTransferList'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotFound:
+                  value:
+                    detail: Not found.
+                  summary: Not Found
+          description: ''
+    post:
+      operationId: api_v2_organizations_ownership_transfers_create
+      description: |
+        ## Initiate Organization Ownership Transfer
+
+        * Initiate a request to transfer organization ownership to another administrator.
+        * Only the current organization owner can initiate an ownership transfer.
+        * The recipient must be an active administrator within the same organization.
+        * The recipient can be identified by username or email.
+      parameters:
+      - in: path
+        name: uid_organization
+        schema:
+          type: string
+        description: UID of the organization
+        required: true
+      tags:
+      - User / team / organization / usage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationOwnershipTransfer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrganizationOwnershipTransfer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrganizationOwnershipTransfer'
+        required: true
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationOwnershipTransfer'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotFound:
+                  value:
+                    detail: Not found.
+                  summary: Not Found
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidation'
+              examples:
+                BadRequest:
+                  value:
+                    field_name:
+                    - Error message
+                  summary: Bad request
+          description: ''
+  /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/:
+    get:
+      operationId: api_v2_organizations_ownership_transfers_retrieve
+      description: |
+        ## Retrieve Organization Ownership Transfer
+
+        * Retrieve the details of an organization ownership transfer by UID.
+        * Accessible by the sender (owner) or recipient (invitee).
+      parameters:
+      - in: path
+        name: uid
+        schema:
+          type: string
+        description: UID of the ownership transfer
+        required: true
+      - in: path
+        name: uid_organization
+        schema:
+          type: string
+        description: UID of the organization
+        required: true
+      tags:
+      - User / team / organization / usage
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationOwnershipTransfer'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotFound:
+                  value:
+                    detail: Not found.
+                  summary: Not Found
+          description: ''
+  /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/accept/:
+    patch:
+      operationId: api_v2_organizations_ownership_transfers_accept_partial_update
+      description: |
+        ## Accept Organization Ownership Transfer
+
+        * Accept an organization ownership transfer request.
+        * Can only be accepted by the designated recipient (invitee).
+        * The recipient must still be an active administrator in the organization.
+        * The sender must still be the current owner of the organization at the time of acceptance.
+      parameters:
+      - in: path
+        name: uid
+        schema:
+          type: string
+        description: UID of the ownership transfer
+        required: true
+      - in: path
+        name: uid_organization
+        schema:
+          type: string
+        description: UID of the organization
+        required: true
+      tags:
+      - User / team / organization / usage
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationOwnershipTransfer'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotAuthenticated:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: Not authenticated
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                AccessDenied:
+                  value:
+                    detail: You do not have permission to perform this action.
+                  summary: Access Denied
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotFound:
+                  value:
+                    detail: Not found.
+                  summary: Not Found
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                BadRequest:
+                  value:
+                    detail: Transfer is not pending.
+                  summary: Bad Request
+          description: ''
+  /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/cancel/:
+    patch:
+      operationId: api_v2_organizations_ownership_transfers_cancel_partial_update
+      description: |
+        ## Cancel Organization Ownership Transfer
+
+        * Cancel a pending organization ownership transfer request.
+        * Can only be cancelled by the sender (current organization owner).
+      parameters:
+      - in: path
+        name: uid
+        schema:
+          type: string
+        description: UID of the ownership transfer
+        required: true
+      - in: path
+        name: uid_organization
+        schema:
+          type: string
+        description: UID of the organization
+        required: true
+      tags:
+      - User / team / organization / usage
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationOwnershipTransfer'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotAuthenticated:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: Not authenticated
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                AccessDenied:
+                  value:
+                    detail: You do not have permission to perform this action.
+                  summary: Access Denied
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotFound:
+                  value:
+                    detail: Not found.
+                  summary: Not Found
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                BadRequest:
+                  value:
+                    detail: Transfer is not pending.
+                  summary: Bad Request
+          description: ''
+  /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/decline/:
+    patch:
+      operationId: api_v2_organizations_ownership_transfers_decline_partial_update
+      description: |
+        ## Decline Organization Ownership Transfer
+
+        * Decline a pending organization ownership transfer request.
+        * Can only be declined by the designated recipient (invitee).
+      parameters:
+      - in: path
+        name: uid
+        schema:
+          type: string
+        description: UID of the ownership transfer
+        required: true
+      - in: path
+        name: uid_organization
+        schema:
+          type: string
+        description: UID of the organization
+        required: true
+      tags:
+      - User / team / organization / usage
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationOwnershipTransfer'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotAuthenticated:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: Not authenticated
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                AccessDenied:
+                  value:
+                    detail: You do not have permission to perform this action.
+                  summary: Access Denied
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotFound:
+                  value:
+                    detail: Not found.
+                  summary: Not Found
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                BadRequest:
+                  value:
+                    detail: Transfer is not pending.
+                  summary: Bad Request
+          description: ''
+  /api/v2/organizations/{uid_organization}/ownership-transfers/{uid}/resend/:
+    post:
+      operationId: api_v2_organizations_ownership_transfers_resend_create
+      description: |
+        ## Resend Organization Ownership Transfer Invitation
+
+        * Resend the invitation email for a pending organization ownership transfer.
+        * Can only be triggered by the sender (current organization owner).
+        * Rate-limited to prevent rapid repeated invitations.
+      parameters:
+      - in: path
+        name: uid
+        schema:
+          type: string
+        description: UID of the ownership transfer
+        required: true
+      - in: path
+        name: uid_organization
+        schema:
+          type: string
+        description: UID of the organization
+        required: true
+      tags:
+      - User / team / organization / usage
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationOwnershipTransfer'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                TooManyRequests:
+                  value:
+                    detail: Request was throttled. Expected available in 60 seconds.
+                  summary: Too many requests
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotAuthenticated:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: Not authenticated
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                AccessDenied:
+                  value:
+                    detail: You do not have permission to perform this action.
+                  summary: Access Denied
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotFound:
+                  value:
+                    detail: Not found.
+                  summary: Not Found
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                BadRequest:
+                  value:
+                    detail: Invitation cannot be resent.
+                  summary: Bad Request
+          description: ''
   /api/v2/organizations/{uid_organization}/service_usage/:
     get:
       operationId: api_v2_organizations_service_usage_retrieve
@@ -9736,7 +10247,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrganizationServiceUsageResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -9792,7 +10303,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedPermissionResponseList'
-          description: null
+          description: ''
   /api/v2/permissions/{codename}/:
     get:
       operationId: api_v2_permissions_retrieve
@@ -9816,7 +10327,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PermissionResponse'
-          description: null
+          description: ''
   /api/v2/project-history-logs/:
     get:
       operationId: api_v2_project_history_logs_list
@@ -10042,7 +10553,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedProjectHistoryLogResponseList'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -10083,7 +10594,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExportHistoryResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -10125,7 +10636,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExportHistoryResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -10197,7 +10708,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedProjectInviteResponseList'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -10234,7 +10745,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProjectInviteResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -10282,7 +10793,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProjectInviteResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -10343,7 +10854,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProjectInviteResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -10446,7 +10957,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TransferListResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -10516,7 +11027,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedProjectViewListResponseList'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -10550,7 +11061,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProjectViewListResponse'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -10604,7 +11115,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProjectViewExportResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -10679,7 +11190,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProjectViewExportCreateResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -10768,7 +11279,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedProjectViewAssetResponseList'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -10825,7 +11336,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AssetListCount'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -10880,7 +11391,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedAssetMinimalListList'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -10924,7 +11435,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedProjectViewUserResponseList'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -11670,7 +12181,7 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/ServiceUsageResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -11681,6 +12192,77 @@ paths:
                   value:
                     detail: Authentication credentials were not provided.
                   summary: Not authenticated
+          description: ''
+  /api/v2/social-accounts/provisioning/:
+    post:
+      operationId: api_v2_social_accounts_provisioning_create
+      description: |
+        ## Check social account provisioning status
+
+        Polls whether background SCIM user provisioning has completed for an ongoing single sign-on (SSO) login flow.
+
+        When a first-time user authenticates via a SCIM-enabled Identity Provider, the browser is redirected to the provisioning wait screen while Keycloak or Okta asynchronously provisions the account in Kobo via SCIM. The client polls this endpoint to detect when the account has been provisioned and complete the login.
+
+        ### Session Requirement
+        Requires an active browser session with the pending `scim_pending_sociallogin` state generated during the OIDC callback. If no pending provisioning session exists or it has expired, the endpoint responds with `200 OK` and `expired: true` (never `401 Unauthorized`).
+
+        ### Timeout Behavior
+        The pending provisioning state expires after 60 seconds (`SCIM_PROVISIONING_TIMEOUT`). If SCIM provisioning does not arrive within this window, the pending session is cleared and the endpoint returns `expired: true`.
+
+        Examples:
+        ```shell
+          curl -X POST https://kf.kobotoolbox.org/api/v2/social-accounts/provisioning/ \
+               -H "Cookie: sessionid=...; csrftoken=..." \
+               -H "X-CSRFToken: ..."
+        ```
+
+        > Response 200 (Waiting for SCIM)
+        ```json
+        {
+            "ready": false,
+            "expired": false,
+            "redirect_url": null
+        }
+        ```
+
+        > Response 200 (Account Provisioned & Logged In)
+        ```json
+        {
+            "ready": true,
+            "expired": false,
+            "redirect_url": "/",
+            "verification_email": null
+        }
+        ```
+
+        > Response 200 (Account Provisioned, Waiting on Email Verification)
+        ```json
+        {
+            "ready": true,
+            "expired": false,
+            "redirect_url": "/accounts/confirm-email/",
+            "verification_email": "user@example.com"
+        }
+        ```
+
+        > Response 200 (Timed Out)
+        ```json
+        {
+            "ready": false,
+            "expired": true,
+            "redirect_url": null
+        }
+        ```
+      tags:
+      - Authentication
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialAccountProvisioningResponse'
           description: ''
   /api/v2/social-apps/{provider_id}/:
     get:
@@ -11732,7 +12314,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SocialAppDetail'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -11873,6 +12455,72 @@ paths:
                 $ref: '#/components/schemas/CheckoutLink'
           description: ''
   /api/v2/stripe/customer-portal:
+    get:
+      operationId: api_v2_stripe_customer_portal_retrieve
+      parameters:
+      - in: query
+        name: organization_id
+        schema:
+          type: string
+        description: Organization ID (starts with org)
+        required: true
+      tags:
+      - Other
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerBillingDetailsResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotAuthenticated:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: Not authenticated
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                AccessDenied:
+                  value:
+                    detail: You do not have permission to perform this action.
+                  summary: Access Denied
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotFound:
+                  value:
+                    detail: Not found.
+                  summary: Not Found
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidation'
+              examples:
+                BadRequest:
+                  value:
+                    field_name:
+                    - Error message
+                  summary: Bad request
+          description: ''
     post:
       operationId: api_v2_stripe_customer_portal_create
       tags:
@@ -11892,7 +12540,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CustomerPortalPostResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -12041,7 +12689,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedSubscriptionList'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -12111,7 +12759,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedTagListResponseList'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -12141,7 +12789,7 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/TermsOfServiceResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -12175,7 +12823,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TermsOfServiceResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -12206,7 +12854,9 @@ paths:
 
         Search can be made with `q` parameter to search for the term in names and codes.
 
-        Results are order by name.
+        Results are ordered by priority (lower values first), then by name.
+
+        Each service exposes `action_id`: the ID of the action to call to use it, or `null` when no action handles it.
       parameters:
       - name: limit
         required: false
@@ -12242,7 +12892,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedTranscriptionServiceList'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -12278,7 +12928,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TranscriptionService'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -12304,13 +12954,14 @@ paths:
   /api/v2/translation-services/:
     get:
       operationId: api_v2_translation_services_list
-      description: |+
+      description: |
         ## List the translation services accessible to requesting (authenticated) user.
 
         Search can be made with `q` parameter to search for the term in names and codes.
 
-        Results are ordered by name.
+        Results are ordered by priority (lower values first), then by name.
 
+        Each service exposes `action_id`: the ID of the action to call to use it, or `null` when no action handles it.
       parameters:
       - name: limit
         required: false
@@ -12346,7 +12997,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedTranslationServiceList'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -12394,7 +13045,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TranslationService'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -12599,7 +13250,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedUserReportsListResponseList'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -12683,7 +13334,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedUserListResponseList'
-          description: null
+          description: ''
         '403':
           content:
             application/json:
@@ -12721,7 +13372,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserRetrieveResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -12732,6 +13383,26 @@ paths:
                   value:
                     detail: Not found.
                   summary: Not Found
+          description: ''
+  /logout/:
+    post:
+      operationId: logout_create
+      description: |
+        ## Log out current user session
+
+        Log out the current user session and return a redirect URL if any was configured for the IdP used to log in.
+      tags:
+      - User / team / organization / usage
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
           description: ''
   /me/:
     get:
@@ -12749,7 +13420,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MeListResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -12787,7 +13458,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MeListResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -12866,6 +13537,153 @@ paths:
                     - Error message
                   summary: Bad request
           description: ''
+  /me/asset-settings/{uid_asset}/{display_type}/:
+    get:
+      operationId: me_asset_settings_retrieve
+      description: |
+        ## Retrieve frontend settings for current user. Create if none present.
+      parameters:
+      - in: path
+        name: display_type
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: uid_asset
+        schema:
+          type: string
+        required: true
+      tags:
+      - User / team / organization / usage
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAssetSettings'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotAuthenticated:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: Not authenticated
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotFound:
+                  value:
+                    detail: Not found.
+                  summary: Not Found
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAssetSettings'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidation'
+              examples:
+                BadRequest:
+                  value:
+                    field_name:
+                    - Error message
+                  summary: Bad request
+          description: ''
+    put:
+      operationId: me_asset_settings_update
+      description: |
+        ## Update frontend settings for current user. Create if none present.
+      parameters:
+      - in: path
+        name: display_type
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: uid_asset
+        schema:
+          type: string
+        required: true
+      tags:
+      - User / team / organization / usage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserAssetSettingsCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UserAssetSettingsCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UserAssetSettingsCreateRequest'
+        required: true
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAssetSettings'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotAuthenticated:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: Not authenticated
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotFound:
+                  value:
+                    detail: Not found.
+                  summary: Not Found
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidation'
+              examples:
+                BadRequest:
+                  value:
+                    field_name:
+                    - Error message
+                  summary: Bad request
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAssetSettings'
+          description: ''
   /me/emails/:
     get:
       operationId: me_emails_list
@@ -12902,7 +13720,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedEmailAddressList'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -13037,7 +13855,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EmailAddress'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -13127,7 +13945,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedSocialAccountList'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -13167,7 +13985,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SocialAccount'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -13247,42 +14065,6 @@ paths:
                     detail: Not found.
                   summary: Not Found
           description: ''
-  /api/v2/allauth/browser/v1/config:
-    get:
-      summary: Get configuration
-      tags:
-      - Authentication (Allauth Headless)
-      description: |
-        There are many configuration options that alter the functionality
-        and behavior of django-allauth, some of which can also impact the
-        frontend. Therefore, relevant configuration options are exposed via
-        this endpoint. The data returned is not user/authentication
-        dependent. Hence, it suffices to only fetch this data once at boot
-        time of your application.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      responses:
-        '200':
-          $ref: '#/components/responses/Configuration'
-      operationId: api_v2_allauth_browser_v1_config_get
-  /api/v2/allauth/app/v1/config:
-    get:
-      summary: Get configuration
-      tags:
-      - Authentication (Allauth Headless)
-      description: |
-        There are many configuration options that alter the functionality
-        and behavior of django-allauth, some of which can also impact the
-        frontend. Therefore, relevant configuration options are exposed via
-        this endpoint. The data returned is not user/authentication
-        dependent. Hence, it suffices to only fetch this data once at boot
-        time of your application.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      responses:
-        '200':
-          $ref: '#/components/responses/Configuration'
-      operationId: api_v2_allauth_app_v1_config_get
   /api/v2/allauth/browser/v1/auth/login:
     post:
       tags:
@@ -13290,8 +14072,6 @@ paths:
       summary: Login
       description: |
         Login using a username-password or email-password combination.
-      parameters:
-      - $ref: '#/components/parameters/Client'
       requestBody:
         $ref: '#/components/requestBodies/Login'
       responses:
@@ -13328,51 +14108,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConflictResponse'
       operationId: api_v2_allauth_browser_v1_auth_login_post
-  /api/v2/allauth/app/v1/auth/login:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Login
-      description: |
-        Login using a username-password or email-password combination.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      requestBody:
-        $ref: '#/components/requestBodies/Login'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPassword'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmail'
-                password_mismatch:
-                  $ref: '#/components/examples/PasswordMismatch'
-        '401':
-          description: |
-            Not authenticated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                pending_email:
-                  $ref: '#/components/examples/UnauthenticatedPendingEmailVerification'
-                pending_2fa:
-                  $ref: '#/components/examples/UnauthenticatedPending2FA'
-        '409':
-          description: |
-            Conflict. For example, when logging in when a user is already logged in.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_login_post
   /api/v2/allauth/browser/v1/auth/signup:
     post:
       tags:
@@ -13383,8 +14118,6 @@ paths:
         required depends on the configuration of django-allauth. Additionally,
         if a custom signup form is used there may be other custom properties
         required.
-      parameters:
-      - $ref: '#/components/parameters/Client'
       requestBody:
         $ref: '#/components/requestBodies/Signup'
       responses:
@@ -13425,58 +14158,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConflictResponse'
       operationId: api_v2_allauth_browser_v1_auth_signup_post
-  /api/v2/allauth/app/v1/auth/signup:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Signup
-      description: |
-        Whether or not `username`, `email`, `phone` or combination of those are
-        required depends on the configuration of django-allauth. Additionally,
-        if a custom signup form is used there may be other custom properties
-        required.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      requestBody:
-        $ref: '#/components/requestBodies/Signup'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPassword'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmail'
-        '401':
-          description: |
-            Not authenticated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                pending_email:
-                  $ref: '#/components/examples/UnauthenticatedPendingEmailVerification'
-        '403':
-          description: |
-            Forbidden. For example, when signup is closed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForbiddenResponse'
-        '409':
-          description: |
-            Conflict. For example, when signing up while user is logged in.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_signup_post
   /api/v2/allauth/browser/v1/auth/email/verify:
     get:
       tags:
@@ -13487,7 +14168,6 @@ paths:
         the user by email.
       parameters:
       - $ref: '#/components/parameters/EmailVerificationKey'
-      - $ref: '#/components/parameters/Client'
       responses:
         '200':
           $ref: '#/components/responses/EmailVerificationInfo'
@@ -13525,7 +14205,6 @@ paths:
         in. For example, in case `ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION` is set to
         `False`, a 401 is returned when verifying as part of login/signup.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       requestBody:
         $ref: '#/components/requestBodies/VerifyEmail'
@@ -13552,245 +14231,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConflictResponse'
       operationId: api_v2_allauth_browser_v1_auth_email_verify_post
-  /api/v2/allauth/app/v1/auth/email/verify:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Get email verification information
-      description: |
-        Obtain email verification information, given the token that was sent to
-        the user by email.
-      parameters:
-      - $ref: '#/components/parameters/EmailVerificationKey'
-      - $ref: '#/components/parameters/Client'
-      responses:
-        '200':
-          $ref: '#/components/responses/EmailVerificationInfo'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmailVerificationKey'
-        '409':
-          description: |
-            Conflict. The email verification (by code) flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_email_verify_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Verify an email
-      description: |
-        Complete the email verification process. Depending on the configuration,
-        email addresses are either verified by opening a link that is sent to
-        their email address, or, by inputting a code that is sent. On the API,
-        both cases are handled identically. Meaning, the required key is either
-        the one from the link, or, the code itself.
-
-        Note that a status code of 401 does not imply failure. It indicates that
-        the email verification was successful, yet, the user is still not signed
-        in. For example, in case `ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION` is set to
-        `False`, a 401 is returned when verifying as part of login/signup.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/VerifyEmail'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmailVerificationKey'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '409':
-          description: |
-            Conflict. The email verification (by code) flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_email_verify_post
-  /api/v2/allauth/browser/v1/auth/email/verify/resend:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Resend email verification code
-      description: |
-        Requests a new email verification code.
-        Requires `ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_RESEND = True`.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '409':
-          description: |
-            Conflict. The email verification (by code) flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-      operationId: api_v2_allauth_browser_v1_auth_email_verify_resend_post
-  /api/v2/allauth/app/v1/auth/email/verify/resend:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Resend email verification code
-      description: |
-        Requests a new email verification code.
-        Requires `ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_RESEND = True`.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '409':
-          description: |
-            Conflict. The email verification (by code) flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-      operationId: api_v2_allauth_app_v1_auth_email_verify_resend_post
-  /api/v2/allauth/browser/v1/auth/phone/verify:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Verify a phone number
-      description: |
-        Complete the phone number verification process. Note that a status code
-        of 401 does not imply failure. It merely indicates that the phone number
-        verification was successful, yet, the user is still not signed in.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/VerifyPhone'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '409':
-          description: |
-            Conflict. The phone verification flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_browser_v1_auth_phone_verify_post
-  /api/v2/allauth/app/v1/auth/phone/verify:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Verify a phone number
-      description: |
-        Complete the phone number verification process. Note that a status code
-        of 401 does not imply failure. It merely indicates that the phone number
-        verification was successful, yet, the user is still not signed in.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/VerifyPhone'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '409':
-          description: |
-            Conflict. The phone verification flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_phone_verify_post
-  /api/v2/allauth/browser/v1/auth/phone/verify/resend:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Resend phone number verification code
-      description: |
-        Requests a new phone number verification code.
-        Requires `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_RESEND = True`.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '409':
-          description: |
-            Conflict. The phone verification flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-      operationId: api_v2_allauth_browser_v1_auth_phone_verify_resend_post
-  /api/v2/allauth/app/v1/auth/phone/verify/resend:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Resend phone number verification code
-      description: |
-        Requests a new phone number verification code.
-        Requires `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_RESEND = True`.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '409':
-          description: |
-            Conflict. The phone verification flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-      operationId: api_v2_allauth_app_v1_auth_phone_verify_resend_post
   /api/v2/allauth/browser/v1/auth/reauthenticate:
     post:
       tags:
@@ -13804,7 +14244,6 @@ paths:
         with ID `reauthenticate`, which allows for the user to input the
         password. This is the endpoint related towards that flow.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       requestBody:
         $ref: '#/components/requestBodies/Reauthenticate'
@@ -13821,36 +14260,6 @@ paths:
                 invalid_email:
                   $ref: '#/components/examples/IncorrectPassword'
       operationId: api_v2_allauth_browser_v1_auth_reauthenticate_post
-  /api/v2/allauth/app/v1/auth/reauthenticate:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Reauthenticate
-      description: |
-        In order to safeguard the account, some actions require the user to be
-        recently authenticated.  If you try to perform such an action without
-        having been recently authenticated, a `401` status is returned, listing
-        flows that can be performed to reauthenticate. One such flow is the flow
-        with ID `reauthenticate`, which allows for the user to input the
-        password. This is the endpoint related towards that flow.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/Reauthenticate'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPassword'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/IncorrectPassword'
-      operationId: api_v2_allauth_app_v1_auth_reauthenticate_post
   /api/v2/allauth/browser/v1/auth/password/request:
     post:
       summary: Request password
@@ -13868,8 +14277,6 @@ paths:
         receive a 200 on a successful password reset request.
       tags:
       - Authentication (Allauth Headless)
-      parameters:
-      - $ref: '#/components/parameters/Client'
       requestBody:
         $ref: '#/components/requestBodies/RequestPassword'
       responses:
@@ -13888,43 +14295,6 @@ paths:
         '401':
           $ref: '#/components/responses/Authentication'
       operationId: api_v2_allauth_browser_v1_auth_password_request_post
-  /api/v2/allauth/app/v1/auth/password/request:
-    post:
-      summary: Request password
-      description: |
-        Initiates the password reset procedure. Depending on whether or not
-        `ACCOUNT_PASSWORD_RESET_BY_CODE_ENABLED` is `True`, the procedure is
-        either stateless or stateful.
-
-        In case codes are used, it is stateful, and a new
-        `password_reset_by_code` flow is started. In this case, on a successful
-        password reset request, you will receive a 401 indicating the pending
-        status of this flow.
-
-        In case password reset is configured to use (stateless) links, you will
-        receive a 200 on a successful password reset request.
-      tags:
-      - Authentication (Allauth Headless)
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      requestBody:
-        $ref: '#/components/requestBodies/RequestPassword'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmail'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_app_v1_auth_password_request_post
   /api/v2/allauth/browser/v1/auth/password/reset:
     get:
       summary: Get password reset information
@@ -13938,7 +14308,6 @@ paths:
       tags:
       - Authentication (Allauth Headless)
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/PasswordResetKey'
       responses:
         '200':
@@ -13972,8 +14341,6 @@ paths:
         401.
       tags:
       - Authentication (Allauth Headless)
-      parameters:
-      - $ref: '#/components/parameters/Client'
       requestBody:
         $ref: '#/components/requestBodies/ResetPassword'
       responses:
@@ -13998,79 +14365,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConflictResponse'
       operationId: api_v2_allauth_browser_v1_auth_password_reset_post
-  /api/v2/allauth/app/v1/auth/password/reset:
-    get:
-      summary: Get password reset information
-      description: |
-        Used to obtain information on and validate a password reset key.  The
-        key passed is either the key encoded in the password reset URL that the
-        user has received per email, or, the password reset code in case of
-        `ACCOUNT_PASSWORD_RESET_BY_CODE_ENABLED`. Note that in case of a code,
-        the number of requests you can make is limited (by
-        `ACCOUNT_PASSWORD_RESET_BY_CODE_MAX_ATTEMPTS`).
-      tags:
-      - Authentication (Allauth Headless)
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/PasswordResetKey'
-      responses:
-        '200':
-          $ref: '#/components/responses/PasswordResetInfo'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                password_reset_key_invalid:
-                  $ref: '#/components/examples/InvalidPasswordResetKey'
-        '409':
-          description: |
-            Conflict. There is no password reset (by code) flow pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_password_reset_get
-    post:
-      summary: Reset password
-      description: |
-        Perform the password reset, by handing over the password reset key and
-        the new password. After successfully completing the password reset, the
-        user is either logged in (in case `ACCOUNT_LOGIN_ON_PASSWORD_RESET` is
-        `True`), or, the user will need to proceed to the login page.  In case
-        of the former, a `200` status code is returned, in case of the latter a
-        401.
-      tags:
-      - Authentication (Allauth Headless)
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      requestBody:
-        $ref: '#/components/requestBodies/ResetPassword'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPassword'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmail'
-        '401':
-          $ref: '#/components/responses/Authentication'
-        '409':
-          description: |
-            Conflict. There is no password reset (by code) flow pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_password_reset_post
   /api/v2/allauth/browser/v1/auth/provider/redirect:
     post:
       tags:
@@ -14093,102 +14387,6 @@ paths:
                 type: string
               description: The redirect URL.
       operationId: api_v2_allauth_browser_v1_auth_provider_redirect_post
-  /api/v2/allauth/browser/v1/auth/provider/token:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Provider token
-      description: |
-        Authenticates with a third-party provider using provider tokens received
-        by other means. For example, in case of a mobile app, the authentication
-        flow runs completely on the device itself, without any interaction with
-        the API. Then, when the (device) authentication completes and the mobile
-        app receives an access and/or ID token, it can hand over these tokens
-        via this endpoint to authenticate on the server.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/ProviderToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_token:
-                  $ref: '#/components/examples/InvalidProviderToken'
-        '401':
-          description: Not authenticated, more steps are required to be completed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                unauthenticated_pending_2fa:
-                  $ref: '#/components/examples/UnauthenticatedPending2FA'
-                unauthenticated_pending_email_verification:
-                  $ref: '#/components/examples/UnauthenticatedPendingEmailVerification'
-        '403':
-          description: |
-            Forbidden. For example, when signup is closed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForbiddenResponse'
-      operationId: api_v2_allauth_browser_v1_auth_provider_token_post
-  /api/v2/allauth/app/v1/auth/provider/token:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Provider token
-      description: |
-        Authenticates with a third-party provider using provider tokens received
-        by other means. For example, in case of a mobile app, the authentication
-        flow runs completely on the device itself, without any interaction with
-        the API. Then, when the (device) authentication completes and the mobile
-        app receives an access and/or ID token, it can hand over these tokens
-        via this endpoint to authenticate on the server.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/ProviderToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_token:
-                  $ref: '#/components/examples/InvalidProviderToken'
-        '401':
-          description: Not authenticated, more steps are required to be completed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                unauthenticated_pending_2fa:
-                  $ref: '#/components/examples/UnauthenticatedPending2FA'
-                unauthenticated_pending_email_verification:
-                  $ref: '#/components/examples/UnauthenticatedPendingEmailVerification'
-        '403':
-          description: |
-            Forbidden. For example, when signup is closed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForbiddenResponse'
-      operationId: api_v2_allauth_app_v1_auth_provider_token_post
   /api/v2/allauth/browser/v1/auth/provider/signup:
     get:
       tags:
@@ -14201,8 +14399,6 @@ paths:
         the missing data before the user is fully signed up and authenticated.
         The information available so far, such as the pending provider account,
         can be retrieved via this endpoint.
-      parameters:
-      - $ref: '#/components/parameters/Client'
       responses:
         '200':
           $ref: '#/components/responses/ProviderSignup'
@@ -14223,8 +14419,6 @@ paths:
         insufficient information received from the provider to automatically
         complete the signup process, an additional step is needed to complete
         the missing data before the user is fully signed up and authenticated.
-      parameters:
-      - $ref: '#/components/parameters/Client'
       requestBody:
         $ref: '#/components/requestBodies/ProviderSignup'
       responses:
@@ -14263,80 +14457,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConflictResponse'
       operationId: api_v2_allauth_browser_v1_auth_provider_signup_post
-  /api/v2/allauth/app/v1/auth/provider/signup:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Provider signup information
-      description: |
-        If, while signing up using a third-party provider account, there is
-        insufficient information received from the provider to automatically
-        complete the signup process, an additional step is needed to complete
-        the missing data before the user is fully signed up and authenticated.
-        The information available so far, such as the pending provider account,
-        can be retrieved via this endpoint.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      responses:
-        '200':
-          $ref: '#/components/responses/ProviderSignup'
-        '409':
-          description: |
-            Conflict. The provider signup flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_provider_signup_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Provider signup
-      description: |
-        If, while signing up using a third-party provider account, there is
-        insufficient information received from the provider to automatically
-        complete the signup process, an additional step is needed to complete
-        the missing data before the user is fully signed up and authenticated.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      requestBody:
-        $ref: '#/components/requestBodies/ProviderSignup'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmail'
-        '401':
-          description: Not authenticated, more steps are required to be completed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                unauthenticated_pending_email_verification:
-                  $ref: '#/components/examples/UnauthenticatedPendingEmailVerification'
-        '403':
-          description: |
-            Forbidden. For example, when signup is closed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForbiddenResponse'
-        '409':
-          description: |
-            Conflict. The provider signup flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_provider_signup_post
   /api/v2/allauth/browser/v1/auth/2fa/authenticate:
     post:
       tags:
@@ -14347,7 +14467,6 @@ paths:
         flows has ID `mfa_authenticate`, that indicates that the Two-Factor Authentication stage needs to
         be completed.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       requestBody:
         $ref: '#/components/requestBodies/MFAAuthenticate'
@@ -14366,35 +14485,6 @@ paths:
         '401':
           $ref: '#/components/responses/Authentication'
       operationId: api_v2_allauth_browser_v1_auth_2fa_authenticate_post
-  /api/v2/allauth/app/v1/auth/2fa/authenticate:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Two-factor authentication
-      description: |
-        If, during authentication,  a response with status 401 is encountered where one of the pending
-        flows has ID `mfa_authenticate`, that indicates that the Two-Factor Authentication stage needs to
-        be completed.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/MFAAuthenticate'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPasswordAnd2FA'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/InvalidAuthenticatorCode'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_app_v1_auth_2fa_authenticate_post
   /api/v2/allauth/browser/v1/auth/2fa/reauthenticate:
     post:
       tags:
@@ -14409,7 +14499,6 @@ paths:
         authenticator code (e.g. TOTP or recovery code). This is the endpoint
         related towards that flow.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       requestBody:
         $ref: '#/components/requestBodies/MFAAuthenticate'
@@ -14426,126 +14515,12 @@ paths:
                 invalid_code:
                   $ref: '#/components/examples/InvalidAuthenticatorCode'
       operationId: api_v2_allauth_browser_v1_auth_2fa_reauthenticate_post
-  /api/v2/allauth/app/v1/auth/2fa/reauthenticate:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Reauthenticate using 2FA
-      description: |
-        In order to safeguard the account, some actions require the user to be
-        recently authenticated.  If you try to perform such an action without
-        having been recently authenticated, a `401` status is returned, listing
-        flows that can be performed to reauthenticate. One such flow is the flow
-        with ID `mfa_reauthenticate`, which allows for the user to input an
-        authenticator code (e.g. TOTP or recovery code). This is the endpoint
-        related towards that flow.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/MFAAuthenticate'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPasswordAnd2FA'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/InvalidAuthenticatorCode'
-      operationId: api_v2_allauth_app_v1_auth_2fa_reauthenticate_post
-  /api/v2/allauth/browser/v1/auth/code/confirm:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Confirm login code
-      description: |
-        Use this endpoint to pass along the received "special" login code.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      requestBody:
-        $ref: '#/components/requestBodies/ConfirmLoginCode'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByCode'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/InvalidAuthenticatorCode'
-        '401':
-          description: |
-            Not authenticated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                unauthenticated_pending_2fa:
-                  $ref: '#/components/examples/UnauthenticatedPending2FA'
-        '409':
-          description: |
-            Conflict. The "login by code" flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_browser_v1_auth_code_confirm_post
-  /api/v2/allauth/app/v1/auth/code/confirm:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Confirm login code
-      description: |
-        Use this endpoint to pass along the received "special" login code.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      requestBody:
-        $ref: '#/components/requestBodies/ConfirmLoginCode'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByCode'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/InvalidAuthenticatorCode'
-        '401':
-          description: |
-            Not authenticated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                unauthenticated_pending_2fa:
-                  $ref: '#/components/examples/UnauthenticatedPending2FA'
-        '409':
-          description: |
-            Conflict. The "login by code" flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_code_confirm_post
   /api/v2/allauth/browser/v1/account/providers:
     get:
       tags:
       - Authentication (Allauth Headless)
       summary: List the connected third-party provider accounts
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '200':
@@ -14562,7 +14537,6 @@ paths:
         would leave the account unusable. For example, if no password was
         set up yet.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       requestBody:
         $ref: '#/components/requestBodies/ProviderAccount'
@@ -14581,177 +14555,12 @@ paths:
                 no_email:
                   $ref: '#/components/examples/DisconnectNotAllowedNoVerifiedEmail'
       operationId: api_v2_allauth_browser_v1_account_providers_delete
-  /api/v2/allauth/app/v1/account/providers:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: List the connected third-party provider accounts
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/ProviderAccounts'
-      operationId: api_v2_allauth_app_v1_account_providers_get
-    delete:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: |
-        Disconnect a third-party provider account
-      description: |
-        Disconnect a third-party provider account, returning the remaining
-        accounts that are still connected. The disconnect is not allowed if it
-        would leave the account unusable. For example, if no password was
-        set up yet.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/ProviderAccount'
-      responses:
-        '200':
-          $ref: '#/components/responses/ProviderAccounts'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                no_password:
-                  $ref: '#/components/examples/DisconnectNotAllowedNoPassword'
-                no_email:
-                  $ref: '#/components/examples/DisconnectNotAllowedNoVerifiedEmail'
-      operationId: api_v2_allauth_app_v1_account_providers_delete
-  /api/v2/allauth/browser/v1/account/phone:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Get the phone number
-      description: |
-        Retrieves the phone number of the account, if any. Note that while the
-        endpoint returns a list of phone numbers, at most one entry is returned.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/PhoneNumbers'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_browser_v1_account_phone_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: |
-        Change the phone number
-      description: |
-        The following functionality is available:
-
-        - Initiate the phone number change process for signed in users.
-        - Change to a new phone number during the phone number verification
-          process at signup for unauthenticated users. Note that this requires:
-          `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_CHANGE = True`.
-
-        In both cases, after posting a new phone number, proceed with the phone
-        verification endpoint to confirm the change of the phone number by
-        posting the verification code.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/Phone'
-      responses:
-        '202':
-          description: Phone number change process initiated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PhoneNumberChangeResponse'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/AuthenticationOrReauthentication'
-        '409':
-          description: |
-            Conflict. For example, when no user is authenticated and no phone verification flow is pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_browser_v1_account_phone_post
-  /api/v2/allauth/app/v1/account/phone:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Get the phone number
-      description: |
-        Retrieves the phone number of the account, if any. Note that while the
-        endpoint returns a list of phone numbers, at most one entry is returned.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/PhoneNumbers'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_app_v1_account_phone_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: |
-        Change the phone number
-      description: |
-        The following functionality is available:
-
-        - Initiate the phone number change process for signed in users.
-        - Change to a new phone number during the phone number verification
-          process at signup for unauthenticated users. Note that this requires:
-          `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_CHANGE = True`.
-
-        In both cases, after posting a new phone number, proceed with the phone
-        verification endpoint to confirm the change of the phone number by
-        posting the verification code.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/Phone'
-      responses:
-        '202':
-          description: Phone number change process initiated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PhoneNumberChangeResponse'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/AuthenticationOrReauthentication'
-        '409':
-          description: |
-            Conflict. For example, when no user is authenticated and no phone verification flow is pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_account_phone_post
   /api/v2/allauth/browser/v1/account/authenticators:
     get:
       tags:
       - Authentication (Allauth Headless)
       summary: List authenticators
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '200':
@@ -14761,22 +14570,6 @@ paths:
         '410':
           $ref: '#/components/responses/SessionGone'
       operationId: api_v2_allauth_browser_v1_account_authenticators_get
-  /api/v2/allauth/app/v1/account/authenticators:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: List authenticators
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticators'
-        '401':
-          $ref: '#/components/responses/Authentication'
-        '410':
-          $ref: '#/components/responses/SessionGone'
-      operationId: api_v2_allauth_app_v1_account_authenticators_get
   /api/v2/allauth/browser/v1/account/authenticators/totp:
     get:
       tags:
@@ -14785,7 +14578,6 @@ paths:
       description: |
         Retrieve the information about the current TOTP authenticator, if any.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '404':
@@ -14804,7 +14596,6 @@ paths:
         application which was generated using the TOTP authenticator secret
         retrieved from the TOTP authenticator status endpoint.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       requestBody:
         $ref: '#/components/requestBodies/SetupTOTP'
@@ -14833,7 +14624,6 @@ paths:
         Deactivates TOTP authentication. If the user authentication is not
         sufficiently recent, a reauthentication flow (`401`) will is presented.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '200':
@@ -14841,70 +14631,6 @@ paths:
         '401':
           $ref: '#/components/responses/ReauthenticationRequired'
       operationId: api_v2_allauth_browser_v1_account_authenticators_totp_delete
-  /api/v2/allauth/app/v1/account/authenticators/totp:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: TOTP authenticator status
-      description: |
-        Retrieve the information about the current TOTP authenticator, if any.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '404':
-          $ref: '#/components/responses/TOTPAuthenticatorNotFound'
-        '200':
-          $ref: '#/components/responses/TOTPAuthenticator'
-        '409':
-          $ref: '#/components/responses/AddAuthenticatorConflict'
-      operationId: api_v2_allauth_app_v1_account_authenticators_totp_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Activate TOTP
-      description: |
-        The code should be provided from the consuming TOTP authenticator
-        application which was generated using the TOTP authenticator secret
-        retrieved from the TOTP authenticator status endpoint.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/SetupTOTP'
-      responses:
-        '200':
-          $ref: '#/components/responses/TOTPAuthenticator'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/InvalidAuthenticatorCode'
-        '401':
-          $ref: '#/components/responses/ReauthenticationRequired'
-        '409':
-          $ref: '#/components/responses/AddAuthenticatorConflict'
-      operationId: api_v2_allauth_app_v1_account_authenticators_totp_post
-    delete:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Deactivate TOTP
-      description: |
-        Deactivates TOTP authentication. If the user authentication is not
-        sufficiently recent, a reauthentication flow (`401`) will is presented.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '401':
-          $ref: '#/components/responses/ReauthenticationRequired'
-      operationId: api_v2_allauth_app_v1_account_authenticators_totp_delete
   /api/v2/allauth/browser/v1/account/authenticators/recovery-codes:
     get:
       tags:
@@ -14913,7 +14639,6 @@ paths:
       description: |
         List recovery codes.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '200':
@@ -14928,7 +14653,6 @@ paths:
       - Authentication (Allauth Headless)
       summary: Regenerate recovery codes
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '400':
@@ -14943,44 +14667,6 @@ paths:
         '401':
           $ref: '#/components/responses/ReauthenticationRequired'
       operationId: api_v2_allauth_browser_v1_account_authenticators_recovery_codes_post
-  /api/v2/allauth/app/v1/account/authenticators/recovery-codes:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: List recovery codes
-      description: |
-        List recovery codes.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/RecoveryCodes'
-        '401':
-          $ref: '#/components/responses/ReauthenticationRequired'
-        '404':
-          $ref: '#/components/responses/NotFound'
-      operationId: api_v2_allauth_app_v1_account_authenticators_recovery_codes_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Regenerate recovery codes
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/CannotGenerateRecoveryCodes'
-        '401':
-          $ref: '#/components/responses/ReauthenticationRequired'
-      operationId: api_v2_allauth_app_v1_account_authenticators_recovery_codes_post
   /api/v2/allauth/browser/v1/auth/session:
     get:
       tags:
@@ -14991,7 +14677,6 @@ paths:
         Retrieve information about the authentication status for the current
         session.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '200':
@@ -15008,162 +14693,11 @@ paths:
       description: |
         Logs out the user from the current session.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '401':
           $ref: '#/components/responses/Unauthenticated'
       operationId: api_v2_allauth_browser_v1_auth_session_delete
-  /api/v2/allauth/app/v1/auth/session:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: |
-        Get authentication status
-      description: |
-        Retrieve information about the authentication status for the current
-        session.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '401':
-          $ref: '#/components/responses/Authentication'
-        '410':
-          $ref: '#/components/responses/SessionGone'
-      operationId: api_v2_allauth_app_v1_auth_session_get
-    delete:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Logout
-      description: |
-        Logs out the user from the current session.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-      operationId: api_v2_allauth_app_v1_auth_session_delete
-  /api/v2/allauth/app/v1/tokens/refresh:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: |
-        Refresh the access token
-      description: |
-        Used to retrieve a new access token. Depending on `settings.HEADLESS_JWT_ROTATE_REFRESH_TOKEN`,
-        a new refresh token is returned as well.
-      requestBody:
-        $ref: '#/components/requestBodies/RefreshToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/RefreshToken'
-        '400':
-          description: The refresh token is invalid or expired.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-      operationId: api_v2_allauth_app_v1_tokens_refresh_post
-  /api/v2/allauth/browser/v1/account/password/change:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Change password
-      description: |
-        In order to change the password of an account, the current and new
-        password must be provider.  However, accounts that were created by
-        signing up using a third-party provider do not have a password set. In
-        that case, the current password is not required.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/ChangePassword'
-      responses:
-        '400':
-          $ref: '#/components/responses/Error'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_browser_v1_account_password_change_post
-  /api/v2/allauth/app/v1/account/password/change:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Change password
-      description: |
-        In order to change the password of an account, the current and new
-        password must be provider.  However, accounts that were created by
-        signing up using a third-party provider do not have a password set. In
-        that case, the current password is not required.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/ChangePassword'
-      responses:
-        '400':
-          $ref: '#/components/responses/Error'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_app_v1_account_password_change_post
-  /api/v2/allauth/browser/v1/auth/sessions:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: List sessions
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Sessions'
-      operationId: api_v2_allauth_browser_v1_auth_sessions_get
-    delete:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: End one or more sessions
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/EndSessions'
-      responses:
-        '200':
-          $ref: '#/components/responses/Sessions'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_browser_v1_auth_sessions_delete
-  /api/v2/allauth/app/v1/auth/sessions:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: List sessions
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Sessions'
-      operationId: api_v2_allauth_app_v1_auth_sessions_get
-    delete:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: End one or more sessions
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/EndSessions'
-      responses:
-        '200':
-          $ref: '#/components/responses/Sessions'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_app_v1_auth_sessions_delete
 components:
   schemas:
     AccessLogResponse:
@@ -15210,6 +14744,7 @@ components:
     ActionEnum:
       enum:
       - automatic_google_transcription
+      - automatic_gemini_transcription
       - automatic_google_translation
       - manual_transcription
       - manual_translation
@@ -15218,6 +14753,7 @@ components:
       type: string
       description: |-
         * `automatic_google_transcription` - automatic_google_transcription
+        * `automatic_gemini_transcription` - automatic_gemini_transcription
         * `automatic_google_translation` - automatic_google_translation
         * `manual_transcription` - manual_transcription
         * `manual_translation` - manual_translation
@@ -15226,10 +14762,12 @@ components:
     ActionIdEnum:
       enum:
       - automatic_google_transcription
+      - automatic_gemini_transcription
       - automatic_google_translation
       type: string
       description: |-
         * `automatic_google_transcription` - automatic_google_transcription
+        * `automatic_gemini_transcription` - automatic_gemini_transcription
         * `automatic_google_translation` - automatic_google_translation
     AdvancedFeatureCreateResponse:
       type: object
@@ -15329,16 +14867,22 @@ components:
                   type: string
               nullable: true
             country:
-              type:
-              - array
-              - 'null'
-              items:
-                type: object
+              oneOf:
+              - type: object
                 properties:
                   label:
                     type: string
                   value:
                     type: string
+              - type: array
+                items:
+                  type: object
+                  properties:
+                    label:
+                      type: string
+                    value:
+                      type: string
+              - type: 'null'
               nullable: true
             description:
               type: string
@@ -15394,10 +14938,32 @@ components:
                 type: string
               date_created:
                 type: string
+                format: date-time
               content:
                 type: string
               metadata:
                 type: object
+                properties:
+                  hash:
+                    type: string
+                  filename:
+                    type: string
+                  mimetype:
+                    type: string
+                  redirect_url:
+                    type: string
+                additionalProperties: true
+            required:
+            - asset
+            - content
+            - date_created
+            - description
+            - file_type
+            - metadata
+            - uid
+            - url
+            - user
+            - user__username
           readOnly: true
         summary:
           type: object
@@ -15474,9 +15040,11 @@ components:
         date_created:
           type: string
           format: date-time
+          readOnly: true
         date_modified:
           type: string
           format: date-time
+          readOnly: true
         date_deployed:
           type:
           - string
@@ -15624,6 +15192,54 @@ components:
               type: object
         report_custom:
           type: object
+          additionalProperties:
+            type: object
+            properties:
+              crid:
+                type: string
+              name:
+                type: string
+              questions:
+                type: array
+                items:
+                  type: string
+              reportStyle:
+                type: object
+                properties:
+                  groupDataBy:
+                    type: string
+                  report_type:
+                    type: string
+                  report_colors:
+                    type: array
+                    items:
+                      type: string
+                  translationIndex:
+                    type: integer
+                  graphWidth:
+                    type: integer
+              specified:
+                type: object
+                additionalProperties:
+                  type: object
+                  properties:
+                    groupDataBy:
+                      type: string
+                    report_type:
+                      type: string
+                    report_colors:
+                      type: array
+                      items:
+                        type: string
+                    translationIndex:
+                      type: integer
+                    graphWidth:
+                      type: integer
+            required:
+            - crid
+            - name
+            - questions
+            - reportStyle
         advanced_features:
           type: object
           properties:
@@ -16023,6 +15639,20 @@ components:
                       type: array
                       items:
                         type: object
+                        properties:
+                          _submitted_by:
+                            oneOf:
+                            - type: string
+                            - type: object
+                              properties:
+                                $in:
+                                  type: array
+                                  items:
+                                    type: string
+                        additionalProperties: true
+                  required:
+                  - filters
+                  - url
               label:
                 oneOf:
                 - type: string
@@ -16073,6 +15703,8 @@ components:
           properties:
             count:
               type: integer
+          required:
+          - count
           readOnly: true
         subscribers_count:
           type: integer
@@ -16107,7 +15739,29 @@ components:
           type:
           - object
           - 'null'
-          additionalProperties: {}
+          properties:
+            invite:
+              type: string
+            sender:
+              type: string
+            recipient:
+              type: string
+            status:
+              type: string
+              enum:
+              - accepted
+              - cancelled
+              - complete
+              - declined
+              - expired
+              - failed
+              - in_progress
+              - pending
+          required:
+          - invite
+          - recipient
+          - sender
+          - status
           readOnly: true
         owner_label:
           type: string
@@ -16130,6 +15784,8 @@ components:
       - children
       - created_by
       - data
+      - date_created
+      - date_modified
       - deployed_version_id
       - deployed_versions
       - deployment__active
@@ -16323,7 +15979,46 @@ components:
           readOnly: true
         export_settings:
           type: object
-          additionalProperties: {}
+          properties:
+            lang:
+              type: string
+            type:
+              type: string
+              enum:
+              - csv
+              - geojson
+              - kml
+              - spss_labels
+              - xls
+            fields:
+              type: array
+              items:
+                type: string
+            group_sep:
+              type: string
+            multiple_select:
+              type: string
+              enum:
+              - both
+              - details
+              - summary
+            include_media_url:
+              type: boolean
+            xls_types_as_text:
+              type: boolean
+            hierarchy_in_labels:
+              type: boolean
+            fields_from_all_versions:
+              type: boolean
+            query:
+              type: object
+              additionalProperties: {}
+            flatten:
+              type: boolean
+            submission_ids:
+              type: array
+              items:
+                type: integer
       required:
       - data_url_csv
       - data_url_xlsx
@@ -16917,12 +16612,21 @@ components:
         show_kobotoolbox_logo:
           type: boolean
           description: Whether to display the KoboToolbox logo outside the container
+        server_tag:
+          description: |-
+            Server name tag shown at the top of the container, or `null` on servers that have none. Takes precedence over `logo_url`
+
+            * `global` - Global
+            * `eu` - EU
+          oneOf:
+          - $ref: '#/components/schemas/AuthServerTagEnum'
+          - $ref: '#/components/schemas/NullEnum'
         logo_url:
           type:
           - string
           - 'null'
-          description: Relative URL of the logo shown inside the container, or `null`
-            when none has been uploaded
+          description: Relative URL of the logo shown at the top of the container
+            when `server_tag` is `null`, or `null` when none has been uploaded
         supporting_image_url:
           type:
           - string
@@ -16933,15 +16637,10 @@ components:
           type: string
           description: Rendered HTML displayed alongside the account creation form,
             localized for the request language. Empty when unset
-        allow_login_with_username:
-          type: boolean
-          description: Whether this server accepts a username at sign-in. Reflects
-            the login methods the server is configured with, so the sign-in form never
-            offers a credential the server would reject
       required:
-      - allow_login_with_username
       - background_image_url
       - logo_url
+      - server_tag
       - show_kobotoolbox_logo
       - supporting_image_url
       - supporting_text
@@ -16954,6 +16653,14 @@ components:
       description: |-
         * `no_auth` - no_auth
         * `basic_auth` - basic_auth
+    AuthServerTagEnum:
+      enum:
+      - global
+      - eu
+      type: string
+      description: |-
+        * `global` - Global
+        * `eu` - EU
     AuthThemeEnum:
       enum:
       - default
@@ -16977,15 +16684,8 @@ components:
           type:
           - string
           - 'null'
-          description: A description of this object.
         type:
-          allOf:
-          - $ref: '#/components/schemas/StripeProductType'
-          description: |-
-            The type of the product. The product is either of type `good`, which is eligible for use with Orders and SKUs, or `service`, which is eligible for use with Subscriptions and Plans.
-
-            * `good` - Good
-            * `service` - Service
+          $ref: '#/components/schemas/StripeProductType'
         metadata:
           type: object
           additionalProperties:
@@ -16996,6 +16696,32 @@ components:
       - metadata
       - name
       - type
+    BillingCycleInfo:
+      type: object
+      properties:
+        billing_cycle_anchor:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        current_period_start:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        current_period_end:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        interval:
+          type:
+          - string
+          - 'null'
+        status:
+          type:
+          - string
+          - 'null'
     BlankEnum:
       enum:
       - ''
@@ -17546,6 +17272,72 @@ components:
         * `archived` - archived
         * `deployed` - deployed
         * `draft` - draft
+    CustomerAddress:
+      type: object
+      properties:
+        city:
+          type:
+          - string
+          - 'null'
+        country:
+          type:
+          - string
+          - 'null'
+        line1:
+          type:
+          - string
+          - 'null'
+        line2:
+          type:
+          - string
+          - 'null'
+        postal_code:
+          type:
+          - string
+          - 'null'
+        state:
+          type:
+          - string
+          - 'null'
+    CustomerBillingDetailsResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type:
+          - string
+          - 'null'
+        email:
+          type:
+          - string
+          - 'null'
+        phone:
+          type:
+          - string
+          - 'null'
+        address:
+          oneOf:
+          - $ref: '#/components/schemas/CustomerAddress'
+          - type: 'null'
+        balance:
+          type:
+          - integer
+          - 'null'
+        currency:
+          type:
+          - string
+          - 'null'
+        billing_cycle_info:
+          oneOf:
+          - $ref: '#/components/schemas/BillingCycleInfo'
+          - type: 'null'
+        url:
+          type:
+          - string
+          - 'null'
+      required:
+      - id
     CustomerPortal:
       type: object
       properties:
@@ -17684,6 +17476,10 @@ components:
           type: string
           format: date-time
           title: ' submission time'
+        _date_modified:
+          type: string
+          format: date-time
+          title: ' date modified'
         _validation_status:
           oneOf:
           - $ref: '#/components/schemas/DataValidationStatus'
@@ -17723,6 +17519,15 @@ components:
               required:
               - automatic_google_transcription
           - type: object
+            description: Automatic transcription supplemental details
+            additionalProperties:
+              type: object
+              properties:
+                automatic_gemini_transcription:
+                  $ref: '#/components/schemas/SupplementalDataAutomaticTranscription'
+              required:
+              - automatic_gemini_transcription
+          - type: object
             description: Automatic translation supplemental details
             additionalProperties:
               type: object
@@ -17757,6 +17562,7 @@ components:
       required:
       - __version__
       - _attachments
+      - _date_modified
       - _geolocation
       - _id
       - _status
@@ -18246,6 +18052,8 @@ components:
           type: boolean
         project_history_log_lifespan:
           type: integer
+        audit_log_lifespan:
+          type: integer
         sector_choices:
           type: array
           items:
@@ -18341,6 +18149,7 @@ components:
       - academy_url
       - allow_self_account_deletion
       - asr_mt_features_enabled
+      - audit_log_lifespan
       - auth_configuration
       - community_url
       - country_choices
@@ -19390,6 +19199,13 @@ components:
                 type: string
               name:
                 type: string
+              priority:
+                type: integer
+              action_id:
+                type:
+                - string
+                - 'null'
+                nullable: true
           readOnly: true
         translation_services:
           type: array
@@ -19400,6 +19216,13 @@ components:
                 type: string
               name:
                 type: string
+              priority:
+                type: integer
+              action_id:
+                type:
+                - string
+                - 'null'
+                nullable: true
           readOnly: true
         url:
           type: string
@@ -19424,6 +19247,14 @@ components:
       required:
       - code
       - name
+    LogoutResponse:
+      type: object
+      properties:
+        redirect_url:
+          type: string
+          description: URL to redirect to after logout
+      required:
+      - redirect_url
     LogsRetryResponse:
       type: object
       properties:
@@ -19631,9 +19462,14 @@ components:
           oneOf:
           - $ref: '#/components/schemas/InviteResponse'
           - type: 'null'
+        pending_transfer:
+          oneOf:
+          - $ref: '#/components/schemas/OrganizationOwnershipTransfer'
+          - type: 'null'
       required:
       - date_joined
       - invite
+      - pending_transfer
       - role
       - url
       - user
@@ -19698,6 +19534,8 @@ components:
       - total_nlp_asr_seconds
       - total_nlp_llm_requests
       - total_nlp_mt_characters
+    NullEnum:
+      type: 'null'
     NullableServiceUsageBalanceData:
       oneOf:
       - $ref: '#/components/schemas/ServiceUsageBalanceData'
@@ -19787,6 +19625,76 @@ components:
       - accept
       type: string
       description: '* `accept` - accept'
+    OrganizationOwnershipTransfer:
+      type: object
+      properties:
+        uid:
+          type: string
+          readOnly: true
+        organization_id:
+          type: string
+          readOnly: true
+        organization_name:
+          type: string
+          readOnly: true
+        sender:
+          type: string
+          readOnly: true
+        sender_name:
+          type: string
+          readOnly: true
+        sender_email:
+          type: string
+          format: email
+          readOnly: true
+        recipient:
+          type: string
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OrganizationOwnershipTransferStatusEnum'
+          readOnly: true
+        billing_review_requested:
+          type: boolean
+          default: false
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created
+      - modified
+      - organization_id
+      - organization_name
+      - recipient
+      - sender
+      - sender_email
+      - sender_name
+      - status
+      - uid
+    OrganizationOwnershipTransferStatusEnum:
+      enum:
+      - accepted
+      - cancelled
+      - complete
+      - declined
+      - expired
+      - failed
+      - in_progress
+      - pending
+      type: string
+      description: |-
+        * `accepted` - Accepted
+        * `cancelled` - Cancelled
+        * `complete` - Complete
+        * `declined` - Declined
+        * `expired` - Expired
+        * `failed` - Failed
+        * `in_progress` - In Progress
+        * `pending` - Pending
     OrganizationResponse:
       type: object
       properties:
@@ -19824,6 +19732,9 @@ components:
         is_mmo:
           type: boolean
           readOnly: true
+        has_pending_ownership_transfer:
+          type: boolean
+          readOnly: true
         request_user_role:
           allOf:
           - $ref: '#/components/schemas/MemberRoleEnum'
@@ -19852,6 +19763,7 @@ components:
       - asset_usage
       - assets
       - created
+      - has_pending_ownership_transfer
       - id
       - is_mmo
       - is_owner
@@ -19940,8 +19852,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -19967,8 +19887,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -19994,8 +19922,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20077,8 +20013,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20104,8 +20048,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20131,8 +20083,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20181,8 +20141,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20208,8 +20176,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20235,8 +20211,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20262,8 +20246,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20289,8 +20281,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20316,8 +20316,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20343,8 +20351,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20370,8 +20386,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20397,8 +20421,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20424,8 +20456,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20451,8 +20491,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20478,8 +20526,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20505,8 +20561,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20532,8 +20596,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20559,8 +20631,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20579,6 +20659,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OneTimeAddOn'
+    PaginatedOrganizationOwnershipTransferList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
+        next:
+          type:
+          - string
+          - 'null'
+          nullable: true
+          format: uri
+          example: https://kf.kobotoolbox.org/api-endpoint/?start=400&limit=100
+        previous:
+          type:
+          - string
+          - 'null'
+          nullable: true
+          format: uri
+          example: https://kf.kobotoolbox.org/api-endpoint/?start=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizationOwnershipTransfer'
     PaginatedOrganizationResponseList:
       type: object
       required:
@@ -20586,8 +20701,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20613,8 +20736,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20640,8 +20771,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20667,8 +20806,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20717,8 +20864,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20767,8 +20922,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20794,8 +20957,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20877,8 +21048,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20904,8 +21083,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20954,8 +21141,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -20981,8 +21176,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -21008,8 +21211,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -21035,8 +21246,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -21085,8 +21304,16 @@ components:
       - results
       properties:
         count:
-          type: integer
-          example: 123
+          oneOf:
+          - type: integer
+            example: 123
+          - type: string
+            enum:
+            - many
+            - unknown
+          description: Exact number of results, or 'many' when it exceeds the server's
+            configured row limit (exposed as `limited_count_max_rows` in `/environment`),
+            or 'unknown' when counting timed out
         next:
           type:
           - string
@@ -21281,6 +21508,9 @@ components:
         new_password:
           type: string
           writeOnly: true
+        mfa_code:
+          type: string
+          writeOnly: true
         git_rev:
           type: string
           readOnly: true
@@ -21390,6 +21620,22 @@ components:
           additionalProperties: false
           required:
           - language
+        automatic_gemini_transcription:
+          type: object
+          properties:
+            language:
+              type: string
+            locale:
+              type: string
+            accepted:
+              type: boolean
+            value:
+              enum:
+              - null
+              nullable: true
+          additionalProperties: false
+          required:
+          - language
         automatic_google_translation:
           type: object
           properties:
@@ -21428,6 +21674,8 @@ components:
         - manual_translation
       - required:
         - automatic_google_transcription
+      - required:
+        - automatic_gemini_transcription
       - required:
         - automatic_google_translation
       - required:
@@ -21830,13 +22078,7 @@ components:
           description: Three-letter ISO currency code
           maxLength: 3
         type:
-          allOf:
-          - $ref: '#/components/schemas/StripePriceType'
-          description: |-
-            Whether the price is for a one-time purchase or a recurring (subscription) purchase.
-
-            * `one_time` - One-time
-            * `recurring` - Recurring
+          $ref: '#/components/schemas/StripePriceType'
         recurring:
           oneOf:
           - $ref: '#/components/schemas/Recurring'
@@ -21848,8 +22090,6 @@ components:
           maximum: 9223372036854775807
           minimum: -9223372036854775808
           format: int64
-          description: The unit amount in cents to be charged, represented as a whole
-            integer if possible. Null if a sub-cent precision is required.
         human_readable_price:
           type: string
           readOnly: true
@@ -21870,8 +22110,6 @@ components:
           oneOf:
           - {}
           - type: 'null'
-          description: Apply a transformation to the reported usage or set quantity
-            before computing the amount billed. Cannot be combined with `tiers`.
       required:
       - active
       - currency
@@ -21895,13 +22133,7 @@ components:
           description: Three-letter ISO currency code
           maxLength: 3
         type:
-          allOf:
-          - $ref: '#/components/schemas/StripePriceType'
-          description: |-
-            Whether the price is for a one-time purchase or a recurring (subscription) purchase.
-
-            * `one_time` - One-time
-            * `recurring` - Recurring
+          $ref: '#/components/schemas/StripePriceType'
         recurring:
           oneOf:
           - $ref: '#/components/schemas/Recurring'
@@ -21913,8 +22145,6 @@ components:
           maximum: 9223372036854775807
           minimum: -9223372036854775808
           format: int64
-          description: The unit amount in cents to be charged, represented as a whole
-            integer if possible. Null if a sub-cent precision is required.
         human_readable_price:
           type: string
           readOnly: true
@@ -21934,8 +22164,6 @@ components:
           oneOf:
           - {}
           - type: 'null'
-          description: Apply a transformation to the reported usage or set quantity
-            before computing the amount billed. Cannot be combined with `tiers`.
       required:
       - active
       - currency
@@ -21959,15 +22187,8 @@ components:
           type:
           - string
           - 'null'
-          description: A description of this object.
         type:
-          allOf:
-          - $ref: '#/components/schemas/StripeProductType'
-          description: |-
-            The type of the product. The product is either of type `good`, which is eligible for use with Orders and SKUs, or `service`, which is eligible for use with Subscriptions and Plans.
-
-            * `good` - Good
-            * `service` - Service
+          $ref: '#/components/schemas/StripeProductType'
         prices:
           type: array
           items:
@@ -23137,6 +23358,31 @@ components:
       - provider
       - uid
       - username
+    SocialAccountProvisioningResponse:
+      type: object
+      description: Response schema for the social account provisioning polling endpoint.
+      properties:
+        ready:
+          type: boolean
+          description: Whether the account provisioning has completed.
+        expired:
+          type: boolean
+          description: Whether the provisioning session has timed out.
+        redirect_url:
+          type:
+          - string
+          - 'null'
+          description: Destination URL to redirect to once logged in.
+        verification_email:
+          type:
+          - string
+          - 'null'
+          format: email
+          description: Address the verification link was sent to, when the login is
+            waiting on email verification.
+      required:
+      - expired
+      - ready
     SocialApp:
       type: object
       properties:
@@ -23225,7 +23471,9 @@ components:
           items:
             $ref: '#/components/schemas/SubscriptionItem'
         schedule:
-          $ref: '#/components/schemas/SubscriptionSchedule'
+          oneOf:
+          - $ref: '#/components/schemas/SubscriptionSchedule'
+          - type: 'null'
         application_fee_percent:
           type:
           - string
@@ -23268,119 +23516,68 @@ components:
           type:
           - string
           - 'null'
-          description: A description of this object.
         billing_cycle_anchor:
           type:
           - string
           - 'null'
           format: date-time
-          description: Determines the date of the first full invoice, and, for plans
-            with `month` or `year` intervals, the day of the month for subsequent
-            invoices.
         billing_thresholds:
           oneOf:
           - {}
           - type: 'null'
-          description: Define thresholds at which an invoice will be sent, and the
-            subscription advanced to a new billing period.
         cancel_at:
           type:
           - string
           - 'null'
           format: date-time
-          description: A date in the future at which the subscription will automatically
-            get canceled.
         cancel_at_period_end:
           type: boolean
-          description: If the subscription has been canceled with the ``at_period_end``
-            flag set to true, ``cancel_at_period_end`` on the subscription will be
-            true. You can use this attribute to determine whether a subscription that
-            has a status of active is scheduled to be canceled at the end of the current
-            period.
         canceled_at:
           type:
           - string
           - 'null'
           format: date-time
-          description: If the subscription has been canceled, the date of that cancellation.
-            If the subscription was canceled with ``cancel_at_period_end``, canceled_at
-            will still reflect the date of the initial cancellation request, not the
-            end of the subscription period when the subscription is automatically
-            moved to a canceled state.
         collection_method:
-          allOf:
-          - $ref: '#/components/schemas/CollectionMethodEnum'
-          description: |-
-            Either `charge_automatically`, or `send_invoice`. When charging automatically, Stripe will attempt to pay this subscription at the end of the cycle using the default source attached to the customer. When sending an invoice, Stripe will email your customer an invoice with payment instructions.
-
-            * `charge_automatically` - Charge automatically
-            * `send_invoice` - Send invoice
+          $ref: '#/components/schemas/CollectionMethodEnum'
         current_period_end:
           type: string
           format: date-time
-          description: End of the current period for which the subscription has been
-            invoiced. At the end of this period, a new invoice will be created.
         current_period_start:
           type: string
           format: date-time
-          description: Start of the current period for which the subscription has
-            been invoiced.
         days_until_due:
           type:
           - integer
           - 'null'
           maximum: 2147483647
           minimum: -2147483648
-          description: Number of days a customer has to pay invoices generated by
-            this subscription. This value will be `null` for subscriptions where `billing=charge_automatically`.
         discount:
           oneOf:
           - {}
           - type: 'null'
-          description: Describes the current discount applied to this subscription,
-            if there is one. When billing, a discount applied to a subscription overrides
-            a discount applied on a customer-wide basis.
         ended_at:
           type:
           - string
           - 'null'
           format: date-time
-          description: If the subscription has ended (either because it was canceled
-            or because the customer was switched to a subscription to a new plan),
-            the date the subscription ended.
         next_pending_invoice_item_invoice:
           type:
           - string
           - 'null'
           format: date-time
-          description: Specifies the approximate timestamp on which any pending invoice
-            items will be billed according to the schedule provided at pending_invoice_item_interval.
         pause_collection:
           oneOf:
           - {}
           - type: 'null'
-          description: If specified, payment collection for this subscription will
-            be paused.
         pending_invoice_item_interval:
           oneOf:
           - {}
           - type: 'null'
-          description: Specifies an interval for how often to bill for any pending
-            invoice items. It is analogous to calling Create an invoice for the given
-            subscription at the specified interval.
         pending_update:
           oneOf:
           - {}
           - type: 'null'
-          description: If specified, pending updates that will be applied to the subscription
-            once the latest_invoice has been paid.
         proration_behavior:
-          description: |-
-            Determines how to handle prorations when the billing cycle changes (e.g., when switching plans, resetting billing_cycle_anchor=now, or starting a trial), or if an item’s quantity changes
-
-            * `always_invoice` - Always invoice
-            * `create_prorations` - Create prorations
-            * `none` - None
           oneOf:
           - $ref: '#/components/schemas/ProrationBehaviorEnum'
           - $ref: '#/components/schemas/BlankEnum'
@@ -23389,52 +23586,29 @@ components:
           - string
           - 'null'
           format: date-time
-          description: If set, the proration will be calculated as though the subscription
-            was updated at the given time. This can be used to apply exactly the same
-            proration that was previewed with upcoming invoice endpoint. It can also
-            be used to implement custom proration logic, such as prorating by day
-            instead of by second, by providing the time that you wish to use for proration
-            calculations
         quantity:
           type:
           - integer
           - 'null'
           maximum: 2147483647
           minimum: -2147483648
-          description: The quantity applied to this subscription. This value will
-            be `null` for multi-plan subscriptions
         start_date:
           type:
           - string
           - 'null'
           format: date-time
-          description: Date when the subscription was first created. The date might
-            differ from the created date due to backdating.
         status:
-          allOf:
-          - $ref: '#/components/schemas/SubscriptionStatusEnum'
-          description: |-
-            The status of this subscription.
-
-            * `active` - Active
-            * `canceled` - Canceled
-            * `incomplete` - Incomplete
-            * `incomplete_expired` - Incomplete Expired
-            * `past_due` - Past due
-            * `trialing` - Trialing
-            * `unpaid` - Unpaid
+          $ref: '#/components/schemas/SubscriptionStatusEnum'
         trial_end:
           type:
           - string
           - 'null'
           format: date-time
-          description: If the subscription has a trial, the end of that trial.
         trial_start:
           type:
           - string
           - 'null'
           format: date-time
-          description: If the subscription has a trial, the beginning of that trial.
         djstripe_owner_account:
           type:
           - string
@@ -23447,43 +23621,28 @@ components:
           type:
           - string
           - 'null'
-          description: The default payment method for the subscription. It must belong
-            to the customer associated with the subscription. If not set, invoices
-            will use the default payment method in the customer's invoice settings.
         default_source:
           type:
           - string
           - 'null'
-          description: The default payment source for the subscription. It must belong
-            to the customer associated with the subscription and be in a chargeable
-            state. If not set, defaults to the customer's default source.
         latest_invoice:
           type:
           - string
           - 'null'
-          description: The most recent invoice this subscription has generated.
         pending_setup_intent:
           type:
           - string
           - 'null'
-          description: We can use this SetupIntent to collect user authentication
-            when creating a subscription without immediate payment or updating a subscription's
-            payment method, allowing you to optimize for off-session payments.
         plan:
           type:
           - integer
           - 'null'
           title: ID
-          description: The plan associated with this subscription. This value will
-            be `null` for multi-plan subscriptions
         default_tax_rates:
           type: array
           items:
             type: integer
             title: ID
-          description: The tax rates that will apply to any subscription item that
-            does not have tax_rates set. Invoices created will have their default_tax_rates
-            populated from the subscription.
       required:
       - application_fee_percent
       - collection_method
@@ -23510,7 +23669,6 @@ components:
           - 'null'
           maximum: 2147483647
           minimum: 0
-          description: The quantity of the plan to which the customer should be subscribed.
       required:
       - id
       - price
@@ -23518,8 +23676,29 @@ components:
       type: object
       properties:
         phases:
-          type: object
-          additionalProperties: {}
+          type:
+          - array
+          - 'null'
+          items:
+            type: object
+            properties:
+              start_date:
+                type: integer
+              end_date:
+                type: integer
+              items:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    price:
+                      type: string
+                  required:
+                  - price
+            required:
+            - end_date
+            - items
+            - start_date
           readOnly: true
         status:
           allOf:
@@ -23878,6 +24057,8 @@ components:
           $ref: '#/components/schemas/SupplementalDataManualTranslation'
         automatic_google_transcription:
           $ref: '#/components/schemas/SupplementalDataAutomaticTranscription'
+        automatic_gemini_transcription:
+          $ref: '#/components/schemas/SupplementalDataAutomaticTranscription'
         automatic_google_translation:
           $ref: '#/components/schemas/SupplementalDataAutomaticTranslation'
         manual_qual:
@@ -23892,6 +24073,8 @@ components:
         - manual_translation
       - required:
         - automatic_google_transcription
+      - required:
+        - automatic_gemini_transcription
       - required:
         - automatic_google_translation
       - required:
@@ -24064,7 +24247,20 @@ components:
         code:
           type: string
           maxLength: 10
+        priority:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          description: Lower values come first
+        action_id:
+          type:
+          - string
+          - 'null'
+          description: ID of the action that calls this service, null when no action
+            does
+          readOnly: true
       required:
+      - action_id
       - code
       - name
     TransferListResponse:
@@ -24112,9 +24308,60 @@ components:
         code:
           type: string
           maxLength: 10
+        priority:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          description: Lower values come first
+        action_id:
+          type:
+          - string
+          - 'null'
+          description: ID of the action that calls this service, null when no action
+            does
+          readOnly: true
       required:
+      - action_id
       - code
       - name
+    UserAssetSettings:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        settings:
+          type: object
+          additionalProperties: {}
+        asset_uid:
+          type: string
+          readOnly: true
+        date_created:
+          type: string
+          format: date-time
+          readOnly: true
+        date_modified:
+          type: string
+          format: date-time
+          readOnly: true
+        display_type:
+          type: string
+          readOnly: true
+      required:
+      - asset_uid
+      - date_created
+      - date_modified
+      - display_type
+      - id
+      - settings
+    UserAssetSettingsCreateRequest:
+      type: object
+      properties:
+        settings:
+          type: object
+          additionalProperties: {}
+      required:
+      - settings
     UserListResponse:
       type: object
       properties:
@@ -26395,16 +26642,6 @@ components:
             required:
             - authenticators
   parameters:
-    Client:
-      name: client
-      in: path
-      description: The type of client accessing the API.
-      required: true
-      schema:
-        type: string
-        enum:
-        - app
-        - browser
     EmailVerificationKey:
       in: header
       name: X-Email-Verification-Key
@@ -26899,9 +27136,8 @@ components:
             - meta
 tags:
 - name: Manage projects and library content
-  description:
-  - Create, organize, and manage projects, assets (projects/library content), and
-    tags
+  description: Create, organize, and manage projects, assets (projects/library content),
+    and tags
 - name: Form content
   description: Export and preview assets (projects/library content) in different formats
 - name: Survey data

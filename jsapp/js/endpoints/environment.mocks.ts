@@ -2,7 +2,8 @@ import { http, HttpResponse } from 'msw'
 import type { AuthConfiguration } from '#/api/models/authConfiguration'
 import { AuthThemeEnum } from '#/api/models/authThemeEnum'
 import type { EnvironmentResponse } from '#/api/models/environmentResponse'
-import { getApiV2EnvironmentRetrieveMockHandler } from '#/api/react-query/configuration/msw'
+import type { SocialApp } from '#/api/models/socialApp'
+import { getEnvironmentRetrieveMockHandler } from '#/api/react-query/configuration/msw'
 
 /**
  * Production-like environment configuration for testing.
@@ -347,10 +348,10 @@ export const environmentResponse = {
     theme: AuthThemeEnum.default,
     background_image_url: null,
     show_kobotoolbox_logo: true,
+    server_tag: null,
     logo_url: null,
     supporting_image_url: null,
     supporting_text: '',
-    allow_login_with_username: true,
   },
   project_metadata_fields: [
     {
@@ -436,7 +437,8 @@ export const environmentResponse = {
   // Note: this is needed to be `true` for all bulk processing related stories to work
   asr_mt_features_enabled: true,
   submission_placeholder: '%SUBMISSION%',
-  project_history_log_lifespan: 60,
+  audit_log_lifespan: 60,
+  project_history_log_lifespan: 365,
   stripe_public_key: 'pk_test_qliDXQRyVGPWmsYR69tB1NPx00ndTrJfVM',
   terms_of_service__sitewidemessage__exists: false,
   open_rosa_server: 'http://kc.kobo.local',
@@ -447,6 +449,45 @@ export const environmentResponse = {
 } satisfies EnvironmentResponse
 
 /**
+ * Four public providers for `social_apps`, one more than the auth screens show. `Example Organization` is
+ * managed and owns `kbtdev.org` addresses.
+ */
+export const socialAppsMock: SocialApp[] = [
+  {
+    provider: 'gitlab',
+    name: 'GitLab',
+    client_id: 'gitlab-client-id',
+    provider_id: 'gitlab-dev',
+    managed: false,
+    domains: [],
+  },
+  {
+    provider: 'openid_connect',
+    name: 'Example Organization',
+    client_id: 'example-client-id',
+    provider_id: 'example-org',
+    managed: true,
+    domains: ['kbtdev.org'],
+  },
+  {
+    provider: 'google',
+    name: 'Google',
+    client_id: 'google-client-id',
+    provider_id: 'google',
+    managed: false,
+    domains: [],
+  },
+  {
+    provider: 'microsoft',
+    name: 'Microsoft',
+    client_id: 'microsoft-client-id',
+    provider_id: 'microsoft',
+    managed: false,
+    domains: [],
+  },
+]
+
+/**
  * Mock API for environment config using Orval-generated handler with production-like data.
  * Use it in Storybook tests in `parameters.msw.handlers[]`, overriding whatever the story needs to
  * differ.
@@ -455,7 +496,7 @@ export const environmentResponse = {
  * {@link environmentResponse}'s copy of it first.
  */
 export const makeEnvironmentMock = (override?: Partial<EnvironmentResponse>) =>
-  getApiV2EnvironmentRetrieveMockHandler({ ...environmentResponse, ...override })
+  getEnvironmentRetrieveMockHandler({ ...environmentResponse, ...override })
 
 export const makeAuthConfigurationMock = (
   authConfiguration: Partial<AuthConfiguration>,

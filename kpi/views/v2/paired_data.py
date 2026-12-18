@@ -144,7 +144,7 @@ class PairedDataViewset(
     Available actions:
      - create        → POST      /api/v2/asset/{uid_asset}/paired-data/
      - delete        → DELETE    /api/v2/asset/{uid_asset}/paired-data/{uid_paired_data}/
-     - external      → GET       /api/v2/asset/{uid_asset}/paired-data/{uid_paired_data}/external/  # noqa
+     - external      → GET       /api/v2/asset/{uid_asset}/paired-data/{uid_paired_data}/external/  # noqa: E501
      - list          → GET       /api/v2/asset/{uid_asset}/paired-data/
      - retrieve      → GET       /api/v2/asset/{uid_asset}/paired-data/{uid_paired_data}/
      - update        → PATCH     /api/v2/asset/{uid_asset}/paired-data/{uid_paired_data}/

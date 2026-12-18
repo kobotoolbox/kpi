@@ -3,27 +3,23 @@
  * these are meant to change the data on back-end.
  *
  * The reason for creating this file is to not burden `assetUtils.ts` with more
- * lines of code and to kill `mixins.tsx` as soon as possible (aiming at first
- * quarter of 2024 AKA The Far Future With Flying Cars :fingers_crossed:).
+ * lines of code.
  */
 
 import React from 'react'
 
 import alertify from 'alertifyjs'
-import escape from 'lodash.escape'
-import toast from 'react-hot-toast'
+import { escape } from 'lodash-es'
 import { PERMISSIONS_CODENAMES } from '#/components/permissions/permConstants'
-import pageState from '#/pageState.store'
 import profileStore from '#/stores/profile'
 import { actions } from './actions'
-import { renderJSXMessage } from './alertify'
 import assetUtils from './assetUtils'
 import { openAssetTagsModal } from './components/AssetTagsModal'
 import myLibraryStore from './components/library/myLibraryStore'
 import { openLibraryAssetModal } from './components/modalForms/openLibraryAssetModal'
 import { openSharingModal } from './components/permissions/openSharingModal'
 import { userCan } from './components/permissions/utils'
-import { ASSET_TYPES, MODAL_TYPES } from './constants'
+import { ASSET_TYPES } from './constants'
 import type { AssetResponse, DeploymentResponse, ProjectViewAsset } from './dataInterface'
 import { openFormLanguagesModal } from './project/FormLanguagesManager'
 import { router } from './router/legacy'
@@ -279,17 +275,6 @@ export function cloneAssetAsTemplate(sourceUid: string, sourceName: string) {
   })
 }
 
-/** To be used when creating a project from template. */
-export function cloneAssetAsSurvey(sourceUid: string) {
-  // Open the NEW_FORM modal with the template pre-selected
-  // This ensures that metadata is properly collected during project creation
-  pageState.showModal({
-    type: MODAL_TYPES.NEW_FORM,
-    initialTemplateUid: sourceUid,
-    disableBackdropClose: true,
-  })
-}
-
 /** Removes a shared asset from the current user's workspace. */
 export function removeAssetSharing(uid: string) {
   const dialog = alertify.dialog('confirm')
@@ -308,94 +293,6 @@ export function removeAssetSharing(uid: string) {
     },
   }
   dialog.set(opts).show()
-}
-
-function _deployAssetFirstTime(
-  asset: AssetResponse | ProjectViewAsset,
-  callback?: (response: DeploymentResponse) => void,
-) {
-  const deploymentToast = notify.warning(t('deploying to kobocat...'), {
-    duration: 60 * 1000,
-  })
-  actions.resources.deployAsset(asset, false, {
-    onDone: (response: DeploymentResponse) => {
-      notify(t('deployed form'))
-      actions.resources.loadAsset({ id: asset.uid })
-      router!.navigate(`/forms/${asset.uid}`)
-      toast.dismiss(deploymentToast)
-      if (typeof callback === 'function') {
-        callback(response)
-      }
-    },
-    onFail: () => {
-      toast.dismiss(deploymentToast)
-    },
-  })
-}
-
-function _redeployAsset(asset: AssetResponse | ProjectViewAsset, callback?: (response: DeploymentResponse) => void) {
-  const dialog = alertify.dialog('confirm')
-  const opts = {
-    title: t('Overwrite existing deployment'),
-    // We wrap the JSX code in curly braces inside of backticks to make a string
-    // out of it (alertify requires a string).
-    message: renderJSXMessage(
-      <span>
-        {t('This form has already been deployed. Are you sure you want overwrite the existing deployment?')}
-        <br />
-        <br />
-        <strong>{t('This action cannot be undone.')}</strong>
-      </span>,
-    ),
-    labels: { ok: t('Ok'), cancel: t('Cancel') },
-    onok: () => {
-      const okBtn = dialog.elements.buttons.primary.firstChild as HTMLElement
-      okBtn.setAttribute('disabled', 'true')
-      okBtn.innerText = t('Deploying...')
-      actions.resources.deployAsset(asset, true, {
-        onDone: (response: DeploymentResponse) => {
-          notify(t('redeployed form'))
-          // this ensures that after deploying an asset, we get the fresh data for it
-          actions.resources.loadAsset({ id: asset.uid }, true)
-          if (dialog && typeof dialog.destroy === 'function') {
-            dialog.destroy()
-          }
-          if (typeof callback === 'function') {
-            callback(response)
-          }
-        },
-        onFail: () => {
-          if (dialog && typeof dialog.destroy === 'function') {
-            dialog.destroy()
-          }
-        },
-      })
-      // keep the dialog open
-      return false
-    },
-    oncancel: () => {
-      dialog.destroy()
-    },
-  }
-  dialog.set(opts).show()
-}
-
-/**
- * Deploys a survey for the first time or re-deploys an existing deployment.
- */
-export function deployAsset(
-  asset: AssetResponse | ProjectViewAsset,
-  callback?: (response: DeploymentResponse) => void,
-) {
-  if (!asset || asset.asset_type !== ASSET_TYPES.survey.id) {
-    console.error('Asset not supplied or not of type "survey".')
-    return
-  }
-  if (asset.has_deployment) {
-    _redeployAsset(asset, callback)
-  } else {
-    _deployAssetFirstTime(asset, callback)
-  }
 }
 
 /** Opens a modal for sharing asset. */

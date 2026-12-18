@@ -1,6 +1,7 @@
 import logging
 import os
 import warnings
+from collections import OrderedDict
 from datetime import timedelta
 from mimetypes import add_type
 from urllib.parse import quote_plus
@@ -14,7 +15,7 @@ from django.utils.translation import get_language_info
 from django.utils.translation import gettext_lazy as t
 from pymongo import MongoClient
 
-from kpi.constants import PERM_DELETE_ASSET, PERM_MANAGE_ASSET
+from kpi.constants import AUTH_SERVER_TAG_CHOICES, PERM_DELETE_ASSET, PERM_MANAGE_ASSET
 from ..static_lists import EXTRA_LANG_INFO, SECTOR_CHOICE_DEFAULTS
 from .utils import constance_env, dj_stripe_request_callback_method, get_git_rev
 
@@ -82,7 +83,7 @@ DEBUG = env.bool('DJANGO_DEBUG', False)
 ALLOWED_HOSTS = env.str('DJANGO_ALLOWED_HOSTS', '*').split(' ')
 
 LOGIN_REDIRECT_URL = 'kpi-root'
-LOGOUT_REDIRECT_URL = 'kobo_login'  # Use URL pattern instead of hard-coded value
+LOGOUT_REDIRECT_URL = 'account_login'  # Use URL pattern instead of hard-coded value
 
 # Application definition
 
@@ -111,6 +112,7 @@ INSTALLED_APPS = (
     'allauth.socialaccount.providers.openid_connect',
     'allauth.usersessions',
     'allauth.mfa',
+    'allauth.headless',
     'hub.HubAppConfig',
     'import_export',
     'import_export_celery',
@@ -153,6 +155,7 @@ INSTALLED_APPS = (
     'kobo.apps.long_running_migrations.app.LongRunningMigrationAppConfig',
     'kobo.apps.user_reports.apps.UserReportsConfig',
     'kobo.apps.support_tools.apps.SupportToolsConfig',
+    'kobo.apps.asset_settings.AssetSettingsAppConfig',
     'drf_spectacular',
     'csp',
 )
@@ -244,6 +247,13 @@ CONSTANCE_CONFIG = {
         'Show the KoboToolbox logo on the sign-in and account creation pages. '
         'Turn this off to display only the logo uploaded under '
         'Configuration files',
+    ),
+    'AUTH_SERVER_TAG': (
+        '',
+        'Server name tag shown at the top of the sign-in and account creation '
+        'cards. Leave as None on private servers to show the logo uploaded '
+        'under Configuration files instead',
+        'server_tag_choice',
     ),
     'TERMS_OF_SERVICE_URL': ('', 'URL for terms of service document'),
     'LAST_TOS_UPDATE': (
@@ -543,15 +553,26 @@ CONSTANCE_CONFIG = {
     'ACCOUNT_TRASH_RETENTION': (
         30 * 6,
         'Number of days to keep deactivated accounts in trash before '
-        'automatically hard-deleting all their projects and data.\n'
-        'Use -1 to require a superuser to empty the trash manually instead of '
-        'having the system empty it automatically.',
-        'positive_int_minus_one',
+        'automatically hard-deleting all their projects and data.',
+        'positive_int',
     ),
     'ATTACHMENT_TRASH_RETENTION': (
         7,
         'Number of days to keep attachments in trash after users (soft-)deleted '
         'them and before automatically hard-deleting them by the system',
+        'positive_int',
+    ),
+    'AUTO_EMPTY_TRASH_BIN': (
+        True,
+        'Empty the trash bin automatically once the retention period of each '
+        'object has passed. When it is off, objects stay in trash until a '
+        'superuser empties them.',
+    ),
+    'TRASH_BIN_PURGER_SLOTS': (
+        2,
+        'Maximum number of trash purgers that run at the same time. Each one '
+        'deletes trashed objects one small chunk at a time. Set it to 0 to '
+        'pause the purge of the trash bin.',
         'positive_int',
     ),
     'AUTO_DELETE_ATTACHMENTS': (
@@ -706,9 +727,9 @@ CONSTANCE_CONFIG = {
         ),
         'positive_int',
     ),
-    'PROJECT_OWNERSHIP_INVITE_EXPIRY': (
+    'OWNERSHIP_TRANSFER_INVITE_EXPIRY': (
         14,
-        'Number of days before invites expire.',
+        'Number of days before ownership transfer invites expire.',
         'positive_int',
     ),
     'PROJECT_OWNERSHIP_INVITE_HISTORY_RETENTION': (
@@ -785,7 +806,6 @@ CONSTANCE_ADDITIONAL_FIELDS = {
         {'widget': 'django.forms.Textarea'},
     ],
     'positive_int': ['django.forms.fields.IntegerField', {'min_value': 0}],
-    'positive_int_minus_one': ['django.forms.fields.IntegerField', {'min_value': -1}],
     'natural_int': ['django.forms.fields.IntegerField', {'min_value': 1}],
     'google_region_choice': [
         'django.forms.fields.ChoiceField',
@@ -794,6 +814,13 @@ CONSTANCE_ADDITIONAL_FIELDS = {
                 ('global', 'Global'),
                 ('eu', 'Europe'),
             ),
+        },
+    ],
+    'server_tag_choice': [
+        'django.forms.fields.ChoiceField',
+        {
+            'choices': [('', 'None')] + AUTH_SERVER_TAG_CHOICES,
+            'required': False,
         },
     ],
     'disabled': [
@@ -806,107 +833,122 @@ CONSTANCE_ADDITIONAL_FIELDS = {
     ],
 }
 
-CONSTANCE_CONFIG_FIELDSETS = {
-    'General Options': (
-        'REGISTRATION_OPEN',
-        'REGISTRATION_ALLOWED_EMAIL_DOMAINS',
-        'REGISTRATION_DOMAIN_NOT_ALLOWED_ERROR_MESSAGE',
-        'REGISTRATION_BLACKLIST_EMAIL_DOMAINS',
-        'REGISTRATION_BLACKLIST_ERROR_MESSAGE',
-        'REGISTRATION_SSO_MANAGED_EMAIL_DOMAINS',
-        'SHOW_KOBOTOOLBOX_LOGO',
-        'TERMS_OF_SERVICE_URL',
-        'LAST_TOS_UPDATE',
-        'PRIVACY_POLICY_URL',
-        'SOURCE_CODE_URL',
-        'SUPPORT_EMAIL',
-        'SUPPORT_URL',
-        'ACADEMY_URL',
-        'COMMUNITY_URL',
-        'SYNCHRONOUS_EXPORT_CACHE_MAX_AGE',
-        'EXPORT_RETENTION',
-        'EXPOSE_GIT_REV',
-        'FRONTEND_MIN_RETRY_TIME',
-        'FRONTEND_MAX_RETRY_TIME',
-        'USE_TEAM_LABEL',
-        'ORGANIZATION_INVITE_EXPIRY',
-        'MASS_EMAIL_ENQUEUED_RECORD_EXPIRY',
-        'MASS_EMAIL_STALE_RECORD_RECHECK_HOURS',
-        'MASS_EMAIL_TEST_EMAILS',
-        'USAGE_LIMIT_ENFORCEMENT',
-        'USER_REPORTS_PAGE_SIZE_LIMIT',
-        'ENKETO_USE_INTERNAL_OPENROSA_URL',
-    ),
-    'Rest Services': (
-        'ALLOW_UNSECURED_HOOK_ENDPOINTS',
-        'HOOK_MAX_RETRIES',
-    ),
-    'Natural language processing': (
-        'ASR_MT_INVITEE_USERNAMES',
-        'ASR_MT_GOOGLE_PROJECT_ID',
-        'ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX',
-        'ASR_MT_GOOGLE_REGION',
-        'ASR_LANGUAGE_CODE_OVERRIDES',
-        'ASR_MT_GOOGLE_CREDENTIALS',
-        'ASR_MT_GOOGLE_REQUEST_TIMEOUT',
-        'AUTOMATIC_QA_REQUESTS_PER_SECOND'
-    ),
-    'Security': (
-        'SSRF_ALLOWED_IP_ADDRESS',
-        'SSRF_DENIED_IP_ADDRESS',
-        'MFA_ISSUER_NAME',
-        'MFA_ENABLED',
-        'MFA_LOCALIZED_HELP_TEXT',
-        'SUPERUSER_AUTH_ENFORCEMENT',
-        'EMAIL_CONFIRMATION_REQUESTS_PER_HOUR',
-    ),
-    'Metadata options': (
-        'USER_METADATA_FIELDS',
-        'PROJECT_METADATA_FIELDS',
-        'SECTOR_CHOICES',
-        'OPERATIONAL_PURPOSE_CHOICES',
-    ),
-    'Password Validation': (
-        'ENABLE_PASSWORD_ENTROPY_METER',
-        'ENABLE_PASSWORD_MINIMUM_LENGTH_VALIDATION',
-        'ENABLE_PASSWORD_USER_ATTRIBUTE_SIMILARITY_VALIDATION',
-        'ENABLE_COMMON_PASSWORD_VALIDATION',
-        'ENABLE_PASSWORD_CUSTOM_CHARACTER_RULES_VALIDATION',
-        'ENABLE_MOST_RECENT_PASSWORD_VALIDATION',
-        'ENABLE_CUSTOM_PASSWORD_GUIDANCE_TEXT',
-        'MINIMUM_PASSWORD_LENGTH',
-        'PASSWORD_USER_ATTRIBUTES',
-        'PASSWORD_CUSTOM_CHARACTER_RULES',
-        'PASSWORD_CUSTOM_CHARACTER_RULES_REQUIRED_TO_PASS',
-        'CUSTOM_PASSWORD_GUIDANCE_TEXT',
-    ),
-    'Transfer project ownership': (
-        'PROJECT_OWNERSHIP_RESUME_THRESHOLD',
-        'PROJECT_OWNERSHIP_STUCK_THRESHOLD',
-        'PROJECT_OWNERSHIP_INVITE_HISTORY_RETENTION',
-        'PROJECT_OWNERSHIP_INVITE_EXPIRY',
-        'PROJECT_OWNERSHIP_IN_APP_MESSAGES_EXPIRY',
-        'PROJECT_OWNERSHIP_ADMIN_EMAIL',
-        'PROJECT_OWNERSHIP_ADMIN_EMAIL_SUBJECT',
-        'PROJECT_OWNERSHIP_ADMIN_EMAIL_BODY',
-        'PROJECT_OWNERSHIP_AUTO_ACCEPT_INVITES',
-    ),
-    'Trash bin': (
-        'ACCOUNT_TRASH_RETENTION',
-        'ATTACHMENT_TRASH_RETENTION',
-        'PROJECT_TRASH_RETENTION',
-        'OVER_LIMIT_ATTACHMENT_RETENTION',
-        'AUTO_DELETE_ATTACHMENTS',
-        'AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN',
-        'AUTO_DELETE_ATTACHMENTS_MAX_PER_USER',
-        'ALLOW_SELF_ACCOUNT_DELETION',
-    ),
-    'Regular maintenance settings': (
-        'ASSET_SNAPSHOT_DAYS_RETENTION',
-        'IMPORT_TASK_DAYS_RETENTION',
-        'SUBMISSION_HISTORY_RETENTION',
-    ),
-}
+CONSTANCE_CONFIG_FIELDSETS = OrderedDict(
+    {
+        'Registration': (
+            'REGISTRATION_OPEN',
+            'REGISTRATION_ALLOWED_EMAIL_DOMAINS',
+            'REGISTRATION_DOMAIN_NOT_ALLOWED_ERROR_MESSAGE',
+            'REGISTRATION_BLACKLIST_EMAIL_DOMAINS',
+            'REGISTRATION_BLACKLIST_ERROR_MESSAGE',
+            'REGISTRATION_SSO_MANAGED_EMAIL_DOMAINS',
+            'EMAIL_CONFIRMATION_REQUESTS_PER_HOUR',
+        ),
+        'Security': (
+            'SSRF_ALLOWED_IP_ADDRESS',
+            'SSRF_DENIED_IP_ADDRESS',
+            'MFA_ISSUER_NAME',
+            'MFA_ENABLED',
+            'MFA_LOCALIZED_HELP_TEXT',
+            'SUPERUSER_AUTH_ENFORCEMENT',
+        ),
+        'Password Validation': (
+            'ENABLE_PASSWORD_ENTROPY_METER',
+            'ENABLE_PASSWORD_MINIMUM_LENGTH_VALIDATION',
+            'ENABLE_PASSWORD_USER_ATTRIBUTE_SIMILARITY_VALIDATION',
+            'ENABLE_COMMON_PASSWORD_VALIDATION',
+            'ENABLE_PASSWORD_CUSTOM_CHARACTER_RULES_VALIDATION',
+            'ENABLE_MOST_RECENT_PASSWORD_VALIDATION',
+            'ENABLE_CUSTOM_PASSWORD_GUIDANCE_TEXT',
+            'MINIMUM_PASSWORD_LENGTH',
+            'PASSWORD_USER_ATTRIBUTES',
+            'PASSWORD_CUSTOM_CHARACTER_RULES',
+            'PASSWORD_CUSTOM_CHARACTER_RULES_REQUIRED_TO_PASS',
+            'CUSTOM_PASSWORD_GUIDANCE_TEXT',
+        ),
+        'Transfer project ownership': (
+            'PROJECT_OWNERSHIP_RESUME_THRESHOLD',
+            'PROJECT_OWNERSHIP_STUCK_THRESHOLD',
+            'PROJECT_OWNERSHIP_INVITE_HISTORY_RETENTION',
+            'OWNERSHIP_TRANSFER_INVITE_EXPIRY',
+            'PROJECT_OWNERSHIP_IN_APP_MESSAGES_EXPIRY',
+            'PROJECT_OWNERSHIP_ADMIN_EMAIL',
+            'PROJECT_OWNERSHIP_ADMIN_EMAIL_SUBJECT',
+            'PROJECT_OWNERSHIP_ADMIN_EMAIL_BODY',
+            'PROJECT_OWNERSHIP_AUTO_ACCEPT_INVITES',
+        ),
+        'Natural language processing': (
+            'ASR_MT_INVITEE_USERNAMES',
+            'ASR_MT_GOOGLE_PROJECT_ID',
+            'ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX',
+            'ASR_MT_GOOGLE_REGION',
+            'ASR_LANGUAGE_CODE_OVERRIDES',
+            'ASR_MT_GOOGLE_CREDENTIALS',
+            'ASR_MT_GOOGLE_REQUEST_TIMEOUT',
+            'AUTOMATIC_QA_REQUESTS_PER_SECOND',
+        ),
+        'Mass emails': (
+            'MASS_EMAIL_ENQUEUED_RECORD_EXPIRY',
+            'MASS_EMAIL_STALE_RECORD_RECHECK_HOURS',
+            'MASS_EMAIL_TEST_EMAILS',
+        ),
+        'Metadata options': (
+            'USER_METADATA_FIELDS',
+            'PROJECT_METADATA_FIELDS',
+            'SECTOR_CHOICES',
+            'OPERATIONAL_PURPOSE_CHOICES',
+        ),
+        'Usage limits': (
+            'USAGE_LIMIT_ENFORCEMENT',
+            'OVER_LIMIT_ATTACHMENT_RETENTION',
+            'AUTO_DELETE_ATTACHMENTS',
+            'AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN',
+            'AUTO_DELETE_ATTACHMENTS_MAX_PER_USER',
+        ),
+        'Trash bin': (
+            'AUTO_EMPTY_TRASH_BIN',
+            'TRASH_BIN_PURGER_SLOTS',
+            'ACCOUNT_TRASH_RETENTION',
+            'ATTACHMENT_TRASH_RETENTION',
+            'PROJECT_TRASH_RETENTION',
+            'ALLOW_SELF_ACCOUNT_DELETION',
+        ),
+        'Regular maintenance settings': (
+            'ASSET_SNAPSHOT_DAYS_RETENTION',
+            'IMPORT_TASK_DAYS_RETENTION',
+            'SUBMISSION_HISTORY_RETENTION',
+            'SYNCHRONOUS_EXPORT_CACHE_MAX_AGE',
+            'EXPORT_RETENTION',
+        ),
+        'Rest Services': (
+            'ALLOW_UNSECURED_HOOK_ENDPOINTS',
+            'HOOK_MAX_RETRIES',
+        ),
+        'Organizations': (
+            'USE_TEAM_LABEL',
+            'ORGANIZATION_INVITE_EXPIRY',
+        ),
+        'Legal and support links': (
+            'SHOW_KOBOTOOLBOX_LOGO',
+            'AUTH_SERVER_TAG',
+            'TERMS_OF_SERVICE_URL',
+            'LAST_TOS_UPDATE',
+            'PRIVACY_POLICY_URL',
+            'SOURCE_CODE_URL',
+            'SUPPORT_EMAIL',
+            'SUPPORT_URL',
+            'ACADEMY_URL',
+            'COMMUNITY_URL',
+        ),
+        'General Options': (
+            'EXPOSE_GIT_REV',
+            'FRONTEND_MIN_RETRY_TIME',
+            'FRONTEND_MAX_RETRY_TIME',
+            'USER_REPORTS_PAGE_SIZE_LIMIT',
+            'ENKETO_USE_INTERNAL_OPENROSA_URL',
+        ),
+    }
+)
 
 # Tell django-constance to use a database model instead of Redis
 CONSTANCE_BACKEND = 'constance.backends.database.DatabaseBackend'
@@ -1026,13 +1068,15 @@ DEFAULT_API_PAGE_SIZE = env.int('DEFAULT_API_PAGE_SIZE', 100)
 # Maximum page size for API responses. Currently applies to submission lists only,
 # but will likely be extended to all endpoints in the future
 MAX_API_PAGE_SIZE = env.int('MAX_API_PAGE_SIZE', 1000)
-# Capped API list counts (`LimitedCountPagination`): stop counting rows past
-# this limit and report 'many' instead. The high default keeps the feature
-# inert until it is deliberately lowered (DEV-2781).
+# Capped API list counts (`LimitedCountPagination` and the MongoDB submission
+# list count): stop counting rows past this limit and report 'many' instead.
+# The high default keeps the feature inert until it is deliberately lowered
+# (DEV-2781).
 API_LIMITED_COUNT_MAX = env.int('API_LIMITED_COUNT_MAX', 100_000_000)
-# Scoped statement_timeout applied to the capped count query alone (env var in
-# seconds, stored in milliseconds); on expiry the count is reported as
-# 'unknown'. 0 disables it, leaving only the connection-wide timeout (DEV-1705).
+# Timeout applied to the capped count query alone (env var in seconds, stored
+# in milliseconds): the Postgres statement_timeout, or the MongoDB maxTimeMS
+# for submission counts. On expiry the count is reported as 'unknown'. 0
+# disables it, leaving only the connection-wide timeouts (DEV-1705).
 API_LIMITED_COUNT_TIMEOUT = env.int('API_LIMITED_COUNT_TIMEOUT', 0) * 1000
 
 # uWSGI, NGINX, etc. allow only a limited amount of time to process a request.
@@ -1104,7 +1148,7 @@ if os.path.exists(os.path.join(BASE_DIR, 'dkobo', 'jsapp')):
 
 REST_FRAMEWORK = {
     'URL_FIELD_NAME': 'url',
-    'DEFAULT_PAGINATION_CLASS': 'kpi.paginators.DefaultPagination',
+    'DEFAULT_PAGINATION_CLASS': 'kpi.paginators.LimitedCountPagination',
     'PAGE_SIZE': 100,
     'DEFAULT_AUTHENTICATION_CLASSES': [
         # SessionAuthentication and BasicAuthentication would be included by
@@ -1137,7 +1181,7 @@ SPECTACULAR_SETTINGS = {
     'TITLE': 'KoboToolbox Primary API',
     'DESCRIPTION': (
         'This page documents all KoboToolbox API endpoints, except for those '
-        'implementing the OpenRosa protocol, which are [documented separately](/api/openrosa/docs/).'  # noqa
+        'implementing the OpenRosa protocol, which are [documented separately](/api/openrosa/docs/).'  # noqa: E501
         '\n\n'
         'The endpoints are grouped by area of intended use. Each category contains '
         'related endpoints, with detailed documentation on usage and configuration. '
@@ -1166,18 +1210,19 @@ SPECTACULAR_SETTINGS = {
         'kobo.apps.kobo_scim.authentication.ScimAuthentication',
     ],
     'ENUM_NAME_OVERRIDES': {
+        'AuthServerTagEnum': 'kpi.constants.AUTH_SERVER_TAG_CHOICES',
         'AuthThemeEnum': 'kpi.constants.AUTH_THEME_CHOICES',
-        'InviteStatusChoicesEnum': 'kobo.apps.organizations.models.OrganizationInviteStatusChoices.choices',  # noqa
-        'InviteeRoleEnum': 'kpi.schema_extensions.v2.members.schema.ROLE_CHOICES_PAYLOAD_ENUM',  # noqa
+        'InviteStatusChoicesEnum': 'kobo.apps.organizations.models.OrganizationInviteStatusChoices.choices',  # noqa: E501
+        'InviteeRoleEnum': 'kpi.schema_extensions.v2.members.schema.ROLE_CHOICES_PAYLOAD_ENUM',  # noqa: E501
         'MemberRoleEnum': 'kpi.schema_extensions.v2.members.schema.ROLE_CHOICES_ENUM',
         'StripeProductType': 'kpi.schema_extensions.v2.stripe.schema.PRODUCT_TYPE_ENUM',
         'StripePriceType': 'kpi.schema_extensions.v2.stripe.schema.PRICE_TYPE_ENUM',
         'StripeIntervalEnum': 'kpi.schema_extensions.v2.stripe.schema.INTERVAL_ENUM',
         'StripeUsageType': 'kpi.schema_extensions.v2.stripe.schema.USAGE_TYPE_ENUM',
-        'QualSimpleQuestionParamsTypeEnum': 'kpi.schema_extensions.v2.subsequences.schema.SIMPLE_QUESTION_TYPE_ENUM',  # noqa
-        'QualSelectQuestionParamsTypeEnum': 'kpi.schema_extensions.v2.subsequences.schema.SELECT_QUESTION_TYPE_ENUM',  # noqa
+        'QualSimpleQuestionParamsTypeEnum': 'kpi.schema_extensions.v2.subsequences.schema.SIMPLE_QUESTION_TYPE_ENUM',  # noqa: E501
+        'QualSelectQuestionParamsTypeEnum': 'kpi.schema_extensions.v2.subsequences.schema.SELECT_QUESTION_TYPE_ENUM',  # noqa: E501
         'AssetDeploymentStatusEnum': 'kpi.serializers.v2.asset.DEPLOYMENT_STATUS_ENUM',
-        'BulkActionResponseStatusEnum': 'kpi.schema_extensions.v2.subsequences.serializers.BULK_ACTION_STATUS_CHOICES',  # noqa
+        'BulkActionResponseStatusEnum': 'kpi.schema_extensions.v2.subsequences.serializers.BULK_ACTION_STATUS_CHOICES',  # noqa: E501
     },
     # We only want to blacklist BasicHTMLRenderer, but nothing like RENDERER_WHITELIST
     # exists 🤦
@@ -1210,7 +1255,7 @@ SPECTACULAR_SETTINGS = {
             'name': 'Manage projects and library content',
             'description': (
                 'Create, organize, and manage projects, assets '
-                '(projects/library content), and tags',
+                '(projects/library content), and tags'
             ),
         },
         {
@@ -1382,6 +1427,9 @@ STRIPE_ENABLED = env.bool('STRIPE_ENABLED', False)
 
 
 BULK_ACTION_RATE_LIMITS = {
+    'automatic_gemini_transcription': {
+        'max_jobs_per_minute': 60,
+    },
     'automatic_google_transcription': {
         'max_jobs_per_minute': 120,
     },
@@ -1390,11 +1438,28 @@ BULK_ACTION_RATE_LIMITS = {
     },
 }
 
-# These limits restrict the maximum number of Google Cloud requests per minute
-# across the entire platform. They are intentionally set lower than Google
-# project quotas to leave headroom for window skew, manual retries, and services
-# that share the same Google project outside this process.
-GOOGLE_SERVICE_RATE_LIMITS = {
+# Model called for automatic transcription with Gemini. Deliberately not in
+# Constance: changing the model must go through a release
+GEMINI_MODEL = 'gemini-3.5-transcribe'
+
+# Longest a transcription request to Gemini may take, in seconds. A request
+# blocks its Celery worker, and a bulk item is restarted as stuck after
+# `BULK_ACTION_STUCK_THRESHOLD`: keep it under that threshold
+GEMINI_REQUEST_TIMEOUT = env.int('GEMINI_REQUEST_TIMEOUT', 240)
+
+# These limits restrict the maximum number of requests per minute sent to each
+# NLP service across the entire platform. They are intentionally set lower than
+# the provider quotas to leave headroom for window skew, manual retries, and
+# services that share the same provider project outside this process.
+# Quota names are prefixed by provider API, so the dict stays flat.
+NLP_SERVICE_RATE_LIMITS = {
+    'gemini_transcribe': {
+        'max_requests': env.int(
+            'GEMINI_TRANSCRIBE_MAX_REQUESTS_PER_MINUTE',
+            60,
+        ),
+        'period_seconds': 60,
+    },
     'speech_v2_batch_recognize': {
         'max_requests': env.int(
             'GOOGLE_SPEECH_V2_BATCH_RECOGNIZE_MAX_REQUESTS_PER_MINUTE',
@@ -1431,10 +1496,54 @@ BULK_ACTION_STUCK_THRESHOLD = env.int(
     BULK_ACTION_STATUS_POLL_INTERVAL * 10,
 )
 
+# The shortest quiet run that counts as a pause worth cutting at. Gaps shorter
+# than this are the spaces between words, where a cut would split a sentence.
+# Think of it as asking: "Is this silence long enough to count as a pause?"
+TRANSCRIPTION_SILENCE_MIN_DURATION = env.float(
+    'TRANSCRIPTION_SILENCE_MIN_DURATION',
+    0.5,
+)
+
+# Loudness thresholds, in dBFS, tried in order until every cut has a pause to
+# land in. Recording levels differ enormously between files, so no single
+# threshold finds the pauses in all of them
+TRANSCRIPTION_SILENCE_THRESHOLDS_DB = (-30, -25, -20)
+
+# Longest a single ffmpeg run over a recording to be transcribed may take, in
+# the Celery worker. The first run downloads, decodes and converts the whole
+# recording, so allow for a slow download; it is the only run for a recording
+# short enough to be sent whole. Every later run reads the local
+# copy: one more pause detection per further entry in
+# `TRANSCRIPTION_SILENCE_THRESHOLDS_DB` for a loud file, then one cut per
+# chunk, each a few seconds in practice.
+#
+# This bounds each run, not the preparation as a whole: that also includes
+# the uploads, each retried by the storage client for up to 120 s. When the
+# whole of it outlasts `CELERY_TASK_SOFT_TIME_LIMIT`, the poll ends the run as
+# failed rather than leaving it running
+TRANSCRIPTION_SILENCE_DETECT_TIMEOUT = env.int(
+    'TRANSCRIPTION_SILENCE_DETECT_TIMEOUT',
+    300,
+)
+
+# Each chunk of a long recording is sent once, then again up to
+# `TRANSCRIPTION_CHUNK_MAX_RETRIES` times when it fails or is still not
+# transcribed `TRANSCRIPTION_CHUNK_TIMEOUT` seconds after it was sent. Chunks go
+# one after another, so in the worst case a run takes
+#   chunks × (retries + 1) × timeout + preparation
+# which must stay within the 8 h its poll lasts (`GOOGLE_CACHE_TIMEOUT`).
+# Google transcribes a 55 min chunk in about 5 min (p90), so 900 s leaves room
+# for a slow day, and with 2 retries the worst case still covers 10 chunks,
+# about 9 h of audio
+TRANSCRIPTION_CHUNK_MAX_RETRIES = env.int('TRANSCRIPTION_CHUNK_MAX_RETRIES', 2)
+TRANSCRIPTION_CHUNK_TIMEOUT = env.int('TRANSCRIPTION_CHUNK_TIMEOUT', 900)
+
 DJSTRIPE_SUBSCRIBER_MODEL = 'organizations.Organization'
 DJSTRIPE_SUBSCRIBER_MODEL_REQUEST_CALLBACK = dj_stripe_request_callback_method
 DJSTRIPE_FOREIGN_KEY_TO_FIELD = 'id'
 DJSTRIPE_USE_NATIVE_JSONFIELD = True
+# Stripe payload shapes change between API versions: bump this on purpose only
+STRIPE_API_VERSION = '2025-02-24.acacia'
 STRIPE_LIVE_MODE = env.bool('STRIPE_LIVE_MODE', False)
 STRIPE_TEST_PUBLIC_KEY = env.str(
     'STRIPE_TEST_PUBLIC_KEY', 'pk_test_qliDXQRyVGPWmsYR69tB1NPx00ndTrJfVM'
@@ -1589,6 +1698,11 @@ CELERY_TASK_SOFT_TIME_LIMIT = int(
     os.environ.get('CELERYD_TASK_SOFT_TIME_LIMIT', 1800)  # seconds
 )
 
+# Seconds after which a message of a trash purger, or of their starter, expires
+# unless a worker has started it. Shorter than the one-minute interval of the
+# starter, so that messages cannot pile up in the queues
+TRASH_BIN_PURGER_MESSAGE_EXPIRY = 50
+
 CELERY_BEAT_SCHEDULE = {
     # Schedule every day at midnight UTC. Can be customized in admin section
     'send-hooks-failures-reports': {
@@ -1600,10 +1714,19 @@ CELERY_BEAT_SCHEDULE = {
     'trash-bin-task-restarter': {
         'task': 'kobo.apps.trash_bin.tasks.task_restarter',
         'schedule': crontab(minute='*/15'),
-        # On `kpi_queue`, not `kpi_low_priority_queue`: this task orchestrates
-        # the long deletions and transfers running there, and must not end up
-        # stuck behind the very backlog it exists to clear
+        # The task does nothing. It is kept for one release with this entry
         'options': {'queue': 'kpi_queue'},
+    },
+    # Schedule every minute
+    'trash-bin-purger-starter': {
+        'task': 'kobo.apps.trash_bin.tasks.purger.start_purgers',
+        'schedule': crontab(minute='*'),
+        # On `kpi_queue`, not `kpi_low_priority_queue`: this task starts the
+        # purgers there, and must not wait behind the backlog of that queue
+        'options': {
+            'queue': 'kpi_queue',
+            'expires': TRASH_BIN_PURGER_MESSAGE_EXPIRY,
+        },
     },
     'perform-maintenance': {
         'task': 'kpi.tasks.perform_maintenance',
@@ -1621,7 +1744,7 @@ CELERY_BEAT_SCHEDULE = {
         'options': {'queue': 'kobocat_queue'},
     },
     'delete-expired-instance-history-records': {
-        'task': 'kobo.apps.openrosa.apps.logger.tasks.delete_expired_instance_history_records',  # noqa
+        'task': 'kobo.apps.openrosa.apps.logger.tasks.delete_expired_instance_history_records',  # noqa: E501
         'schedule': crontab(hour=1, minute=0),
         'options': {'queue': 'kobocat_queue'}
     },
@@ -1630,6 +1753,14 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'kobo.apps.organizations.tasks.mark_organization_invite_as_expired',
         'schedule': crontab(minute='*/30'),
         'options': {'queue': 'kpi_low_priority_queue'},
+    },
+    # Schedule every 30 minutes
+    'organization-ownership-transfer-task-restarter': {
+        'task': 'kobo.apps.organizations.tasks.restart_stuck_org_ownership_transfers',
+        'schedule': crontab(minute='*/30'),
+        # On `kpi_queue`, not `kpi_low_priority_queue`: this task orchestrates
+        # long-running transfers on that queue and must not get stuck behind them
+        'options': {'queue': 'kpi_queue'},
     },
     # Schedule every 10 minutes
     'project-ownership-task-restarter': {
@@ -1703,25 +1834,19 @@ CELERY_BEAT_SCHEDULE = {
     },
     # Schedule every day at midnight UTC
     'delete-expired-logs': {
-        'task': 'kobo.apps.audit_log.tasks.spawn_logs_cleaning_tasks',
-        'schedule': crontab(minute=0, hour=0),
-        'options': {'queue': 'kpi_low_priority_queue'}
-    },
-    # Schedule every day at midnight UTC
-    'delete-expired-access-logs': {
-        'task': 'kobo.apps.audit_log.tasks.spawn_access_log_cleaning_tasks',
+        'task': 'kobo.apps.audit_log.tasks.enqueue_logs_for_deletion',
         'schedule': crontab(minute=0, hour=0),
         'options': {'queue': 'kpi_low_priority_queue'}
     },
     # Schedule every 15 minutes
     'long-running-migrations': {
-        'task': 'kobo.apps.long_running_migrations.tasks.execute_long_running_migrations',  # noqa
+        'task': 'kobo.apps.long_running_migrations.tasks.execute_long_running_migrations',  # noqa: E501
         'schedule': crontab(minute='*/15'),
         'options': {'queue': 'kpi_long_running_tasks_queue'},
     },
     # Schedule every day at midnight UTC
     'mass-email-record-mark-as-failed': {
-        'task': 'kobo.apps.mass_emails.tasks.mark_old_enqueued_mass_email_record_as_failed', # noqa
+        'task': 'kobo.apps.mass_emails.tasks.mark_old_enqueued_mass_email_record_as_failed',  # noqa: E501
         'schedule': crontab(minute=0, hour=0),
         'options': {'queue': 'kpi_low_priority_queue'}
     },
@@ -1797,7 +1922,7 @@ if STRIPE_ENABLED:
     # `AUTO_DELETE_ATTACHMENTS_MAX_PER_USER` attachments trashed per run.
     # Running every minute keeps few tasks at once on KoboCAT
     CELERY_BEAT_SCHEDULE['attachment-cleanup-for-users-exceeding-limits'] = {
-        'task': 'kobo.apps.trash_bin.tasks.attachment.schedule_auto_attachment_cleanup_for_users',  # noqa
+        'task': 'kobo.apps.trash_bin.tasks.attachment.schedule_auto_attachment_cleanup_for_users',  # noqa: E501
         'schedule': crontab(minute='*'),
         'options': {'queue': 'kpi_low_priority_queue'},
     }
@@ -1885,21 +2010,47 @@ ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = env.int(
     'ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS', 1
 )
 ACCOUNT_FORMS = {
-    'login': 'kobo.apps.accounts.forms.LoginForm',
     'signup': 'kobo.apps.accounts.forms.SignupForm',
-    'reset_password': 'kobo.apps.accounts.forms.ResetPasswordForm',
-    'user_token': 'kobo.apps.accounts.forms.UserTokenForm',
 }
 ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
 ACCOUNT_AUTHENTICATED_LOGIN_REDIRECTS = False
+# Accounts can share an email, so login stays username-only: allauth rejects
+# `email` in `ACCOUNT_LOGIN_METHODS` unless emails are unique
 ACCOUNT_UNIQUE_EMAIL = False
-ACCOUNT_RATE_LIMITS = False
+ACCOUNT_RATE_LIMITS = {
+    # Brute force. Per username ("key") and per IP. Also applies to wrong
+    # MFA codes, per user. 10 matches the "5-10 failures, 15-minute lockout"
+    # in the issue; 30 per IP tolerates a few people mistyping behind one
+    # address while capping a spray from one IP at 120 guesses an hour.
+    'login_failed': env.str('ALLAUTH_LOGIN_FAILED_RATE_LIMIT', '30/15m/ip,10/15m/key'),
+    # All login POSTs per IP, successful or not. Set loosely so a
+    # training room behind one address is not blocked. '' turns it off.
+    'login': env.str('ALLAUTH_LOGIN_RATE_LIMIT', '40/m/ip'),
+    # Account creation spam. Default.
+    'signup': env.str('ALLAUTH_SIGNUP_RATE_LIMIT', '20/m/ip'),
+    # Reset emails per IP, and per address so one inbox cannot be flooded.
+    # Defaults.
+    'reset_password': env.str('ALLAUTH_RESET_PASSWORD_RATE_LIMIT', '20/m/ip,5/m/key'),
+    'reset_password_from_key': env.str(
+        'ALLAUTH_RESET_PASSWORD_FROM_KEY_RATE_LIMIT', '20/m/ip'
+    ),
+    # Per logged-in user, so shared IPs are unaffected. Defaults.
+    'reauthenticate': env.str('ALLAUTH_REAUTHENTICATE_RATE_LIMIT', '10/m/user'),
+    'change_password': env.str('ALLAUTH_CHANGE_PASSWORD_RATE_LIMIT', '5/m/user'),
+    'manage_email': env.str('ALLAUTH_MANAGE_EMAIL_RATE_LIMIT', '10/m/user'),
+    # Off: /api/v2/email-confirmations/ already has its own per-address
+    # throttle (EMAIL_CONFIRMATION_REQUESTS_PER_HOUR).
+    'confirm_email': '',
+}
 ACCOUNT_SESSION_REMEMBER = True
 # How long a re-authentication remains valid before a sensitive action (e.g.
 # changing the email address) demands it again
 ACCOUNT_REAUTHENTICATION_TIMEOUT = env.int(
     'ACCOUNT_REAUTHENTICATION_TIMEOUT', 300  # 5 minutes
 )
+# Use X-Forwarded-For as the primary source of truth for client IPs
+ALLAUTH_TRUSTED_PROXY_COUNT = 1
+
 SOCIALACCOUNT_ADAPTER = 'kobo.apps.accounts.adapter.SocialAccountAdapter'
 SOCIALACCOUNT_EMAIL_VERIFICATION = env.str('SOCIALACCOUNT_EMAIL_VERIFICATION', 'none')
 SOCIALACCOUNT_AUTO_SIGNUP = False
@@ -1922,11 +2073,22 @@ WEBPACK_LOADER = {
 # The default is the URL of the server. Set to blank to fit the email requirements
 ACCOUNT_EMAIL_SUBJECT_PREFIX = ''
 
+# The frontend is the only client. allauth's `app` client, for native apps
+# signing in with a session token header, is not served
+HEADLESS_CLIENTS = ('browser',)
 # Enable serving django-allauth Headless OpenAPI specs (we ingest these into
 # DRF-Spectacular)
 HEADLESS_SERVE_SPECIFICATION = True
 # Adds `has_validated_password` to the user payload on the session endpoint
 HEADLESS_ADAPTER = 'kobo.apps.accounts.adapter.HeadlessAdapter'
+# Where links in allauth's emails lead: the frontend's screens, which take the
+# key from the path (`jsapp/js/router/routerConstants.ts`, `AUTH_ROUTES`)
+HEADLESS_FRONTEND_URLS = {
+    'account_confirm_email': '/#/auth/confirm-email/{key}',
+    'account_reset_password': '/#/auth/password/reset',
+    'account_reset_password_from_key': '/#/auth/password/reset/key/{key}',
+    'account_signup': '/#/auth/signup',
+}
 
 
 EMAIL_BACKEND = os.environ.get(
@@ -2289,6 +2451,9 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600
 # to the file system
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10485760
 
+# Maximum allowed size (in bytes) of the `choices` sheet in an XLSForm
+MAX_CHOICES_SIZE_BYTES = env.int('MAX_CHOICES_SIZE_BYTES', 2 * 1024 * 1024)
+
 # OpenRosa setting in bytes
 OPENROSA_DEFAULT_CONTENT_LENGTH = 10000000
 
@@ -2383,7 +2548,7 @@ CELERY_TASK_ROUTES = {
 }
 USE_THOUSAND_SEPARATOR = True
 
-DIGEST_NONCE_BACKEND = 'kobo.apps.openrosa.apps.django_digest_backends.cache.RedisCacheNonceStorage'  # noqa
+DIGEST_NONCE_BACKEND = 'kobo.apps.openrosa.apps.django_digest_backends.cache.RedisCacheNonceStorage'  # noqa: E501
 
 KPI_HOOK_ENDPOINT_PATTERN = '/api/v2/assets/{asset_uid}/hook-signal/'
 
@@ -2479,6 +2644,9 @@ DEFAULT_BATCH_SIZE = 1000
 LOG_DELETION_BATCH_SIZE = 1000
 USER_ASSET_ORG_TRANSFER_BATCH_SIZE = 1000
 SUBMISSION_DELETION_BATCH_SIZE = 1000
+# Number of attachments that a trash purger deletes in one chunk, i.e. the
+# number of attachment trash records that it claims at once
+ATTACHMENT_DELETION_BATCH_SIZE = env.int('ATTACHMENT_DELETION_BATCH_SIZE', 1000)
 LONG_RUNNING_MIGRATION_BATCH_SIZE = 2000
 LONG_RUNNING_MIGRATION_SMALL_BATCH_SIZE = 100
 VERSION_DELETION_BATCH_SIZE = 2000
@@ -2490,8 +2658,7 @@ USAGE_QUERY_USER_ID_BATCH_SIZE = 20000
 MAX_RESTARTED_TASKS = 100
 MAX_RESTARTED_TRANSFERS = 20
 
-# Number of trash bin deletions, due or stuck, that `task_restarter` sends per
-# run and per type. It runs every 15 minutes.
+# Not read: `task_restarter` does nothing. Kept for one release with it
 MAX_RESTARTED_ACCOUNT_DELETIONS = env.int('MAX_RESTARTED_ACCOUNT_DELETIONS', 50)
 MAX_RESTARTED_PROJECT_DELETIONS = env.int('MAX_RESTARTED_PROJECT_DELETIONS', 100)
 MAX_RESTARTED_ATTACHMENT_DELETIONS = env.int('MAX_RESTARTED_ATTACHMENT_DELETIONS', 1000)
@@ -2503,6 +2670,27 @@ TRASH_BIN_MAX_AUTO_RESTARTS = env.int('TRASH_BIN_MAX_AUTO_RESTARTS', 10)
 # How long a trash bin object stays locked while it is being deleted. Must be
 # greater than or equal to the Celery hard time limit of the task
 TRASH_BIN_DELETION_LOCK_TTL = CELERY_LONG_RUNNING_TASK_TIME_LIMIT + 60 * 5
+
+# Time budget of a trash purger, in seconds. A purger starts a new chunk only if
+# the time it has spent so far plus its longest chunk fits in this budget
+TRASH_BIN_PURGER_TIME_BUDGET = env.int('TRASH_BIN_PURGER_TIME_BUDGET', 300)
+
+# Celery soft time limit of a trash purger. It is two minutes past the time
+# budget, so only a chunk that runs much longer than expected reaches it
+TRASH_BIN_PURGER_SOFT_TIME_LIMIT = TRASH_BIN_PURGER_TIME_BUDGET + 120
+
+# Celery hard time limit of a trash purger. It is also the TTL of its slot, so
+# that the slot frees itself when the purger is killed
+TRASH_BIN_PURGER_TIME_LIMIT = TRASH_BIN_PURGER_SOFT_TIME_LIMIT + 180
+
+# Time, in seconds, before a trash record whose chunk failed can be claimed
+# again. It doubles with each consecutive failure, up to the longest delay
+TRASH_BIN_PURGER_FIRST_RETRY_DELAY = env.int('TRASH_BIN_PURGER_FIRST_RETRY_DELAY', 300)
+TRASH_BIN_PURGER_LONGEST_RETRY_DELAY = 24 * 60 * 60
+
+# Number of consecutive failed chunks after which a trash record is marked as
+# failed: then, only a superuser can have it purged again
+TRASH_BIN_PURGER_MAX_ATTEMPTS = env.int('TRASH_BIN_PURGER_MAX_ATTEMPTS', 10)
 
 # Number of transfer log records rendered inline on a transfer admin page
 PROJECT_OWNERSHIP_MAX_DISPLAYED_LOGS = 100
@@ -2542,10 +2730,26 @@ AUTOQA_CLAUDESONNET_MODEL_AIP_ARN = env.str(
 AUTOQA_OSS120_MODEL_AIP_ARN = env.str(
     'AUTOQA_OSS120_MODEL_AIP_ARN', default='openai.gpt-oss-120b-1:0'
 )
+AUTOQA_GEMMA_MODEL_AIP_ARN = env.str(
+    'AUTOQA_GEMMA_MODEL_AIP_ARN', default='google.gemma-3-27b-it'
+)
 
+if env.int('PROJECT_HISTORY_LOG_LIFESPAN', default=False) or env.int(
+    'ACCESS_LOG_LIFESPAN', default=False
+):
+    logging.warning(
+        'PROJECT_HISTORY_LOG_LIFESPAN and ACCESS_LOG_LIFESPAN have been deprecated. '
+        'Use the single configuration AUDIT_LOG_LIFESPAN instead.'
+    )
 # 24 months x 31 days/month = 744 default
-PROJECT_HISTORY_LOG_LIFESPAN = env.int('PROJECT_HISTORY_LOG_LIFESPAN', 744)
-ACCESS_LOG_LIFESPAN = env.int('ACCESS_LOG_LIFESPAN', 744)
+# Prefer AUDIT_LOG_LIFESPAN; fall back to the max of the two legacy vars.
+AUDIT_LOG_LIFESPAN = env.int(
+    'AUDIT_LOG_LIFESPAN',
+    default=max(
+        env.int('PROJECT_HISTORY_LOG_LIFESPAN', default=744),
+        env.int('ACCESS_LOG_LIFESPAN', default=744),
+    ),
+)
 
 # Minimum gap between two ExtraUserDetail.last_project_activity writes for the same
 # user. Prevents write storms when a user submits many forms in a short window.

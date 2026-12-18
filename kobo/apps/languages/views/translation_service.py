@@ -1,4 +1,3 @@
-# coding: utf-8
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 
@@ -50,4 +49,4 @@ class TranslationServiceViewSet(BaseViewSet):
     """
 
     serializer_class = TranslationServiceSerializer
-    queryset = TranslationService.objects.all()
+    queryset = TranslationService.objects.order_by('priority', 'name')

@@ -4,6 +4,8 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from zoneinfo import ZoneInfo
 
+import pytest
+from constance.test import override_config
 from dateutil.relativedelta import relativedelta
 from ddt import data, ddt, unpack
 from django.conf import settings
@@ -24,6 +26,7 @@ from kobo.apps.stripe.exceptions import (
 )
 from kobo.apps.stripe.models import ExceededLimitCounter
 from kobo.apps.stripe.tests.utils import (
+    _create_customer_from_org,
     _create_one_time_addon_product,
     _create_payment,
     generate_free_plan,
@@ -38,6 +41,7 @@ from kobo.apps.stripe.utils.billing_dates import (
 from kobo.apps.stripe.utils.limit_enforcement import (
     check_exceeded_limit,
     check_exceeded_limits,
+    raise_if_usage_limit_exceeded,
     update_or_remove_limit_counter,
 )
 from kobo.apps.stripe.utils.manual_subscription import (
@@ -54,6 +58,7 @@ from kobo.apps.stripe.utils.subscription_limits import (
     get_paid_subscription_limits,
     get_plan_name,
 )
+from kpi.exceptions import UsageLimitExceededException
 from kpi.tests.kpi_test_case import BaseTestCase
 from kpi.tests.test_usage_calculator import BaseServiceUsageTestCase
 
@@ -303,7 +308,9 @@ class OrganizationsUtilsTestCase(BaseTestCase):
         assert limit == 1234
 
     def test_get_current_billing_dates_by_org(self):
-        forty_five_days_ago = timezone.now() - relativedelta(days=45)
+        forty_five_days_ago = (timezone.now() - relativedelta(days=45)).replace(
+            microsecond=0
+        )
         now = timezone.now().replace(tzinfo=ZoneInfo('UTC'))
         first_of_this_month = datetime(now.year, now.month, 1, tzinfo=ZoneInfo('UTC'))
         first_of_next_month = first_of_this_month + relativedelta(months=1)
@@ -311,20 +318,28 @@ class OrganizationsUtilsTestCase(BaseTestCase):
         canceled_subscription = generate_plan_subscription(
             self.organization, age_days=60
         )
-        canceled_subscription.status = 'canceled'
-        canceled_subscription.ended_at = forty_five_days_ago
+        canceled_subscription.stripe_data = {
+            **canceled_subscription.stripe_data,
+            'status': 'canceled',
+            'ended_at': int(forty_five_days_ago.timestamp()),
+        }
         canceled_subscription.save()
 
+        period_start = datetime.fromisoformat('2025-03-05').replace(
+            tzinfo=ZoneInfo('UTC')
+        )
+        period_end = datetime.fromisoformat('2025-04-03').replace(
+            tzinfo=ZoneInfo('UTC')
+        )
         active_subscription = generate_plan_subscription(
             self.second_organization, metadata={}
         )
         # make sure the active subscription dates are not the first of the month
-        active_subscription.current_period_start = datetime.fromisoformat(
-            '2025-03-05'
-        ).replace(tzinfo=ZoneInfo('UTC'))
-        active_subscription.current_period_end = datetime.fromisoformat(
-            '2025-04-03'
-        ).replace(tzinfo=ZoneInfo('UTC'))
+        active_subscription.stripe_data = {
+            **active_subscription.stripe_data,
+            'current_period_start': int(period_start.timestamp()),
+            'current_period_end': int(period_end.timestamp()),
+        }
         active_subscription.save()
 
         third_org = baker.make(
@@ -338,18 +353,14 @@ class OrganizationsUtilsTestCase(BaseTestCase):
 
         # second org has an active subscription, use its current period dates
         assert (
-            billing_dates_by_org[self.second_organization.id]['start']
-            == active_subscription.current_period_start
+            billing_dates_by_org[self.second_organization.id]['start'] == period_start
         )
-        assert (
-            billing_dates_by_org[self.second_organization.id]['end']
-            == active_subscription.current_period_end
-        )
+        assert billing_dates_by_org[self.second_organization.id]['end'] == period_end
 
         # self.organization has a canceled subscription, use the canceled subscription
         # logic to determine the expected dates
         expected_start, expected_end = get_billing_dates_after_canceled_subscription(
-            canceled_subscription.ended_at
+            forty_five_days_ago
         )
         assert billing_dates_by_org[self.organization.id]['start'] == expected_start
         assert billing_dates_by_org[self.organization.id]['end'] == expected_end
@@ -363,8 +374,20 @@ class OrganizationsUtilsTestCase(BaseTestCase):
             self.organization, metadata=product_metadata
         )
         # make sure the active subscription dates are not the first of the month
-        subscription.current_period_start = datetime.fromisoformat('2025-03-03')
-        subscription.current_period_end = datetime.fromisoformat('2025-04-03')
+        subscription.stripe_data = {
+            **subscription.stripe_data,
+            'current_period_start': int(
+                datetime.fromisoformat('2025-03-03')
+                .replace(tzinfo=ZoneInfo('UTC'))
+                .timestamp()
+            ),
+            'current_period_end': int(
+                datetime.fromisoformat('2025-04-03')
+                .replace(tzinfo=ZoneInfo('UTC'))
+                .timestamp()
+            ),
+        }
+        subscription.save()
         billing_dates_by_org = get_current_billing_period_dates_by_org()
         # results should be the default period rather than the addon period
         assert (
@@ -377,20 +400,30 @@ class OrganizationsUtilsTestCase(BaseTestCase):
     ):
         # create two canceled subscriptions, once canceled 30 days ago and one
         # canceled 45 days ago
-        thirty_days_ago = timezone.now() - relativedelta(days=30)
-        forty_five_days_ago = timezone.now() - relativedelta(days=45)
+        thirty_days_ago = (timezone.now() - relativedelta(days=30)).replace(
+            microsecond=0
+        )
+        forty_five_days_ago = (timezone.now() - relativedelta(days=45)).replace(
+            microsecond=0
+        )
         canceled_subscription = generate_plan_subscription(
             self.organization, age_days=60
         )
-        canceled_subscription.status = 'canceled'
-        canceled_subscription.ended_at = forty_five_days_ago
+        canceled_subscription.stripe_data = {
+            **canceled_subscription.stripe_data,
+            'status': 'canceled',
+            'ended_at': int(forty_five_days_ago.timestamp()),
+        }
         canceled_subscription.save()
 
         second_canceled_subscription = generate_plan_subscription(
             self.organization, age_days=60
         )
-        second_canceled_subscription.status = 'canceled'
-        second_canceled_subscription.ended_at = thirty_days_ago
+        second_canceled_subscription.stripe_data = {
+            **second_canceled_subscription.stripe_data,
+            'status': 'canceled',
+            'ended_at': int(thirty_days_ago.timestamp()),
+        }
         second_canceled_subscription.save()
 
         # billing dates should be determined from the cancellation date 30 days ago
@@ -423,8 +456,11 @@ class OrganizationsUtilsTestCase(BaseTestCase):
     def test_get_billing_dates_prioritizes_active_subscriptions(self):
         # create two subscriptions and cancel one
         canceled_sub = generate_plan_subscription(self.organization)
-        canceled_sub.status = 'canceled'
-        canceled_sub.ended_at = timezone.now() - timedelta(days=3)
+        canceled_sub.stripe_data = {
+            **canceled_sub.stripe_data,
+            'status': 'canceled',
+            'ended_at': int((timezone.now() - timedelta(days=3)).timestamp()),
+        }
         canceled_sub.save()
         # should prioritize active subscription even if it's older
         active_sub = generate_plan_subscription(self.organization, age_days=30)
@@ -455,8 +491,11 @@ class OrganizationsUtilsTestCase(BaseTestCase):
         with self.assertNumQueries(1):
             get_billing_dates(self.organization)
 
-        sub.status = 'canceled'
-        sub.ended_at = timezone.now() - timedelta(days=3)
+        sub.stripe_data = {
+            **sub.stripe_data,
+            'status': 'canceled',
+            'ended_at': int((timezone.now() - timedelta(days=3)).timestamp()),
+        }
         sub.save()
 
         # with a canceled plan, will take 2 queries
@@ -639,7 +678,7 @@ class OrganizationsUtilsTestCase(BaseTestCase):
             subscription = generate_plan_subscription(
                 self.organization, product_metadata
             )
-            product = subscription.plan.product
+            product = subscription.items.first().price.product
             product.name = 'My plan'
             product.save()
         if has_addon:
@@ -647,7 +686,7 @@ class OrganizationsUtilsTestCase(BaseTestCase):
             subscription = generate_plan_subscription(
                 self.organization, product_metadata
             )
-            product = subscription.plan.product
+            product = subscription.items.first().price.product
             product.name = 'My addon'
             product.save()
         assert get_plan_name(self.organization) == expected_name
@@ -671,6 +710,35 @@ class OrganizationsUtilsTestCase(BaseTestCase):
         )
 
         assert get_default_plan_name() == product.name
+
+    def test_canceled_subscription_fixture_sets_ended_at(self):
+        subscription = generate_plan_subscription(self.organization, status='canceled')
+        assert 'ended_at' in subscription.stripe_data
+        assert subscription.stripe_data['ended_at'] is not None
+
+        billing_dates = get_current_billing_period_dates_based_on_canceled_plans(
+            orgs=[self.organization]
+        )
+        assert self.organization.id in billing_dates
+
+    def test_create_payment_charge_stripe_data(self):
+        customer = _create_customer_from_org(self.second_organization)
+        product = _create_one_time_addon_product()
+        price = product.default_price
+
+        charge = _create_payment(customer, price, product)
+        assert charge.stripe_data['paid'] is True
+        assert charge.stripe_data['amount_refunded'] == 0
+
+        refunded_charge = _create_payment(customer, price, product, refunded=True)
+        assert refunded_charge.stripe_data['paid'] is True
+        assert refunded_charge.stripe_data['amount_refunded'] == 2000
+
+        failed_charge = _create_payment(
+            customer, price, product, payment_status='payment_failed'
+        )
+        assert failed_charge.stripe_data['paid'] is False
+        assert failed_charge.stripe_data['amount_refunded'] == 0
 
 
 class ManualInvoicingUtilsTestCase(BaseTestCase):
@@ -892,3 +960,29 @@ class ExceededLimitsTestCase(BaseServiceUsageTestCase):
                 ).count()
                 == 1
             )
+
+    def test_raise_if_usage_limit_exceeded(self):
+        cases = [
+            # (enforcement, exceeded, should_raise)
+            (True, True, True),
+            (True, False, False),
+            (False, True, False),
+        ]
+        for enforcement, exceeded, should_raise in cases:
+            with self.subTest(enforcement=enforcement, exceeded=exceeded):
+                with (
+                    override_config(USAGE_LIMIT_ENFORCEMENT=enforcement),
+                    patch(
+                        'kobo.apps.stripe.utils.limit_enforcement.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
+                        return_value={UsageType.ASR_SECONDS: {'exceeded': exceeded}},
+                    ),
+                ):
+                    if should_raise:
+                        with pytest.raises(UsageLimitExceededException):
+                            raise_if_usage_limit_exceeded(
+                                self.someuser, UsageType.ASR_SECONDS
+                            )
+                    else:
+                        raise_if_usage_limit_exceeded(
+                            self.someuser, UsageType.ASR_SECONDS
+                        )

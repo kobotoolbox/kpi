@@ -1,7 +1,11 @@
 import cx from 'classnames'
 import { useState } from 'react'
+import ReauthenticateModal from '#/account/security/reauthentication/ReauthenticateModal'
+import {
+  type ReauthenticationAsk,
+  getReauthenticationAsk,
+} from '#/account/security/reauthentication/reauthentication.utils'
 import securityStyles from '#/account/security/securityRoute.module.scss'
-import { ServerError } from '#/api/ServerError'
 import { MemberRoleEnum } from '#/api/models/memberRoleEnum'
 import { type OrvalFetchError, getFieldErrors, onErrorDefaultHandler } from '#/api/onErrorDefaultHandler'
 import { useMeEmailsCreate, useMeEmailsList } from '#/api/react-query/user-team-organization-usage'
@@ -10,7 +14,7 @@ import ButtonNew from '#/components/common/ButtonNew'
 import TextInput from '#/components/common/TextInput'
 import Icon from '#/components/common/icon'
 import profileStore from '#/stores/profile'
-import { formatTime, notify } from '#/utils'
+import { formatTime } from '#/utils'
 import styles from './emailSection.module.scss'
 import { useRemoveUnverifiedEmails } from './useRemoveUnverifiedEmails'
 
@@ -27,6 +31,8 @@ export default function EmailSection() {
   const [fieldErrors, setFieldErrors] = useState<string[]>([])
   /** When the confirmation link was last re-sent */
   const [resentAt, setResentAt] = useState<string | null>(null)
+  /** A change refused until the user confirms it's them, kept for the retry */
+  const [reauthentication, setReauthentication] = useState<{ ask: ReauthenticationAsk; email: string } | null>(null)
 
   const emailsQuery = useMeEmailsList()
   const emails = emailsQuery.data?.status === 200 ? emailsQuery.data.data.results : []
@@ -36,19 +42,16 @@ export default function EmailSection() {
   const createEmail = useMeEmailsCreate<OrvalFetchError>({
     mutation: {
       onError: (error, variables, context) => {
+        // A stale session, not a bad address: ask for credentials and keep the address for the retry
+        const ask = getReauthenticationAsk(error)
+        if (ask) {
+          setReauthentication({ ask, email: variables.data.email })
+          return
+        }
         // Both "Enter a valid email address" and the refusal for SSO accounts arrive under `email`.
         const emailErrors = getFieldErrors(error, 'email')
         if (emailErrors.length > 0) {
           setFieldErrors(emailErrors)
-          return
-        }
-        // Email change needs a recent login, and there's no in-app re-authentication yet. Resend lands here too, after
-        // its delete went through, so the pending address is already gone from the list.
-        // TODO: DEV-1971 walk the user through the listed `flows` instead.
-        if (error instanceof ServerError && error.parsedResponse?.code === 'reauthentication_required') {
-          setFieldErrors([
-            t('For security, please log out and log back in, then change your email address right away.'),
-          ])
           return
         }
         // Nothing to pin to the field, so fall back to the toast every other Orval call uses.
@@ -65,13 +68,13 @@ export default function EmailSection() {
     // Clear errors before making an API call
     setFieldErrors([])
 
-    createEmail.mutate({ data: { email: address } }, { onSuccess: () => setNewEmail('') })
+    createEmail.mutate({ data: { email: address } })
   }
 
   function removePendingEmail() {
     removeUnverifiedEmails.mutate(undefined, {
       onSuccess: () => {
-        setNewEmail('')
+        setNewEmail(initialEmail)
         setResentAt(null)
       },
     })
@@ -100,7 +103,7 @@ export default function EmailSection() {
     if (emailPattern.test(newEmail)) {
       changeEmail(newEmail)
     } else {
-      notify.error(t('Invalid email address'))
+      setFieldErrors([t('Invalid email address')])
     }
   }
 
@@ -109,6 +112,8 @@ export default function EmailSection() {
   const isSSO =
     profile.isInitialLoadComplete && 'social_accounts' in currentAccount && currentAccount.social_accounts.length >= 1
   const userCanChangeEmail = organization.is_mmo ? organization.request_user_role !== MemberRoleEnum.member : true
+  // No editing while an address waits for confirmation.
+  const isEditable = isReady && userCanChangeEmail && !unverifiedEmail
 
   return (
     <section className={securityStyles.securitySection}>
@@ -122,18 +127,18 @@ export default function EmailSection() {
           userCanChangeEmail ? styles.body : styles.emailUpdateDisabled,
         ])}
       >
-        {isReady && userCanChangeEmail ? (
+        {isEditable ? (
           <TextInput
             value={newEmail}
             placeholder={t('Type new email address')}
             onChange={(evt) => setNewEmail(evt.currentTarget.value)}
             type='email'
             w='100%'
-            error={fieldErrors.join(' ')}
             disabled={isSSO}
+            error={fieldErrors.join(' ')}
           />
         ) : (
-          <div className={styles.emailText}>{newEmail}</div>
+          <div className={styles.emailText}>{initialEmail}</div>
         )}
 
         {unverifiedEmail?.email && isReady && (
@@ -164,18 +169,30 @@ export default function EmailSection() {
           </>
         )}
       </div>
+      {reauthentication && (
+        <ReauthenticateModal
+          ask={reauthentication.ask}
+          description={t("For your security, please confirm it's you before changing your email address")}
+          onReauthenticated={() => {
+            setReauthentication(null)
+            changeEmail(reauthentication.email)
+          }}
+          onClose={() => setReauthentication(null)}
+        />
+      )}
       {userCanChangeEmail && (
+        // Stays rendered when empty, to keep the layout.
         <div className={styles.options}>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              handleSubmit()
-            }}
-          >
-            <ButtonNew variant='filled' onClick={handleSubmit} disabled={isSSO} loading={isBusy}>
+          {isEditable && (
+            <ButtonNew
+              variant='filled'
+              onClick={handleSubmit}
+              disabled={isSSO || newEmail === initialEmail}
+              loading={isBusy}
+            >
               {t('Change')}
             </ButtonNew>
-          </form>
+          )}
         </div>
       )}
     </section>

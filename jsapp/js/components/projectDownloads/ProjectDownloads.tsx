@@ -5,6 +5,7 @@ import AnonymousExports from '#/components/projectDownloads/AnonymousExports'
 import LegacyExports from '#/components/projectDownloads/LegacyExports'
 import ProjectExportsCreator from '#/components/projectDownloads/ProjectExportsCreator'
 import ProjectExportsList from '#/components/projectDownloads/ProjectExportsList'
+import SynchronousExportsTable from '#/components/projectDownloads/SynchronousExportsTable'
 import { DEFAULT_EXPORT_SETTINGS } from '#/components/projectDownloads/exportsConstants'
 import type { AssetResponse } from '#/dataInterface'
 import profileStore from '#/stores/profile'
@@ -52,6 +53,7 @@ export default function ProjectDownloads(props: ProjectDownloadsProps) {
           setSelectedExportType={onSetSelectedExportType}
         />
         <ProjectExportsList asset={props.asset} selectedExportType={selectedExportType} />
+        <SynchronousExportsTable assetUid={props.asset.uid} />
       </React.Fragment>
     )
   }

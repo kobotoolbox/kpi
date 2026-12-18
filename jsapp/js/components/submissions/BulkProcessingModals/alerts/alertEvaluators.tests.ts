@@ -3,7 +3,7 @@ import { ActionIdEnum } from '#/api/models/actionIdEnum'
 import type { BulkActionResponse } from '#/api/models/bulkActionResponse'
 import { BulkActionResponseStatusEnum } from '#/api/models/bulkActionResponseStatusEnum'
 import { BulkActionSubmissionStatusResponseStatusEnum } from '#/api/models/bulkActionSubmissionStatusResponseStatusEnum'
-import { getApiV2AssetsAdvancedFeaturesBulkActionsRetrieveResponseMock } from '#/api/react-query/survey-data/msw'
+import { getAssetsAdvancedFeaturesBulkActionsRetrieveResponseMock } from '#/api/react-query/survey-data/msw'
 import assetDataFactory from '#/endpoints/assetData.factory'
 import { asrExceeded, asrNearLimit, mtExceeded, mtNearLimit, withinLimits } from '#/endpoints/serviceUsage.factory'
 import {
@@ -23,7 +23,7 @@ function bulkActionFactory(
   language: string,
   overrides: Partial<BulkActionResponse> = {},
 ): BulkActionResponse {
-  const mock = getApiV2AssetsAdvancedFeaturesBulkActionsRetrieveResponseMock({
+  const mock = getAssetsAdvancedFeaturesBulkActionsRetrieveResponseMock({
     uid,
     params: { language },
     ...overrides,
@@ -199,6 +199,25 @@ describe('evaluateConflictingJob', () => {
       count: 2,
       conflictingJobCount: 1,
     })
+  })
+
+  it('should show alert for transcription when the ongoing job comes from another service', () => {
+    const context: AlertEvaluationContext = {
+      ...baseContext,
+      activeBulkActions: [
+        bulkActionFactory('uuid-1', 'en', {
+          status: BulkActionResponseStatusEnum.in_progress,
+          question_xpath: 'audio_question',
+          action_id: ActionIdEnum.automatic_gemini_transcription,
+          submission_uuids: ['uuid-1', 'uuid-2'],
+        }),
+      ],
+    }
+
+    const result = evaluateConflictingJob(context)
+
+    expect(result?.type).to.equal('warning')
+    expect(result?.filteredSubmissionUuids).to.deep.equal(['uuid-1', 'uuid-2'])
   })
 
   it('should show alert for transcription when pending job conflicts', () => {

@@ -12,34 +12,28 @@ import { ModalsProvider } from '@mantine/modals'
 import { Notifications } from '@mantine/notifications'
 import { QueryClientProvider } from '@tanstack/react-query'
 import DocumentTitle from 'react-document-title'
-import reactMixin from 'react-mixin'
-import { Outlet } from 'react-router-dom'
+import { Outlet, matchPath, useLocation, useMatch } from 'react-router-dom'
 import { queryClient } from '#/api/queryClient'
 import AuthChangeRedirector from '#/auth/AuthChangeRedirector'
 import ProfileDetailsBlocker from '#/auth/ProfileDetailsBlocker/ProfileDetailsBlocker'
 import ProfileDetailsErrorScreen from '#/auth/ProfileDetailsBlocker/ProfileDetailsErrorScreen'
 import { useProfileDetailsBlockerState } from '#/auth/ProfileDetailsBlocker/useProfileDetailsBlockerState'
+import { useAuthStatus } from '#/auth/useAuthStatus'
 import bem from '#/bem'
 import Drawer from '#/components/Drawer'
-import BigModal from '#/components/bigModal/bigModal'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import MainHeader from '#/components/header/mainHeader.component'
-import { isAnyProcessingRouteActive } from '#/components/processing/routes.utils'
+import { isAnyProcessingRoute } from '#/components/processing/routes.utils'
 import envStore from '#/envStore'
-import mixins from '#/mixins'
-import pageState from '#/pageState.store'
-import FormViewSideTabs from '#/project/formViewSideTabs'
-import ProjectTopTabs from '#/project/projectTopTabs.component'
+import ProjectLayout from '#/project/ProjectLayout'
 import { RootContextProvider } from '#/rootContextProvider.component'
+import { RouteGuardPendingContext } from '#/router/RouteGuardSpinner'
 import InvalidatedPassword from '#/router/invalidatedPassword.component'
-import {
-  getRouteAssetUid,
-  isInvalidatedPasswordRouteBlockerActive,
-  isTOSAgreementRouteBlockerActive,
-} from '#/router/routerUtils'
+import { ROUTES } from '#/router/routerConstants'
+import { isInvalidatedPasswordRouteBlockerActive, isTOSAgreementRouteBlockerActive } from '#/router/routerUtils'
 import TOSAgreement from '#/router/tosAgreement.component'
 import CloseModalsOnNavigate from './router/CloseModalsOnNavigate'
-import { router, withRouter } from './router/legacy'
+import { router } from './router/legacy'
 import { Tracking } from './router/useTracking'
 import { cssVariablesResolverKobo, themeKobo } from './theme'
 import { KOBO_MODAL_SHARED_PROPS } from './theme/kobo/Modal'
@@ -47,18 +41,34 @@ import ToasterConfig from './toasterConfig'
 
 import './api/mutation-defaults'
 
-/**
- * Renders the page necessities (wrapper modifiers, BigModal, header, drawer, content area). Extracted from App because
- * it needs hooks for modal subscription and drawer state.
- */
-function AppPageWrapper({ shouldDisplayMain, inFormBuilder, isFormSingle, isLibrarySingle, assetUid }) {
-  const [modal, setModal] = useState(() => pageState.state.modal ?? false)
-  const [isDrawerOpen, { toggle: toggleDrawer, close: closeDrawer }] = useDisclosure(false)
+/** Routes rendering the Form Builder. */
+const FORM_BUILDER_ROUTES = [
+  ROUTES.NEW_LIBRARY_ITEM,
+  ROUTES.EDIT_LIBRARY_ITEM,
+  ROUTES.NEW_LIBRARY_CHILD,
+  ROUTES.FORM_EDIT,
+]
 
-  // Subscribe to modal state changes.
-  useEffect(() => {
-    return pageState.listen((state) => setModal(state.modal ?? false))
-  }, [])
+/** Renders the page necessities (wrapper modifiers, header, drawer, content area) for the current route. */
+function AppPageWrapper() {
+  const { pathname } = useLocation()
+  const inFormBuilder = FORM_BUILDER_ROUTES.some((path) => matchPath({ path, end: false }, pathname) !== null)
+  // Header and side menu are hidden in Form Builder and Single Processing View.
+  const shouldDisplayMain = !inFormBuilder && !isAnyProcessingRoute(pathname)
+  const formMatch = useMatch({ path: ROUTES.FORM, end: false })
+  const libraryItemMatch = useMatch({ path: ROUTES.LIBRARY_ITEM, end: false })
+  const isFormSingle = formMatch !== null
+  const isLibrarySingle = libraryItemMatch !== null
+  const assetUid = formMatch?.params.uid ?? libraryItemMatch?.params.uid ?? null
+  const [isDrawerOpen, { toggle: toggleDrawer, close: closeDrawer }] = useDisclosure(false)
+  const [isGuardPending, setIsGuardPending] = useState(false)
+  const { data: authStatus } = useAuthStatus()
+
+  // Until the session confirms a sign-in, which also covers it still loading.
+  const isSignedIn = authStatus?.isAuthenticated === true
+
+  // Anonymous users get no header until the route guard lets them in (see `RouteGuardSpinner`)
+  const isMainShown = shouldDisplayMain && !(isGuardPending && !isSignedIn)
 
   // Close the drawer on every route change (better mobile experience).
   useEffect(() => {
@@ -68,9 +78,6 @@ function AppPageWrapper({ shouldDisplayMain, inFormBuilder, isFormSingle, isLibr
   }, [closeDrawer])
 
   const pageWrapperContentModifiers = []
-  if (isFormSingle) {
-    pageWrapperContentModifiers.push('form-landing')
-  }
   if (isLibrarySingle) {
     pageWrapperContentModifiers.push('library-landing')
   }
@@ -78,21 +85,20 @@ function AppPageWrapper({ shouldDisplayMain, inFormBuilder, isFormSingle, isLibr
   const pageWrapperModifiers = {
     'fixed-drawer': isDrawerOpen,
     'in-formbuilder': inFormBuilder,
-    'is-modal-visible': Boolean(modal),
   }
 
-  if (typeof modal === 'object') {
-    pageWrapperModifiers[`is-modal-${modal.type}`] = true
-  }
+  const routeOutlet = (
+    <RouteGuardPendingContext.Provider value={setIsGuardPending}>
+      <Outlet />
+    </RouteGuardPendingContext.Provider>
+  )
 
   return (
     <>
-      {shouldDisplayMain && <div className='header-stretch-bg' />}
+      {isMainShown && <div className='header-stretch-bg' />}
 
       <bem.PageWrapper m={pageWrapperModifiers} className='mdl-layout mdl-layout--fixed-header'>
-        {modal && <BigModal params={modal} />}
-
-        {shouldDisplayMain && (
+        {isMainShown && (
           <>
             <MainHeader assetUid={assetUid} onToggleMobileMenu={toggleDrawer} />
             <Drawer />
@@ -100,14 +106,12 @@ function AppPageWrapper({ shouldDisplayMain, inFormBuilder, isFormSingle, isLibr
         )}
 
         <bem.PageWrapper__content className='mdl-layout__content' m={pageWrapperContentModifiers}>
-          {shouldDisplayMain && (
-            <>
-              {isFormSingle && <ProjectTopTabs />}
-              <FormViewSideTabs show={isFormSingle} />
-            </>
+          {/* Not `isMainShown`, as it flips while the route guard runs, and would remount the page */}
+          {shouldDisplayMain && isFormSingle ? (
+            <ProjectLayout isNavHidden={!isMainShown}>{routeOutlet}</ProjectLayout>
+          ) : (
+            routeOutlet
           )}
-
-          <Outlet />
         </bem.PageWrapper__content>
       </bem.PageWrapper>
     </>
@@ -123,13 +127,7 @@ function AppPageWrapper({ shouldDisplayMain, inFormBuilder, isFormSingle, isLibr
  *
  * Observes the stores it asks, because the answers change as the session and `/environment` land.
  */
-const AppGuard = observer(function AppGuard({
-  shouldDisplayMain,
-  inFormBuilder,
-  isFormSingle,
-  isLibrarySingle,
-  assetUid,
-}) {
+const AppGuard = observer(function AppGuard() {
   // Before the early returns, so the hook order stays the same on every render.
   const profileDetails = useProfileDetailsBlockerState()
 
@@ -158,7 +156,7 @@ const AppGuard = observer(function AppGuard({
   }
 
   if (profileDetails.status === 'active') {
-    return <ProfileDetailsBlocker isMmoMember={profileDetails.isMmoMember} />
+    return <ProfileDetailsBlocker isMmoMember={profileDetails.isMmoMember} fieldsConfig={profileDetails.fieldsConfig} />
   }
 
   // TODO: We have multiple routes that shouldn't display `MainHeader`,
@@ -167,78 +165,44 @@ const AppGuard = observer(function AppGuard({
   // opt for a more sane, and singular(!) solution.
   return (
     <RootContextProvider>
-      <AppPageWrapper
-        shouldDisplayMain={shouldDisplayMain}
-        inFormBuilder={inFormBuilder}
-        isFormSingle={isFormSingle}
-        isLibrarySingle={isLibrarySingle}
-        assetUid={assetUid}
-      />
+      <AppPageWrapper />
     </RootContextProvider>
   )
 })
 
-class App extends React.Component {
-  constructor(props) {
-    super(props)
-    this.state = {}
-  }
+export default function App() {
+  // The UI and query providers wrap the route blockers too, so a blocker screen gets the same theme, toasts and
+  // query client as the app. `RootContextProvider` is the exception - see `AppGuard`.
+  return (
+    <DocumentTitle title='KoboToolbox'>
+      <QueryClientProvider client={queryClient}>
+        {/* Outside the guards below on purpose */}
+        <AuthChangeRedirector />
 
-  /** Whether to display the top header navigation and the side menu. */
-  shouldDisplayMainLayoutElements() {
-    return (
-      // Hide in Form Builder
-      !this.isFormBuilder() &&
-      // Hide in Single Processing View
-      !isAnyProcessingRouteActive()
-    )
-  }
+        <MantineProvider theme={themeKobo} cssVariablesResolver={cssVariablesResolverKobo}>
+          <Notifications />
+          <ModalsProvider modalProps={KOBO_MODAL_SHARED_PROPS}>
+            <Tracking />
+            <CloseModalsOnNavigate />
+            <ToasterConfig />
 
-  render() {
-    // The UI and query providers wrap the route blockers too, so a blocker screen gets the same theme, toasts and
-    // query client as the app. `RootContextProvider` is the exception - see `AppGuard`.
-    return (
-      <DocumentTitle title='KoboToolbox'>
-        <QueryClientProvider client={queryClient}>
-          {/* Outside the guards below on purpose */}
-          <AuthChangeRedirector />
+            <AppGuard />
+          </ModalsProvider>
+        </MantineProvider>
 
-          <MantineProvider theme={themeKobo} cssVariablesResolver={cssVariablesResolverKobo}>
-            <Notifications />
-            <ModalsProvider modalProps={KOBO_MODAL_SHARED_PROPS}>
-              <Tracking />
-              <CloseModalsOnNavigate />
-              <ToasterConfig />
-
-              <AppGuard
-                shouldDisplayMain={this.shouldDisplayMainLayoutElements()}
-                inFormBuilder={this.isFormBuilder()}
-                isFormSingle={this.isFormSingle()}
-                isLibrarySingle={this.isLibrarySingle()}
-                // Passed as a prop, as `AppGuard` is memoized and wouldn't re-render when switching projects
-                assetUid={getRouteAssetUid()}
-              />
-            </ModalsProvider>
-          </MantineProvider>
-
-          {/* React Query Devtools - GUI for inspecting and modifying query status
-              (https://tanstack.com/query/latest/docs/framework/react/devtools)
-              They only show up in dev server (NODE_ENV==='development')
-              Additionally, we're keeping them commented out in `beta`
-              (https://github.com/kobotoolbox/kpi/pull/5001#discussion_r1691067344)
-                (1) Uncomment if you want to use these tools
-                (2) The <style> tag lowers the toggle button opacity
-                    to make it less prominent in dev screenshots. */}
-          {/*
-            <style>{'.tsqd-open-btn-container { opacity: 0.1 !important; };'}</style>
-            <ReactQueryDevtools />
-          */}
-        </QueryClientProvider>
-      </DocumentTitle>
-    )
-  }
+        {/* React Query Devtools - GUI for inspecting and modifying query status
+            (https://tanstack.com/query/latest/docs/framework/react/devtools)
+            They only show up in dev server (NODE_ENV==='development')
+            Additionally, we're keeping them commented out in `beta`
+            (https://github.com/kobotoolbox/kpi/pull/5001#discussion_r1691067344)
+              (1) Uncomment if you want to use these tools
+              (2) The <style> tag lowers the toggle button opacity
+                  to make it less prominent in dev screenshots. */}
+        {/*
+          <style>{'.tsqd-open-btn-container { opacity: 0.1 !important; };'}</style>
+          <ReactQueryDevtools />
+        */}
+      </QueryClientProvider>
+    </DocumentTitle>
+  )
 }
-
-reactMixin(App.prototype, mixins.contextRouter)
-
-export default withRouter(App)

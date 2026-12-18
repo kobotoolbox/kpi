@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react'
 
 import type { ModalProps } from '@mantine/core'
-import { Group, Stack } from '@mantine/core'
-import { IconPencilStar } from '@tabler/icons-react'
-import ButtonNew from '#/components/common/ButtonNew'
-import KoboIcon from '#/components/common/KoboIcon'
+import { Box, Group, Stack } from '@mantine/core'
 import ModalNew from '#/components/common/ModalNew'
+import ProcessingActionButton from '#/components/common/ProcessingActionButton'
 
 export interface ProcessingPromptModalProps extends Omit<ModalProps, 'title'> {
   /** Rendered as-is, so callers can combine an icon with the title text. */
@@ -14,6 +12,8 @@ export interface ProcessingPromptModalProps extends Omit<ModalProps, 'title'> {
   children: ReactNode
   /** Omit to hide the action button, e.g. when Processing isn't reachable for this response. */
   onAction?: () => void
+  /** Shown at the start of the footer, e.g. `AttachmentActionButtons`. */
+  footerActions?: ReactNode
 }
 
 /**
@@ -24,18 +24,17 @@ export interface ProcessingPromptModalProps extends Omit<ModalProps, 'title'> {
  * question types other than audio in the future.
  */
 export default function ProcessingPromptModal(props: ProcessingPromptModalProps) {
-  const { title, children, onAction, ...modalProps } = props
+  const { title, children, onAction, footerActions, ...modalProps } = props
 
   return (
     <ModalNew title={title} size='md' {...modalProps}>
       <Stack>
         {children}
 
-        {onAction && (
+        {(onAction || footerActions) && (
           <Group justify='flex-end'>
-            <ButtonNew size='md' leftSection={<KoboIcon icon={IconPencilStar} size={16} />} onClick={onAction}>
-              {t('Translate & analyze')}
-            </ButtonNew>
+            {footerActions && <Box me='auto'>{footerActions}</Box>}
+            {onAction && <ProcessingActionButton label={t('Translate & analyze')} onClick={onAction} />}
           </Group>
         )}
       </Stack>

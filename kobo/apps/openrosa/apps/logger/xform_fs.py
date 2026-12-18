@@ -1,4 +1,3 @@
-# coding: utf-8
 import os
 import re
 
@@ -19,17 +18,6 @@ class XFormInstanceFS:
                 if entry.is_file() and entry.path != self.path
             ]
         return self._attachments
-
-    @property
-    def metadata_directory(self):
-        if not hasattr(self, '_metadata_directory'):
-            instances_dir = os.path.join(self.directory, '..', '..', 'instances')
-            metadata_directory = os.path.join(self.directory, '..', '..', 'metadata')
-            if os.path.exists(instances_dir) and os.path.exists(metadata_directory):
-                self._metadata_directory = os.path.abspath(metadata_directory)
-            else:
-                self._metadata_directory = False
-        return self._metadata_directory
 
     @property
     def xml(self):

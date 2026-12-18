@@ -3,7 +3,7 @@ import React from 'react'
 import { Text } from '@mantine/core'
 import { Group } from '@mantine/core'
 import Fuse from 'fuse.js'
-import clonedeep from 'lodash.clonedeep'
+import { cloneDeep } from 'lodash-es'
 import autoBind from 'react-autobind'
 import { actions } from '#/actions'
 import { getFlatQuestionsList, getSurveyFlatPaths, renderQuestionTypeIcon } from '#/assetUtils'
@@ -38,7 +38,6 @@ const EXCLUDED_TYPES = [
  *
  * @prop {object} asset
  * @prop {object[]} data - submissions data (all user responses)
- * @prop {number} totalSubmissions - number of all submissions
  * @prop {string|number[]} selectedSubmissions - list of ids of submissions selected for bulk editing
  * @prop {function} onSelectedQuestionChange - called with the label of the question being edited, or `null` when
  * back on the questions list; the modal wrapper uses it to keep the title in sync with the displayed step
@@ -138,7 +137,7 @@ class BulkEditSubmissionsForm extends React.Component {
   }
 
   saveOverride() {
-    const newOverrides = clonedeep(this.state.overrides)
+    const newOverrides = cloneDeep(this.state.overrides)
     if (
       this.state.selectedQuestionOverride === EMPTY_VALUE ||
       (typeof this.state.selectedQuestionOverride === 'string' && this.state.selectedQuestionOverride.length >= 1)

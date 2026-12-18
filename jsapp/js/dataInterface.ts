@@ -25,6 +25,7 @@ import type { AnyRowTypeName, AssetFileType, AssetTypeName, FormStyleName } from
 import type { UserResponse } from '#/users/userExistence.store'
 import type { AccountFieldsValues } from './account/account.constants'
 import { endpoints } from './api.endpoints'
+import type { LimitedCount } from './api/limitedCount'
 import type { ResponseManualQualActionParams } from './api/models/responseManualQualActionParams'
 import type { HookAuthLevelName, HookExportTypeName } from './components/RESTServices/RESTServicesForm'
 import type { Json } from './components/common/common.interfaces'
@@ -33,6 +34,7 @@ import type {
   ExportMultiOptionName,
   ExportStatusName,
   ExportTypeName,
+  ModernExportTypeName,
 } from './components/projectDownloads/exportsConstants'
 import { COMMON_QUERIES, ROOT_URL } from './constants'
 import type { ProjectViewsSettings } from './projects/customViewStore'
@@ -172,13 +174,6 @@ export interface PasswordUpdateFailResponse {
   current_password: string[]
   new_password: string[]
 }
-
-interface ProcessingResponseData {
-  [questionName: string]: any
-  _id: number
-}
-
-export type GetProcessingSubmissionsResponse = PaginatedResponse<ProcessingResponseData>
 
 /**
  * @deprecated use _DataResponseAttachments from Orval instead.
@@ -418,7 +413,7 @@ export interface ExportSettingRequest {
 
 export interface ExportSettingSettings {
   lang: ExportDataLang
-  type: ExportTypeName
+  type: ModernExportTypeName
   fields: string[]
   group_sep: string
   multiple_select: ExportMultiOptionName
@@ -599,25 +594,19 @@ export interface TableSortBySetting {
 }
 
 /**
+ * Data Table settings, kept per user in `localStorage` (see `tableStore`).
+ *
  * None of these are actually stored as `null`s, but we use this interface for
  * a new settings draft too and it's simpler that way.
  */
-interface AssetTableSettingsObject {
-  'selected-columns'?: string[] | null
-  'frozen-column'?: string | null
+export interface AssetTableSettings {
+  'hidden-columns'?: string[] | null
+  /** Old settings keep a single column id as a string, see `getFrozenColumns`. */
+  'frozen-column'?: string[] | string | null
   'show-group-name'?: boolean | null
   'translation-index'?: number | null
   'show-hxl-tags'?: boolean | null
   'sort-by'?: TableSortBySetting | null
-}
-
-/**
- * This interface consists of properties from `AssetTableSettingsObject` and one
- * more property that holds a temporary copy of `AssetTableSettingsObject`
- */
-export interface AssetTableSettings extends AssetTableSettingsObject {
-  /** This is the same object as AssetTableSettings */
-  'data-table'?: AssetTableSettingsObject
 }
 
 export interface AssetSettings {
@@ -627,7 +616,6 @@ export interface AssetSettings {
   // Runtime: LabelValuePair[] | LabelValuePair | null, but typed as array for new code.
   country?: LabelValuePair[] | null
   description?: string
-  'data-table'?: AssetTableSettings
   organization?: string
   collects_pii?: LabelValuePair | null
   operational_purpose?: LabelValuePair | null
@@ -700,16 +688,12 @@ export interface AssetResponse extends AssetRequestObject {
   owner: string
   owner__username: string
   owner_label: string
-  // Always present in GET responses (Django auto-populates on creation)
-  // OpenAPI marks optional because POST/PATCH don't require it (has default value)
-  date_created?: string
+  date_created: string
   last_modified_by: string | null
   created_by: string | null
   settings: AssetSettings
   summary: AssetSummary
-  // Always present in GET responses (Django auto-updates on save)
-  // OpenAPI marks optional because POST/PATCH don't require it (has default value)
-  date_modified?: string
+  date_modified: string
   date_deployed?: string | null
   version_id: string | null
   version__content_hash: string | null
@@ -872,6 +856,11 @@ export interface PaginatedResponse<T> {
   next: string | null
   previous: string | null
   results: T[]
+}
+
+/** Submission lists cap their count */
+export interface PaginatedSubmissionsResponse extends Omit<PaginatedResponse<SubmissionResponse>, 'count'> {
+  count: LimitedCount
 }
 
 export interface PermissionDefinition {
@@ -1050,18 +1039,26 @@ export interface ValidationStatusResponse {
   label: string
 }
 
+/** In priority order: each column breaks the ties of the one before it. */
+export type SubmissionsSort = Array<{
+  /** Column name */
+  id: string
+  /** Is `true` for descending and `false` for ascending */
+  desc: boolean
+}>
+
+/** The data API's `sort` param, e.g. `{"_submission_time": 1, "_id": -1}`. */
+export function getSubmissionsSortQuery(sort: SubmissionsSort): Record<string, 1 | -1> {
+  return Object.fromEntries(sort.map(({ id, desc }) => [id, desc ? -1 : 1]))
+}
+
 // TODO: this should be moved to some better place, like
 // `…/actions/submissions.js` after moving it to TypeScript
 export interface GetSubmissionsOptions {
   uid: string
   pageSize?: number
   page?: number
-  sort?: Array<{
-    /** Column name */
-    id: string
-    /** Is `true` for descending and `false` for ascending */
-    desc: boolean
-  }>
+  sort?: SubmissionsSort
   fields?: string[]
   filter?: string
 }
@@ -1139,7 +1136,7 @@ export interface ExportDataResponse {
   result: string | null
   data: {
     lang: ExportDataLang
-    name: null
+    name: string | null
     type: ExportTypeName
     /** List of form row names. */
     fields: string[]
@@ -1843,25 +1840,6 @@ export const dataInterface: DataInterface = {
     })
   },
 
-  deployAsset(asset: AssetResponse, redeployment: boolean): JQuery.jqXHR<DeploymentResponse> {
-    const data: {
-      active: boolean
-      version_id?: string | null
-    } = {
-      active: true,
-    }
-    let method = 'POST'
-    if (redeployment) {
-      method = 'PATCH'
-      data.version_id = asset.version_id
-    }
-    return $ajax({
-      method: method,
-      url: `${asset.url}deployment/`,
-      data: data,
-    })
-  },
-
   setDeploymentActive(params: {
     asset: AssetResponse
     active: boolean
@@ -1894,15 +1872,15 @@ export const dataInterface: DataInterface = {
     uid: string,
     pageSize: number = DEFAULT_PAGE_SIZE,
     page = 0,
-    sort: Array<{ desc: boolean; id: string }> = [],
+    sort: SubmissionsSort = [],
     fields: string[] = [],
     filter = '',
-  ): JQuery.jqXHR<PaginatedResponse<SubmissionResponse>> {
+  ): JQuery.jqXHR<PaginatedSubmissionsResponse> {
     const query = `limit=${pageSize}&start=${page}`
     let s = '&sort={"_id":-1}' // default sort
     let f = ''
     if (sort.length) {
-      s = sort[0].desc === true ? `&sort={"${sort[0].id}":-1}` : `&sort={"${sort[0].id}":1}`
+      s = `&sort=${JSON.stringify(getSubmissionsSortQuery(sort))}`
     }
     if (fields.length) {
       f = `&fields=${JSON.stringify(fields)}`
@@ -1910,13 +1888,6 @@ export const dataInterface: DataInterface = {
 
     return $ajax({
       url: `${ROOT_URL}/api/v2/assets/${uid}/data/?${query}${s}${f}${filter}`,
-      method: 'GET',
-    })
-  },
-
-  getSubmission(uid: string, sid: string): JQuery.jqXHR<SubmissionResponse> {
-    return $ajax({
-      url: `${ROOT_URL}/api/v2/assets/${uid}/data/${sid}/`,
       method: 'GET',
     })
   },

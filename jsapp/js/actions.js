@@ -1,6 +1,5 @@
 import alertify from 'alertifyjs'
 import Reflux from 'reflux'
-import { replaceSupportEmail } from '#/textUtils'
 import { getErrorMessage, notify } from '#/utils'
 import libraryActions from './actions/library'
 import { permissionsActions } from './actions/permissions'
@@ -17,24 +16,11 @@ export const actions = {
   submissions: submissionsActions,
 }
 
-actions.navigation = Reflux.createActions(['transitionStart', 'transitionEnd', 'routeUpdate', 'documentTitleUpdate'])
-
-actions.auth = Reflux.createActions({
-  verifyLogin: { children: ['loggedin', 'anonymous', 'failed'] },
-  changePassword: { children: ['completed', 'failed'] },
-  getApiToken: { children: ['completed', 'failed'] },
-})
-
-actions.survey = Reflux.createActions({
-  addExternalItemAtPosition: { children: ['completed', 'failed'] },
-})
-
 actions.resources = Reflux.createActions({
   createImport: { children: ['completed', 'failed'] },
   loadAsset: { children: ['completed', 'failed'] },
-  deployAsset: { children: ['completed', 'failed'] },
+  deployAsset: { children: ['completed'] },
   setDeploymentActive: { children: ['completed', 'failed'] },
-  createSnapshot: { children: ['completed', 'failed'] },
   cloneAsset: { children: ['completed', 'failed'] },
   deleteAsset: { children: ['completed', 'failed'] },
   createResource: { asyncResult: true },
@@ -70,9 +56,11 @@ permissionsActions.removeAssetPermission.failed.listen(() => {
 permissionsActions.bulkSetAssetPermissions.failed.listen(() => {
   notify(t('Failed to update permissions'), 'error')
 })
+// Both force a refresh, as the cached asset still has the old permissions. Orval mutations reach these through the
+// reflux bridge too.
 permissionsActions.assignAssetPermission.completed.listen((uid) => {
   // needed to update publicShareSettings after enabling link sharing
-  actions.resources.loadAsset({ id: uid })
+  actions.resources.loadAsset({ id: uid }, true)
 })
 permissionsActions.copyPermissionsFrom.completed.listen((sourceUid, targetUid) => {
   actions.resources.loadAsset({ id: targetUid })
@@ -81,7 +69,7 @@ permissionsActions.removeAssetPermission.completed.listen((uid, isNonOwner) => {
   // Avoid this call if a non-owner removed their own permissions as it will fail
   if (!isNonOwner) {
     // needed to update publicShareSettings after disabling link sharing
-    actions.resources.loadAsset({ id: uid })
+    actions.resources.loadAsset({ id: uid }, true)
   }
 })
 
@@ -106,13 +94,6 @@ actions.resources.createImport.listen((params, onCompleted, onFailed) => {
     })
 })
 
-actions.resources.createSnapshot.listen((details) => {
-  dataInterface
-    .createAssetSnapshot(details)
-    .done(actions.resources.createSnapshot.completed)
-    .fail(actions.resources.createSnapshot.failed)
-})
-
 actions.resources.updateAsset.listen((uid, values, params = {}) => {
   dataInterface
     .patchAsset(uid, values)
@@ -121,7 +102,7 @@ actions.resources.updateAsset.listen((uid, values, params = {}) => {
       if (typeof params.onComplete === 'function') {
         params.onComplete(asset, uid, values)
       }
-      notify(t('successfully updated'))
+      notify(params.successMessage || t('successfully updated'))
     })
     .fail((resp) => {
       actions.resources.updateAsset.failed(resp)
@@ -129,51 +110,6 @@ actions.resources.updateAsset.listen((uid, values, params = {}) => {
         params.onFailed(resp)
       }
     })
-})
-
-actions.resources.deployAsset.listen((asset, redeployment, params = {}) => {
-  dataInterface
-    .deployAsset(asset, redeployment)
-    .done((data) => {
-      actions.resources.deployAsset.completed(data.asset)
-      if (typeof params.onDone === 'function') {
-        params.onDone(data, redeployment)
-      }
-    })
-    .fail((data) => {
-      actions.resources.deployAsset.failed(data, redeployment)
-      if (typeof params.onFail === 'function') {
-        params.onFail(data, redeployment)
-      }
-    })
-})
-
-actions.resources.deployAsset.failed.listen((data, redeployment) => {
-  // report the problem to the user
-  let failure_message = null
-
-  if (!data.responseJSON || (!data.responseJSON.xform_id_string && !data.responseJSON.detail)) {
-    // failed to retrieve a valid response from the server
-    failure_message = `
-      <p>${replaceSupportEmail(t('if this problem persists, contact help@kobotoolbox.org'))}</p>
-      <p>${getErrorMessage(data)}</p>
-    `
-  } else if (!!data.responseJSON.xform_id_string) {
-    // TODO: now that the id_string is automatically generated, this failure
-    // mode probably doesn't need special handling
-    // see: https://github.com/kobotoolbox/kpi/issues/3902
-    failure_message = `
-      <p>${t('your form id was not valid:')}</p>
-      <p><pre>${data.responseJSON.xform_id_string}</pre></p>
-      <p>${replaceSupportEmail(t('if this problem persists, contact help@kobotoolbox.org'))}</p>
-    `
-  } else if (!!data.responseJSON.detail) {
-    failure_message = `
-      <p>${t('your form cannot be deployed because it contains errors:')}</p>
-      <p><pre>${data.responseJSON.detail}</pre></p>
-    `
-  }
-  alertify.alert(t('unable to deploy'), failure_message)
 })
 
 actions.resources.setDeploymentActive.listen((details, onComplete) => {
@@ -229,32 +165,6 @@ actions.reports.setCustom.listen((assetId, details, crid) => {
       actions.resources.updateAsset.completed(asset)
     })
     .fail(actions.reports.setCustom.failed)
-})
-
-actions.table = Reflux.createActions({
-  updateSettings: { children: ['completed', 'failed'] },
-})
-
-/**
- * @param {string} assetUid
- * @param {object} settings
- * @param {string[]} [settings.selected-columns]
- * @param {string} [settings.frozen-column]
- * @param {boolean} [settings.show-group-name]
- * @param {number} [settings.translation-index]
- * @param {boolean} [settings.show-hxl-tags]
- * @param {object} [settings.sort-by]
- * @param {string} [settings.sort-by.fieldId]
- * @param {string} [settings.sort-by.sortValue]
- */
-actions.table.updateSettings.listen((assetUid, settings) => {
-  dataInterface
-    .patchAsset(assetUid, { settings: settings })
-    .done((asset) => {
-      actions.table.updateSettings.completed(asset)
-      actions.resources.updateAsset.completed(asset)
-    })
-    .fail(actions.table.updateSettings.failed)
 })
 
 actions.map = Reflux.createActions({
@@ -323,47 +233,6 @@ actions.resources.cloneAsset.failed.listen(() => {
   notify(t('Could not create project!'), 'error')
 })
 
-actions.auth.verifyLogin.listen(() => {
-  dataInterface
-    .selfProfile()
-    .done((data /*, msg, req*/) => {
-      if (data.username) {
-        actions.auth.verifyLogin.loggedin(data)
-      } else {
-        actions.auth.verifyLogin.anonymous(data)
-      }
-    })
-    .fail(actions.auth.verifyLogin.failed)
-})
-
-actions.auth.changePassword.listen((currentPassword, newPassword) => {
-  dataInterface
-    .patchProfile({
-      current_password: currentPassword,
-      new_password: newPassword,
-    })
-    .done(actions.auth.changePassword.completed)
-    .fail(actions.auth.changePassword.failed)
-})
-actions.auth.changePassword.completed.listen(() => {
-  notify(t('changed password successfully'))
-})
-actions.auth.changePassword.failed.listen(() => {
-  notify(t('failed to change password'), 'error')
-})
-
-actions.auth.getApiToken.listen(() => {
-  dataInterface
-    .apiToken()
-    .done((response) => {
-      actions.auth.getApiToken.completed(response.token)
-    })
-    .fail(actions.auth.getApiToken.failed)
-})
-actions.auth.getApiToken.failed.listen(() => {
-  notify(t('failed to load API token'), 'error')
-})
-
 const assetCache = {}
 
 actions.resources.loadAsset.listen((params, refresh = false) => {
@@ -430,7 +299,7 @@ actions.resources.deleteSubmission.listen((uid, sid) => {
     .deleteSubmission(uid, sid)
     .done(() => {
       notify(t('submission deleted'))
-      actions.resources.deleteSubmission.completed()
+      actions.resources.deleteSubmission.completed(sid)
       actions.resources.loadAsset({ id: uid })
     })
     .fail(() => {

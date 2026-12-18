@@ -1,4 +1,4 @@
-import { useQueries } from '@tanstack/react-query'
+import { type Query, useQueries } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import type { ServerError } from '#/api/ServerError'
 import { assetsAttachmentsAudioDurationCreate } from '#/api/react-query/survey-data'
@@ -26,6 +26,11 @@ interface UseAudioDurationsReturn {
   errorMessage: string | null
 }
 
+interface UseAudioDurationsOptions {
+  /** Skip the default error toast, for callers that handle a missing duration themselves. */
+  silenceErrors?: boolean
+}
+
 const MAXIMUM_AUDIO_DURATION_BATCH_SIZE = 50
 
 function is504Error(error: unknown): boolean {
@@ -50,7 +55,11 @@ function toBatches(attachmentUids: string[]): string[][] {
  * `HTMLAudioElement.duration`, which rounds differently and decodes a different
  * value than the backend.
  */
-export function useAudioDurations(attachmentUids: string[], assetUid: string): UseAudioDurationsReturn {
+export function useAudioDurations(
+  attachmentUids: string[],
+  assetUid: string,
+  options: UseAudioDurationsOptions = {},
+): UseAudioDurationsReturn {
   const batches = useMemo(() => toBatches(attachmentUids), [attachmentUids])
 
   return useQueries({
@@ -60,6 +69,16 @@ export function useAudioDurations(attachmentUids: string[], assetUid: string): U
         queryFn: () => assetsAttachmentsAudioDurationCreate(assetUid, { attachment_uids: batch }),
         retry: (failureCount: number, error: unknown) => is504Error(error) && failureCount < 2,
         retryDelay: (attemptIndex: number) => 2 ** attemptIndex * 1000,
+        // Known durations never change, so they stay cached and ffprobe doesn't run again on every visit. A `null` (an
+        // ffprobe timeout, say) or a uid the backend left out is retried on the next visit instead.
+        staleTime: (query: Query<Awaited<ReturnType<typeof assetsAttachmentsAudioDurationCreate>>>) => {
+          const attachments = query.state.data?.data.attachments ?? []
+          const isComplete = batch.every((uid) =>
+            attachments.some((attachment) => attachment.uid === uid && attachment.seconds !== null),
+          )
+          return isComplete ? Number.POSITIVE_INFINITY : 0
+        },
+        ...(options.silenceErrors ? { throwOnError: false } : {}),
       }
     }),
     // We need `combine` here as useQueries returns an array of data for each query. This allows us to check among all
@@ -69,12 +88,12 @@ export function useAudioDurations(attachmentUids: string[], assetUid: string): U
       const isError = results.some((r) => r.isError)
       const firstError = results.find((r) => r.isError)?.error
 
+      // react-query keeps the last successful data through a background refetch
+      // and an attachment's duration doesn't change, so clearing it would only make the UI flicker
       const durationsByUid = new Map<string, number | null>()
-      if (!isLoading && !isError) {
-        for (const result of results) {
-          for (const attachment of result.data?.data.attachments ?? []) {
-            durationsByUid.set(attachment.uid, attachment.seconds)
-          }
+      for (const result of results) {
+        for (const attachment of result.data?.data.attachments ?? []) {
+          durationsByUid.set(attachment.uid, attachment.seconds)
         }
       }
 

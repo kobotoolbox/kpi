@@ -1,8 +1,29 @@
 from unittest.mock import patch
 
+import pytest
+
 from kobo.apps.subsequences.integrations.google.locations import (
     get_asr_language_code_overrides,
+    get_gemini_location,
 )
+
+
+@pytest.mark.parametrize(
+    'region, expected_location',
+    [
+        ('eu', 'eu'),
+        ('global', 'global'),
+        # An invalid region falls back to the default one
+        ('mars', 'global'),
+    ],
+)
+@patch('kobo.apps.subsequences.integrations.google.locations.constance')
+def test_get_gemini_location_follows_the_google_region(
+    mock_constance, region, expected_location
+):
+    mock_constance.config.ASR_MT_GOOGLE_REGION = region
+
+    assert get_gemini_location() == expected_location
 
 
 @patch('kobo.apps.subsequences.integrations.google.locations.constance')

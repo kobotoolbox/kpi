@@ -28,6 +28,8 @@ multiConfirm = require('#/alertify').multiConfirm
 alertify = require('alertifyjs')
 constants = require('#/constants')
 notify = require('#/utils').notify
+getSelectTypeSwitchLabel = require('#/components/formBuilder/selectTypeSwitch').getSelectTypeSwitchLabel
+switchSelectTypeWithWarning = require('#/components/formBuilder/selectTypeSwitch').switchSelectTypeWithWarning
 
 module.exports = do ->
   class BaseRowView extends Backbone.View
@@ -488,6 +490,9 @@ module.exports = do ->
         else
           new $viewRowDetail.DetailView(model: val, rowView: @).render().insertInDOM(@)
 
+      if @model._isSelectQuestion()
+        @defaultRowDetailParent.append($viewTemplates.row.selectTypeSwitch(getSelectTypeSwitchLabel(@model)))
+
       questionType = @model.get('type').get('typeId')
       if (
         $configs.questionParams[questionType] and
@@ -509,6 +514,22 @@ module.exports = do ->
       @applyLocking()
 
       return @
+
+    switchSelectType: ->
+      # The disabled button can't be clicked, but guard anyway
+      if @isLockable() and @hasRestriction(LockingRestrictionName.question_settings_edit)
+        return
+      switchSelectTypeWithWarning(@model, =>
+        # Re-render for the new icon and appearances, keeping settings open.
+        # Closing settings first detaches them, so the skip logic and validation
+        # views (reused on reopen) keep their click handlers.
+        @toggleSettings(false)
+        @already_rendered = false
+        @render(fixScroll: true)
+        @toggleSettings(true)
+        return
+      )
+      return
 
     ###
     # Locking function for questions.
@@ -610,6 +631,9 @@ module.exports = do ->
         if (isLockable and @hasRestriction(LockingRestrictionName.question_settings_edit))
           @$settings.find('.js-card-settings-row-options').addClass(LOCKING_UI_CLASSNAMES.DISABLED)
           @$settings.find('.js-params-view').addClass(LOCKING_UI_CLASSNAMES.DISABLED)
+          # The class above only blocks the mouse, so keyboard users could still
+          # change the type
+          @$settings.find('.js-switch-select-type').prop('disabled', true)
 
         # disable all UI from "Skip Logic" tab of question settings
         if (isLockable and @hasRestriction(LockingRestrictionName.question_skip_logic_edit))

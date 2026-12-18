@@ -72,10 +72,14 @@ def apply_user_metadata_config(form, field_names):
         field.label = desired_field['label']
 
 
-def validate_email_domain(email, allow_managed_domains=False):
+def validate_email_domain(email, allow_managed_domains=False, allow_any_domain=False):
     """
     Apply KoboToolbox's email domain rules, raising ValidationError on rejection.
     Shared so the HTML form and the API enforce the same policy.
+
+    `allow_any_domain` is for SSO providers with `open_signup`: it waives the
+    global allowed-domain list, which would otherwise require listing every
+    partner domain. The blacklist and SSO ownership rules still apply.
     """
     from .models import SocialAppManagedDomain
 
@@ -101,6 +105,9 @@ def validate_email_domain(email, allow_managed_domains=False):
         raise forms.ValidationError(
             constance.config.REGISTRATION_BLACKLIST_ERROR_MESSAGE
         )
+
+    if allow_any_domain:
+        return email
 
     allowed_domains = constance.config.REGISTRATION_ALLOWED_EMAIL_DOMAINS.strip()
     allowed_domain_list = [d.lower() for d in allowed_domains.split('\n')]
@@ -153,6 +160,15 @@ def provider_manages_email_domain(sociallogin, email):
     ).exists()
 
 
+def provider_allows_open_signup(sociallogin):
+    """Whether the SSO provider opted into signup for any email domain."""
+    app = getattr(getattr(sociallogin, 'provider', None), 'app', None)
+    if app is None:
+        return False
+    custom_data = getattr(app, 'custom_data', None)
+    return bool(custom_data and custom_data.open_signup)
+
+
 class SignupExtraFieldsForm(forms.Form):
     """
     The signup fields that must be collected while the account is created
@@ -172,7 +188,7 @@ class SignupExtraFieldsForm(forms.Form):
     #       are saved to ExtraUserDetail, via django-allauth internals
     # SEE:
     #     - AccountAdapter (save_user) in kobo/apps/accounts/adapter.py
-    #     - https://docs.allauth.org/en/latest/account/advanced.html#creating-and-populating-user-instances    # noqa
+    #     - https://docs.allauth.org/en/latest/account/advanced.html#creating-and-populating-user-instances  # noqa: E501
     newsletter_subscription = forms.BooleanField(
         label=USER_METADATA_DEFAULT_LABELS['newsletter_subscription'],
         required=False,
@@ -280,6 +296,7 @@ class SignupExtraFieldsForm(forms.Form):
                 sociallogin is not None
                 and provider_manages_email_domain(sociallogin, email)
             ),
+            allow_any_domain=provider_allows_open_signup(sociallogin),
         )
 
         if not sociallogin:

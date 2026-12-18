@@ -4,7 +4,6 @@ from allauth.socialaccount.models import SocialAccount, SocialApp, SocialLogin
 from constance.test import override_config
 from django.contrib.auth import get_user_model
 from django.test import Client, RequestFactory, TestCase, override_settings
-from django.urls import reverse
 
 from hub.models.sitewide_message import SitewideMessage
 from kobo.apps.accounts.models import SocialAppCustomData, SocialAppManagedDomain
@@ -153,46 +152,6 @@ class HeadlessSignupExtraFieldsTestCase(TestCase):
         return response
 
 
-class TemplatedSignupRegressionTestCase(TestCase):
-    """
-    The HTML page keeps collecting everything, and `AccountAdapter.save_user`
-    now works from a field-name list spanning both forms. Getting that wrong
-    drops values silently while still creating the account, so pin it down
-    """
-
-    def setUp(self):
-        self.client = Client()
-        self.url = reverse('account_signup')
-
-    def test_extra_fields_are_persisted(self):
-        SitewideMessage.objects.create(slug='terms_of_service', body='tos agreement')
-        username = 'templated_user'
-        response = self.client.post(
-            self.url,
-            {
-                'username': username,
-                'email': f'{username}@example.com',
-                'password1': 'a-Sufficiently-Long-Passphrase-42',
-                'password2': 'a-Sufficiently-Long-Passphrase-42',
-                'name': 'Templated Tester',
-                'organization': 'Ministry of Peace',
-                'organization_type': 'non-profit',
-                'organization_website': 'https://minipax.test',
-                'newsletter_subscription': True,
-                'terms_of_service': True,
-            },
-        )
-
-        assert response.status_code == 302
-        user = get_user_model().objects.get(username=username)
-        extra_data = user.extra_details.data
-        assert extra_data['name'] == 'Templated Tester'
-        assert extra_data['organization'] == 'Ministry of Peace'
-        assert extra_data['organization_type'] == 'non-profit'
-        assert extra_data['newsletter_subscription'] is True
-        assert user.extra_details.private_data['last_tos_accept_time']
-
-
 @override_settings(SOCIALACCOUNT_PROVIDERS={})
 class HeadlessProviderSignupTestCase(TestCase):
     """
@@ -278,7 +237,50 @@ class HeadlessProviderSignupTestCase(TestCase):
         assert response.status_code == 400
         assert not get_user_model().objects.filter(username='sso_user').exists()
 
-    def _create_social_app(self, provider_id, managed):
+    @override_config(
+        REGISTRATION_OPEN=False,
+        REGISTRATION_ALLOWED_EMAIL_DOMAINS='allowed.test',
+    )
+    def test_open_signup_provider_accepts_any_domain(self):
+        # `open_signup` lets a provider create accounts for whoever it
+        # authenticates, without listing every partner domain as managed
+        self._create_social_app('open-sso', managed=False, open_signup=True)
+        email = 'someone@unlisted.test'
+        self._stash_pending_signup(provider_id='open-sso', email=email)
+
+        response = self._post(self._payload(email=email))
+
+        assert response.status_code == 200, response.content
+        user = get_user_model().objects.get(username='sso_user')
+        assert user.email == email
+
+    @override_config(
+        REGISTRATION_OPEN=False,
+        REGISTRATION_BLACKLIST_EMAIL_DOMAINS='unlisted.test',
+    )
+    def test_open_signup_provider_still_rejects_blacklisted_domain(self):
+        # Only the allowed-domain list is waived; the blacklist keeps applying
+        self._create_social_app('open-sso', managed=False, open_signup=True)
+        email = 'someone@unlisted.test'
+        self._stash_pending_signup(provider_id='open-sso', email=email)
+
+        response = self._post(self._payload(email=email))
+
+        assert response.status_code == 400
+        assert not get_user_model().objects.filter(username='sso_user').exists()
+
+    @override_config(REGISTRATION_OPEN=False)
+    def test_closed_signup_provider_rejects_unlisted_domain(self):
+        # The same handshake through a provider without `open_signup` stays
+        # closed, which is the whole point of a closed registration
+        self._stash_pending_signup(provider_id=UNMANAGED_PROVIDER_ID)
+
+        response = self._post(self._payload())
+
+        assert response.status_code == 403
+        assert not get_user_model().objects.filter(username='sso_user').exists()
+
+    def _create_social_app(self, provider_id, managed, open_signup=False):
         social_app = SocialApp.objects.create(
             provider='openid_connect',
             provider_id=provider_id,
@@ -287,7 +289,7 @@ class HeadlessProviderSignupTestCase(TestCase):
             secret=f'{provider_id}.client.secret',
         )
         custom_data = SocialAppCustomData.objects.create(
-            social_app=social_app, managed=managed
+            social_app=social_app, managed=managed, open_signup=open_signup
         )
         if managed:
             SocialAppManagedDomain.objects.create(

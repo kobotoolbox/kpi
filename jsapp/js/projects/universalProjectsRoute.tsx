@@ -1,11 +1,15 @@
-import React, { useState, useEffect } from 'react'
-
 import cx from 'classnames'
 import { toJS } from 'mobx'
 import { observer } from 'mobx-react-lite'
+import React, { useState, useEffect } from 'react'
 import Dropzone from 'react-dropzone'
 import OrgInviteAcceptedBanner from '#/account/organization/invites/OrgInviteAcceptedBanner'
 import OrgInviteModalWrapper from '#/account/organization/invites/OrgInviteModalWrapper'
+import {
+  AcceptOwnershipTransferModal,
+  OwnershipTransferInProgressBanner,
+  useOwnershipTransferToShow,
+} from '#/account/organization/ownershipTransfer'
 import { fetchPostUrl, handleApiFail } from '#/api'
 import { useOrganizationAssumed } from '#/api/useOrganizationAssumed'
 import Button from '#/components/common/button'
@@ -17,9 +21,9 @@ import ProjectsTable from '#/projects/projectsTable/projectsTable'
 import { useProfile } from '#/stores/useProfile'
 import { notify, validFileTypes } from '#/utils'
 import customViewStore, { PAGE_SIZE } from './customViewStore'
+import ProjectsFilter from './projectViews/ProjectsFilter'
 import projectViewsStore from './projectViews/projectViewsStore'
 import ProjectsFieldsSelector from './projectViews/projectsFieldsSelector'
-import ProjectsFilter from './projectViews/projectsFilter'
 import ViewSwitcher from './projectViews/viewSwitcher'
 import ProjectBulkActions from './projectsTable/projectBulkActions'
 import ProjectQuickActions from './projectsTable/projectQuickActions'
@@ -55,6 +59,7 @@ function UniversalProjectsRoute(props: UniversalProjectsRouteProps) {
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const profile = useProfile()
   const [organization] = useOrganizationAssumed()
+  const ownershipTransferToShow = useOwnershipTransferToShow()
 
   useEffect(() => {
     customView.setUp(props.viewUid, props.baseUrl, props.defaultVisibleFields, props.includeTypeFilter)
@@ -128,8 +133,21 @@ function UniversalProjectsRoute(props: UniversalProjectsRouteProps) {
 
             <OrgInviteModalWrapper />
 
+            {ownershipTransferToShow.ids && (
+              <AcceptOwnershipTransferModal
+                orgId={ownershipTransferToShow.ids.orgId}
+                transferUid={ownershipTransferToShow.ids.transferUid}
+                opened={ownershipTransferToShow.isOpen}
+                onClose={ownershipTransferToShow.close}
+              />
+            )}
+
             {profile.currentLoggedAccount && (
               <OrgInviteAcceptedBanner username={profile.currentLoggedAccount.username} organization={organization} />
+            )}
+
+            {profile.currentLoggedAccount && (
+              <OwnershipTransferInProgressBanner username={profile.currentLoggedAccount.username} />
             )}
 
             <LimitNotifications pageCanShowModal />

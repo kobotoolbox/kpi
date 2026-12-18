@@ -1,4 +1,5 @@
-import { Anchor, Checkbox, type CheckboxProps } from '@mantine/core'
+import { Anchor } from '@mantine/core'
+import CheckboxNew, { type CheckboxProps } from '#/components/common/CheckboxNew'
 
 /**
  * Turns every `[...]` marker into a link, taking the URLs in the order they are given. A marker with no URL
@@ -13,7 +14,8 @@ function withLegalLinks(sentence: string, urls: Array<string | null | undefined>
     }
     const url = urls[Math.floor(index / 2)]
     return url ? (
-      <Anchor key={part} href={url} target='_blank' rel='noopener noreferrer' inherit>
+      // Underlined, because primary blue on the gray label text fails contrast by color alone.
+      <Anchor key={part} href={url} target='_blank' rel='noopener noreferrer' inherit underline='always'>
         {part}
       </Anchor>
     ) : (
@@ -59,5 +61,5 @@ export function TermsOfServiceCheckbox({
   if (!isRequired) {
     return null
   }
-  return <Checkbox label={legalSentence(termsOfServiceUrl, privacyPolicyUrl)} {...checkboxProps} />
+  return <CheckboxNew label={legalSentence(termsOfServiceUrl, privacyPolicyUrl)} required {...checkboxProps} />
 }

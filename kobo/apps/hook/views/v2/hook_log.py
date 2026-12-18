@@ -1,4 +1,3 @@
-# coding: utf-8
 from django.utils.translation import gettext as t
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
@@ -12,7 +11,6 @@ from kobo.apps.hook.filters import HookLogFilter
 from kobo.apps.hook.models.hook_log import HookLog
 from kobo.apps.hook.schema_extensions.v2.hooks.logs.serializers import LogsRetryResponse
 from kobo.apps.hook.serializers.v2.hook_log import HookLogSerializer
-from kpi.paginators import DefaultPagination
 from kpi.permissions import AssetEditorSubmissionViewerPermission
 from kpi.utils.schema_extensions.markdown import read_md
 from kpi.utils.schema_extensions.response import open_api_200_ok_response
@@ -74,8 +72,8 @@ class HookLogViewSet(AssetNestedObjectViewsetMixin,
 
     Available actions:
     - list           → GET       /api/v2/asset/{uid_asset}/hooks/{uid_hook}/logs/  # noqa
-    - retrieve       → GET       /api/v2/asset/{uid_asset}/hooks/{uid_hook}/logs/{uid_log}/  # noqa
-    - retry          → PATCH     /api/v2/asset/{uid_asset}/hooks/{uid_hook}/logs/{uid_log}/retry  # noqa
+    - retrieve       → GET       /api/v2/asset/{uid_asset}/hooks/{uid_hook}/logs/{uid_log}/  # noqa: E501
+    - retry          → PATCH     /api/v2/asset/{uid_asset}/hooks/{uid_hook}/logs/{uid_log}/retry  # noqa: E501
 
     Documentation:
     - docs/api/v2/hooks/logs/action.md
@@ -89,7 +87,6 @@ class HookLogViewSet(AssetNestedObjectViewsetMixin,
     lookup_url_kwarg = 'uid_log'
     serializer_class = HookLogSerializer
     permission_classes = (AssetEditorSubmissionViewerPermission,)
-    pagination_class = DefaultPagination
     filter_backends = (DjangoFilterBackend,)
     filterset_class = HookLogFilter
 

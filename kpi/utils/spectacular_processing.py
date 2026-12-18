@@ -1,5 +1,3 @@
-import copy
-
 from drf_spectacular.generators import EndpointEnumerator, SchemaGenerator
 
 OPEN_ROSA_ENDPOINTS = [
@@ -88,9 +86,8 @@ def merge_allauth_headless_schema(result, generator, request, public):
     except ImportError:
         return result
 
-    # allauth headless serves endpoints assuming a `/_allauth/` base
-    # (or similar) but we want to mount/document them under `/api/v2/allauth/`
-    # in the Swagger UI.
+    # Paths come mounted where `kobo/urls.py` includes allauth's headless routes,
+    # with the client written in, as `HEADLESS_CLIENTS` has only one
     allauth_schema = get_schema()
     if not allauth_schema:
         return result
@@ -98,91 +95,14 @@ def merge_allauth_headless_schema(result, generator, request, public):
     allauth_paths = allauth_schema.get('paths', {})
     allauth_components = allauth_schema.get('components', {})
 
-    # We will prepend `/api/v2/allauth` to the paths in allauth's dictionary
-    # because the user requested /api/v2/allauth/browser/v1/*
-    merged_paths = dict(result.get('paths', {}))
-
-    for path_key, path_spec in allauth_paths.items():
-        # The schema outputs paths with `{client}` (e.g. `/_allauth/{client}/v1/config`)
-        # Since the frontend assumes specific `/browser/` and `/app/` endpoints,
-        # we duplicate the generic path for each platform so Orval doesn't
-        # complain about missing parameter definitions for `{client}`.
-        # E.g. it would convert `_allauth/{client}/v1/config` to these endpoints:
-        #   1. `/api/v2/allauth/app/v1/config`
-        #   2. `/api/v2/allauth/browser/v1/config`
-        #
-        # The `path_spec` dictionary specifies the HTTP methods and operation
-        # definitions for a given `path_key`, for example, the config endpoint
-        # contains this entry:
-        #
-        # ```
-        # {
-        #   'get': {
-        #       'summary': 'Get configuration',
-        #       'tags': ['Configuration'],
-        #       'description': 'There are many configuration options ...',
-        #       'parameters': [
-        #           {'$ref': '#/components/parameters/Client'}
-        #       ],
-        #       'responses': {
-        #           '200': {'$ref': '#/components/responses/Configuration'}
-        #       }
-        #    }
-        # }
-        # ```
-
-        clients = ['browser', 'app'] if '{client}' in path_key else [None]
-
-        for client in clients:
-            current_path_key = (
-                path_key.replace('{client}', client) if client else path_key
-            )
-
-            # Handle the path based on whether it already includes the mounted namespace
-            if current_path_key.startswith('/_allauth/'):
-                new_path = current_path_key.replace('/_allauth/', '/api/v2/allauth/')
-            elif current_path_key.startswith('/api/v2/allauth/'):
-                new_path = current_path_key
-            else:
-                new_path = f'/api/v2/allauth{current_path_key}'
-
-            cloned_spec = copy.deepcopy(path_spec)
-
-            # Optionally rewrite tags to group them under something specific.
-            for method, operation in cloned_spec.items():
-                if isinstance(operation, dict):
-                    operation['tags'] = ['Authentication (Allauth Headless)']
-                    if 'operationId' not in operation:
-                        # e.g., turn `/api/v2/allauth/browser/v1/auth/login` + `post`
-                        # into `allauth_browser_v1_auth_login_post`
-                        clean_path = (
-                            new_path.strip('/')
-                            .replace('/', '_')
-                            .replace('{', '')
-                            .replace('}', '')
-                            .replace('-', '_')
-                        )
-                        operation['operationId'] = f'{clean_path}_{method}'
-                    else:
-                        # Append the client format to uniquely isolate browser vs app ID
-                        # definitions
-                        if client and not operation['operationId'].endswith(
-                            f'_{client}'
-                        ):
-                            operation['operationId'] = (
-                                f"{operation['operationId']}_{client}"
-                            )
-
-                        # Fix any references inside the operationId that literalize the
-                        # '{client}' string
-                        if 'client' in operation['operationId']:
-                            operation['operationId'] = operation['operationId'].replace(
-                                'client', client or 'auth'
-                            )
-
-            merged_paths[new_path] = cloned_spec
-
-    result['paths'] = merged_paths
+    for path, path_spec in allauth_paths.items():
+        # Orval names the frontend's hooks after these IDs, e.g.
+        # `api_v2_allauth_browser_v1_auth_login_post`
+        operation_id_prefix = path.strip('/').replace('/', '_').replace('-', '_')
+        for method, operation in path_spec.items():
+            operation['operationId'] = f'{operation_id_prefix}_{method}'
+            operation['tags'] = ['Authentication (Allauth Headless)']
+    result.setdefault('paths', {}).update(allauth_paths)
 
     # Merge all OpenAPI components (schemas, parameters, responses, etc)
     if 'components' not in result:

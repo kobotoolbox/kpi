@@ -7,6 +7,7 @@ from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import models
 from django.utils.http import urlencode
+from PIL import UnidentifiedImageError
 
 from kobo.apps.kobo_auth.models import User
 from kobo.apps.openrosa.apps.logger.models.xform import XForm
@@ -173,6 +174,29 @@ class Attachment(AbstractTimeStampedModel, AudioTranscodingMixin):
         """
         return f'{self.storage_path}.mp3'
 
+    @property
+    def storage_paths(self) -> list[str]:
+        """
+        Return the paths on storage of every file of the attachment: the
+        original, plus its resized copies for an image, or its MP3 conversion
+        for an audio or video file. The resized copies and the MP3 conversion
+        are made on demand, so they may not exist.
+        """
+
+        if not self.media_file:
+            return []
+
+        paths = [self.storage_path]
+        if self.mimetype.startswith('image/'):
+            paths += [
+                get_optimized_image_path(self.storage_path, suffix)
+                for suffix in settings.THUMB_CONF
+            ]
+        elif self.mimetype.startswith(self.SUPPORTED_INPUT_MIMETYPE_PREFIXES):
+            paths.append(self.mp3_storage_path)
+
+        return paths
+
     def protected_path(
         self, format_: Optional[str] = None, suffix: Optional[str] = None
     ) -> str:
@@ -190,7 +214,11 @@ class Attachment(AbstractTimeStampedModel, AudioTranscodingMixin):
                 self.media_file.name, suffix
             )
             if not default_storage.exists(optimized_image_path):
-                resize(self.media_file.name)
+                try:
+                    resize(self.media_file.name)
+                except UnidentifiedImageError:
+                    # Pillow cannot open it (e.g. SVG): serve the original
+                    optimized_image_path = None
 
         if is_filesystem_storage(default_storage):
             # Django normally sanitizes accented characters in file names during

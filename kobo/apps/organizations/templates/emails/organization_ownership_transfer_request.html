@@ -1,0 +1,20 @@
+{% load i18n %}
+<p>{% trans "Dear" %} {{ new_owner_username }},</p>
+
+<p>{% blocktrans trimmed %}{{ current_owner_username }} ({{ current_owner_email }}) has requested to transfer ownership of team {{ team_name }} to you.{% endblocktrans %}</p>
+
+<p>{% blocktrans trimmed %}When you accept, you will become the team's owner, including its current plan and billing. All of the team's projects will be transferred to you.{% endblocktrans %}</p>
+
+{% if billing_review_requested %}
+<p>{% blocktrans trimmed %}The current owner has requested that you review and confirm the team's billing details upon accepting this transfer.{% endblocktrans %}</p>
+{% endif %}
+
+<p>{% trans "If you are unsure, please contact the current owner." %}</p>
+
+<p>{% blocktrans trimmed count invite_expiry=invite_expiry %}This transfer request will expire in {{ invite_expiry }} day.{% plural %}This transfer request will expire in {{ invite_expiry }} days.{% endblocktrans %}</p>
+
+<p>{% blocktrans trimmed %}You can accept or decline ownership by clicking the link here: <a href="{{ accept_url }}">{{ accept_url }}</a>{% endblocktrans %}</p>
+
+<p>
+&nbsp;-&nbsp;KoboToolbox
+</p>

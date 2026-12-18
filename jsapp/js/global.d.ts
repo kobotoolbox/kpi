@@ -287,6 +287,8 @@ declare module '*.module.css'
 interface Window {
   isStorybook?: boolean
   expect?: Function
+  /** Google Analytics queue, see `googleAnalytics.ts`. */
+  dataLayer: unknown[]
 }
 
 /**
@@ -310,6 +312,7 @@ declare module '#/api/models/dataResponse' {
      */
     _geolocation: _DataResponseGeolocationItem[]
     _submission_time: string
+    _date_modified: string
     _validation_status: _DataResponseValidationStatus
     _submitted_by: string
     _supplementalDetails?: _DataResponseSupplementalDetails

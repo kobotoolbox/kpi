@@ -3,11 +3,18 @@ import type { DataResponse } from '#/api/models/dataResponse'
 import type { DataSupplementResponse } from '#/api/models/dataSupplementResponse'
 import type { SupplementalDataManualTranscription } from '#/api/models/supplementalDataManualTranscription'
 import type { SupplementalDataVersionItemManual } from '#/api/models/supplementalDataVersionItemManual'
+import { submissionWithAttachmentsWithUnicode } from '#/components/submissions/submissionUtils.mocks'
 import { QUESTION_TYPES } from '#/constants'
 import type { AssetResponse } from '#/dataInterface'
-import type { TranslationVersionItem } from './types'
+import { ProcessingTab } from '../routes.utils'
+import type { TranscriptVersionItem, TranslationVersionItem } from './types'
 import {
+  StaticDisplays,
+  getAllTranscriptVersions,
+  getAutomaticTranscriptionActionForVersion,
+  getAvailableTabsForQuestionType,
   getBlockedTargetLanguages,
+  getDefaultDisplaysForTab,
   getEditSourceLanguage,
   getFormLanguageCode,
   getSavedSourceLanguage,
@@ -15,6 +22,8 @@ import {
   getTranslationSourceLanguages,
   getTranslationSourcePayload,
   hasAnalysisSource,
+  isAutomaticTranscriptionAction,
+  isNlpSupported,
 } from './utils'
 
 // Mock AdvancedFeatureResponse objects for tests
@@ -355,6 +364,7 @@ describe('hasAnalysisSource', () => {
   })
   const TEXT = QUESTION_TYPES.text.id
   const AUDIO = QUESTION_TYPES.audio.id
+  const IMAGE = QUESTION_TYPES.image.id
 
   /** Builds a submission whose answer at `XPATH` is the given value (omitted when `undefined`). */
   function buildSubmission(answer?: string): DataResponse {
@@ -371,6 +381,27 @@ describe('hasAnalysisSource', () => {
     chai.expect(hasAnalysisSource(TEXT, buildSubmission('   '), buildSupplement([]), XPATH)).to.equal(false)
   })
 
+  const PHOTO_SUBMISSION = submissionWithAttachmentsWithUnicode as unknown as DataResponse
+  const PHOTO_XPATH = submissionWithAttachmentsWithUnicode._attachments[0].question_xpath
+  const DELETED_PHOTO_SUBMISSION = {
+    ...submissionWithAttachmentsWithUnicode,
+    _attachments: [{ ...submissionWithAttachmentsWithUnicode._attachments[0], is_deleted: true }],
+  } as unknown as DataResponse
+
+  it('is true for an image question with a photo, even without a transcript', () => {
+    chai.expect(hasAnalysisSource(IMAGE, PHOTO_SUBMISSION, buildSupplement([]), PHOTO_XPATH)).to.equal(true)
+  })
+
+  it('is false for an image question whose photo was deleted', () => {
+    chai.expect(hasAnalysisSource(IMAGE, DELETED_PHOTO_SUBMISSION, buildSupplement([]), PHOTO_XPATH)).to.equal(false)
+  })
+
+  it('is false for an image question without a photo', () => {
+    chai.expect(hasAnalysisSource(IMAGE, buildSubmission(), buildSupplement([]), XPATH)).to.equal(false)
+    // A file name alone isn't enough, the photo itself is what gets analyzed.
+    chai.expect(hasAnalysisSource(IMAGE, buildSubmission('photo.jpg'), buildSupplement([]), XPATH)).to.equal(false)
+  })
+
   it('is false for an audio question without a transcript', () => {
     chai.expect(hasAnalysisSource(AUDIO, buildSubmission(), buildSupplement([]), XPATH)).to.equal(false)
   })
@@ -382,5 +413,122 @@ describe('hasAnalysisSource', () => {
   it('falls back to the transcript check when the question type is unknown', () => {
     chai.expect(hasAnalysisSource(undefined, buildSubmission(), buildSupplement([]), XPATH)).to.equal(false)
     chai.expect(hasAnalysisSource(undefined, buildSubmission(), buildSupplement([TRANSCRIPT]), XPATH)).to.equal(true)
+  })
+})
+
+describe('isNlpSupported', () => {
+  it('is true for audio, background audio, text and image questions', () => {
+    chai.expect(isNlpSupported(QUESTION_TYPES.audio.id)).to.equal(true)
+    chai.expect(isNlpSupported(QUESTION_TYPES['background-audio'].id)).to.equal(true)
+    chai.expect(isNlpSupported(QUESTION_TYPES.text.id)).to.equal(true)
+    chai.expect(isNlpSupported(QUESTION_TYPES.image.id)).to.equal(true)
+  })
+
+  it('is false for other question types and an unknown type', () => {
+    chai.expect(isNlpSupported(QUESTION_TYPES.video.id)).to.equal(false)
+    chai.expect(isNlpSupported(QUESTION_TYPES.file.id)).to.equal(false)
+    chai.expect(isNlpSupported(QUESTION_TYPES.select_one.id)).to.equal(false)
+    chai.expect(isNlpSupported(undefined)).to.equal(false)
+  })
+})
+
+describe('getDefaultDisplaysForTab', () => {
+  it('only keeps the response display of the question type', () => {
+    chai
+      .expect(getDefaultDisplaysForTab(ProcessingTab.Analysis, QUESTION_TYPES.audio.id))
+      .to.deep.equal([StaticDisplays.Audio, StaticDisplays.Data, StaticDisplays.Transcript])
+    chai
+      .expect(getDefaultDisplaysForTab(ProcessingTab.Analysis, QUESTION_TYPES.text.id))
+      .to.deep.equal([StaticDisplays.Text, StaticDisplays.Data, StaticDisplays.Transcript])
+    chai
+      .expect(getDefaultDisplaysForTab(ProcessingTab.Analysis, QUESTION_TYPES.image.id))
+      .to.deep.equal([StaticDisplays.Image, StaticDisplays.Data, StaticDisplays.Transcript])
+  })
+
+  it('is empty without a tab', () => {
+    chai.expect(getDefaultDisplaysForTab(undefined, QUESTION_TYPES.image.id)).to.deep.equal([])
+  })
+})
+
+describe('getAvailableTabsForQuestionType', () => {
+  it('has all three tabs for audio questions', () => {
+    chai
+      .expect(getAvailableTabsForQuestionType(QUESTION_TYPES.audio.id))
+      .to.deep.equal([ProcessingTab.Transcript, ProcessingTab.Translations, ProcessingTab.Analysis])
+  })
+
+  it('has no Transcript for text questions', () => {
+    chai
+      .expect(getAvailableTabsForQuestionType(QUESTION_TYPES.text.id))
+      .to.deep.equal([ProcessingTab.Translations, ProcessingTab.Analysis])
+  })
+
+  it('only has Analysis for image questions', () => {
+    chai.expect(getAvailableTabsForQuestionType(QUESTION_TYPES.image.id)).to.deep.equal([ProcessingTab.Analysis])
+  })
+})
+
+describe('automatic transcription services', () => {
+  const XPATH = 'audio_question'
+
+  function buildVersion(uuid: string) {
+    return {
+      _uuid: uuid,
+      _dateCreated: '2026-01-01T00:00:00Z',
+      _data: { language: 'en', value: 'hello', status: 'complete' },
+    }
+  }
+
+  const supplement = {
+    [XPATH]: {
+      manual_transcription: { _versions: [buildVersion('manual-1')] },
+      automatic_google_transcription: { _versions: [buildVersion('google-1')] },
+      automatic_gemini_transcription: { _versions: [buildVersion('gemini-1')] },
+      automatic_google_translation: { fr: { _versions: [buildVersion('translation-1')] } },
+    },
+  } as unknown as DataSupplementResponse
+
+  describe('isAutomaticTranscriptionAction', () => {
+    it('is true for every transcription service', () => {
+      chai.expect(isAutomaticTranscriptionAction('automatic_google_transcription')).to.equal(true)
+      chai.expect(isAutomaticTranscriptionAction('automatic_gemini_transcription')).to.equal(true)
+    })
+
+    it('is false for any other action', () => {
+      chai.expect(isAutomaticTranscriptionAction('manual_transcription')).to.equal(false)
+      chai.expect(isAutomaticTranscriptionAction('automatic_google_translation')).to.equal(false)
+      chai.expect(isAutomaticTranscriptionAction('automatic_bedrock_qual')).to.equal(false)
+    })
+  })
+
+  describe('getAllTranscriptVersions', () => {
+    it('returns manual transcripts and the ones of every service', () => {
+      const uuids = getAllTranscriptVersions(supplement, XPATH).map((version) => version._uuid)
+
+      chai.expect(uuids).to.have.members(['manual-1', 'google-1', 'gemini-1'])
+    })
+
+    it('returns nothing for a question without supplement', () => {
+      chai.expect(getAllTranscriptVersions(supplement, 'other_question')).to.deep.equal([])
+    })
+  })
+
+  describe('getAutomaticTranscriptionActionForVersion', () => {
+    function getAction(uuid: string) {
+      return getAutomaticTranscriptionActionForVersion(supplement, XPATH, buildVersion(uuid) as TranscriptVersionItem)
+    }
+
+    it('returns the service that made the transcript', () => {
+      chai.expect(getAction('google-1')).to.equal('automatic_google_transcription')
+      chai.expect(getAction('gemini-1')).to.equal('automatic_gemini_transcription')
+    })
+
+    it('returns undefined for a manual transcript', () => {
+      chai.expect(getAction('manual-1')).to.equal(undefined)
+    })
+
+    it('returns undefined for a version of another kind', () => {
+      chai.expect(getAction('translation-1')).to.equal(undefined)
+    })
   })
 })

@@ -34,7 +34,7 @@ paths:
             application/xml:
               schema:
                 $ref: '#/components/schemas/XFormList'
-          description: null
+          description: ''
   /{username}/submission:
     post:
       operationId: submission_anonymous
@@ -154,7 +154,7 @@ paths:
                         />
                     </OpenRosaResponse>
                   summary: XML response
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -265,7 +265,7 @@ paths:
             application/xml:
               schema:
                 $ref: '#/components/schemas/OpenRosaFormManifestResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/xml:
@@ -302,7 +302,7 @@ paths:
             application/xml:
               schema:
                 $ref: '#/components/schemas/OpenRosaFormListResponse'
-          description: null
+          description: ''
         '404':
           description: No response body
   /api/v2/asset_snapshots/{uid_asset_snapshot}/manifest:
@@ -332,7 +332,7 @@ paths:
             application/xml:
               schema:
                 $ref: '#/components/schemas/OpenRosaManifestResponse'
-          description: null
+          description: ''
         '404':
           description: No response body
   /api/v2/asset_snapshots/{uid_asset_snapshot}/submission:
@@ -364,7 +364,7 @@ paths:
             text/xml:
               schema:
                 $ref: '#/components/schemas/OpenRosaSubmissionResponse'
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -402,7 +402,7 @@ paths:
             application/xml:
               schema:
                 $ref: '#/components/schemas/XFormList'
-          description: null
+          description: ''
   /collector/{token}/submission:
     post:
       operationId: submission_data_collector
@@ -521,7 +521,7 @@ paths:
                         />
                     </OpenRosaResponse>
                   summary: XML response
-          description: null
+          description: ''
         '404':
           content:
             application/json:
@@ -651,7 +651,7 @@ paths:
             application/xml:
               schema:
                 $ref: '#/components/schemas/OpenRosaFormManifestResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/xml:
@@ -683,7 +683,7 @@ paths:
             application/xml:
               schema:
                 $ref: '#/components/schemas/XFormList'
-          description: null
+          description: ''
   /submission:
     post:
       operationId: submission_authenticated
@@ -799,7 +799,7 @@ paths:
                         />
                     </OpenRosaResponse>
                   summary: XML response
-          description: null
+          description: ''
         '401':
           content:
             application/json:
@@ -923,7 +923,7 @@ paths:
             application/xml:
               schema:
                 $ref: '#/components/schemas/OpenRosaFormManifestResponse'
-          description: null
+          description: ''
         '404':
           content:
             application/xml:
@@ -935,42 +935,6 @@ paths:
                     detail: Not found.
                   summary: Not Found
           description: ''
-  /api/v2/allauth/browser/v1/config:
-    get:
-      summary: Get configuration
-      tags:
-      - Authentication (Allauth Headless)
-      description: |
-        There are many configuration options that alter the functionality
-        and behavior of django-allauth, some of which can also impact the
-        frontend. Therefore, relevant configuration options are exposed via
-        this endpoint. The data returned is not user/authentication
-        dependent. Hence, it suffices to only fetch this data once at boot
-        time of your application.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      responses:
-        '200':
-          $ref: '#/components/responses/Configuration'
-      operationId: api_v2_allauth_browser_v1_config_get
-  /api/v2/allauth/app/v1/config:
-    get:
-      summary: Get configuration
-      tags:
-      - Authentication (Allauth Headless)
-      description: |
-        There are many configuration options that alter the functionality
-        and behavior of django-allauth, some of which can also impact the
-        frontend. Therefore, relevant configuration options are exposed via
-        this endpoint. The data returned is not user/authentication
-        dependent. Hence, it suffices to only fetch this data once at boot
-        time of your application.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      responses:
-        '200':
-          $ref: '#/components/responses/Configuration'
-      operationId: api_v2_allauth_app_v1_config_get
   /api/v2/allauth/browser/v1/auth/login:
     post:
       tags:
@@ -978,8 +942,6 @@ paths:
       summary: Login
       description: |
         Login using a username-password or email-password combination.
-      parameters:
-      - $ref: '#/components/parameters/Client'
       requestBody:
         $ref: '#/components/requestBodies/Login'
       responses:
@@ -1016,51 +978,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConflictResponse'
       operationId: api_v2_allauth_browser_v1_auth_login_post
-  /api/v2/allauth/app/v1/auth/login:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Login
-      description: |
-        Login using a username-password or email-password combination.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      requestBody:
-        $ref: '#/components/requestBodies/Login'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPassword'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmail'
-                password_mismatch:
-                  $ref: '#/components/examples/PasswordMismatch'
-        '401':
-          description: |
-            Not authenticated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                pending_email:
-                  $ref: '#/components/examples/UnauthenticatedPendingEmailVerification'
-                pending_2fa:
-                  $ref: '#/components/examples/UnauthenticatedPending2FA'
-        '409':
-          description: |
-            Conflict. For example, when logging in when a user is already logged in.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_login_post
   /api/v2/allauth/browser/v1/auth/signup:
     post:
       tags:
@@ -1071,8 +988,6 @@ paths:
         required depends on the configuration of django-allauth. Additionally,
         if a custom signup form is used there may be other custom properties
         required.
-      parameters:
-      - $ref: '#/components/parameters/Client'
       requestBody:
         $ref: '#/components/requestBodies/Signup'
       responses:
@@ -1113,58 +1028,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConflictResponse'
       operationId: api_v2_allauth_browser_v1_auth_signup_post
-  /api/v2/allauth/app/v1/auth/signup:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Signup
-      description: |
-        Whether or not `username`, `email`, `phone` or combination of those are
-        required depends on the configuration of django-allauth. Additionally,
-        if a custom signup form is used there may be other custom properties
-        required.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      requestBody:
-        $ref: '#/components/requestBodies/Signup'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPassword'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmail'
-        '401':
-          description: |
-            Not authenticated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                pending_email:
-                  $ref: '#/components/examples/UnauthenticatedPendingEmailVerification'
-        '403':
-          description: |
-            Forbidden. For example, when signup is closed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForbiddenResponse'
-        '409':
-          description: |
-            Conflict. For example, when signing up while user is logged in.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_signup_post
   /api/v2/allauth/browser/v1/auth/email/verify:
     get:
       tags:
@@ -1175,7 +1038,6 @@ paths:
         the user by email.
       parameters:
       - $ref: '#/components/parameters/EmailVerificationKey'
-      - $ref: '#/components/parameters/Client'
       responses:
         '200':
           $ref: '#/components/responses/EmailVerificationInfo'
@@ -1213,7 +1075,6 @@ paths:
         in. For example, in case `ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION` is set to
         `False`, a 401 is returned when verifying as part of login/signup.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       requestBody:
         $ref: '#/components/requestBodies/VerifyEmail'
@@ -1240,245 +1101,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConflictResponse'
       operationId: api_v2_allauth_browser_v1_auth_email_verify_post
-  /api/v2/allauth/app/v1/auth/email/verify:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Get email verification information
-      description: |
-        Obtain email verification information, given the token that was sent to
-        the user by email.
-      parameters:
-      - $ref: '#/components/parameters/EmailVerificationKey'
-      - $ref: '#/components/parameters/Client'
-      responses:
-        '200':
-          $ref: '#/components/responses/EmailVerificationInfo'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmailVerificationKey'
-        '409':
-          description: |
-            Conflict. The email verification (by code) flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_email_verify_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Verify an email
-      description: |
-        Complete the email verification process. Depending on the configuration,
-        email addresses are either verified by opening a link that is sent to
-        their email address, or, by inputting a code that is sent. On the API,
-        both cases are handled identically. Meaning, the required key is either
-        the one from the link, or, the code itself.
-
-        Note that a status code of 401 does not imply failure. It indicates that
-        the email verification was successful, yet, the user is still not signed
-        in. For example, in case `ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION` is set to
-        `False`, a 401 is returned when verifying as part of login/signup.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/VerifyEmail'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmailVerificationKey'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '409':
-          description: |
-            Conflict. The email verification (by code) flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_email_verify_post
-  /api/v2/allauth/browser/v1/auth/email/verify/resend:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Resend email verification code
-      description: |
-        Requests a new email verification code.
-        Requires `ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_RESEND = True`.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '409':
-          description: |
-            Conflict. The email verification (by code) flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-      operationId: api_v2_allauth_browser_v1_auth_email_verify_resend_post
-  /api/v2/allauth/app/v1/auth/email/verify/resend:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Resend email verification code
-      description: |
-        Requests a new email verification code.
-        Requires `ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_RESEND = True`.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '409':
-          description: |
-            Conflict. The email verification (by code) flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-      operationId: api_v2_allauth_app_v1_auth_email_verify_resend_post
-  /api/v2/allauth/browser/v1/auth/phone/verify:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Verify a phone number
-      description: |
-        Complete the phone number verification process. Note that a status code
-        of 401 does not imply failure. It merely indicates that the phone number
-        verification was successful, yet, the user is still not signed in.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/VerifyPhone'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '409':
-          description: |
-            Conflict. The phone verification flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_browser_v1_auth_phone_verify_post
-  /api/v2/allauth/app/v1/auth/phone/verify:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Verify a phone number
-      description: |
-        Complete the phone number verification process. Note that a status code
-        of 401 does not imply failure. It merely indicates that the phone number
-        verification was successful, yet, the user is still not signed in.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/VerifyPhone'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '409':
-          description: |
-            Conflict. The phone verification flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_phone_verify_post
-  /api/v2/allauth/browser/v1/auth/phone/verify/resend:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Resend phone number verification code
-      description: |
-        Requests a new phone number verification code.
-        Requires `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_RESEND = True`.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '409':
-          description: |
-            Conflict. The phone verification flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-      operationId: api_v2_allauth_browser_v1_auth_phone_verify_resend_post
-  /api/v2/allauth/app/v1/auth/phone/verify/resend:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Resend phone number verification code
-      description: |
-        Requests a new phone number verification code.
-        Requires `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_RESEND = True`.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '409':
-          description: |
-            Conflict. The phone verification flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-      operationId: api_v2_allauth_app_v1_auth_phone_verify_resend_post
   /api/v2/allauth/browser/v1/auth/reauthenticate:
     post:
       tags:
@@ -1492,7 +1114,6 @@ paths:
         with ID `reauthenticate`, which allows for the user to input the
         password. This is the endpoint related towards that flow.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       requestBody:
         $ref: '#/components/requestBodies/Reauthenticate'
@@ -1509,36 +1130,6 @@ paths:
                 invalid_email:
                   $ref: '#/components/examples/IncorrectPassword'
       operationId: api_v2_allauth_browser_v1_auth_reauthenticate_post
-  /api/v2/allauth/app/v1/auth/reauthenticate:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Reauthenticate
-      description: |
-        In order to safeguard the account, some actions require the user to be
-        recently authenticated.  If you try to perform such an action without
-        having been recently authenticated, a `401` status is returned, listing
-        flows that can be performed to reauthenticate. One such flow is the flow
-        with ID `reauthenticate`, which allows for the user to input the
-        password. This is the endpoint related towards that flow.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/Reauthenticate'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPassword'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/IncorrectPassword'
-      operationId: api_v2_allauth_app_v1_auth_reauthenticate_post
   /api/v2/allauth/browser/v1/auth/password/request:
     post:
       summary: Request password
@@ -1556,8 +1147,6 @@ paths:
         receive a 200 on a successful password reset request.
       tags:
       - Authentication (Allauth Headless)
-      parameters:
-      - $ref: '#/components/parameters/Client'
       requestBody:
         $ref: '#/components/requestBodies/RequestPassword'
       responses:
@@ -1576,43 +1165,6 @@ paths:
         '401':
           $ref: '#/components/responses/Authentication'
       operationId: api_v2_allauth_browser_v1_auth_password_request_post
-  /api/v2/allauth/app/v1/auth/password/request:
-    post:
-      summary: Request password
-      description: |
-        Initiates the password reset procedure. Depending on whether or not
-        `ACCOUNT_PASSWORD_RESET_BY_CODE_ENABLED` is `True`, the procedure is
-        either stateless or stateful.
-
-        In case codes are used, it is stateful, and a new
-        `password_reset_by_code` flow is started. In this case, on a successful
-        password reset request, you will receive a 401 indicating the pending
-        status of this flow.
-
-        In case password reset is configured to use (stateless) links, you will
-        receive a 200 on a successful password reset request.
-      tags:
-      - Authentication (Allauth Headless)
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      requestBody:
-        $ref: '#/components/requestBodies/RequestPassword'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmail'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_app_v1_auth_password_request_post
   /api/v2/allauth/browser/v1/auth/password/reset:
     get:
       summary: Get password reset information
@@ -1626,7 +1178,6 @@ paths:
       tags:
       - Authentication (Allauth Headless)
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/PasswordResetKey'
       responses:
         '200':
@@ -1660,8 +1211,6 @@ paths:
         401.
       tags:
       - Authentication (Allauth Headless)
-      parameters:
-      - $ref: '#/components/parameters/Client'
       requestBody:
         $ref: '#/components/requestBodies/ResetPassword'
       responses:
@@ -1686,79 +1235,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConflictResponse'
       operationId: api_v2_allauth_browser_v1_auth_password_reset_post
-  /api/v2/allauth/app/v1/auth/password/reset:
-    get:
-      summary: Get password reset information
-      description: |
-        Used to obtain information on and validate a password reset key.  The
-        key passed is either the key encoded in the password reset URL that the
-        user has received per email, or, the password reset code in case of
-        `ACCOUNT_PASSWORD_RESET_BY_CODE_ENABLED`. Note that in case of a code,
-        the number of requests you can make is limited (by
-        `ACCOUNT_PASSWORD_RESET_BY_CODE_MAX_ATTEMPTS`).
-      tags:
-      - Authentication (Allauth Headless)
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/PasswordResetKey'
-      responses:
-        '200':
-          $ref: '#/components/responses/PasswordResetInfo'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                password_reset_key_invalid:
-                  $ref: '#/components/examples/InvalidPasswordResetKey'
-        '409':
-          description: |
-            Conflict. There is no password reset (by code) flow pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_password_reset_get
-    post:
-      summary: Reset password
-      description: |
-        Perform the password reset, by handing over the password reset key and
-        the new password. After successfully completing the password reset, the
-        user is either logged in (in case `ACCOUNT_LOGIN_ON_PASSWORD_RESET` is
-        `True`), or, the user will need to proceed to the login page.  In case
-        of the former, a `200` status code is returned, in case of the latter a
-        401.
-      tags:
-      - Authentication (Allauth Headless)
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      requestBody:
-        $ref: '#/components/requestBodies/ResetPassword'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPassword'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmail'
-        '401':
-          $ref: '#/components/responses/Authentication'
-        '409':
-          description: |
-            Conflict. There is no password reset (by code) flow pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_password_reset_post
   /api/v2/allauth/browser/v1/auth/provider/redirect:
     post:
       tags:
@@ -1781,102 +1257,6 @@ paths:
                 type: string
               description: The redirect URL.
       operationId: api_v2_allauth_browser_v1_auth_provider_redirect_post
-  /api/v2/allauth/browser/v1/auth/provider/token:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Provider token
-      description: |
-        Authenticates with a third-party provider using provider tokens received
-        by other means. For example, in case of a mobile app, the authentication
-        flow runs completely on the device itself, without any interaction with
-        the API. Then, when the (device) authentication completes and the mobile
-        app receives an access and/or ID token, it can hand over these tokens
-        via this endpoint to authenticate on the server.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/ProviderToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_token:
-                  $ref: '#/components/examples/InvalidProviderToken'
-        '401':
-          description: Not authenticated, more steps are required to be completed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                unauthenticated_pending_2fa:
-                  $ref: '#/components/examples/UnauthenticatedPending2FA'
-                unauthenticated_pending_email_verification:
-                  $ref: '#/components/examples/UnauthenticatedPendingEmailVerification'
-        '403':
-          description: |
-            Forbidden. For example, when signup is closed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForbiddenResponse'
-      operationId: api_v2_allauth_browser_v1_auth_provider_token_post
-  /api/v2/allauth/app/v1/auth/provider/token:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Provider token
-      description: |
-        Authenticates with a third-party provider using provider tokens received
-        by other means. For example, in case of a mobile app, the authentication
-        flow runs completely on the device itself, without any interaction with
-        the API. Then, when the (device) authentication completes and the mobile
-        app receives an access and/or ID token, it can hand over these tokens
-        via this endpoint to authenticate on the server.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/ProviderToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_token:
-                  $ref: '#/components/examples/InvalidProviderToken'
-        '401':
-          description: Not authenticated, more steps are required to be completed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                unauthenticated_pending_2fa:
-                  $ref: '#/components/examples/UnauthenticatedPending2FA'
-                unauthenticated_pending_email_verification:
-                  $ref: '#/components/examples/UnauthenticatedPendingEmailVerification'
-        '403':
-          description: |
-            Forbidden. For example, when signup is closed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForbiddenResponse'
-      operationId: api_v2_allauth_app_v1_auth_provider_token_post
   /api/v2/allauth/browser/v1/auth/provider/signup:
     get:
       tags:
@@ -1889,8 +1269,6 @@ paths:
         the missing data before the user is fully signed up and authenticated.
         The information available so far, such as the pending provider account,
         can be retrieved via this endpoint.
-      parameters:
-      - $ref: '#/components/parameters/Client'
       responses:
         '200':
           $ref: '#/components/responses/ProviderSignup'
@@ -1911,8 +1289,6 @@ paths:
         insufficient information received from the provider to automatically
         complete the signup process, an additional step is needed to complete
         the missing data before the user is fully signed up and authenticated.
-      parameters:
-      - $ref: '#/components/parameters/Client'
       requestBody:
         $ref: '#/components/requestBodies/ProviderSignup'
       responses:
@@ -1951,80 +1327,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConflictResponse'
       operationId: api_v2_allauth_browser_v1_auth_provider_signup_post
-  /api/v2/allauth/app/v1/auth/provider/signup:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Provider signup information
-      description: |
-        If, while signing up using a third-party provider account, there is
-        insufficient information received from the provider to automatically
-        complete the signup process, an additional step is needed to complete
-        the missing data before the user is fully signed up and authenticated.
-        The information available so far, such as the pending provider account,
-        can be retrieved via this endpoint.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      responses:
-        '200':
-          $ref: '#/components/responses/ProviderSignup'
-        '409':
-          description: |
-            Conflict. The provider signup flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_provider_signup_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Provider signup
-      description: |
-        If, while signing up using a third-party provider account, there is
-        insufficient information received from the provider to automatically
-        complete the signup process, an additional step is needed to complete
-        the missing data before the user is fully signed up and authenticated.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      requestBody:
-        $ref: '#/components/requestBodies/ProviderSignup'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmail'
-        '401':
-          description: Not authenticated, more steps are required to be completed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                unauthenticated_pending_email_verification:
-                  $ref: '#/components/examples/UnauthenticatedPendingEmailVerification'
-        '403':
-          description: |
-            Forbidden. For example, when signup is closed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForbiddenResponse'
-        '409':
-          description: |
-            Conflict. The provider signup flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_provider_signup_post
   /api/v2/allauth/browser/v1/auth/2fa/authenticate:
     post:
       tags:
@@ -2035,7 +1337,6 @@ paths:
         flows has ID `mfa_authenticate`, that indicates that the Two-Factor Authentication stage needs to
         be completed.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       requestBody:
         $ref: '#/components/requestBodies/MFAAuthenticate'
@@ -2054,35 +1355,6 @@ paths:
         '401':
           $ref: '#/components/responses/Authentication'
       operationId: api_v2_allauth_browser_v1_auth_2fa_authenticate_post
-  /api/v2/allauth/app/v1/auth/2fa/authenticate:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Two-factor authentication
-      description: |
-        If, during authentication,  a response with status 401 is encountered where one of the pending
-        flows has ID `mfa_authenticate`, that indicates that the Two-Factor Authentication stage needs to
-        be completed.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/MFAAuthenticate'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPasswordAnd2FA'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/InvalidAuthenticatorCode'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_app_v1_auth_2fa_authenticate_post
   /api/v2/allauth/browser/v1/auth/2fa/reauthenticate:
     post:
       tags:
@@ -2097,7 +1369,6 @@ paths:
         authenticator code (e.g. TOTP or recovery code). This is the endpoint
         related towards that flow.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       requestBody:
         $ref: '#/components/requestBodies/MFAAuthenticate'
@@ -2114,126 +1385,12 @@ paths:
                 invalid_code:
                   $ref: '#/components/examples/InvalidAuthenticatorCode'
       operationId: api_v2_allauth_browser_v1_auth_2fa_reauthenticate_post
-  /api/v2/allauth/app/v1/auth/2fa/reauthenticate:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Reauthenticate using 2FA
-      description: |
-        In order to safeguard the account, some actions require the user to be
-        recently authenticated.  If you try to perform such an action without
-        having been recently authenticated, a `401` status is returned, listing
-        flows that can be performed to reauthenticate. One such flow is the flow
-        with ID `mfa_reauthenticate`, which allows for the user to input an
-        authenticator code (e.g. TOTP or recovery code). This is the endpoint
-        related towards that flow.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/MFAAuthenticate'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPasswordAnd2FA'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/InvalidAuthenticatorCode'
-      operationId: api_v2_allauth_app_v1_auth_2fa_reauthenticate_post
-  /api/v2/allauth/browser/v1/auth/code/confirm:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Confirm login code
-      description: |
-        Use this endpoint to pass along the received "special" login code.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      requestBody:
-        $ref: '#/components/requestBodies/ConfirmLoginCode'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByCode'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/InvalidAuthenticatorCode'
-        '401':
-          description: |
-            Not authenticated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                unauthenticated_pending_2fa:
-                  $ref: '#/components/examples/UnauthenticatedPending2FA'
-        '409':
-          description: |
-            Conflict. The "login by code" flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_browser_v1_auth_code_confirm_post
-  /api/v2/allauth/app/v1/auth/code/confirm:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Confirm login code
-      description: |
-        Use this endpoint to pass along the received "special" login code.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      requestBody:
-        $ref: '#/components/requestBodies/ConfirmLoginCode'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByCode'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/InvalidAuthenticatorCode'
-        '401':
-          description: |
-            Not authenticated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                unauthenticated_pending_2fa:
-                  $ref: '#/components/examples/UnauthenticatedPending2FA'
-        '409':
-          description: |
-            Conflict. The "login by code" flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_code_confirm_post
   /api/v2/allauth/browser/v1/account/providers:
     get:
       tags:
       - Authentication (Allauth Headless)
       summary: List the connected third-party provider accounts
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '200':
@@ -2250,7 +1407,6 @@ paths:
         would leave the account unusable. For example, if no password was
         set up yet.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       requestBody:
         $ref: '#/components/requestBodies/ProviderAccount'
@@ -2269,177 +1425,12 @@ paths:
                 no_email:
                   $ref: '#/components/examples/DisconnectNotAllowedNoVerifiedEmail'
       operationId: api_v2_allauth_browser_v1_account_providers_delete
-  /api/v2/allauth/app/v1/account/providers:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: List the connected third-party provider accounts
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/ProviderAccounts'
-      operationId: api_v2_allauth_app_v1_account_providers_get
-    delete:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: |
-        Disconnect a third-party provider account
-      description: |
-        Disconnect a third-party provider account, returning the remaining
-        accounts that are still connected. The disconnect is not allowed if it
-        would leave the account unusable. For example, if no password was
-        set up yet.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/ProviderAccount'
-      responses:
-        '200':
-          $ref: '#/components/responses/ProviderAccounts'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                no_password:
-                  $ref: '#/components/examples/DisconnectNotAllowedNoPassword'
-                no_email:
-                  $ref: '#/components/examples/DisconnectNotAllowedNoVerifiedEmail'
-      operationId: api_v2_allauth_app_v1_account_providers_delete
-  /api/v2/allauth/browser/v1/account/phone:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Get the phone number
-      description: |
-        Retrieves the phone number of the account, if any. Note that while the
-        endpoint returns a list of phone numbers, at most one entry is returned.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/PhoneNumbers'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_browser_v1_account_phone_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: |
-        Change the phone number
-      description: |
-        The following functionality is available:
-
-        - Initiate the phone number change process for signed in users.
-        - Change to a new phone number during the phone number verification
-          process at signup for unauthenticated users. Note that this requires:
-          `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_CHANGE = True`.
-
-        In both cases, after posting a new phone number, proceed with the phone
-        verification endpoint to confirm the change of the phone number by
-        posting the verification code.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/Phone'
-      responses:
-        '202':
-          description: Phone number change process initiated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PhoneNumberChangeResponse'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/AuthenticationOrReauthentication'
-        '409':
-          description: |
-            Conflict. For example, when no user is authenticated and no phone verification flow is pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_browser_v1_account_phone_post
-  /api/v2/allauth/app/v1/account/phone:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Get the phone number
-      description: |
-        Retrieves the phone number of the account, if any. Note that while the
-        endpoint returns a list of phone numbers, at most one entry is returned.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/PhoneNumbers'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_app_v1_account_phone_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: |
-        Change the phone number
-      description: |
-        The following functionality is available:
-
-        - Initiate the phone number change process for signed in users.
-        - Change to a new phone number during the phone number verification
-          process at signup for unauthenticated users. Note that this requires:
-          `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_CHANGE = True`.
-
-        In both cases, after posting a new phone number, proceed with the phone
-        verification endpoint to confirm the change of the phone number by
-        posting the verification code.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/Phone'
-      responses:
-        '202':
-          description: Phone number change process initiated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PhoneNumberChangeResponse'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/AuthenticationOrReauthentication'
-        '409':
-          description: |
-            Conflict. For example, when no user is authenticated and no phone verification flow is pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_account_phone_post
   /api/v2/allauth/browser/v1/account/authenticators:
     get:
       tags:
       - Authentication (Allauth Headless)
       summary: List authenticators
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '200':
@@ -2449,22 +1440,6 @@ paths:
         '410':
           $ref: '#/components/responses/SessionGone'
       operationId: api_v2_allauth_browser_v1_account_authenticators_get
-  /api/v2/allauth/app/v1/account/authenticators:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: List authenticators
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticators'
-        '401':
-          $ref: '#/components/responses/Authentication'
-        '410':
-          $ref: '#/components/responses/SessionGone'
-      operationId: api_v2_allauth_app_v1_account_authenticators_get
   /api/v2/allauth/browser/v1/account/authenticators/totp:
     get:
       tags:
@@ -2473,7 +1448,6 @@ paths:
       description: |
         Retrieve the information about the current TOTP authenticator, if any.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '404':
@@ -2492,7 +1466,6 @@ paths:
         application which was generated using the TOTP authenticator secret
         retrieved from the TOTP authenticator status endpoint.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       requestBody:
         $ref: '#/components/requestBodies/SetupTOTP'
@@ -2521,7 +1494,6 @@ paths:
         Deactivates TOTP authentication. If the user authentication is not
         sufficiently recent, a reauthentication flow (`401`) will is presented.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '200':
@@ -2529,70 +1501,6 @@ paths:
         '401':
           $ref: '#/components/responses/ReauthenticationRequired'
       operationId: api_v2_allauth_browser_v1_account_authenticators_totp_delete
-  /api/v2/allauth/app/v1/account/authenticators/totp:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: TOTP authenticator status
-      description: |
-        Retrieve the information about the current TOTP authenticator, if any.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '404':
-          $ref: '#/components/responses/TOTPAuthenticatorNotFound'
-        '200':
-          $ref: '#/components/responses/TOTPAuthenticator'
-        '409':
-          $ref: '#/components/responses/AddAuthenticatorConflict'
-      operationId: api_v2_allauth_app_v1_account_authenticators_totp_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Activate TOTP
-      description: |
-        The code should be provided from the consuming TOTP authenticator
-        application which was generated using the TOTP authenticator secret
-        retrieved from the TOTP authenticator status endpoint.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/SetupTOTP'
-      responses:
-        '200':
-          $ref: '#/components/responses/TOTPAuthenticator'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/InvalidAuthenticatorCode'
-        '401':
-          $ref: '#/components/responses/ReauthenticationRequired'
-        '409':
-          $ref: '#/components/responses/AddAuthenticatorConflict'
-      operationId: api_v2_allauth_app_v1_account_authenticators_totp_post
-    delete:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Deactivate TOTP
-      description: |
-        Deactivates TOTP authentication. If the user authentication is not
-        sufficiently recent, a reauthentication flow (`401`) will is presented.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '401':
-          $ref: '#/components/responses/ReauthenticationRequired'
-      operationId: api_v2_allauth_app_v1_account_authenticators_totp_delete
   /api/v2/allauth/browser/v1/account/authenticators/recovery-codes:
     get:
       tags:
@@ -2601,7 +1509,6 @@ paths:
       description: |
         List recovery codes.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '200':
@@ -2616,7 +1523,6 @@ paths:
       - Authentication (Allauth Headless)
       summary: Regenerate recovery codes
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '400':
@@ -2631,44 +1537,6 @@ paths:
         '401':
           $ref: '#/components/responses/ReauthenticationRequired'
       operationId: api_v2_allauth_browser_v1_account_authenticators_recovery_codes_post
-  /api/v2/allauth/app/v1/account/authenticators/recovery-codes:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: List recovery codes
-      description: |
-        List recovery codes.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/RecoveryCodes'
-        '401':
-          $ref: '#/components/responses/ReauthenticationRequired'
-        '404':
-          $ref: '#/components/responses/NotFound'
-      operationId: api_v2_allauth_app_v1_account_authenticators_recovery_codes_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Regenerate recovery codes
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/CannotGenerateRecoveryCodes'
-        '401':
-          $ref: '#/components/responses/ReauthenticationRequired'
-      operationId: api_v2_allauth_app_v1_account_authenticators_recovery_codes_post
   /api/v2/allauth/browser/v1/auth/session:
     get:
       tags:
@@ -2679,7 +1547,6 @@ paths:
         Retrieve information about the authentication status for the current
         session.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '200':
@@ -2696,162 +1563,11 @@ paths:
       description: |
         Logs out the user from the current session.
       parameters:
-      - $ref: '#/components/parameters/Client'
       - $ref: '#/components/parameters/SessionToken'
       responses:
         '401':
           $ref: '#/components/responses/Unauthenticated'
       operationId: api_v2_allauth_browser_v1_auth_session_delete
-  /api/v2/allauth/app/v1/auth/session:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: |
-        Get authentication status
-      description: |
-        Retrieve information about the authentication status for the current
-        session.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '401':
-          $ref: '#/components/responses/Authentication'
-        '410':
-          $ref: '#/components/responses/SessionGone'
-      operationId: api_v2_allauth_app_v1_auth_session_get
-    delete:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Logout
-      description: |
-        Logs out the user from the current session.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-      operationId: api_v2_allauth_app_v1_auth_session_delete
-  /api/v2/allauth/app/v1/tokens/refresh:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: |
-        Refresh the access token
-      description: |
-        Used to retrieve a new access token. Depending on `settings.HEADLESS_JWT_ROTATE_REFRESH_TOKEN`,
-        a new refresh token is returned as well.
-      requestBody:
-        $ref: '#/components/requestBodies/RefreshToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/RefreshToken'
-        '400':
-          description: The refresh token is invalid or expired.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-      operationId: api_v2_allauth_app_v1_tokens_refresh_post
-  /api/v2/allauth/browser/v1/account/password/change:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Change password
-      description: |
-        In order to change the password of an account, the current and new
-        password must be provider.  However, accounts that were created by
-        signing up using a third-party provider do not have a password set. In
-        that case, the current password is not required.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/ChangePassword'
-      responses:
-        '400':
-          $ref: '#/components/responses/Error'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_browser_v1_account_password_change_post
-  /api/v2/allauth/app/v1/account/password/change:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Change password
-      description: |
-        In order to change the password of an account, the current and new
-        password must be provider.  However, accounts that were created by
-        signing up using a third-party provider do not have a password set. In
-        that case, the current password is not required.
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/ChangePassword'
-      responses:
-        '400':
-          $ref: '#/components/responses/Error'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_app_v1_account_password_change_post
-  /api/v2/allauth/browser/v1/auth/sessions:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: List sessions
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Sessions'
-      operationId: api_v2_allauth_browser_v1_auth_sessions_get
-    delete:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: End one or more sessions
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/EndSessions'
-      responses:
-        '200':
-          $ref: '#/components/responses/Sessions'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_browser_v1_auth_sessions_delete
-  /api/v2/allauth/app/v1/auth/sessions:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: List sessions
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Sessions'
-      operationId: api_v2_allauth_app_v1_auth_sessions_get
-    delete:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: End one or more sessions
-      parameters:
-      - $ref: '#/components/parameters/Client'
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/EndSessions'
-      responses:
-        '200':
-          $ref: '#/components/responses/Sessions'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_app_v1_auth_sessions_delete
 components:
   schemas:
     Error:
@@ -4719,16 +3435,6 @@ components:
             required:
             - authenticators
   parameters:
-    Client:
-      name: client
-      in: path
-      description: The type of client accessing the API.
-      required: true
-      schema:
-        type: string
-        enum:
-        - app
-        - browser
     EmailVerificationKey:
       in: header
       name: X-Email-Verification-Key

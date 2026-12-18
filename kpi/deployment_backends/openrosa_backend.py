@@ -4,6 +4,7 @@ import unicodedata
 from collections import defaultdict
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
+from itertools import batched
 from typing import Generator, Literal, Optional, Union
 from urllib.parse import urlparse
 from xml.etree.ElementTree import ParseError
@@ -51,6 +52,7 @@ from kobo.apps.openrosa.apps.logger.xform_instance_parser import (
 )
 from kobo.apps.openrosa.apps.main.models import MetaData
 from kobo.apps.openrosa.apps.viewer.models import ParsedInstance
+from kobo.apps.openrosa.libs.utils.common_tags import DATE_MODIFIED
 from kobo.apps.openrosa.libs.utils.logger_tools import create_instance, publish_xls_form
 from kobo.apps.openrosa.libs.utils.viewer_tools import get_mongo_userform_id
 from kobo.apps.subsequences.utils.supplement_data import stream_with_supplements
@@ -119,7 +121,7 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
 
     def calculated_submission_count(
         self, user: settings.AUTH_USER_MODEL, **kwargs
-    ) -> int:
+    ) -> int | str:
         params = self.validate_submission_list_params(
             user, validate_count=True, **kwargs
         )
@@ -376,7 +378,7 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
 
         # attempt to update XML fields for duplicate submission. Note that
         # `start` and `end` are not guaranteed to be included in the XML object
-        _uuid, uuid_formatted = self.generate_new_instance_id()
+        _, uuid_formatted = self.generate_new_instance_id()
         date_formatted = self.format_openrosa_datetime()
         for date_field in ('start', 'end'):
             element = xml_parsed.find(date_field)
@@ -404,14 +406,11 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         if deprecated_uuid_node is not None:
             meta_node.remove(deprecated_uuid_node)
 
-        # create_instance uses `username` argument to identify the XForm object
-        # (when nothing else worked). `_submitted_by` is populated by `request.user`
         instance = create_instance(
-            username=self.asset.owner.username,
             xml_file=ContentFile(xml_tostring(xml_parsed)),
             media_files=attachments,
-            uuid=_uuid,
             request=request,
+            owner_username=self.asset.owner.username,
         )
 
         all_attachment_xpaths = self.asset.get_all_attachment_xpaths()
@@ -508,10 +507,7 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         # Request.
         xml_submission_file.seek(0)
 
-        # create_instance uses `username` argument to identify the XForm object
-        # (when nothing else worked). `_submitted_by` is populated by `request.user`
         return create_instance(
-            username=user.username,
             xml_file=xml_submission_file,
             media_files=attachments,
             request=request,
@@ -524,14 +520,6 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
             self.get_enketo_survey_links()
             enketo_id = self.get_data('enketo_id')
         return enketo_id
-
-    @staticmethod
-    def normalize_internal_url(url: str) -> str:
-        """
-        Normalize url to ensure KOBOCAT_INTERNAL_URL is used
-        """
-        parsed_url = urlparse(url)
-        return f'{settings.KOBOCAT_INTERNAL_URL}{parsed_url.path}'
 
     def get_attachment(
         self,
@@ -670,7 +658,7 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
                 '_userform_id': self.mongo_userform_id,
                 '_submission_time': {
                     '$gte': f'{timeframe[0]}',
-                    '$lte': f'{timeframe[1]}T23:59:59',
+                    '$lte': f'{timeframe[1]}T23:59:59+00:00',
                 },
             }
 
@@ -982,7 +970,9 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         )
 
     def remove_enketo_links_for_single_data_collector(self, token):
-        remove_data_collector_enketo_links(token, [self.xform.id_string])
+        # The `id_string` of the deployment, which `xform` checks against the
+        # XForm: no query to KoboCAT, and no error once the XForm is gone
+        remove_data_collector_enketo_links(token, [self.xform_id_string])
 
     def rename_enketo_id_key(
         self,
@@ -1007,7 +997,7 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
             redis_client = redis_client or get_redis_connection('enketo_redis_main')
             redis_client.rename(
                 src=f'or:{domain_name}/{previous_owner_username},{project_identifier}',
-                dst=f'or:{domain_name}/{self.asset.owner.username},{self.xform.id_string}',  # noqa E501
+                dst=f'or:{domain_name}/{self.asset.owner.username},{self.xform.id_string}',  # noqa: E501
             )
         except InvalidCacheBackendError:
             # TODO: This handles the case when the cache is disabled and
@@ -1288,15 +1278,12 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         if attachments:
             media_files = (media_file for media_file in attachments.values())
 
-        # create_instance uses `username` argument to identify the XForm object
-        # (when nothing else worked). `_submitted_by` is populated by `request.user`
         return create_instance(
-            username=self.asset.owner.username,
             xml_file=ContentFile(xml_submission),
             media_files=media_files,
-            uuid=submission_uuid,
             request=kwargs.get('request'),
             check_usage_limits=False,
+            owner_username=self.asset.owner.username,
         )
 
     @property
@@ -1496,7 +1483,7 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
             mongo_query = {
                 '$or': [
                     {'_userform_id': f'{previous_owner_username}_{previous_id_string}'},
-                    {'_userform_id': f'{previous_owner_username}_{self.xform_id_string}'},  # noqa E501
+                    {'_userform_id': f'{previous_owner_username}_{self.xform_id_string}'},  # noqa: E501
                 ],
             }
         else:
@@ -1554,6 +1541,24 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
 
         # Delete file in KPI if requested
         file_.delete(force=True)
+
+    def _iter_xml_by_batch(
+        self, submission_ids: list[int]
+    ) -> Generator[str, None, None]:
+        """
+        Yield the XML of `submission_ids` in the same order.
+
+        PostgreSQL is read one batch at a time, so that memory usage stays
+        bounded whatever the number of submissions.
+        """
+
+        xform_id = self.xform_id
+        for batch in batched(submission_ids, settings.DEFAULT_BATCH_SIZE):
+            queryset = Instance.objects.filter(xform_id=xform_id, id__in=batch)
+            xml_by_id = dict(queryset.values_list('id', 'xml'))
+            for submission_id in batch:
+                if submission_id in xml_by_id:
+                    yield xml_by_id[submission_id]
 
     def _last_submission_time(self):
         try:
@@ -1659,15 +1664,18 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         else:
             attachment_xpaths = self.asset.get_all_attachment_xpaths()
 
+        fields = params.get('fields') or []
+        inject_date_modified = not fields or DATE_MODIFIED in fields
+
         mongo_cursor = (
             self._inject_properties(
                 MongoHelper.to_readable_dict(submission),
                 attachment_xpaths,
+                inject_date_modified=inject_date_modified,
             )
             for submission in mongo_cursor
         )
 
-        fields = params.get('fields', [])
         if len(fields) > 0 and self.SUBMISSION_ROOT_UUID_XPATH not in fields:
             # skip the query if submission '_uuid' is not even q'd from mongo
             return mongo_cursor
@@ -1676,47 +1684,24 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
 
     def __get_submissions_in_xml(self, **params) -> Generator[str, None, None]:
         """
-        Retrieve submissions directly from PostgreSQL.
-        Submissions can be filtered with `params`.
+        Retrieve the XML of submissions from PostgreSQL.
+
+        MongoDB filters, sorts and paginates the submissions with `params`, and
+        counts them.
         """
+
         params.pop('for_output', False)
-        mongo_filters = ['query', 'permission_filters']
-        use_mongo = any(
-            mongo_filter in mongo_filters
-            for mongo_filter in params
-            if params.get(mongo_filter) is not None
+        # XML submissions come whole: `validate_submission_list_params()`
+        # rejects `fields` in XML
+        params.pop('fields', None)
+        # Apply a default sort of _id to prevent unpredictable natural sort
+        if not params.get('sort'):
+            params['sort'] = {'_id': 1}
+        submission_ids, count = MongoHelper.get_instance_ids(
+            self.mongo_userform_id, **params
         )
 
-        if use_mongo:
-            # We use Mongo to retrieve matching instances.
-            params['fields'] = ['_id']
-            # Force `sort` by `_id` for Mongo
-            # See FIXME about sort in `BaseDeploymentBackend.validate_submission_list_params()`  # noqa: E501
-            params['sort'] = {'_id': 1}
-            submissions, count = MongoHelper.get_instances(
-                self.mongo_userform_id, **params
-            )
-            submission_ids = [submission.get('_id') for submission in submissions]
-            self.current_submission_count = count
-
-        queryset = Instance.objects.filter(xform_id=self.xform_id)
-
-        if len(submission_ids) > 0 or use_mongo:
-            queryset = queryset.filter(id__in=submission_ids)
-
         # Python-only attribute used by `kpi.views.v2.data.DataViewSet.list()`
-        if not use_mongo:
-            self.current_submission_count = queryset.count()
+        self.current_submission_count = count
 
-        # Force Sort by id
-        # See FIXME about sort in `BaseDeploymentBackend.validate_submission_list_params()`  # noqa: E501
-        queryset = queryset.order_by('id')
-
-        # When using Mongo, data is already paginated,
-        # no need to do it with PostgreSQL too.
-        if not use_mongo:
-            offset = params.get('start')
-            limit = offset + params.get('limit')
-            queryset = queryset[offset:limit]
-
-        return (lazy_instance.xml for lazy_instance in queryset)
+        return self._iter_xml_by_batch(submission_ids)

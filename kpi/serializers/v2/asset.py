@@ -91,6 +91,7 @@ from ...schema_extensions.v2.assets.fields import (
     XFormLinkField,
     XLSLinkField,
 )
+from ...schema_extensions.v2.assets.schema import PROJECT_OWNERSHIP_SCHEMA
 from ...utils.permissions import is_user_anonymous
 from .asset_export_settings import AssetExportSettingsSerializer
 from .asset_file import AssetFileSerializer
@@ -542,7 +543,13 @@ class AssetSerializer(serializers.HyperlinkedModelSerializer):
             'last_modified_by',
             'created_by',
         )
-        read_only_fields = ('last_modified_by', 'created_by', 'uid')
+        read_only_fields = (
+            'last_modified_by',
+            'created_by',
+            'uid',
+            'date_created',
+            'date_modified',
+        )
         extra_kwargs = {
             'parent': {
                 'lookup_field': 'uid',
@@ -900,6 +907,7 @@ class AssetSerializer(serializers.HyperlinkedModelSerializer):
             filtered, many=True, context=context
         ).data
 
+    @extend_schema_field(PROJECT_OWNERSHIP_SCHEMA)
     def get_project_ownership(self, asset) -> Optional[dict]:
         if not (transfer := asset.transfers.order_by('-date_created').first()):
             return
@@ -1218,10 +1226,6 @@ class AssetSerializer(serializers.HyperlinkedModelSerializer):
 
         setattr(asset, 'asset_ids_cache', asset_ids)
 
-    def _table_url(self, obj):
-        request = self.context.get('request', None)
-        return reverse('asset-table-view', args=(obj.uid,), request=request)
-
 
 class AssetListSerializer(AssetSerializer):
 
@@ -1335,12 +1339,6 @@ class AssetListSerializer(AssetSerializer):
             return ASSET_STATUS_SHARED
 
         return ASSET_STATUS_PRIVATE
-
-
-class AssetUrlListSerializer(AssetSerializer):
-
-    class Meta(AssetSerializer.Meta):
-        fields = ('url',)
 
 
 class AssetMetadataListSerializer(AssetListSerializer):

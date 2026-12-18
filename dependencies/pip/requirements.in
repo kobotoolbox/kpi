@@ -2,7 +2,7 @@
 # https://github.com/bndr/pipreqs is a handy utility, too.
 
 # formpack
-git+https://github.com/kobotoolbox/formpack.git@c3f1269131038fbf543a44d1c47b6dd904eb7b8b#egg=formpack
+git+https://github.com/kobotoolbox/formpack.git@83a87fb9d29ea5c212c1e198c667b584eeeae05f#egg=formpack
 
 # More up-to-date version of django-digest than PyPI seems to have.
 # Also, python-digest is an unlisted dependency thereof.
@@ -21,14 +21,15 @@ Django>=5.2,<5.3
 Markdown
 Pygments
 amqp
+aws_bedrock_token_generator
 billiard
 celery
 celery[redis]
 dict2xml
 dj-static
-dj-stripe>=2.9,<2.10
+dj-stripe>=2.10,<2.11
 stripe
-django-allauth>=65.11.2
+django-allauth>=65.21.0
 django-allauth[mfa]
 django-braces
 django-celery-beat
@@ -40,7 +41,7 @@ django-filter
 django-import-export
 django-import-export-celery
 django-extensions
-django-oauth-toolkit
+django-oauth-toolkit>=3.4.1
 django-organizations
 django-redis
 django-storages[azure,boto3]
@@ -63,6 +64,7 @@ google-api-python-client
 google-cloud-speech
 google-cloud-storage
 google-cloud-translate
+google-genai
 jsonfield
 jsonschema
 kombu
@@ -70,6 +72,7 @@ lxml
 more-itertools
 oauthlib<4.0.1  # 4.0.1 breaks the device flow of django-oauth-toolkit<3.4.2
 objgraph
+openai
 openpyxl
 pillow-heif
 psycopg

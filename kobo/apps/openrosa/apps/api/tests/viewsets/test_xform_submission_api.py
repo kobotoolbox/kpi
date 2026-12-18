@@ -42,7 +42,7 @@ from kobo.apps.openrosa.libs.utils.logger_tools import (
 )
 from kobo.apps.organizations.constants import UsageType
 from kpi.constants import PERM_ADD_SUBMISSIONS
-from kpi.utils.fuzzy_int import FuzzyInt
+from kpi.tests.utils.fuzzy_int import FuzzyInt
 
 
 class TestXFormSubmissionApi(TestAbstractViewSet):
@@ -348,7 +348,7 @@ class TestXFormSubmissionApi(TestAbstractViewSet):
                 s + '.xml',
             )
             with patch(
-                'kobo.apps.openrosa.libs.utils.logger_tools.ServiceUsageCalculator.get_usage_balances'  # noqa
+                'kobo.apps.openrosa.libs.utils.logger_tools.ServiceUsageCalculator.get_usage_balances'  # noqa: E501
             ) as patched_balances:
                 with open(submission_path) as sf:
                     data = {'xml_submission_file': sf, 'media_file': f}

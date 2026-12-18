@@ -1,11 +1,6 @@
-# coding: utf-8
 from datetime import timedelta
 
 from django.utils import timezone
-
-
-def one_minute_from_now():
-    return several_minutes_from_now(1)
 
 
 def several_minutes_from_now(minutes: int):

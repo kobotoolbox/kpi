@@ -12,6 +12,7 @@ import type { ErrorDetail } from '#/api/models/errorDetail'
 import { InviteStatusChoicesEnum } from '#/api/models/inviteStatusChoicesEnum'
 import type { MemberListResponse } from '#/api/models/memberListResponse'
 import { MemberRoleEnum } from '#/api/models/memberRoleEnum'
+import { OrganizationOwnershipTransferStatusEnum } from '#/api/models/organizationOwnershipTransferStatusEnum'
 import type { OrganizationsMembersListParams } from '#/api/models/organizationsMembersListParams'
 import {
   getOrganizationsMembersListQueryKey,
@@ -53,6 +54,8 @@ function renderStatusBadge(isEnabled: boolean | null | undefined) {
  * invalid name here fails to typecheck. The 2FA column is absent because the endpoint cannot order by it.
  */
 type MembersTableOrderableField = 'user__username' | 'status' | 'date_joined' | 'role' | 'user__has_sso_enabled'
+
+// TODO: remove once orval regenerates with this field from the backend
 
 const ORDERABLE_FIELDS: MembersTableOrderableField[] = [
   'user__username',
@@ -196,9 +199,15 @@ function MembersRoute() {
         const { invite } = getMemberOrInviteDetails(obj)
         if (invite) {
           return <Badge color='light-blue' size='s' label={t('Invited')} />
-        } else {
-          return <Badge color='light-green' size='s' label={t('Active')} />
         }
+        if (obj.pending_transfer?.status === OrganizationOwnershipTransferStatusEnum.pending) {
+          return <Badge color='light-blue' size='s' label={t('Pending owner')} />
+        }
+        // Accepted or in progress: they're the owner already, while the team's projects move to them
+        if (obj.pending_transfer) {
+          return <Badge color='light-blue' size='s' label={t('Transfer in progress')} />
+        }
+        return <Badge color='light-green' size='s' label={t('Active')} />
       },
     },
     {
@@ -245,6 +254,7 @@ function MembersRoute() {
             username={member!.user__username!}
             role={member!.role!}
             currentUserRole={organization.request_user_role}
+            disabled={!!obj.pending_transfer}
           />
         )
       },
@@ -292,7 +302,13 @@ function MembersRoute() {
             <MemberActionsDropdown
               target={target}
               targetUsername={member?.user__username ?? invite!.invitee}
+              targetRole={member.role}
               currentUserRole={organization.request_user_role}
+              targetFullName={member.user__extra_details__name}
+              orgName={organization.name}
+              orgId={organization.id}
+              targetOwnershipTransfer={member.pending_transfer}
+              teamHasActiveOwnershipTransfer={organization.has_pending_ownership_transfer}
             />
           )
         } else if (invite) {

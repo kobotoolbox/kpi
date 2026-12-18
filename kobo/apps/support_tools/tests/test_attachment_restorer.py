@@ -126,7 +126,6 @@ class AttachmentRestorerTestCase(TestCase):
         self.xform.refresh_from_db()
 
         instance = create_instance(
-            self.user.username,
             io.BytesIO(
                 background_audio_submission_xml(
                     self.version_1, background_audio=ENKETO_BACKGROUND_AUDIO
@@ -553,8 +552,7 @@ class AttachmentRestorerTestCase(TestCase):
         instance_id: str = 'uuid:55d873b2-3a25-4370-8cd9-c41ed4156d07',
     ) -> tuple[Instance, Attachment]:
         instance = create_instance(
-            self.user.username,
-            io.BytesIO(
+            xml_file=io.BytesIO(
                 submission_xml(
                     version_uid=self.version_1,
                     instance_id=instance_id,

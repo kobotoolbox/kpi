@@ -1,32 +1,23 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Optional, Union
+from typing import Any, Optional, TypeAlias, Union
 
 from django.conf import settings
+from pymongo.cursor import Cursor
+from pymongo.errors import ExecutionTimeout
 
 from kobo.celery import celery_app
-from kpi.constants import NESTED_MONGO_RESERVED_ATTRIBUTES
+from kpi.constants import (
+    LIMITED_COUNT_MANY,
+    LIMITED_COUNT_UNKNOWN,
+    NESTED_MONGO_RESERVED_ATTRIBUTES,
+)
 from kpi.utils.strings import base64_encodestring
 
 PermissionFilter = dict[str, Any]
-
-
-def drop_mock_only(func):
-    """
-    This decorator should be used on every method that drop data in MongoDB
-    in a testing environment. It ensures that MockMongo is used and no production
-    data is deleted
-    """
-
-    def _inner(*args, **kwargs):
-        # Ensure we are using MockMongo before deleting data
-        mongo_db_driver__repr = repr(settings.MONGO_DB)
-        if 'mongomock' not in mongo_db_driver__repr:
-            raise Exception('Cannot run tests on a production database')
-        return func(*args, **kwargs)
-
-    return _inner
+# An exact number of submissions, or 'many' / 'unknown' (see `_get_limited_count`)
+LimitedCount: TypeAlias = int | str
 
 
 class MongoHelper:
@@ -77,6 +68,8 @@ class MongoHelper:
     USERFORM_ID = '_userform_id'
     SUBMISSION_UUID = '_uuid'
     SUBMISSION_ROOT_UUID = 'meta/rootUuid'
+    SUBMISSION_TIME = '_submission_time'
+    DATE_MODIFIED = '_date_modified'
     COLLECTION = 'instances'
 
     @classmethod
@@ -129,6 +122,43 @@ class MongoHelper:
         return total_count
 
     @classmethod
+    def get_instance_ids(
+        cls,
+        mongo_userform_id: str,
+        start: int = 0,
+        limit: Optional[int] = None,
+        sort: Optional[dict] = None,
+        query: Optional[dict] = None,
+        submission_ids: Optional[list] = None,
+        permission_filters: Optional[
+            Union[PermissionFilter, list[PermissionFilter]]
+        ] = None,
+        skip_count: bool = False,
+    ) -> tuple[list[int], Optional[LimitedCount]]:
+        """
+        Return the ids of the submissions that `get_instances()` would return
+        with the same arguments, and their count.
+
+        Only `_id` is projected, so that the `_userform_id` and `_id` index
+        answers the query without reading any document. `get_instances()`
+        cannot: it always projects `_uuid` and `meta/rootUuid` too.
+
+        The ids are read at once, so that no cursor stays open, and times out,
+        while the caller works on them.
+        """
+
+        query = cls._get_query(
+            mongo_userform_id, query, submission_ids, permission_filters
+        )
+        cursor = settings.MONGO_DB.instances.find(
+            query, {'_id': 1}, max_time_ms=cls.get_max_time_ms()
+        )
+        cls._paginate(cursor, start, limit, sort)
+        ids = [submission['_id'] for submission in cursor]
+        count = None if skip_count else cls._get_limited_count(query)
+        return ids, count
+
+    @classmethod
     def get_instances(
         cls,
         mongo_userform_id,
@@ -149,15 +179,7 @@ class MongoHelper:
             permission_filters=permission_filters,
             skip_count=skip_count,
         )
-
-        cursor.skip(start)
-        if limit is not None:
-            cursor.limit(limit)
-
-        if sort is not None:
-            sorts = MongoHelper.to_safe_dict(sort, reading=True)
-            sort_params = [(key, int(val)) for key, val in sorts.items()]
-            cursor.sort(sort_params)
+        cls._paginate(cursor, start, limit, sort)
 
         # set batch size
         cursor.batch_size = settings.DEFAULT_BATCH_SIZE
@@ -328,7 +350,7 @@ class MongoHelper:
         return cls._raw_update(query, update, many=False)
 
     @classmethod
-    def update_many(cls, query: dict, update: dict) -> dict[str, int]:
+    def update_many(cls, query: dict, update: dict | list) -> dict[str, int]:
         return cls._raw_update(query, update, many=True)
 
     @classmethod
@@ -384,26 +406,18 @@ class MongoHelper:
     @classmethod
     def _get_cursor_and_count(
         cls,
-        mongo_userform_id,
+        mongo_userform_id: str,
         fields: Optional[list, dict] = None,
         query: Optional[dict] = None,
         submission_ids: Optional[list] = None,
-        permission_filters=None,
-        skip_count=False,
-    ):
-        if query is None:
-            query = {}
-
-        if submission_ids is not None and len(submission_ids) > 0:
-            query.update({'_id': {cls.IN_OPERATOR: submission_ids}})
-
-        query.update({cls.USERFORM_ID: mongo_userform_id})
-
-        # Narrow down query
-        if permission_filters is not None:
-            query = cls.get_permission_filters_query(query, permission_filters)
-
-        query = cls.to_safe_dict(query, reading=True)
+        permission_filters: Optional[
+            Union[PermissionFilter, list[PermissionFilter]]
+        ] = None,
+        skip_count: bool = False,
+    ) -> tuple[Cursor, Optional[LimitedCount]]:
+        query = cls._get_query(
+            mongo_userform_id, query, submission_ids, permission_filters
+        )
 
         if fields is not None and len(fields) > 0:
             # `cls.SUBMISSION_UUID` is mandatory.
@@ -422,6 +436,15 @@ class MongoHelper:
                     fields.append(cls.SUBMISSION_ROOT_UUID)
                 else:
                     fields[cls.SUBMISSION_ROOT_UUID] = 1
+
+            # `cls.SUBMISSION_TIME` must come along with `cls.DATE_MODIFIED`.
+            # Submissions written before `_date_modified` was introduced do not
+            # have it in Mongo, it is injected on the fly using `_submission_time`
+            if cls.DATE_MODIFIED in fields and cls.SUBMISSION_TIME not in fields:
+                if isinstance(fields, list):
+                    fields.append(cls.SUBMISSION_TIME)
+                else:
+                    fields[cls.SUBMISSION_TIME] = 1
 
             # Retrieve only specified fields from Mongo. Remove
             # `cls.USERFORM_ID` from those fields in case users try to add it.
@@ -443,10 +466,57 @@ class MongoHelper:
         )
         count = None
         if not skip_count:
-            count = settings.MONGO_DB.instances.count_documents(
-                query, maxTimeMS=cls.get_max_time_ms()
-            )
+            count = cls._get_limited_count(query)
         return cursor, count
+
+    @classmethod
+    def _get_limited_count(cls, query: dict) -> LimitedCount:
+        """
+        Count the submissions matching `query` the same way as
+        `LimitedCountPagination`: an exact number up to
+        `settings.API_LIMITED_COUNT_MAX`, 'many' past it and 'unknown' when
+        the count times out
+        """
+        max_rows = settings.API_LIMITED_COUNT_MAX
+        try:
+            # `limit` adds a `$limit` stage after `$match`, so the count stops
+            # after `max_rows + 1` documents
+            count = settings.MONGO_DB.instances.count_documents(
+                query,
+                limit=max_rows + 1,
+                maxTimeMS=settings.API_LIMITED_COUNT_TIMEOUT or cls.get_max_time_ms(),
+            )
+        except ExecutionTimeout:
+            return LIMITED_COUNT_UNKNOWN
+
+        return LIMITED_COUNT_MANY if count > max_rows else count
+
+    @classmethod
+    def _get_query(
+        cls,
+        mongo_userform_id: str,
+        query: Optional[dict],
+        submission_ids: Optional[list],
+        permission_filters: Optional[Union[PermissionFilter, list[PermissionFilter]]],
+    ) -> dict:
+        """
+        Build the query for the submissions of `mongo_userform_id` that match
+        `query` and `submission_ids`, narrowed down by `permission_filters`.
+        """
+
+        if query is None:
+            query = {}
+
+        if submission_ids is not None and len(submission_ids) > 0:
+            query.update({'_id': {cls.IN_OPERATOR: submission_ids}})
+
+        query.update({cls.USERFORM_ID: mongo_userform_id})
+
+        # Narrow down query
+        if permission_filters is not None:
+            query = cls.get_permission_filters_query(query, permission_filters)
+
+        return cls.to_safe_dict(query, reading=True)
 
     @classmethod
     def _is_attribute_encoded(cls, key: str) -> bool:
@@ -469,7 +539,7 @@ class MongoHelper:
         return False
 
     @classmethod
-    def _normalize_update(cls, update: dict) -> dict:
+    def _normalize_update(cls, update: dict | list) -> dict | list:
         """
         Normalize a MongoDB update to ensure it uses update operators like $set.
 
@@ -477,15 +547,39 @@ class MongoHelper:
         returned as-is.
         If not, it wraps the update inside a $set operator.
         """
-        # Check if the first key is an operator (starts with "$")
+        if isinstance(update, list):
+            return [cls._normalize_update(item) for item in update]
+
         first_key = next(iter(update), None)
 
+        # Check if the first key is an operator (starts with "$")
         if first_key is not None and first_key.startswith('$'):
             # Update already uses an operator, return as-is
             return update
 
         # Otherwise, wrap inside $set
         return {'$set': update}
+
+    @classmethod
+    def _paginate(
+        cls,
+        cursor: Cursor,
+        start: Optional[int],
+        limit: Optional[int],
+        sort: Optional[dict],
+    ):
+        """
+        Apply `start`, `limit` and `sort` to `cursor`.
+        """
+
+        cursor.skip(start)
+        if limit is not None:
+            cursor.limit(limit)
+
+        if sort is not None:
+            sorts = cls.to_safe_dict(sort, reading=True)
+            sort_params = [(key, int(val)) for key, val in sorts.items()]
+            cursor.sort(sort_params)
 
     @classmethod
     def _raw_delete(cls, query: dict, many: bool = True) -> int:
@@ -520,7 +614,7 @@ class MongoHelper:
 
     @classmethod
     def _raw_update(
-        cls, query: dict, update: dict, many: bool = True
+        cls, query: dict, update: dict | list, many: bool = True
     ) -> dict[str, int]:
         """
         PyMongo's update_one and update_many methods do not support maxTimeMS queries.
@@ -530,14 +624,14 @@ class MongoHelper:
         yet.
         """
         if settings.TESTING:
-            if many:
-                result = settings.MONGO_DB.instances.update_many(
-                    query, {'$set': update}
-                )
+            if isinstance(update, list):
+                update = [{'$set': item} for item in update]
             else:
-                result = settings.MONGO_DB.instances.update_one(
-                    query, {'$set': update}
-                )
+                update = {'$set': update}
+            if many:
+                result = settings.MONGO_DB.instances.update_many(query, update)
+            else:
+                result = settings.MONGO_DB.instances.update_one(query, update)
 
             return {
                 'matched_count': result.matched_count,

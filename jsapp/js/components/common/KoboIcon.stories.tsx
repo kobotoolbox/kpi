@@ -4,11 +4,12 @@ import * as TablerIcons from '@tabler/icons-react'
 import type { TablerIcon } from '@tabler/icons-react'
 import ActionIcon from '#/components/common/ActionIcon'
 import ButtonNew from '#/components/common/ButtonNew'
+import type { IconName } from '#/k-icons'
 import IconLegacySupport from './IconLegacySupport'
 import { resolveLegacySvgIconByName } from './IconLegacySvgMappings'
 import KoboIcon from './KoboIcon'
 import type { KoboIconProps } from './KoboIcon'
-import { getLegacyIconsCatalog } from './KoboIconMappings'
+import { LegacyIconToTablerIconMap } from './KoboIconMappings'
 import Icon from './icon'
 import type { IconColor } from './icon'
 
@@ -17,13 +18,21 @@ const iconSizes = ['xs', 'sm', 'md', 'lg', 'xl'] satisfies Array<Exclude<NonNull
 const noneControlOption = '(none)'
 const iconColorTokens = iconColors.filter((item): item is IconColor => item !== undefined)
 
-const legacyIconsCatalog = getLegacyIconsCatalog()
-
 const tablerIconEntries = Object.entries(TablerIcons).filter(
   (entry): entry is [string, TablerIcon] =>
     entry[0].startsWith('Icon') &&
     (typeof entry[1] === 'function' || (typeof entry[1] === 'object' && entry[1] !== null)),
 )
+
+const tablerIconToNameMap = new Map<TablerIcon, string>(tablerIconEntries.map(([name, icon]) => [icon, name]))
+const legacyIconsCatalog = Object.entries(LegacyIconToTablerIconMap)
+  .map(([legacyName, icon]) => ({
+    legacyName: legacyName as IconName,
+    tablerIconName: icon ? tablerIconToNameMap.get(icon) : undefined,
+    icon,
+  }))
+  .sort((a, b) => a.legacyName.localeCompare(b.legacyName))
+
 const tablerIconOptions = tablerIconEntries.map(([tablerIconName]) => tablerIconName).sort((a, b) => a.localeCompare(b))
 const tablerIconMapping = {
   [noneControlOption]: undefined,
@@ -36,7 +45,7 @@ const meta: Meta<typeof KoboIcon> = {
   argTypes: {
     color: {
       control: { type: 'text' },
-      description: `Supports semantic tokens (${iconColorTokens.join(', ')}) and any CSS color string (e.g. #ff6600, rgb(255, 102, 0), var(--mantine-color-blue-5)).`,
+      description: `Supports semantic tokens (${iconColorTokens.join(', ')}) and any CSS color string (e.g. #ff6600, rgb(255, 102, 0), var(--mantine-color-blue-6)).`,
     },
     size: {
       options: iconSizes,
@@ -94,7 +103,7 @@ export const LegacyMigrationCatalog: Story = {
           key={item.legacyName}
           style={{
             alignItems: 'center',
-            border: '1px solid var(--mantine-color-gray-6)',
+            border: '1px solid var(--mantine-color-gray-2)',
             borderRadius: '6px',
             display: 'grid',
             gap: '10px',
@@ -111,7 +120,7 @@ export const LegacyMigrationCatalog: Story = {
           <div style={{ alignItems: 'center', display: 'flex', justifyContent: 'center' }}>
             {item.icon ? <KoboIcon icon={item.icon} size='md' /> : null}
           </div>
-          <code style={{ color: item.tablerIconName ? 'inherit' : 'var(--mantine-color-red-6)' }}>
+          <code style={{ color: item.tablerIconName ? 'inherit' : 'var(--mantine-color-error)' }}>
             {item.tablerIconName ?? 'undefined'}
           </code>
         </div>

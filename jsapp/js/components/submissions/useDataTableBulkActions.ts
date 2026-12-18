@@ -6,6 +6,7 @@ import {
   getAssetsAdvancedFeaturesBulkActionsListQueryKey,
   useAssetsAdvancedFeaturesBulkActionsList,
 } from '#/api/react-query/survey-data'
+import { isAutomaticTranscriptionAction } from '#/components/processing/common/utils'
 import { BULK_ACTIONS_MAX_POLL_INTERVAL, BULK_ACTIONS_MIN_POLL_INTERVAL } from '#/constants'
 import envStore from '#/envStore'
 import { useProfile } from '#/stores/useProfile'
@@ -41,7 +42,7 @@ function constrainPollMs(milliseconds: number) {
 function getEstimatedSecondsPerSubmission(bulkAction: BulkActionResponse) {
   // Reuse the existing single-transcription estimate formula to avoid having
   // two separate timing heuristics in the codebase.
-  if (bulkAction.action_id === ActionIdEnum.automatic_google_transcription) {
+  if (isAutomaticTranscriptionAction(bulkAction.action_id)) {
     return getEstimatedTranscriptionDurationSeconds(DEFAULT_TRANSCRIPTION_SOURCE_SECONDS)
   }
 
@@ -85,13 +86,11 @@ export function useDataTableBulkActions(assetUid: string): UseDataTableBulkActio
   const profile = useProfile()
   // While session is loading we avoid making user-specific decisions.
   const currentUsername = profile.isPending ? undefined : profile.currentLoggedAccount?.username
-  const effectiveAssetUid = isBulkProcessingEnabled ? assetUid : ''
-
-  // Empty uid disables the query in Orval/react-query options.
-  const bulkActionsListQuery = useAssetsAdvancedFeaturesBulkActionsList(effectiveAssetUid, undefined, {
+  const bulkActionsListQuery = useAssetsAdvancedFeaturesBulkActionsList(assetUid, undefined, {
     query: {
       // The generated query options in this codebase require explicit queryKey.
-      queryKey: getAssetsAdvancedFeaturesBulkActionsListQueryKey(effectiveAssetUid, undefined),
+      queryKey: getAssetsAdvancedFeaturesBulkActionsListQueryKey(assetUid, undefined),
+      enabled: isBulkProcessingEnabled && !!assetUid,
       refetchInterval: (query) => {
         if (!isBulkProcessingEnabled) {
           return false

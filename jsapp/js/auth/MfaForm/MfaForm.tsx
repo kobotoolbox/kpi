@@ -1,14 +1,17 @@
-import { Stack, Text, Title } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useState } from 'react'
 import { FlowId } from '#/api/models/flowId'
 import { useAllauthBrowserV1Auth2faAuthenticatePost } from '#/api/react-query/authentication-allauth-headless'
+import AuthTitle from '#/auth/AuthContainer/AuthTitle'
+import InjectedHtml from '#/auth/AuthContainer/InjectedHtml'
 import { useAuthEnvironment } from '#/auth/AuthContainer/useAuthEnvironment'
 import { withAuthFieldError } from '#/auth/AuthFieldError'
+import GoBackButton from '#/auth/GoBackButton'
+import MfaCodeInput from '#/auth/MfaCodeInput'
 import { getGenericAllauthErrorMessage, getPendingFlowIds, splitAllauthErrors } from '#/auth/allauthErrors'
 import { validateRequiredField } from '#/auth/authValidation'
 import ButtonNew from '#/components/common/ButtonNew'
-import TextInput from '#/components/common/TextInput'
 import Alert from '#/components/common/alert'
 import { replaceSupportEmail } from '#/textUtils'
 
@@ -27,10 +30,12 @@ export type MfaOutcome =
 const DEFAULT_CODE_LENGTH = 6
 
 interface VerificationIssuesPanelProps {
+  helpText?: string
   /**
    * Where to send someone with no backup codes left. Passed in rather than read off `envStore`, which fetches
    * its own copy of `/environment` and reads as an empty address until that lands - on a private server that
-   * would name the KoboToolbox team instead of theirs.
+   * would name the KoboToolbox team instead of theirs. Only the fallback copy needs it: the server has already put
+   * the address into `helpText`.
    */
   supportEmail?: string | null
   onGoBack: () => void
@@ -40,22 +45,25 @@ interface VerificationIssuesPanelProps {
  * What to do when the authenticator app is out of reach. Replaces the form rather than opening beside it, and the way
  * back is the only thing on it.
  */
-function VerificationIssuesPanel({ supportEmail, onGoBack }: VerificationIssuesPanelProps) {
+function VerificationIssuesPanel({ helpText, supportEmail, onGoBack }: VerificationIssuesPanelProps) {
   return (
     <Stack gap='xl'>
       <Stack gap='md'>
-        <Title order={1} size='h3'>
-          {t('Verification issues')}
-        </Title>
+        <AuthTitle>{t('Verification issues')}</AuthTitle>
 
-        <Text>
-          {replaceSupportEmail(
-            t(
-              "If you cannot access your authenticator app, please enter one of your backup codes instead. If you don't have those either, contact help@kobotoolbox.org for help.",
-            ),
-            supportEmail,
-          )}
-        </Text>
+        {/* The server always sends its default, so the fixed copy is only for an admin who cleared the setting */}
+        {helpText ? (
+          <InjectedHtml html={helpText} />
+        ) : (
+          <Text>
+            {replaceSupportEmail(
+              t(
+                "If you cannot access your authenticator app, please enter one of your backup codes instead. If you don't have those either, contact help@kobotoolbox.org for help.",
+              ),
+              supportEmail,
+            )}
+          </Text>
+        )}
       </Stack>
 
       <ButtonNew size='lg' fullWidth onClick={onGoBack}>
@@ -67,6 +75,10 @@ function VerificationIssuesPanel({ supportEmail, onGoBack }: VerificationIssuesP
 
 export interface MfaFormProps {
   onOutcome: (outcome: MfaOutcome) => void
+  /** Back to the password step. Without it "Go back" links to the login screen. */
+  onGoBack?: () => void
+  /** While going back is still cleaning up, so nothing else can be sent meanwhile */
+  isGoingBack?: boolean
 }
 
 /**
@@ -76,7 +88,7 @@ export interface MfaFormProps {
  * Takes the place of the credentials form rather than living on a route of its own, because the pending flow
  * is in the allauth session and not in the URL - there is no address that could be opened to get here.
  */
-export default function MfaForm({ onOutcome }: MfaFormProps) {
+export default function MfaForm({ onOutcome, onGoBack, isGoingBack = false }: MfaFormProps) {
   const { data: environment } = useAuthEnvironment()
   const [isShowingIssues, setIsShowingIssues] = useState(false)
 
@@ -120,16 +132,18 @@ export default function MfaForm({ onOutcome }: MfaFormProps) {
 
   if (isShowingIssues) {
     return (
-      <VerificationIssuesPanel supportEmail={environment?.supportEmail} onGoBack={() => setIsShowingIssues(false)} />
+      <VerificationIssuesPanel
+        helpText={environment?.mfaHelpText}
+        supportEmail={environment?.supportEmail}
+        onGoBack={() => setIsShowingIssues(false)}
+      />
     )
   }
 
   return (
     <Stack gap='xl'>
       <Stack gap='md'>
-        <Title order={1} size='h3'>
-          {t('Please enter your verification token or backup code')}
-        </Title>
+        <AuthTitle>{t('Please enter your verification token or backup code')}</AuthTitle>
 
         <Text>
           {t(
@@ -153,21 +167,10 @@ export default function MfaForm({ onOutcome }: MfaFormProps) {
       {/* `noValidate` so no browser rule ends up between a backup code and the server that knows its shape */}
       <form onSubmit={form.onSubmit(handleSubmit)} noValidate>
         <Stack gap='xl'>
-          <TextInput
-            label={t('Code')}
-            placeholder={t('Enter token or backup code')}
-            // Lets a password manager or a phone hand over the code it just saw
-            autoComplete='one-time-code'
-            // Not `numeric`: a backup code is not all digits, and a keypad would hide the letters
-            inputMode='text'
-            autoFocus
-            key={form.key('code')}
-            {...withAuthFieldError(form.getInputProps('code'))}
-            required
-          />
+          <MfaCodeInput autoFocus key={form.key('code')} {...withAuthFieldError(form.getInputProps('code'))} required />
 
           <Stack gap='xs'>
-            <ButtonNew type='submit' size='lg' fullWidth loading={authenticate.isPending}>
+            <ButtonNew type='submit' size='lg' fullWidth loading={authenticate.isPending} disabled={isGoingBack}>
               {t('Continue')}
             </ButtonNew>
 
@@ -175,6 +178,8 @@ export default function MfaForm({ onOutcome }: MfaFormProps) {
             <ButtonNew type='button' variant='transparent' size='lg' fullWidth onClick={() => setIsShowingIssues(true)}>
               {t('Problem with token?')}
             </ButtonNew>
+            {/* Off during the code check, or a logout could end the session it creates */}
+            <GoBackButton onClick={onGoBack} loading={isGoingBack} disabled={authenticate.isPending} />
           </Stack>
         </Stack>
       </form>

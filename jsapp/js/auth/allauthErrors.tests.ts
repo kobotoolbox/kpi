@@ -1,4 +1,4 @@
-import chai from 'chai'
+import * as chai from 'chai'
 import {
   getFirstAllauthErrorCode,
   getPendingFlowIds,
@@ -79,6 +79,12 @@ describe('splitAllauthErrors', () => {
     chai
       .expect(formErrors)
       .to.deep.equal(['You are already logged in. Please log out before creating another account.'])
+  })
+
+  it('supplies copy for a 429, which allauth answers without any message', () => {
+    const { formErrors } = splitAllauthErrors(allauthResponse(429, { status: 429 }), FORM_FIELDS)
+
+    chai.expect(formErrors).to.deep.equal(['Too many attempts. Please wait a few minutes and try again.'])
   })
 
   it('falls back to a generic message when the body carries no errors', () => {

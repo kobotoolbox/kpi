@@ -1,5 +1,5 @@
+import { Group, Radio, Stack, Text } from '@mantine/core'
 import React from 'react'
-import bem from '../../../js/bem'
 import type { AssetMapStyles, ColorSetName } from '../../../js/dataInterface'
 
 /** see `kobo.map.marker-colors.scss` for styling details of each set */
@@ -28,10 +28,6 @@ export default class MapColorPicker extends React.Component<MapColorPickerProps,
     this.setState({ selected: newSelectedSet })
   }
 
-  defaultValue(set: ColorSetName) {
-    return this.state.selected === set
-  }
-
   colorRows(set: ColorSetName, length = 10) {
     const colorRows = []
     for (let i = 1; i < length; i++) {
@@ -41,7 +37,7 @@ export default class MapColorPicker extends React.Component<MapColorPickerProps,
   }
 
   render() {
-    var radioButtons = COLOR_SETS.map((set, index) => {
+    var radioButtons = COLOR_SETS.map((set) => {
       let length = 10
       let label: string | undefined
       if (set === 'a') {
@@ -57,25 +53,21 @@ export default class MapColorPicker extends React.Component<MapColorPickerProps,
         label = t('Best for diverging data')
       }
       return (
-        <bem.FormModal__item m='map-color-item' key={index}>
-          {label && <label>{label}</label>}
-          <bem.GraphSettings__radio>
-            <input
-              type='radio'
-              name='chart_colors'
-              value={set}
-              checked={this.defaultValue(set)}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                this.onChange(e.currentTarget.value as ColorSetName)
-              }}
-              id={'c-' + index}
-            />
-            <label htmlFor={'c-' + index}>{this.colorRows(set, length)}</label>
-          </bem.GraphSettings__radio>
-        </bem.FormModal__item>
+        <Stack gap={0} key={set} align='center'>
+          {label && <Text size='sm'>{label}</Text>}
+          <Radio value={set} label={<Group gap={0}>{this.colorRows(set, length)}</Group>} />
+        </Stack>
       )
     })
 
-    return <bem.GraphSettings__colors>{radioButtons}</bem.GraphSettings__colors>
+    return (
+      <Radio.Group
+        aria-label={t('Marker colors')}
+        value={this.state.selected}
+        onChange={(v) => this.onChange(v as ColorSetName)}
+      >
+        <Stack gap='xs'>{radioButtons}</Stack>
+      </Radio.Group>
+    )
   }
 }

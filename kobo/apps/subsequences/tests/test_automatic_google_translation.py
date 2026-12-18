@@ -6,17 +6,16 @@ import jsonschema
 import pytest
 from constance.test import override_config
 from ddt import data as ddt_data
-from ddt import ddt, unpack
+from ddt import ddt
 from django.conf import settings
 from django.test import TestCase
 
-from kpi.exceptions import UsageLimitExceededException
 from ...kobo_auth.shortcuts import User
 from ...organizations.constants import UsageType
 from ..actions.automatic_google_translation import AutomaticGoogleTranslationAction
 from ..exceptions import (
-    GoogleQuotaExceededError,
     InvalidSourceLanguage,
+    ServiceQuotaExceededError,
     SourceLanguageNotFound,
     TranscriptionNotFound,
 )
@@ -199,7 +198,7 @@ def test_valid_result_passes_validation():
 
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second, third, fourth, fifth, six:
@@ -373,6 +372,8 @@ def test_run_external_process_passes_bulk_action_uid_to_service():
         xpath,
         action_data,
         bulk_action_uid='bulk-action-uid',
+        version_uuid=None,
+        is_launch=False,
     )
     assert result == {
         'value': 'Bonjour',
@@ -389,7 +390,7 @@ def test_acceptance_does_not_produce_versions():
 
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second:
@@ -425,7 +426,7 @@ def test_invalid_result_fails_validation():
 
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second, third, fourth, fifth, six:
@@ -460,7 +461,7 @@ def test_translation_versions_are_retained_in_supplemental_details():
 
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         value = first.pop('value', None)
@@ -473,7 +474,7 @@ def test_translation_versions_are_retained_in_supplemental_details():
     first_time = mock_sup_det['es']['_versions'][0]['_dateCreated']
 
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         value = second.pop('value', None)
@@ -487,7 +488,7 @@ def test_translation_versions_are_retained_in_supplemental_details():
     assert mock_sup_det['fr']['_dateCreated'] == mock_sup_det['fr']['_dateModified']
 
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         value = third.pop('value', None)
@@ -523,7 +524,7 @@ def test_latest_version_is_first():
     mock_sup_det = EMPTY_SUPPLEMENT
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second, third:
@@ -544,7 +545,7 @@ def test_cannot_revise_data_without_transcription():
 
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         mock_service.process_data.return_value = {
@@ -657,7 +658,7 @@ def test_text_source_translation_stores_its_source_language():
     mock_service.process_data.side_effect = process_data
 
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         result = action.revise_data(
@@ -699,7 +700,7 @@ def test_async_translation_timeout_schedules_background_polling():
     submission = {'meta/rootUuid': '123-abdc'}
 
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         mock_service.process_data.return_value = {'status': 'in_progress'}
@@ -717,6 +718,9 @@ def test_async_translation_timeout_schedules_background_polling():
         assert kwargs['kwargs']['action_id'] == action.ID
         assert kwargs['kwargs']['question_xpath'] == action.source_question_xpath
         assert kwargs['kwargs']['submission'] == submission
+        # The translation's `in_progress` version is saved after this call, so
+        # its poll cannot be told which run it is
+        assert kwargs['kwargs']['version_uuid'] is None
 
         data = result['fr']['_versions'][0]['_data']
         assert data['status'] == 'in_progress'
@@ -735,10 +739,10 @@ def test_google_quota_error_schedules_background_polling_for_async_translation()
     submission = {'meta/rootUuid': '123-abdc'}
 
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
-        mock_service.process_data.side_effect = GoogleQuotaExceededError(
+        mock_service.process_data.side_effect = ServiceQuotaExceededError(
             retry_after=123
         )
         with patch(
@@ -764,7 +768,7 @@ def test_transform_data_for_output():
     mock_sup_det = EMPTY_SUPPLEMENT
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second, third:
@@ -802,7 +806,7 @@ def test_transform_data_for_output_with_delete():
     mock_sup_det = EMPTY_SUPPLEMENT
     mock_service = MagicMock()
     with patch(
-        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa
+        'kobo.apps.subsequences.actions.automatic_google_translation.GoogleTranslationService',  # noqa: E501
         return_value=mock_service,
     ):
         for data in first, second, third, fourth:
@@ -866,28 +870,22 @@ class AutomaticGoogleTranslationLimitTestCase(TestCase):
     @pytest.mark.skipif(not settings.STRIPE_ENABLED, reason='Stripe is not enabled')
     @override_config(USAGE_LIMIT_ENFORCEMENT=True)
     @ddt_data(
-        ({'language': 'en', 'accepted': True}, False),
-        ({'language': 'en', 'accepted': False}, False),
-        ({'language': 'en', 'value': None}, False),
-        ({'language': 'en'}, True),
+        {'language': 'en', 'accepted': True},
+        {'language': 'en', 'value': None},
+        {'language': 'en'},
     )
-    @unpack
-    def test_check_limit(self, action_data, should_raise):
+    def test_check_limits_does_not_block_upfront(self, action_data):
+        # Polls of a job that already started go through `check_limits` too,
+        # so the limit is only checked when a new job starts
         u = User.objects.create(username='dummy')
-        xpath = 'group_name/question_name'  # irrelevant for this test
         params = [{'language': 'fr'}, {'language': 'en'}]
-        action = AutomaticGoogleTranslationAction(xpath, params)
+        action = AutomaticGoogleTranslationAction('q1', params)
         with patch(
-            'kobo.apps.subsequences.actions.base.ServiceUsageCalculator',
+            'kobo.apps.stripe.utils.limit_enforcement.ServiceUsageCalculator',
         ) as patched_calculator:
             patched_calculator.return_value.get_usage_balances.return_value = {
                 UsageType.MT_CHARACTERS: {'exceeded': True}
             }
-            if should_raise:
-                with pytest.raises(UsageLimitExceededException):
-                    action.check_limits(u, action_data)
-            else:
-                action.check_limits(u, action_data)
+            action.check_limits(u, action_data)
 
-        if not should_raise:
-            patched_calculator.return_value.get_usage_balances.assert_not_called()
+        patched_calculator.return_value.get_usage_balances.assert_not_called()

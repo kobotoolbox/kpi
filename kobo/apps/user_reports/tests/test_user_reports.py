@@ -3,6 +3,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import pytest
+from allauth.mfa.models import Authenticator
 from allauth.socialaccount.models import SocialAccount
 from constance.test import override_config
 from django.conf import settings
@@ -87,6 +88,21 @@ class UserReportsViewSetAPITestCase(BaseTestCase):
         # Make sure that all 3 users from the 'test_data' are included
         self.assertEqual(len(response.data['results']), 3)
 
+    def test_mfa_is_active_reflects_totp_authenticator(self):
+        def someuser_mfa_is_active():
+            refresh_user_reports_materialized_view(concurrently=False)
+            response = self.client.get(self.url)
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            return next(
+                r for r in response.data['results'] if r['username'] == 'someuser'
+            )['mfa_is_active']
+
+        self.assertFalse(someuser_mfa_is_active())
+        Authenticator.objects.create(
+            user=self.someuser, type=Authenticator.Type.TOTP, data={'secret': 'x'}
+        )
+        self.assertTrue(someuser_mfa_is_active())
+
     def test_endpoint_returns_error_when_mv_is_missing(self):
         # Drop the materialized view before the test
         with connection.cursor() as cursor:
@@ -122,7 +138,7 @@ class UserReportsViewSetAPITestCase(BaseTestCase):
             'djstripe.Subscription',
             customer=self.customer,
             items__price__livemode=False,
-            items__price__billing_scheme=BillingScheme.per_unit,
+            items__price__stripe_data={'billing_scheme': BillingScheme.per_unit},
             livemode=False,
             metadata={'organization_id': str(self.organization.id)},
         )
@@ -173,7 +189,7 @@ class UserReportsViewSetAPITestCase(BaseTestCase):
             'djstripe.Subscription',
             customer=customer,
             items__price__livemode=False,
-            items__price__billing_scheme=BillingScheme.per_unit,
+            items__price__stripe_data={'billing_scheme': BillingScheme.per_unit},
             livemode=False,
             metadata={'organization_id': str(self.organization.id)},
         )
@@ -181,7 +197,7 @@ class UserReportsViewSetAPITestCase(BaseTestCase):
             'djstripe.Subscription',
             customer=customer,
             items__price__livemode=False,
-            items__price__billing_scheme=BillingScheme.per_unit,
+            items__price__stripe_data={'billing_scheme': BillingScheme.per_unit},
             livemode=False,
             metadata={'organization_id': str(self.organization.id)},
         )
@@ -477,10 +493,10 @@ class UserReportsViewSetAPITestCase(BaseTestCase):
             'djstripe.Subscription',
             customer=customer,
             items__price__livemode=False,
-            items__price__billing_scheme=BillingScheme.per_unit,
+            items__price__stripe_data={'billing_scheme': BillingScheme.per_unit},
             livemode=False,
             metadata={},
-            status='active'
+            stripe_data={'status': 'active'},
         )
 
         # Verify that the subscription is not visible in the API
@@ -513,6 +529,37 @@ class UserReportsViewSetAPITestCase(BaseTestCase):
                 assert len(response.data['results']) == 10
                 response = self.client.get(self.url, {**mode_params, 'limit': 100})
                 assert len(response.data['results']) == 10
+
+    @pytest.mark.skipif(
+        not settings.STRIPE_ENABLED, reason='Requires stripe functionality'
+    )
+    def test_default_tax_rates_is_array(self):
+        """
+        Ensure default_tax_rates is always an array in subscription data.
+        The field comes from COALESCE(sub.stripe_data->'default_tax_rates', '[]'::jsonb)
+        and must be a list (empty or populated), not a rich object.
+        """
+
+        from djstripe.enums import BillingScheme
+        from djstripe.models import Customer
+
+        customer = baker.make(Customer, subscriber=self.organization)
+        baker.make(
+            'djstripe.Subscription',
+            customer=customer,
+            items__price__livemode=False,
+            items__price__stripe_data={'billing_scheme': BillingScheme.per_unit},
+            livemode=False,
+            metadata={'organization_id': str(self.organization.id)},
+        )
+        refresh_user_reports_materialized_view(concurrently=False)
+
+        user_data = self._get_someuser_data()
+        assert len(user_data['subscriptions']) == 1
+
+        sub = user_data['subscriptions'][0]
+        assert 'default_tax_rates' in sub
+        assert isinstance(sub['default_tax_rates'], list)
 
     def _get_someuser_data(self):
         response = self.client.get(self.url)
@@ -749,9 +796,10 @@ class UserReportsFilterAndOrderingTestCase(BaseTestCase):
             'djstripe.Subscription',
             customer=self.customer,
             items__price__livemode=False,
-            items__price__billing_scheme=BillingScheme.per_unit,
+            items__price__stripe_data={'billing_scheme': BillingScheme.per_unit},
             livemode=False,
             metadata={'organization_id': str(self.organization.id)},
+            stripe_data={'status': 'active'},
         )
         refresh_user_reports_materialized_view(concurrently=False)
 

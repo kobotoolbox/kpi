@@ -1,4 +1,5 @@
 from django.db import connection
+from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from rest_framework import status
@@ -7,14 +8,15 @@ from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.project_views.models import ProjectView
 from kpi.constants import (
     ASSET_TYPE_SURVEY,
+    LIMITED_COUNT_MANY,
     PERM_VIEW_ASSET,
     PERM_VIEW_SUBMISSIONS,
 )
 from kpi.models.asset import Asset
 from kpi.tests.base_test_case import BaseTestCase
+from kpi.tests.utils.fuzzy_int import FuzzyInt
 from kpi.urls.router_api_v2 import URL_NAMESPACE
 from kpi.utils.data_exports import CONFIG
-from kpi.utils.fuzzy_int import FuzzyInt
 from kpi.utils.project_views import get_project_view_user_permissions_for_asset
 
 
@@ -209,6 +211,26 @@ class ProjectViewsApiTestCase(BaseTestCase):
             self.asset_org_esp, self.external_user
         )
         self.assertNotIn(PERM_VIEW_ASSET, perms_ext)
+
+    @override_settings(API_LIMITED_COUNT_MAX=0)
+    def test_list_count_is_capped(self):
+        self.client.force_login(self.regular_user)
+        response = self.client.get(reverse(self._get_endpoint('projectview-list')))
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['count'] == LIMITED_COUNT_MANY
+        assert len(response.data['results']) > 0
+
+    @override_settings(API_LIMITED_COUNT_MAX=0)
+    def test_users_count_is_capped(self):
+        self.client.force_login(self.regular_user)
+        url = reverse(
+            self._get_endpoint('projectview-users'),
+            kwargs={'uid_project_view': self.pv_org.uid},
+        )
+        response = self.client.get(url)
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['count'] == LIMITED_COUNT_MANY
+        assert len(response.data['results']) > 0
 
     def test_asset_list_does_not_run_queries_per_owner(self):
         """

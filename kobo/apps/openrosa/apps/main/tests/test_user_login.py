@@ -1,4 +1,3 @@
-# coding: utf-8
 import pytest
 from .test_base import TestBase
 

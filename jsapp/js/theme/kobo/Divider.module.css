@@ -1,0 +1,4 @@
+.label {
+  /* In CSS, so the `or` translation stays shared with other sentences */
+  text-transform: uppercase;
+}

@@ -7,14 +7,21 @@ from django.conf import settings
 from django.core import mail
 from django.test import override_settings
 from django.urls import reverse
+from freezegun import freeze_time
 from model_bakery import baker
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 from rest_framework.throttling import ScopedRateThrottle
 
-from kpi.utils.fuzzy_int import FuzzyInt
-from .utils import clear_email_change_throttle, record_authentication
+from kpi.tests.utils.fuzzy_int import FuzzyInt
+from .utils import (
+    CONFIRM_EMAIL_ROUTE,
+    HEADLESS_VERIFY_EMAIL_URL,
+    clear_email_change_throttle,
+    get_emailed_key,
+    record_authentication,
+)
 
 
 @override_settings(ACCOUNT_RATE_LIMITS=False)
@@ -60,8 +67,10 @@ class AccountsEmailTestCase(APITestCase):
 
         # Add second unconfirmed email, overrides the first
         data = {'email': 'morenew@example.com'}
-        # Auth, re-authentication check, Select, Delete (many), Get or Create
-        queries = FuzzyInt(11, 22)
+        # Auth, re-authentication check, Select, Delete (many), Get or Create.
+        # The ceiling also covers the email: context processors run once per
+        # template, and this email renders three (subject, HTML, plain text)
+        queries = FuzzyInt(11, 26)
         with self.assertNumQueries(queries):
             res = self.client.post(self.url_list, data, format='json')
         self.assertContains(res, data['email'], status_code=201)
@@ -90,14 +99,13 @@ class AccountsEmailTestCase(APITestCase):
         )
         data = {'email': 'new@example.com'}
         res = self.client.post(self.url_list, data, format='json')
-        # Locate confirm URL in email with HMAC value
-        for line in mail.outbox[0].body.splitlines():
-            if 'confirm-email' in line:
-                confirm_url = line.split('testserver')[1].rsplit('/', 1)[0]
+        key = get_emailed_key(mail.outbox[0], CONFIRM_EMAIL_ROUTE)
         queries = FuzzyInt(15, 20)
         with self.assertNumQueries(queries):
-            res = self.client.post(confirm_url + '/')
-        self.assertEqual(res.status_code, 302)
+            res = self.client.post(
+                HEADLESS_VERIFY_EMAIL_URL, {'key': key}, format='json'
+            )
+        assert res.status_code == status.HTTP_200_OK
         self.assertTrue(
             self.user.emailaddress_set.filter(
                 email=data['email'], verified=True
@@ -219,6 +227,7 @@ class EmailUpdateRestrictionTestCase(APITestCase):
         self.assertEqual(user.emailaddress_set.count(), 1)
 
 
+@freeze_time('2026-01-01 12:00:00')
 @override_settings(ACCOUNT_RATE_LIMITS=False)
 class EmailChangeReauthenticationTestCase(APITestCase):
     """
@@ -260,6 +269,23 @@ class EmailChangeReauthenticationTestCase(APITestCase):
         res = self._post()
         assert res.status_code == status.HTTP_403_FORBIDDEN
         assert self._pending_emails() == 0
+
+    def test_recent_login_is_accepted(self):
+        record_authentication(self.client, reauthenticated=False)
+        res = self._post()
+        assert res.status_code == status.HTTP_201_CREATED
+        assert self._pending_emails() == 1
+
+    def test_reauthentication_through_allauth_is_accepted(self):
+        res = self.client.post(
+            '/api/v2/allauth/browser/v1/auth/reauthenticate',
+            data={'password': 'secret'},
+            format='json',
+        )
+        assert res.status_code == status.HTTP_200_OK
+        res = self._post()
+        assert res.status_code == status.HTTP_201_CREATED
+        assert self._pending_emails() == 1
 
     @override_settings(ACCOUNT_REAUTHENTICATION_TIMEOUT=3600)
     def test_timeout_setting_is_honoured(self):
@@ -370,7 +396,7 @@ class EmailChangeReauthenticationTestCase(APITestCase):
                 return_value=True,
             ),
             patch(
-                'kobo.apps.accounts.reauthentication._is_valid_mfa_code',
+                'kobo.apps.accounts.reauthentication.is_valid_mfa_code',
                 return_value=True,
             ),
         ):
@@ -386,7 +412,7 @@ class EmailChangeReauthenticationTestCase(APITestCase):
                 return_value=True,
             ),
             patch(
-                'kobo.apps.accounts.reauthentication._is_valid_mfa_code',
+                'kobo.apps.accounts.reauthentication.is_valid_mfa_code',
                 return_value=False,
             ),
         ):
@@ -435,7 +461,7 @@ class EmailChangeReauthenticationTestCase(APITestCase):
                 'kobo.apps.accounts.reauthentication.is_mfa_enabled',
                 return_value=True,
             ),
-            patch('kobo.apps.accounts.reauthentication._is_valid_mfa_code') as validate,
+            patch('kobo.apps.accounts.reauthentication.is_valid_mfa_code') as validate,
         ):
             res = self._post_with(current_password='wrong', mfa_code='123456')
         assert res.status_code == status.HTTP_400_BAD_REQUEST

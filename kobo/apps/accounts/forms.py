@@ -1,10 +1,8 @@
 import constance
 from allauth.account import app_settings
 from allauth.account.adapter import get_adapter
-from allauth.account.forms import LoginForm as BaseLoginForm
 from allauth.account.forms import ResetPasswordForm as BaseResetPasswordForm
 from allauth.account.forms import SignupForm as BaseSignupForm
-from allauth.account.forms import UserTokenForm as BaseUserTokenForm
 from allauth.account.utils import (
     get_user_model,
     user_email,
@@ -17,15 +15,13 @@ from django.utils.translation import gettext_lazy as t
 from kobo.apps.accounts.utils import user_is_managed_by_sso
 from kobo.static_lists import COUNTRIES, USER_METADATA_DEFAULT_LABELS
 from .models import SocialAppManagedDomain, get_normalized_domain
-from .signup_fields import apply_user_metadata_config, validate_email_domain
+from .signup_fields import (
+    apply_user_metadata_config,
+    provider_allows_open_signup,
+    validate_email_domain,
+)
 
-
-class LoginForm(BaseLoginForm):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['login'].widget.attrs['placeholder'] = ''
-        self.fields['password'].widget.attrs['placeholder'] = ''
-        self.label_suffix = ''
+SSO_MANAGED_PASSWORD_ERROR = t('Cannot set password for SSO-managed accounts')
 
 
 class KoboSignupMixin(forms.Form):
@@ -42,7 +38,7 @@ class KoboSignupMixin(forms.Form):
     #       are saved to ExtraUserDetail, via django-allauth internals
     # SEE:
     #     - AccountAdapter (save_user) in kobo/apps/accounts/adapter.py
-    #     - https://docs.allauth.org/en/latest/account/advanced.html#creating-and-populating-user-instances    # noqa
+    #     - https://docs.allauth.org/en/latest/account/advanced.html#creating-and-populating-user-instances  # noqa: E501
     name = forms.CharField(
         label=USER_METADATA_DEFAULT_LABELS['name'],
         required=False,
@@ -168,10 +164,11 @@ class KoboSignupMixin(forms.Form):
 
         return self.cleaned_data
 
-    def clean_email(self, allow_managed_domains=False):
+    def clean_email(self, allow_managed_domains=False, allow_any_domain=False):
         return validate_email_domain(
             self.cleaned_data['email'],
             allow_managed_domains=allow_managed_domains,
+            allow_any_domain=allow_any_domain,
         )
 
 
@@ -196,7 +193,12 @@ class SocialSignupForm(KoboSignupMixin, BaseSocialSignupForm):
 
     def clean_email(self):
         # do not allow any other email besides the one retrieved from the SSO server
-        email = super().clean_email(allow_managed_domains=True)
+        email = super().clean_email(
+            allow_managed_domains=True,
+            allow_any_domain=provider_allows_open_signup(
+                getattr(self, 'sociallogin', None)
+            ),
+        )
         if email != self.initial['email']:
             raise forms.ValidationError(t('Email must match SSO server email'))
         return email
@@ -272,19 +274,5 @@ class ResetPasswordForm(BaseResetPasswordForm):
 
                 # if the only user was an sso-managed user, raise an error
                 if self.users == []:
-                    raise forms.ValidationError(
-                        t('Cannot set password for SSO-managed accounts')
-                    )
-        return cleaned
-
-
-class UserTokenForm(BaseUserTokenForm):
-    def clean(self):
-        cleaned = super().clean()
-        user = self.reset_user
-        if user:
-            if user_is_managed_by_sso(user):
-                raise forms.ValidationError(
-                    t('Cannot set password for SSO-managed accounts')
-                )
+                    raise forms.ValidationError(SSO_MANAGED_PASSWORD_ERROR)
         return cleaned

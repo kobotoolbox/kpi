@@ -6,4 +6,4 @@ class KoboScimConfig(AppConfig):
     verbose_name = 'SCIM Configuration'
 
     def ready(self):
-        from .schema_extensions.v2.authentication import extensions  # noqa F401
+        from .schema_extensions.v2.authentication import extensions  # noqa: F401

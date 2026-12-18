@@ -17,6 +17,8 @@ from kobo.apps.openrosa.apps.logger.models.attachment import AttachmentDeleteSta
 from kobo.apps.organizations.constants import UsageType
 from kobo.apps.stripe.utils.import_management import requires_stripe
 from kobo.apps.trash_bin.constants import AUTO_DELETE_CURSOR_KEY
+from kobo.apps.trash_bin.models.attachment import AttachmentTrash
+from kobo.apps.trash_bin.models.base import TrashPriority
 from kobo.apps.trash_bin.tasks.attachment import (
     auto_delete_excess_attachments,
     schedule_auto_attachment_cleanup_for_users,
@@ -77,7 +79,7 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
             }
         }
         with patch(
-            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
             return_value=mock_balances,
         ):
             auto_delete_excess_attachments(self.owner.pk)
@@ -101,13 +103,17 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
             },
         }
         with patch(
-            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
             return_value=mock_balances,
         ):
             auto_delete_excess_attachments(self.owner.pk)
 
         # Attachment should be soft-deleted
         self.assertFalse(Attachment.objects.filter(pk=self.attachment.pk).exists())
+
+        # The system trashed it, so the purgers delete it after what people trashed
+        attachment_trash = AttachmentTrash.objects.get(attachment_id=self.attachment.pk)
+        assert attachment_trash.priority == TrashPriority.SYSTEM
 
         # API should now return `is_deleted=True` for this attachment
         self.client.force_login(self.owner)
@@ -152,7 +158,7 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
             },
         }
         with patch(
-            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
             return_value=mock_balances,
         ):
             auto_delete_excess_attachments(self.owner.pk)
@@ -169,7 +175,7 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
 
         # Re-run the task and ensure no further deletions
         with patch(
-            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
             return_value={
                 UsageType.STORAGE_BYTES: {
                     'effective_limit': limit_bytes,
@@ -279,7 +285,7 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
         nothing should be deleted
         """
         with patch(
-            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances'  # noqa
+            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances'  # noqa: E501
         ) as mock_usage:
             mock_usage.return_value = {}
 
@@ -432,7 +438,7 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
         }
 
         with patch(
-            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
             side_effect=[over_quota_balances, under_quota_balances],
         ):
             auto_delete_excess_attachments(self.owner.pk)
@@ -532,7 +538,7 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
         every attachment the task may trash is trashed
         """
         with patch(
-            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
             return_value={
                 UsageType.STORAGE_BYTES: {
                     'effective_limit': 1,
@@ -584,8 +590,8 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
                 '_uuid': str(instance_uid),
                 '_attachments': [
                     {
-                        'download_url': f'http://testserver/{self.owner.username}/audio_conversion_test_clip.3gp',  # noqa
-                        'filename': f'{self.owner.username}/audio_conversion_test_clip.3gp',  # noqa
+                        'download_url': f'http://testserver/{self.owner.username}/audio_conversion_test_clip.3gp',  # noqa: E501
+                        'filename': f'{self.owner.username}/audio_conversion_test_clip.3gp',  # noqa: E501
                         'mimetype': 'video/3gpp',
                     },
                 ],
