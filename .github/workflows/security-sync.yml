@@ -29,9 +29,8 @@ jobs:
         private-key: ${{ secrets.KOBO_BOT_PRIVATE_KEY }}
 
     # For each public branch (main and release/*), fast-forward the private one. A private branch with security fixes
-    # merged but not landed yet is left alone: it lands at the next tag. If public moved under it, it's stuck:
-    # alert.
-    # After landing, the private branch has the fixes under other SHAs (landing rewrites their titles): reset it.
+    # merged but not public yet is left alone: the next tag fast-forwards public to it. If public moved under it, it's
+    # stuck: alert.
     - name: Sync
       env:
         GH_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -49,16 +48,10 @@ jobs:
           pub=$(git rev-parse "public/$branch")
           priv=$(git rev-parse -q --verify "origin/$branch" || true)
           [[ "$priv" == "$pub" ]] && continue
-          # Non-merge commits on the private branch with no equivalent on the public one: fixes not landed yet.
-          # An assignment on its own line, so that a failed rev-list stops the run.
-          not_landed=""
-          if [[ -n "$priv" ]]; then
-            not_landed=$(git rev-list --no-merges --right-only --cherry-pick "public/$branch...origin/$branch")
-          fi
-          if [[ -z "$priv" ]] || git merge-base --is-ancestor "$priv" "$pub" || [[ -z "$not_landed" ]]; then
+          if [[ -z "$priv" ]] || git merge-base --is-ancestor "$priv" "$pub"; then
             updates+=("--force-with-lease=refs/heads/$branch:$priv" "$pub:refs/heads/$branch")
           elif git merge-base --is-ancestor "$pub" "$priv"; then
-            echo "$branch: security fixes merged, waiting to land."
+            echo "$branch: security fixes merged, waiting for the tag."
           else
             echo "::warning::$branch: public moved under merged security fixes. Unmerge them, then merge their new PRs again."
             stuck=$((stuck + 1))

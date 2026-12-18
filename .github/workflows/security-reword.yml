@@ -1,0 +1,91 @@
+name: Security reword
+
+# kpi-private only: right after a security PR is merged, move its private number, (#N), from the commit title to a
+# Reviewed-on trailer, because the changelog links (#N) to the public PR with that number. The tag workflow then
+# fast-forwards the public branch to the private one, so both repos have the same commits. See the handbook's
+# "Security Fixes" page.
+
+on:
+  push:
+    branches: ['release/**']
+  workflow_dispatch:  # to retry by hand on a branch, e.g. after a failed run
+
+concurrency:
+  group: security-reword-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+
+  reword:
+    if: ${{ github.repository == 'kobotoolbox/kpi-private' }}
+    runs-on: ubuntu-24.04
+    # Pushes with the default token, whose push doesn't trigger workflows: the tests that ran on the merged commit don't
+    # run again on the same files.
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Reword
+      env:
+        BRANCH: ${{ github.ref_name }}
+        PUBLIC_URL: https://github.com/kobotoolbox/kpi.git
+      run: |
+        set -euo pipefail
+        # origin is kpi-private, checked out in full above.
+        git remote add public "$PUBLIC_URL"
+        # Exit code 2: no such branch, e.g. a skipped release. Any other failure fails the run.
+        if git ls-remote -q --exit-code public "refs/heads/$BRANCH" > /dev/null; then :; else
+          rc=$?
+          if (( rc == 2 )); then echo "No $BRANCH in kpi: nothing to reword."; exit 0; fi
+          exit "$rc"
+        fi
+        git fetch -q --no-tags public "+refs/heads/$BRANCH:refs/remotes/public/$BRANCH"
+        git fetch -q --no-tags origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+
+        old=$(git rev-parse "origin/$BRANCH")
+        # An assignment on its own line, so that a failed git log stops the run.
+        titles=$(git log --format=%s "public/$BRANCH..$old")
+        if ! grep -qE ' \(#[0-9]+\)$' <<< "$titles"; then echo "Nothing to reword."; exit 0; fi
+
+        git checkout -q -B "$BRANCH" "$old"
+        FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch -f --msg-filter '
+          msg=$(cat)
+          pr=$(printf "%s\n" "$msg" | sed -nE "1s/.* \(#([0-9]+)\)$/\1/p")
+          if [ -n "$pr" ]; then
+            printf "%s\n" "$msg" | sed -E "1s/ \(#[0-9]+\)$//" |
+              git interpret-trailers --trailer "Reviewed-on: https://github.com/kobotoolbox/kpi-private/pull/$pr"
+          else
+            printf "%s\n" "$msg"
+          fi
+        ' -- "$BRANCH" --not "public/$BRANCH" > /dev/null 2>&1
+
+        if git push -q --force-with-lease="refs/heads/$BRANCH:$old" origin "refs/heads/$BRANCH"; then
+          echo "Reworded $BRANCH."
+          exit 0
+        fi
+        # Rejected because the branch moved meanwhile: the run for that push rewords it. Any other failure fails.
+        git fetch -q --no-tags origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+        if [[ "$(git rev-parse "origin/$BRANCH")" != "$old" ]]; then
+          echo "::notice::$BRANCH moved meanwhile: the run for that push rewords it."
+          exit 0
+        fi
+        exit 1
+
+
+  notify:
+    needs:
+      - reword
+    if: ${{ github.repository == 'kobotoolbox/kpi-private' && !cancelled() && failure() }}
+    uses: './.github/workflows/zulip.yml'
+    secrets: inherit
+    with:
+      topic: 'security fixes'
+      # The Dev stream isn't private: a link only.
+      content: ":warning: @*devs*, kpi-private couldn't move a merged security fix's (#N) to a trailer: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      private_ok: true

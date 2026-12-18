@@ -195,7 +195,7 @@ jobs:
         stage: "Pending Image"
 
 
-  # Public repo only: security fixes merge forward once they've landed.
+  # Public repo only: security fixes merge forward once they're public.
   merge-forward:
     name: Merge forward
     needs:

@@ -6,7 +6,7 @@ concurrency:
   cancel-in-progress: false
 
 
-# Pipeline: determine version → land security fixes → pull-transifex → tag → build-image → bump → [linear-release, deploy-issue, retarget-prs] → notify → [publish]
+# Pipeline: determine version → fast-forward security fixes → pull-transifex → tag → build-image → bump → [linear-release, deploy-issue, retarget-prs] → notify → [publish]
 on:
   workflow_dispatch:
     inputs:
@@ -122,12 +122,13 @@ jobs:
         fi
 
 
-  # Land the security fixes merged in kpi-private on the branch being tagged: fast-forward the public branch to the
-  # private one, with each (#N) moved to a trailer (below). The window between a fix going public and its deploy
-  # starts here; public merge-forward then brings it to the newer branches. See the handbook's "Security Fixes" page.
+  # Make public the security fixes merged in kpi-private on the branch being tagged: fast-forward the public branch to
+  # the private one, whose (#N) security-reword.yml moved to a trailer at merge time. The window between a fix going
+  # public and its deploy starts here; public merge-forward then brings it to the newer branches. See the handbook's
+  # "Security Fixes" page.
   # Security PRs still open stay private, for a later release.
   # Public logs: show counts only, never commit titles (no `set -x`).
-  land-security-fixes:
+  fast-forward-security-fixes:
     needs:
       - version
       - validate
@@ -143,7 +144,7 @@ jobs:
         owner: kobotoolbox
         repositories: "kpi,kpi-private"
 
-    - name: Land security fixes
+    - name: Fast-forward security fixes
       env:
         PRIVATE_URL: https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/kobotoolbox/kpi-private.git
         BRANCH: ${{ needs.version.outputs.current_branch }}
@@ -153,7 +154,7 @@ jobs:
         # Exit code 2: no such branch. Any other failure, e.g. access, fails the run instead of skipping the fixes.
         if git ls-remote -q --exit-code private "refs/heads/$BRANCH" > /dev/null; then :; else
           rc=$?
-          if (( rc == 2 )); then echo "No $BRANCH in kpi-private: nothing to land."; exit 0; fi
+          if (( rc == 2 )); then echo "No $BRANCH in kpi-private: nothing to fast-forward."; exit 0; fi
           exit "$rc"
         fi
         git fetch -q --no-tags origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
@@ -162,36 +163,23 @@ jobs:
         pub=$(git rev-parse "origin/$BRANCH")
         priv=$(git rev-parse "private/$BRANCH")
         if git merge-base --is-ancestor "$priv" "$pub"; then
-          echo "Nothing to land."
+          echo "Nothing to fast-forward."
           exit 0
         fi
-        # Public and private have diverged. If every private commit's change is already in public, that's only the (#N)
-        # rewrite below, e.g. on a rerun. Otherwise public moved, e.g. a new commit.
         if ! git merge-base --is-ancestor "$pub" "$priv"; then
-          # An assignment on its own line, so that a failed rev-list stops the run.
-          not_landed=$(git rev-list --no-merges --right-only --cherry-pick "origin/$BRANCH...private/$BRANCH")
-          if [[ -z "$not_landed" ]]; then echo "Nothing to land."; exit 0; fi
           echo "::error::Public moved since security fixes were merged in kpi-private. Unmerge them, then merge their new PRs again."
           exit 1
         fi
+        # An assignment on its own line, so that a failed git log stops the run.
+        titles=$(git log --format=%s "$pub..$priv")
+        if grep -qE ' \(#[0-9]+\)$' <<< "$titles"; then
+          echo "::error::Some (#N) aren't moved to a trailer yet. Run the Security reword workflow in kpi-private on $BRANCH."
+          exit 1
+        fi
 
-        # A squash-merged PR's title ends with its private number, (#N), which the changelog would link to the public PR
-        # with that number: move it to a Reviewed-on trailer. Commits without one keep their SHA.
-        git checkout -q -B "$BRANCH" "$priv"
-        FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch -f --msg-filter '
-          msg=$(cat)
-          pr=$(printf "%s\n" "$msg" | sed -nE "1s/.* \(#([0-9]+)\)$/\1/p")
-          if [ -n "$pr" ]; then
-            printf "%s\n" "$msg" | sed -E "1s/ \(#[0-9]+\)$//" |
-              git interpret-trailers --trailer "Reviewed-on: https://github.com/kobotoolbox/kpi-private/pull/$pr"
-          else
-            printf "%s\n" "$msg"
-          fi
-        ' -- "$BRANCH" --not "origin/$BRANCH" > /dev/null 2>&1
-
-        count=$(git rev-list --count "origin/$BRANCH..$BRANCH")
-        git push -q origin "refs/heads/$BRANCH"
-        echo "Landed $count commits on $BRANCH."
+        count=$(git rev-list --count "$pub..$priv")
+        git push -q origin "$priv:refs/heads/$BRANCH"
+        echo "Fast-forwarded $count commits on $BRANCH."
 
 
   # Pull translations and commit if changed, before tagging.
@@ -199,7 +187,7 @@ jobs:
     needs:
       - version
       - validate
-      - land-security-fixes
+      - fast-forward-security-fixes
     if: ${{ github.repository == 'kobotoolbox/kpi' && (!cancelled() && !failure()) }}
     runs-on: ubuntu-24.04
     steps:
@@ -679,7 +667,7 @@ jobs:
       - resolve-actor
       - version
       - validate
-      - land-security-fixes
+      - fast-forward-security-fixes
       - pull-transifex
       - tag
       - changelog
@@ -688,7 +676,7 @@ jobs:
       - linear-release
       - deploy-issue
       - retarget-prs
-    if: ${{ github.repository == 'kobotoolbox/kpi' && (!cancelled() && (needs.version.result == 'failure' || needs.validate.result == 'failure' || needs.land-security-fixes.result == 'failure' || needs.pull-transifex.result == 'failure' || needs.tag.result == 'failure' || needs.changelog.result == 'failure' || needs.build-image.result == 'failure' || needs.bump.result == 'failure' || needs.linear-release.result == 'failure' || needs.deploy-issue.result == 'failure' || needs.retarget-prs.result == 'failure')) }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' && (!cancelled() && (needs.version.result == 'failure' || needs.validate.result == 'failure' || needs.fast-forward-security-fixes.result == 'failure' || needs.pull-transifex.result == 'failure' || needs.tag.result == 'failure' || needs.changelog.result == 'failure' || needs.build-image.result == 'failure' || needs.bump.result == 'failure' || needs.linear-release.result == 'failure' || needs.deploy-issue.result == 'failure' || needs.retarget-prs.result == 'failure')) }}
     secrets: inherit
     uses: './.github/workflows/zulip.yml'
     with:
