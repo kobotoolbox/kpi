@@ -1,17 +1,17 @@
 import React from 'react'
 
+import { Group, Stack, Tabs } from '@mantine/core'
 import { cloneDeep } from 'lodash-es'
 import { actions } from '#/actions'
 import { handleApiFail } from '#/api'
-import bem from '#/bem'
-import Button from '#/components/common/button'
-import Modal from '#/components/common/modal'
+import ModalNew from '#/components/common/ModalNew'
 import ReportsModalTabs, {
   ReportsModalTabNames,
   DEFAULT_REPORTS_MODAL_TAB,
 } from '#/components/reports/reportsModalTabs.component'
 import type { FailResponse } from '#/dataInterface'
 import { recordKeys } from '#/utils'
+import ButtonNew from '../common/ButtonNew'
 import ReportColorsEditor from './reportColorsEditor.component'
 import ReportTypeEditor from './reportTypeEditor.component'
 import type { ReportsState } from './reports'
@@ -20,6 +20,7 @@ import type { ReportStyle, ReportStyleName } from './reportsConstants'
 interface ReportStyleSettingsSingleQuestionProps {
   parentState: ReportsState
   question: string
+  onClose: () => void
 }
 
 interface ReportStyleSettingsSingleQuestionState {
@@ -156,50 +157,41 @@ export default class ReportStyleSettingsSingleQuestion extends React.Component<
 
   render() {
     return (
-      <bem.GraphSettings>
-        <Modal.Tabs>
-          <ReportsModalTabs
-            tabs={[ReportsModalTabNames['chart-type'], ReportsModalTabNames.colors]}
-            activeTabName={this.state.activeModalTab}
-            onRequestTabChange={this.toggleTab.bind(this)}
-          />
-        </Modal.Tabs>
-
-        <Modal.Body>
-          <div className='tabs-content'>
-            {this.state.activeModalTab === ReportsModalTabNames['chart-type'] && (
-              <div id='graph-type'>
-                <ReportTypeEditor style={this.state.reportStyle} onChange={this.onReportTypeChange.bind(this)} />
-              </div>
+      <ModalNew opened size='lg' onClose={this.props.onClose} title={t('Question Style')}>
+        <Tabs value={this.state.activeModalTab} onChange={(v) => v && this.toggleTab(v as ReportsModalTabNames)}>
+          <Tabs.List>
+            <ReportsModalTabs tabs={[ReportsModalTabNames['chart-type'], ReportsModalTabNames.colors]} />
+          </Tabs.List>
+          <Tabs.Panel pt='xl' value={ReportsModalTabNames['chart-type']}>
+            <ReportTypeEditor style={this.state.reportStyle} onChange={this.onReportTypeChange.bind(this)} />
+          </Tabs.Panel>
+          <Tabs.Panel pt='xl' value={ReportsModalTabNames.colors}>
+            <ReportColorsEditor style={this.state.reportStyle} onChange={this.onReportColorsChange.bind(this)} />
+          </Tabs.Panel>
+        </Tabs>
+        <Stack>
+          <Group pt='xl' justify='flex-end'>
+            {(this.state.reportStyle.report_type || this.state.reportStyle.report_colors) && (
+              <ButtonNew
+                variant='danger'
+                size='lg'
+                onClick={this.saveSettings.bind(this, true)}
+                loading={this.state.isPending}
+              >
+                {t('Reset')}
+              </ButtonNew>
             )}
-            {this.state.activeModalTab === ReportsModalTabNames.colors && (
-              <div id='graph-colors'>
-                <ReportColorsEditor style={this.state.reportStyle} onChange={this.onReportColorsChange.bind(this)} />
-              </div>
-            )}
-          </div>
-        </Modal.Body>
-
-        <Modal.Footer>
-          {(this.state.reportStyle.report_type || this.state.reportStyle.report_colors) && (
-            <Button
-              type='danger'
-              size='l'
-              onClick={this.saveSettings.bind(this, true)}
-              label={t('Reset')}
-              isPending={this.state.isPending}
-            />
-          )}
-
-          <Button
-            type='primary'
-            size='l'
-            onClick={this.saveSettings.bind(this, false)}
-            label={t('Save')}
-            isPending={this.state.isPending}
-          />
-        </Modal.Footer>
-      </bem.GraphSettings>
+            <ButtonNew
+              variant='filled'
+              size='lg'
+              onClick={this.saveSettings.bind(this, false)}
+              loading={this.state.isPending}
+            >
+              {t('Save')}
+            </ButtonNew>
+          </Group>
+        </Stack>
+      </ModalNew>
     )
   }
 }
