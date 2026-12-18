@@ -809,7 +809,12 @@ class OrganizationMemberViewSet(viewsets.ModelViewSet):
                 )
             else:
                 queryset = sorted(
-                    queryset, key=attrgetter('model_type', 'ordering_date')
+                    queryset,
+                    key=lambda row: (
+                        row.model_type != '0_organization_user' or row.role != 'owner',
+                        row.model_type,
+                        row.ordering_date,
+                    ),
                 )
 
         return queryset
