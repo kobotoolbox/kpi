@@ -20,6 +20,7 @@ import envStore from '#/envStore'
 import { getRouteAssetUid, isAnyLibraryRoute } from '#/router/routerUtils'
 import profileStore from '#/stores/profile'
 import { notify } from '#/utils'
+import styles from './libraryAssetForm.module.scss'
 
 interface LibraryAssetFormProps {
   asset?: AssetResponse
@@ -261,7 +262,7 @@ export const LibraryAssetForm = ({ asset, assetType, onBack, onRequestClose }: L
 
   return (
     <bem.FormModal__form className='project-settings'>
-      <bem.FormModal__item m='wrapper' disabled={isPending}>
+      <bem.FormModal__item m='wrapper' disabled={isPending} className={isPending ? styles.disabled : undefined}>
         <Stack gap={15}>
           <TextInput
             value={fields.name}
