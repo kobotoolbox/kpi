@@ -4,7 +4,7 @@ import envStore from '#/envStore'
 export type LimitedCount = number | 'many' | 'unknown'
 
 /** Whether the API counted every item */
-export function isExactCount(count: LimitedCount | undefined): count is number {
+export function isExactCount(count: LimitedCount | null | undefined): count is number {
   return typeof count === 'number'
 }
 

@@ -33,6 +33,7 @@ export default class MyLibraryRoute extends React.Component<{}, MyLibraryStoreDa
       filterValue: myLibraryStore.data.filterValue,
       currentPage: myLibraryStore.data.currentPage,
       totalPages: myLibraryStore.data.totalPages,
+      hasNextPage: myLibraryStore.data.hasNextPage,
     }
   }
 
@@ -123,6 +124,7 @@ export default class MyLibraryRoute extends React.Component<{}, MyLibraryStoreDa
                 onFilterChange={this.onAssetsTableFilterChange.bind(this)}
                 currentPage={this.state.currentPage}
                 totalPages={typeof this.state.totalPages === 'number' ? this.state.totalPages : undefined}
+                hasNextPage={typeof this.state.hasNextPage === 'boolean' ? this.state.hasNextPage : undefined}
                 onSwitchPage={this.onAssetsTableSwitchPage.bind(this)}
                 emptyMessage={contextualEmptyMessage}
               />
