@@ -64,22 +64,33 @@ jobs:
           "$(git rev-parse "public/$BRANCH"):refs/heads/$BRANCH"
         echo "Reset $BRANCH to public, old tip kept on $backup."
 
-        for pr in "${prs[@]}"; do
-          api="repos/$GITHUB_REPOSITORY/pulls/$pr"
-          head=$(gh api "$api" --jq .head.ref)
-          base=$(gh api "$api" --jq .base.ref)
-          git fetch -q origin "+refs/pull/$pr/head:refs/unmerge/$pr"
-          git push -q origin "refs/unmerge/$pr:refs/heads/$head" || true  # kept as is if it still exists
+        # Each step chained with &&: set -e doesn't apply inside a function called with ||.
+        reopen() {
+          local api head base url
+          api="repos/$GITHUB_REPOSITORY/pulls/$1"
+          head=$(gh api "$api" --jq .head.ref) &&
+          base=$(gh api "$api" --jq .base.ref) &&
+          git fetch -q origin "+refs/pull/$1/head:refs/unmerge/$1" &&
+          { git push -q origin "refs/unmerge/$1:refs/heads/$head" || true; } &&  # kept as is if it still exists
           url=$(gh api "$api" --jq '.body // ""' | gh pr create -R "$GITHUB_REPOSITORY" --base "$base" --head "$head" \
-            --title "$(gh api "$api" --jq .title)" --body-file -)
+            --title "$(gh api "$api" --jq .title)" --body-file -) || return
           gh pr edit "$url" --add-assignee "$(gh api "$api" --jq .user.login)" || true
-          for reviewer in $(gh api "$api/reviews" --jq '[.[].user.login] | unique | .[]'); do
+          for reviewer in $(gh api "$api/reviews" --jq '[.[].user.login] | unique | .[]' || true); do
             gh pr edit "$url" --add-reviewer "$reviewer" || true
           done
-          gh pr comment "$url" --body "Reopened from #$pr: it was unmerged from \`$base\`."
-          gh pr comment "$pr" -R "$GITHUB_REPOSITORY" --body "Unmerged. Reopened as $url."
+          gh pr comment "$url" --body "Reopened from #$1: it was unmerged from \`$base\`." &&
+          gh pr comment "$1" -R "$GITHUB_REPOSITORY" --body "Unmerged. Reopened as $url."
+        }
+        # The branch is reset already, so a retry would find nothing to unmerge: reopen the rest, then list failures.
+        failed=()
+        for pr in "${prs[@]}"; do
+          reopen "$pr" || failed+=("#$pr")
         done
-        echo "Reopened ${#prs[@]} PRs."
+        echo "Reopened $(( ${#prs[@]} - ${#failed[@]} )) of ${#prs[@]} PRs."
+        if (( ${#failed[@]} )); then
+          echo "::error::Couldn't reopen ${failed[*]}: open them again by hand from $backup."
+          exit 1
+        fi
 
 
   notify:
