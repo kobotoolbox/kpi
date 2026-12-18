@@ -188,7 +188,6 @@ urlpatterns = [
     path('admin/', include('loginas.urls')),
     # Disable admin login form
     re_path(r'^admin/', admin.site.urls),
-    path('', include('kobo.apps.accounts.mfa.urls')),
     path(
         'accounts/social/provisioning/',
         redirect_view('/#/auth/provider/provisioning'),

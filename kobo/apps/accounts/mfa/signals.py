@@ -35,8 +35,7 @@ def _sync_after_commit(user_id: int):
 def sync_profile_on_totp_added(sender, instance, created, **kwargs):
     """
     Keep `UserProfile.is_mfa_active` (read by KoboCAT) in sync with allauth,
-    whichever flow added the TOTP authenticator (KPI endpoints, allauth
-    headless, admin)
+    whichever flow added the TOTP authenticator (allauth headless, admin)
     """
     # Only on creation: allauth saves the authenticator again on every use
     if created and instance.type == Authenticator.Type.TOTP:
