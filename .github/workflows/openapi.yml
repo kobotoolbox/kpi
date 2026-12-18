@@ -86,9 +86,9 @@ jobs:
           # run the script on its own line so if it crashes, bash will instantly kill the step with exit 1.
           OUTPUT=$(./scripts/generate_api.sh --skip-orval 2>&1 | tee /dev/tty)
 
-          if echo "$OUTPUT" | grep -qP "(?<!\bFuture)Warning"; then
+          if echo "$OUTPUT" | grep -qP "(?<!\bFuture)Warning|\bError(?:\s*\[|:)"; then
             echo ""
-            echo "A warning found, aborted! Please treat drf-spectacular warnings as errors and resolve them."
+            echo "A warning or error found, aborted! Please resolve all drf-spectacular warnings and errors."
             echo "P.S. This is only the first warning. You may want to run the script locally to see all warnings at once."
             exit 2
           fi
