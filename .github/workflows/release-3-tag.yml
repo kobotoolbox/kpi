@@ -6,7 +6,7 @@ concurrency:
   cancel-in-progress: false
 
 
-# Pipeline: determine version → fast-forward security fixes → pull-transifex → tag → build-image → bump → [linear-release, deploy-issue, retarget-prs] → notify → [publish]
+# Pipeline: determine version → fast-forward security fixes → determine version again → pull-transifex → tag → build-image → bump → [linear-release, deploy-issue, retarget-prs] → notify → [publish]
 on:
   workflow_dispatch:
     inputs:
@@ -56,7 +56,9 @@ jobs:
         echo "current_branch=$REF_NAME" >> "$GITHUB_OUTPUT"
 
 
-  version:
+  # The versions before security fixes are fast-forwarded, to validate the branch. The tip may move then: `version`
+  # below finds the versions again.
+  branch-version:
     if: ${{ github.repository == 'kobotoolbox/kpi' }}
     needs:
       - current-branch
@@ -72,7 +74,7 @@ jobs:
   # - Older branches require the `force` input
   validate:
     needs:
-      - version
+      - branch-version
     if: ${{ github.repository == 'kobotoolbox/kpi' && (!cancelled() && !failure() && inputs.force != true) }}
     runs-on: ubuntu-24.04
     steps:
@@ -82,8 +84,8 @@ jobs:
         fetch-tags: true
     - name: Check branch is latest or previous minor
       env:
-        NEXT_BRANCH: ${{ needs.version.outputs.next_branch }}
-        CURRENT_BRANCH: ${{ needs.version.outputs.current_branch }}
+        NEXT_BRANCH: ${{ needs.branch-version.outputs.next_branch }}
+        CURRENT_BRANCH: ${{ needs.branch-version.outputs.current_branch }}
       run: |
         LATEST=$(git branch -r --list 'origin/release/*' | sed 's|origin/||' | sort -V | tail -1 | xargs)
         if [[ "$NEXT_BRANCH" != "main" && "$NEXT_BRANCH" != "$LATEST" ]]; then
@@ -92,9 +94,9 @@ jobs:
         fi
 
     - name: Check latest minor is unreleased (when tagging previous)
-      if: ${{ needs.version.outputs.next_branch != 'main' }}
+      if: ${{ needs.branch-version.outputs.next_branch != 'main' }}
       env:
-        CURRENT_BRANCH: ${{ needs.version.outputs.current_branch }}
+        CURRENT_BRANCH: ${{ needs.branch-version.outputs.current_branch }}
       run: |
         LATEST=$(git branch -r --list 'origin/release/*' | sed 's|origin/||' | sort -V | tail -1 | xargs)
         LATEST_TAG=$(git tag --list --sort=-version:refname "${LATEST#release/}*" | head -1)
@@ -107,8 +109,8 @@ jobs:
 
     - name: Check merge-forward is not broken
       env:
-        CURRENT_BRANCH: ${{ needs.version.outputs.current_branch }}
-        PREV_BRANCH: ${{ needs.version.outputs.prev_branch }}
+        CURRENT_BRANCH: ${{ needs.branch-version.outputs.current_branch }}
+        PREV_BRANCH: ${{ needs.branch-version.outputs.prev_branch }}
       run: |
         if [[ -z "$PREV_BRANCH" ]] || ! git rev-parse "origin/$PREV_BRANCH" &>/dev/null; then
           echo "::notice::No previous branch to check."
@@ -130,7 +132,7 @@ jobs:
   # Public logs: show counts only, never commit titles (no `set -x`).
   fast-forward-security-fixes:
     needs:
-      - version
+      - branch-version
       - validate
     if: ${{ github.repository == 'kobotoolbox/kpi' && !cancelled() && !failure() }}
     runs-on: ubuntu-24.04
@@ -148,7 +150,7 @@ jobs:
       env:
         PRIVATE_URL: https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/kobotoolbox/kpi-private.git
         GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        BRANCH: ${{ needs.version.outputs.current_branch }}
+        BRANCH: ${{ needs.branch-version.outputs.current_branch }}
       run: |
         set -euo pipefail
         git remote add private "$PRIVATE_URL"
@@ -190,6 +192,18 @@ jobs:
         count=$(git rev-list --count "$pub..$priv")
         git push -q origin "$priv:refs/heads/$BRANCH"
         echo "Fast-forwarded $count commits on $BRANCH."
+
+
+  # Found again after the fast-forward: if the branch tip had its latest tag, the fixes need a new one.
+  version:
+    if: ${{ github.repository == 'kobotoolbox/kpi' && !cancelled() && !failure() }}
+    needs:
+      - current-branch
+      - fast-forward-security-fixes
+    secrets: inherit
+    uses: './.github/workflows/find-releases.yml'
+    with:
+      current_branch: ${{ needs.current-branch.outputs.current_branch }}
 
 
   # Pull translations and commit if changed, before tagging.
@@ -689,6 +703,7 @@ jobs:
   on-failure:
     needs:
       - resolve-actor
+      - branch-version
       - version
       - validate
       - fast-forward-security-fixes
@@ -700,9 +715,9 @@ jobs:
       - linear-release
       - deploy-issue
       - retarget-prs
-    if: ${{ github.repository == 'kobotoolbox/kpi' && (!cancelled() && (needs.version.result == 'failure' || needs.validate.result == 'failure' || needs.fast-forward-security-fixes.result == 'failure' || needs.pull-transifex.result == 'failure' || needs.tag.result == 'failure' || needs.changelog.result == 'failure' || needs.build-image.result == 'failure' || needs.bump.result == 'failure' || needs.linear-release.result == 'failure' || needs.deploy-issue.result == 'failure' || needs.retarget-prs.result == 'failure')) }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' && (!cancelled() && (needs.branch-version.result == 'failure' || needs.version.result == 'failure' || needs.validate.result == 'failure' || needs.fast-forward-security-fixes.result == 'failure' || needs.pull-transifex.result == 'failure' || needs.tag.result == 'failure' || needs.changelog.result == 'failure' || needs.build-image.result == 'failure' || needs.bump.result == 'failure' || needs.linear-release.result == 'failure' || needs.deploy-issue.result == 'failure' || needs.retarget-prs.result == 'failure')) }}
     secrets: inherit
     uses: './.github/workflows/zulip.yml'
     with:
-      topic: "${{ needs.version.outputs.current_minor }} release"
-      content: ":warning: [run #${{github.run_number}}](${{github.server_url}}/${{github.repository}}/actions/runs/${{github.run_id}}) release pipeline failed for `${{ needs.version.outputs.current_patch }}`. ${{ needs.resolve-actor.outputs.mention || '@*devs*' }} please investigate."
+      topic: "${{ needs.branch-version.outputs.current_minor }} release"
+      content: ":warning: [run #${{github.run_number}}](${{github.server_url}}/${{github.repository}}/actions/runs/${{github.run_id}}) release pipeline failed for `${{ needs.version.outputs.current_patch || needs.branch-version.outputs.current_patch }}`. ${{ needs.resolve-actor.outputs.mention || '@*devs*' }} please investigate."
