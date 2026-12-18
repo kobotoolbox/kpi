@@ -7,7 +7,8 @@ from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.internal.flows.login import AUTHENTICATION_METHODS_SESSION_KEY
 from allauth.account.models import EmailAddress
 from allauth.core.exceptions import ImmediateHttpResponse
-from allauth.core.internal.httpkit import is_headless_request
+from allauth.core.internal.httpkit import is_headless_request, render_url
+from allauth.headless import app_settings as allauth_headless_settings
 from allauth.headless.adapter import DefaultHeadlessAdapter
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from allauth.socialaccount.adapter import get_adapter as get_socialaccount_adapter
@@ -22,6 +23,7 @@ from django.core.exceptions import MultipleObjectsReturned
 from django.db import transaction
 from django.http import HttpResponseRedirect
 from django.shortcuts import resolve_url
+from django.urls import get_script_prefix
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as t
 
@@ -486,12 +488,22 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
 class HeadlessAdapter(DefaultHeadlessAdapter):
     """
     Adds `has_validated_password` to the user payload returned by the allauth
-    session endpoint, so the frontend can read it there instead of `/me`
+    session endpoint, so the frontend can read it there instead of `/me`, and
+    keeps the links to the frontend's screens under the app's root
     """
 
     # allauth asks for the dataclass on every serialization, so build it once
     # rather than on each authentication response
     _user_dataclass = None
+
+    def get_frontend_url(self, urlname, **kwargs):
+        # allauth only adds the host, which drops `KPI_PREFIX`
+        path = allauth_headless_settings.FRONTEND_URLS.get(urlname)
+        if path is None:
+            return super().get_frontend_url(urlname, **kwargs)
+        return render_url(
+            self.request, get_script_prefix() + path.removeprefix('/'), **kwargs
+        )
 
     def get_user_dataclass(self):
         # Override `get_user_dataclass()` and `user_as_dataclass()` rather than

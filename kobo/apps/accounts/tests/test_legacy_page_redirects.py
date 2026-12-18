@@ -10,7 +10,7 @@ from ddt import data, ddt, unpack
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
-from django.urls import resolve, reverse
+from django.urls import resolve, reverse, set_script_prefix
 from rest_framework import status
 
 from kobo.urls import ALLAUTH_PAGE_REDIRECTS
@@ -68,6 +68,26 @@ class LegacyPageRedirectTestCase(TestCase):
     )
     @unpack
     def test_page_redirects_to_its_screen(self, url, location):
+        response = self.client.get(url)
+
+        assert response.status_code == status.HTTP_302_FOUND
+        assert response['Location'] == location
+
+    @data(
+        ('/accounts/login/', '/kpi/#/auth/login'),
+        (
+            '/accounts/password/reset/key/2s-cbx3-4a1b2c3d4e5f/',
+            '/kpi/#/auth/password/reset/key/2s-cbx3-4a1b2c3d4e5f',
+        ),
+        ('/accounts/register/', '/kpi/#/auth/signup'),
+        ('/accounts/social/provisioning/', '/kpi/#/auth/provider/provisioning'),
+    )
+    @unpack
+    def test_page_redirects_under_kpi_prefix(self, url, location):
+        # As uWSGI's mount at `KPI_PREFIX` does; the test client doesn't set it
+        set_script_prefix('/kpi/')
+        self.addCleanup(set_script_prefix, '/')
+
         response = self.client.get(url)
 
         assert response.status_code == status.HTTP_302_FOUND
