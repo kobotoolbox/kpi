@@ -811,8 +811,7 @@ class OrganizationMemberViewSet(viewsets.ModelViewSet):
                 queryset = sorted(
                     queryset,
                     key=lambda row: (
-                        row.model_type != '0_organization_user'
-                        or row.role != 'owner',
+                        row.model_type != '0_organization_user' or row.role != 'owner',
                         row.model_type,
                         row.ordering_date,
                     ),

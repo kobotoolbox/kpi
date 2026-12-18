@@ -628,10 +628,17 @@ class OrganizationMemberAPITestCase(BaseOrganizationAssetApiTestCase):
         OrganizationOwner.objects.filter(organization=self.organization).update(
             organization_user=new_owner_org_user
         )
-        # Give the new owner the newest `created` timestamp (simulating a
-        # member who joined later becoming owner after an ownership transfer).
+        # Set explicit join dates where the new owner is newest and the regular
+        # member joined before the former owner.
+        now = timezone.now()
+        OrganizationUser.objects.filter(
+            organization=self.organization, user=self.member_user
+        ).update(created=now - timedelta(days=2))
+        OrganizationUser.objects.filter(
+            organization=self.organization, user=self.owner_user
+        ).update(created=now - timedelta(days=1))
         OrganizationUser.objects.filter(pk=new_owner_org_user.pk).update(
-            created=timezone.now() + timedelta(days=1)
+            created=now + timedelta(days=1)
         )
         self._create_invite(self.admin_user)
 
@@ -640,22 +647,21 @@ class OrganizationMemberAPITestCase(BaseOrganizationAssetApiTestCase):
         assert response.status_code == status.HTTP_200_OK
 
         results = response.data['results']
-        assert results[0]['user__username'] == self.admin_user.username
+        assert [r['user__username'] for r in results[:3]] == [
+            self.admin_user.username,
+            self.member_user.username,
+            self.owner_user.username,
+        ]
         assert results[0]['role'] == ORG_OWNER_ROLE
+        assert len(results[3:]) == 2
+        assert all(r['user__username'] is None for r in results[3:])
 
-        # Non-owner active members follow in join-date order, then pending invites.
-        other_members = [r for r in results[1:] if r['user__username'] is not None]
-        pending_invites = [r for r in results[1:] if r['user__username'] is None]
-        assert len(other_members) == 2
-        assert len(pending_invites) == 2
-        assert results[1:3] == other_members
-        assert results[3:] == pending_invites
-
-        # Paginated first page starts with owner; second page does not repeat them.
+        # Paginated first page starts with owner; second page starts with the
+        # earliest non-owner member.
         page_1 = self.client.get(f'{self.list_url}?limit=1&start=0')
         assert page_1.status_code == status.HTTP_200_OK
         assert page_1.data['results'][0]['user__username'] == self.admin_user.username
 
         page_2 = self.client.get(f'{self.list_url}?limit=1&start=1')
         assert page_2.status_code == status.HTTP_200_OK
-        assert page_2.data['results'][0]['user__username'] != self.admin_user.username
+        assert page_2.data['results'][0]['user__username'] == self.member_user.username
