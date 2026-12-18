@@ -1,8 +1,11 @@
+from datetime import timedelta
+
 from allauth.mfa.models import Authenticator
 from allauth.socialaccount.models import SocialAccount
 from ddt import data, ddt, unpack
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 
 from kobo.apps.kobo_auth.shortcuts import User
@@ -10,6 +13,8 @@ from kobo.apps.organizations.constants import ORG_OWNER_ROLE
 from kobo.apps.organizations.models import (
     OrganizationInvitation,
     OrganizationInviteStatusChoices,
+    OrganizationOwner,
+    OrganizationUser,
 )
 from kobo.apps.organizations.tests.test_organizations_api import (
     BaseOrganizationAssetApiTestCase,
@@ -615,3 +620,42 @@ class OrganizationMemberAPITestCase(BaseOrganizationAssetApiTestCase):
         response = self.client.get(f'{self.list_url}?q=nonexistentuser')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data['results']), 0)
+
+    def test_default_ordering_places_owner_first_regardless_of_join_date(self):
+        new_owner_org_user = OrganizationUser.objects.get(
+            organization=self.organization, user=self.admin_user
+        )
+        OrganizationOwner.objects.filter(organization=self.organization).update(
+            organization_user=new_owner_org_user
+        )
+        # Give the new owner the newest `created` timestamp (simulating a
+        # member who joined later becoming owner after an ownership transfer).
+        OrganizationUser.objects.filter(pk=new_owner_org_user.pk).update(
+            created=timezone.now() + timedelta(days=1)
+        )
+        self._create_invite(self.admin_user)
+
+        self.client.force_login(self.admin_user)
+        response = self.client.get(self.list_url)
+        assert response.status_code == status.HTTP_200_OK
+
+        results = response.data['results']
+        assert results[0]['user__username'] == self.admin_user.username
+        assert results[0]['role'] == ORG_OWNER_ROLE
+
+        # Non-owner active members follow in join-date order, then pending invites.
+        other_members = [r for r in results[1:] if r['user__username'] is not None]
+        pending_invites = [r for r in results[1:] if r['user__username'] is None]
+        assert len(other_members) == 2
+        assert len(pending_invites) == 2
+        assert results[1:3] == other_members
+        assert results[3:] == pending_invites
+
+        # Paginated first page starts with owner; second page does not repeat them.
+        page_1 = self.client.get(f'{self.list_url}?limit=1&start=0')
+        assert page_1.status_code == status.HTTP_200_OK
+        assert page_1.data['results'][0]['user__username'] == self.admin_user.username
+
+        page_2 = self.client.get(f'{self.list_url}?limit=1&start=1')
+        assert page_2.status_code == status.HTTP_200_OK
+        assert page_2.data['results'][0]['user__username'] != self.admin_user.username
