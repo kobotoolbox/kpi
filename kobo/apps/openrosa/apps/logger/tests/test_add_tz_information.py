@@ -6,7 +6,7 @@ from django.core.management import call_command
 from django.db.migrations.recorder import MigrationRecorder
 from django.test import TestCase, override_settings
 
-from kobo.apps.openrosa.apps.logger.management.commands.add_tz_information_to_submission_times import (  # noqa
+from kobo.apps.openrosa.apps.logger.management.commands.add_tz_information_to_submission_times import (  # noqa: E501
     execute_mongo_query,
 )
 from kobo.apps.openrosa.apps.logger.models import Instance, XForm
@@ -87,7 +87,7 @@ class TestAddTzInformation(TestCase):
         )
         instance_pks = [mock_submission['_id'] for mock_submission in mock_submissions]
         with patch(
-            'kobo.apps.openrosa.apps.logger.management.commands.add_tz_information_to_submission_times.execute_mongo_query'  # noqa
+            'kobo.apps.openrosa.apps.logger.management.commands.add_tz_information_to_submission_times.execute_mongo_query'  # noqa: E501
         ) as mock_execute_mongo_query:
             call_command(
                 'add_tz_information_to_submission_times', xform=self.xform.id_string

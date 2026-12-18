@@ -1,4 +1,3 @@
-# coding: utf-8
 import django.contrib.gis.db.models.fields
 import jsonfield.fields
 import taggit.managers

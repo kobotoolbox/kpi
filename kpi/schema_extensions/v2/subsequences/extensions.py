@@ -156,12 +156,12 @@ class SubsequenceParamsFieldExtension(
 
 
 class SubsequenceResponseParamsFieldExtension(SubsequenceParamsFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.subsequences.fields.AdvancedFeatureResponseParamsField'  # noqa
+    target_class = 'kpi.schema_extensions.v2.subsequences.fields.AdvancedFeatureResponseParamsField'  # noqa: E501
     prefix = 'Response'
 
 
 class SubsequenceCreateResponseParamsFieldExtension(SubsequenceParamsFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.subsequences.fields.AdvancedFeatureCreateResponseParamsField'  # noqa
+    target_class = 'kpi.schema_extensions.v2.subsequences.fields.AdvancedFeatureCreateResponseParamsField'  # noqa: E501
     prefix = 'CreateResponse'
 
     def _get_qual_defs(self):
@@ -173,7 +173,7 @@ class SubsequenceCreateResponseParamsFieldExtension(SubsequenceParamsFieldExtens
 
 
 class SubsequenceRequestParamsFieldExtension(SubsequenceParamsFieldExtension):
-    target_class = 'kpi.schema_extensions.v2.subsequences.fields.AdvancedFeatureRequestParamsField'  # noqa
+    target_class = 'kpi.schema_extensions.v2.subsequences.fields.AdvancedFeatureRequestParamsField'  # noqa: E501
     prefix = 'Request'
 
     def _get_qual_defs(self):

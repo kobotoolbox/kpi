@@ -88,7 +88,7 @@ class GravatarFieldExtension(OpenApiSerializerFieldExtension):
         return {
             'type': 'string',
             'format': 'uri',
-            'example': 'https://www.gravatar.com/avatar/5a9aec55090975e64e0f6b0a29110a5f?s=40',  # noqa
+            'example': 'https://www.gravatar.com/avatar/5a9aec55090975e64e0f6b0a29110a5f?s=40',  # noqa: E501
         }
 
 

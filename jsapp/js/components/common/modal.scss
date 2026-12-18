@@ -142,23 +142,6 @@ $z-modal-x: 10;
   }
 }
 
-// NOTE: Subheader element is weirdly positioned because it is inside a padded
-// containter but has to appear as if it was outside of it.
-// Unfortunately we can't rely on `overflow: hidden` being there, so negative
-// margins hack isn't good enough. Other hacks are no good too.
-.modal__subheader {
-  background: colors.$kobo-gray-200;
-  padding: 20px 30px;
-  margin: -30px -30px 20px;
-  color: colors.$kobo-gray-700;
-
-  i {
-    margin: 5px 10px 10px 3px;
-    font-size: 24px;
-    float: left;
-  }
-}
-
 .modal__footer {
   padding: 0 30px 30px;
   margin-top: 20px;
@@ -179,13 +162,6 @@ $z-modal-x: 10;
   button:not(:first-of-type) {
     margin-left: 10px;
   }
-}
-
-.modal__hr {
-  margin: 20px -30px;
-  border: 0;
-  background-color: colors.$kobo-gray-300;
-  height: 1px;
 }
 
 // -----------------------------------------------------------------------------
@@ -568,45 +544,6 @@ $modal-custom-header-height: 60px;
         margin: 3px;
       }
     }
-  }
-}
-
-// Tab button - styles were copied from the deprecated `mdl-button`
-.legacy-modal-tab-button {
-  text-decoration: none;
-  text-align: center;
-  font-weight: normal;
-  font-size: variables.$base-font-size;
-  letter-spacing: 0;
-  margin: 0;
-  border: none;
-  vertical-align: middle;
-  background: transparent;
-  position: relative;
-  display: inline-block;
-  overflow: hidden;
-  cursor: pointer;
-  color: colors.$kobo-white;
-  opacity: 0.7;
-  border-radius: 0;
-  border-bottom: 2px solid transparent;
-  text-transform: uppercase;
-  height: 50px;
-  line-height: 50px;
-  padding: 0 32px;
-
-  &::-moz-focus-inner {
-    border: 0;
-  }
-
-  &:hover {
-    opacity: 1;
-    color: colors.$kobo-white;
-  }
-
-  &.legacy-modal-tab-button--active {
-    opacity: 1;
-    border-bottom: 2px solid white;
   }
 }
 

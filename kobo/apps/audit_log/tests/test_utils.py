@@ -2,7 +2,7 @@ import pytest
 from django.conf import settings
 from django.test import TestCase, override_settings
 
-import kpi.tests.utils.baker_generators  # noqa F401
+import kpi.tests.utils.baker_generators  # noqa: F401
 from kobo.apps.audit_log.utils import get_max_lookback_days
 from kobo.apps.kobo_auth.shortcuts import User
 from kpi.utils.object_permission import get_anonymous_user

@@ -10,7 +10,4 @@
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
 
-/**
- * Describes the current discount applied to this subscription, if there is one. When billing, a discount applied to a subscription overrides a discount applied on a customer-wide basis.
- */
 export type SubscriptionDiscount = unknown | null

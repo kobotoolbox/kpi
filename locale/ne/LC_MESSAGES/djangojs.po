@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: KoboToolbox\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 10:30+0000\n"
+"POT-Creation-Date: 2026-12-14 15:30+0000\n"
 "PO-Revision-Date: 2016-03-14 19:56+0000\n"
 "Last-Translator: Jackie <jackie@kobotoolbox.org>, 2024\n"
 "Language-Team: Nepali (http://app.transifex.com/kobotoolbox/kobotoolbox/language/ne/)\n"
@@ -20,15 +20,15 @@ msgstr ""
 "Language: ne\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: jsapp/js/UniversalTable/UniversalTableCore.tsx:371
+#: jsapp/js/UniversalTable/UniversalTableCore.tsx:375
 msgid "There is no data to display."
 msgstr ""
 
-#: jsapp/js/UniversalTable/UniversalTableCore.tsx:422
+#: jsapp/js/UniversalTable/UniversalTableCore.tsx:426
 msgid "Page ##current_page## of ##total_pages##"
 msgstr ""
 
-#: jsapp/js/UniversalTable/UniversalTableCore.tsx:453
+#: jsapp/js/UniversalTable/UniversalTableCore.tsx:457
 msgid "##number## rows"
 msgstr ""
 
@@ -116,9 +116,9 @@ msgstr ""
 #: jsapp/js/formbuild/containers/KoboMatrix.tsx:360
 #: jsapp/js/formbuild/containers/KoboMatrix.tsx:562
 #: jsapp/js/formbuild/containers/KoboMatrix.tsx:583 jsapp/js/mixins.tsx:124
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:391
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:441
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:481
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:370
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:419
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:459
 #: jsapp/js/project/FormLanguagesManager/LanguageForm.tsx:117
 #: jsapp/js/projects/projectsTable/bulkActions/BulkDeleteModal.tsx:93
 msgid "Cancel"
@@ -1457,7 +1457,7 @@ msgstr "मेटाउने?"
 #: jsapp/js/components/submissions/tableBulkOptions.tsx:267
 #: jsapp/js/formbuild/containers/KoboMatrix.tsx:562
 #: jsapp/js/formbuild/containers/KoboMatrix.tsx:583
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:445
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:423
 #: jsapp/js/projects/projectsTable/bulkActions/BulkDeleteModal.tsx:102
 #: jsapp/js/projects/projectsTable/projectQuickActionsEmpty.tsx:41
 msgid "Delete"
@@ -1814,8 +1814,8 @@ msgstr ""
 
 #: jsapp/js/auth/ActivateAccountRoute/ActivateAccountRoute.tsx:151
 #: jsapp/js/components/common/openKoboConfirmModal.tsx:13
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:411
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:485
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:389
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:463
 msgid "Confirm"
 msgstr "पुष्टि गर्नुहोस्"
 
@@ -3291,7 +3291,7 @@ msgstr "टोकन सम्बन्धी समस्याहरु"
 #: jsapp/js/components/modalForms/bulkEditSubmissionsForm.js:402
 #: jsapp/js/components/processing/SingleProcessingContent/TabTranscript/TranscriptEdit/Editor.tsx:190
 #: jsapp/js/components/processing/SingleProcessingContent/TabTranslations/TranslationEdit/Editor.tsx:193
-#: jsapp/js/project/FormLanguagesManager/TranslationsEditor.tsx:133
+#: jsapp/js/project/FormLanguagesManager/TranslationsEditor.tsx:117
 #: jsapp/js/project/ProjectSettings/components/BackButton.tsx:16
 msgid "Back"
 msgstr "पछाडी"
@@ -3747,7 +3747,7 @@ msgstr "सार्ने काम असफल।"
 #: jsapp/js/components/library/LibraryUploadModal/LibraryUploadModal.tsx:260
 #: jsapp/js/components/processing/SingleProcessingContent/TabTranscript/TranscriptCreate/StepCreateAutomated.tsx:162
 #: jsapp/js/components/processing/SingleProcessingContent/TabTranslations/TranslationAdd/StepCreateAutomated.tsx:229
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:411
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:389
 #: jsapp/js/project/FormLanguagesManager/openFormLanguagesModal.tsx:20
 msgid "Close"
 msgstr "बन्द गर्नुहोस्"
@@ -5724,7 +5724,7 @@ msgstr "कुनै समूह छैन"
 #: jsapp/js/components/reports/reportStyleSettings.component.tsx:185
 #: jsapp/js/components/submissions/submissionModal.tsx:103
 #: jsapp/js/project/FormLanding/index.tsx:612
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:470
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:448
 #: jsapp/js/project/FormSummary/FormSummaryProjectInfo.tsx:186
 msgid "Unnamed language"
 msgstr "अज्ञात भाषा"
@@ -6535,7 +6535,7 @@ msgid "transcript"
 msgstr "ट्रान्सक्रिप्ट"
 
 #: jsapp/js/components/submissions/tableUtils.ts:125
-#: jsapp/js/project/FormLanguagesManager/TranslationsEditor.tsx:61
+#: jsapp/js/project/FormLanguagesManager/TranslationsEditor.tsx:49
 msgid "translation"
 msgstr "अनुवाद"
 
@@ -7458,46 +7458,46 @@ msgstr ""
 msgid "If you want to make these changes public, you must deploy this form."
 msgstr ""
 
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:127
 #: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:130
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:133
 msgid "Failed to update translations"
 msgstr ""
 
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:270
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:262
 msgid "Translation index mismatch. Cannot delete language."
 msgstr "अनुवाद अनुक्रमणिका बेमेल। भाषा मेटाउन सकिँदैन।"
 
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:298
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:290
 msgid "Cannot set an unnamed language as the default language."
 msgstr ""
 
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:376
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:355
 msgid "Go back?"
 msgstr ""
 
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:376
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:355
 msgid "Close Translations Table?"
 msgstr "अनुवाद टेबल बन्द गर्ने हो ?"
 
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:387
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:366
 msgid "You will lose all unsaved changes."
 msgstr "तपाईंले बचत नभएका परिवर्तनहरु गुमाउनहुनेछ।"
 
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:421
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:399
 msgid "Delete language?"
 msgstr "भाषा मेटाउने हो?"
 
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:432
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:410
 msgid ""
 "Are you sure you want to delete this language? This action is not "
 "reversible."
 msgstr "के तपाईं यो भाषा मेटाउने कुरामा निश्चित हुनुहुन्छ? यो कार्य उल्टाउन मिल्दैन।"
 
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:455
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:433
 msgid "Change default language?"
 msgstr "पूर्वनिर्धारित भाषा परिवर्तन गर्ने हो?"
 
-#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:467
+#: jsapp/js/project/FormLanguagesManager/FormLanguagesManager.tsx:445
 msgid ""
 "Are you sure you would like to set ##lang## as the default language for this"
 " form?"
@@ -7587,7 +7587,7 @@ msgid "Make default"
 msgstr ""
 
 #: jsapp/js/project/FormLanguagesManager/LanguagesEditor.tsx:125
-#: jsapp/js/project/FormLanguagesManager/TranslationsEditor.tsx:70
+#: jsapp/js/project/FormLanguagesManager/TranslationsEditor.tsx:58
 msgid "Edit language"
 msgstr ""
 
@@ -7608,11 +7608,11 @@ msgstr ""
 msgid "Add a new language"
 msgstr ""
 
-#: jsapp/js/project/FormLanguagesManager/TranslationsEditor.tsx:51
+#: jsapp/js/project/FormLanguagesManager/TranslationsEditor.tsx:39
 msgid "Original string"
 msgstr "सुरुको स्ट्रिङ"
 
-#: jsapp/js/project/FormLanguagesManager/TranslationsEditor.tsx:61
+#: jsapp/js/project/FormLanguagesManager/TranslationsEditor.tsx:49
 msgid "updated text"
 msgstr "अद्यावधिक गरिएको पाठ"
 
@@ -8273,7 +8273,7 @@ msgstr ""
 msgid "##seconds## seconds"
 msgstr ""
 
-#: jsapp/js/utils.ts:719
+#: jsapp/js/utils.ts:725
 msgid "please check your connection and try again."
 msgstr ""
 

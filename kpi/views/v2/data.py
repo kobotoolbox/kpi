@@ -232,11 +232,11 @@ class DataViewSet(
     - duplicate             → POST /api/v2/asset_usage/{uid_asset}/data/duplicate  # noqa
     - list                  → GET /api/v2/asset_usage/{uid_asset}/data
     - retrieve              → GET /api/v2/asset_usage/{uid_asset}/data/{id}
-    - validation_status     → GET /api/v2/asset_usage/{uid_asset}/data/{id}/validation_status  # noqa
-    - validation_status     → DELETE /api/v2/asset_usage/{uid_asset}/data/{id}/validation_status  # noqa
-    - validation_status     → PATCH /api/v2/asset_usage/{uid_asset}/data/{id}/validation_status  # noqa
-    - validation_statuses   → DELETE /api/v2/asset_usage/{uid_asset}/data/{id}/validation_statuses  # noqa
-    - validation_statuses   → PATCH /api/v2/asset_usage/{uid_asset}/data/{id}/validation_statuses  # noqa
+    - validation_status     → GET /api/v2/asset_usage/{uid_asset}/data/{id}/validation_status  # noqa: E501
+    - validation_status     → DELETE /api/v2/asset_usage/{uid_asset}/data/{id}/validation_status  # noqa: E501
+    - validation_status     → PATCH /api/v2/asset_usage/{uid_asset}/data/{id}/validation_status  # noqa: E501
+    - validation_statuses   → DELETE /api/v2/asset_usage/{uid_asset}/data/{id}/validation_statuses  # noqa: E501
+    - validation_statuses   → PATCH /api/v2/asset_usage/{uid_asset}/data/{id}/validation_statuses  # noqa: E501
     - enketo_edit           → GET /api/v2/assets/{uid_asset}/data/{id}/edit/
     - enketo_edit           → GET /api/v2/assets/{uid_asset}/data/{id}/enketo/edit/
     - enketo_edit           → GET /api/v2/assets/{uid_asset}/data/{id}/enketo/redirect/edit/

@@ -50,6 +50,16 @@ export const isSupplementVersionAutomatic = (
   return 'status' in SupplementVersion._data
 }
 
+/** Every automatic transcription action ID the API knows (one per service, e.g. Google, Gemini). */
+export type AutomaticTranscriptionAction = Extract<ActionEnum, `automatic_${string}_transcription`>
+
+/**
+ * Checks if given action ID belongs to an automatic transcription service, whichever one it is.
+ */
+export const isAutomaticTranscriptionAction = (actionId: string): actionId is AutomaticTranscriptionAction => {
+  return /^automatic_.+_transcription$/.test(actionId)
+}
+
 /**
  * Sort function for TransxVersionItem objects by date created (newest first).
  *
@@ -65,10 +75,9 @@ export const TransxVersionSortFunction = (a: TransxVersionItem, b: TransxVersion
  * Returns all transcript versions (both manual and automatic) for given question
  */
 export const getAllTranscriptVersions = (supplementData: DataSupplementResponse, xpath: string) => {
-  return [
-    ...(supplementData[xpath]?.manual_transcription?._versions || []),
-    ...(supplementData[xpath]?.automatic_google_transcription?._versions || []),
-  ]
+  return getAllTranscriptsFromSupplementData(supplementData, xpath).flatMap<TranscriptVersionItem>(
+    (transcript) => transcript._versions,
+  )
 }
 
 /**
@@ -155,10 +164,26 @@ export const getManualTranscriptsFromSupplementData = (
 export const getAutomaticTranscriptsFromSupplementData = (
   supplementData: DataSupplementResponse,
   xpath: string,
-): Array<[string, SupplementalDataAutomaticTranscription]> => {
+): Array<[AutomaticTranscriptionAction, SupplementalDataAutomaticTranscription]> => {
   return Object.entries(supplementData[xpath] || {}).filter(([key, _value]) =>
-    key.match(/^automatic_.+_transcription$/),
-  ) as Array<[string, SupplementalDataAutomaticTranscription]>
+    isAutomaticTranscriptionAction(key),
+  ) as Array<[AutomaticTranscriptionAction, SupplementalDataAutomaticTranscription]>
+}
+
+/**
+ * Finds which automatic transcription service made given version. Accepting or deleting an automatic transcript has to
+ * be sent to that same service's action.
+ *
+ * @returns The action ID, or undefined if the version is not an automatic transcript of this field
+ */
+export const getAutomaticTranscriptionActionForVersion = (
+  supplementData: DataSupplementResponse,
+  xpath: string,
+  transcriptVersion: TranscriptVersionItem,
+): AutomaticTranscriptionAction | undefined => {
+  return getAutomaticTranscriptsFromSupplementData(supplementData, xpath).find(([, transcript]) =>
+    transcript._versions.some((version) => version._uuid === transcriptVersion._uuid),
+  )?.[0]
 }
 
 /**

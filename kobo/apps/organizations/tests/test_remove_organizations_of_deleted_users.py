@@ -9,7 +9,7 @@ from kobo.apps.organizations.models import (
     OrganizationUser,
 )
 
-job = import_module('kobo.apps.long_running_migrations.jobs.0017_remove_organizations_of_deleted_users')  # noqa
+job = import_module('kobo.apps.long_running_migrations.jobs.0017_remove_organizations_of_deleted_users')  # noqa: E501
 
 
 class TestRemoveOrganizationsOfDeletedUsers(TestCase):

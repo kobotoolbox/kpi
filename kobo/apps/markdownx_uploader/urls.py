@@ -1,6 +1,6 @@
-from django.contrib.auth.decorators import user_passes_test
 from django.urls import re_path
 
+from kpi.utils.permissions import user_passes_test_or_403
 from .views import (
     MarkdownxUploaderFileContentView,
     MarkdownxUploaderImageUploadView,
@@ -9,7 +9,7 @@ from .views import (
 urlpatterns = [
     re_path(
         r'^image-upload/',
-        user_passes_test(lambda u: u.is_superuser)(
+        user_passes_test_or_403(lambda user: user.is_superuser)(
             MarkdownxUploaderImageUploadView.as_view()
         ),
         name='markdownx-uploader-image-upload'

@@ -43,11 +43,11 @@ class TestGoogleTranslate(TestCase):
         mock_storage_client.bucket = MagicMock()
 
         with patch(
-            'kobo.apps.subsequences.integrations.google.google_translate.google_credentials_from_constance_config',  # noqa
+            'kobo.apps.subsequences.integrations.google.google_translate.google_credentials_from_constance_config',  # noqa: E501
             return_value={},
         ):
             with patch(
-                'kobo.apps.subsequences.integrations.google.base.google_credentials_from_constance_config',  # noqa
+                'kobo.apps.subsequences.integrations.google.base.google_credentials_from_constance_config',  # noqa: E501
                 return_value={},
             ):
                 with patch(
@@ -55,7 +55,7 @@ class TestGoogleTranslate(TestCase):
                     return_value=mock_storage_client,
                 ):
                     with patch(
-                        'kobo.apps.subsequences.integrations.google.google_translate.translate.TranslationServiceClient',  # noqa
+                        'kobo.apps.subsequences.integrations.google.google_translate.translate.TranslationServiceClient',  # noqa: E501
                         return_value=MagicMock(),
                     ):
                         return GoogleTranslationService(
@@ -398,7 +398,7 @@ class TestGoogleTranslate(TestCase):
                 service, '_get_translation_language_code', return_value='fr'
             ):
                 with patch(
-                    'kobo.apps.subsequences.integrations.google.google_translate.apps.get_model',  # noqa
+                    'kobo.apps.subsequences.integrations.google.google_translate.apps.get_model',  # noqa: E501
                     side_effect=LookupError(),
                 ):
                     with patch.object(service, 'update_counters'):
@@ -479,7 +479,7 @@ class TestGoogleTranslate(TestCase):
                 service, '_get_translation_language_code', return_value='fr'
             ):
                 with patch(
-                    'kobo.apps.subsequences.integrations.google.google_translate.require_service_quota',  # noqa
+                    'kobo.apps.subsequences.integrations.google.google_translate.require_service_quota',  # noqa: E501
                     side_effect=ServiceRateLimitExceeded(
                         'translate_v3_translate_text',
                         retry_after=1,

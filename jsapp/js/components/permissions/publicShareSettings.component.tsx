@@ -1,12 +1,12 @@
-import { Checkbox, Stack } from '@mantine/core'
-import React from 'react'
-import { actions } from '#/actions'
+import { FocusTrap, Group, Stack, Switch, Text } from '@mantine/core'
+import { useDisclosure, useId } from '@mantine/hooks'
+import ButtonNew from '#/components/common/ButtonNew'
+import ModalNew from '#/components/common/ModalNew'
 import TextInput from '#/components/common/TextInput'
 import { ROOT_URL } from '#/constants'
 import type { PermissionResponse } from '#/dataInterface'
-import { ANON_USERNAME_URL } from '#/users/utils'
-import permConfig from './permConfig'
-import type { PermissionCodename } from './permConstants'
+import { KOBO_NESTED_MODAL_PROPS } from '#/theme/kobo/Modal'
+import { usePublicPermToggle } from './usePublicPermToggle'
 
 interface PublicShareSettingsProps {
   publicPerms: PermissionResponse[]
@@ -14,51 +14,93 @@ interface PublicShareSettingsProps {
   userCanShare: boolean
 }
 
-class PublicShareSettings extends React.Component<PublicShareSettingsProps> {
-  togglePerms(permCodename: PermissionCodename) {
-    const permissionUrl = permConfig.getPermissionByCodename(permCodename)?.url
-    const permission = this.props.publicPerms.find((perm) => perm.permission === permissionUrl)
+/** Public access switches. Making submissions public asks for confirmation first. */
+export default function PublicShareSettings({ publicPerms, assetUid, userCanShare }: PublicShareSettingsProps) {
+  const [isConfirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure()
+  const { hasPublicPerm, isSaving, togglePublicPerm } = usePublicPermToggle(assetUid, publicPerms)
+  const publicDataLabelId = useId()
+  const publicDataDescriptionId = useId()
 
-    if (permission) {
-      actions.permissions.removeAssetPermission(this.props.assetUid, permission.url, undefined, undefined, undefined)
+  const anonCanView = hasPublicPerm('view_asset')
+  const anonCanViewData = hasPublicPerm('view_submissions')
+
+  const onPublicDataChange = () => {
+    if (isSaving) {
+      return
+    }
+    // Only making data public needs confirming
+    if (anonCanViewData) {
+      togglePublicPerm('view_submissions')
     } else {
-      actions.permissions.assignAssetPermission(this.props.assetUid, {
-        user: ANON_USERNAME_URL,
-        permission: permissionUrl,
-      })
+      openConfirm()
     }
   }
 
-  render() {
-    const uid = this.props.assetUid
-    const url = `${ROOT_URL}/#/forms/${uid}`
-
-    const anonCanViewPermUrl = permConfig.getPermissionByCodename('view_asset')?.url
-    const anonCanViewDataPermUrl = permConfig.getPermissionByCodename('view_submissions')?.url
-
-    const anonCanView = Boolean(this.props.publicPerms.find((perm) => perm.permission === anonCanViewPermUrl))
-    const anonCanViewData = Boolean(this.props.publicPerms.find((perm) => perm.permission === anonCanViewDataPermUrl))
-
-    return (
-      <Stack gap='sm'>
-        <Checkbox
-          checked={anonCanView}
-          disabled={!this.props.userCanShare}
-          onChange={() => this.togglePerms('view_asset')}
-          label={t('Anyone can view this form')}
-        />
-
-        <Checkbox
-          checked={anonCanViewData}
-          disabled={!this.props.userCanShare}
-          onChange={() => this.togglePerms('view_submissions')}
-          label={t('Anyone can view submissions made to this form')}
-        />
-
-        {anonCanView && <TextInput label={t('Shareable link')} readOnly value={url} />}
-      </Stack>
-    )
+  const confirmMakeDataPublic = () => {
+    closeConfirm()
+    togglePublicPerm('view_submissions')
   }
-}
 
-export default PublicShareSettings
+  // Switches stay enabled while saving, as disabling the focused one drops keyboard focus to `<body>`
+  return (
+    <Stack gap='sm'>
+      <Switch
+        checked={anonCanView}
+        disabled={!userCanShare}
+        aria-busy={isSaving}
+        onChange={() => togglePublicPerm('view_asset')}
+        label={t('Anyone can view this form')}
+      />
+
+      <Switch
+        checked={anonCanViewData}
+        disabled={!userCanShare}
+        aria-busy={isSaving}
+        onChange={onPublicDataChange}
+        // Mantine puts the description inside the `<label>`, so it would join the name. Switch doesn't pass `attributes`
+        // on, hence the ids on spans.
+        aria-labelledby={publicDataLabelId}
+        aria-describedby={publicDataDescriptionId}
+        label={<span id={publicDataLabelId}>{t('Anyone can view submissions made to this form')}</span>}
+        description={
+          <span id={publicDataDescriptionId}>
+            {t(
+              'Anyone with the link can view or download all submissions to this project without signing in. Do not enable this if your data includes sensitive information.',
+            )}
+          </span>
+        }
+      />
+
+      {anonCanView && <TextInput label={t('Shareable link')} readOnly value={`${ROOT_URL}/#/forms/${assetUid}`} />}
+
+      <ModalNew
+        opened={isConfirmOpened}
+        onClose={closeConfirm}
+        title={t('Make submission data public?')}
+        size='sm'
+        {...KOBO_NESTED_MODAL_PROPS}
+      >
+        {/* We don't want "x" button to get focus (see https://mantine.dev/core/modal/#initial-focus) */}
+        <FocusTrap.InitialFocus />
+
+        <Stack>
+          <Text>
+            {t(
+              'Anyone with the link will be able to view and download all submissions to this project, including media attachments, without signing in.',
+            )}
+          </Text>
+
+          <Group justify='flex-end'>
+            <ButtonNew size='md' variant='outline' onClick={closeConfirm}>
+              {t('Cancel')}
+            </ButtonNew>
+
+            <ButtonNew size='md' variant='danger' onClick={confirmMakeDataPublic}>
+              {t('Make public')}
+            </ButtonNew>
+          </Group>
+        </Stack>
+      </ModalNew>
+    </Stack>
+  )
+}

@@ -389,6 +389,11 @@ const meta: Meta<typeof DataTableWrapper> = {
     },
   },
   decorators: [withRouter, queryClientDecorator, fixedHeightDecorator, setAssetHashDecorator],
+  // Every story: settings live in `localStorage`, and a page reload skips the teardown
+  beforeEach: () => {
+    resetTableSettings()
+    return resetTableSettings
+  },
   // No global loaders - use per-story loader for asset isolation. With global loader stories stop working and I already
   // spent too much time debugging this.
 }
@@ -441,11 +446,18 @@ function getHeaderCell(canvasElement: HTMLElement, columnLabel: string, classNam
   return headerCell!
 }
 
+/** A column rebuild remounts the header cells and closes an open menu, so we reopen it until the item shows. */
 async function clickColumnMenuItem(canvasElement: HTMLElement, columnLabel: string, itemName: string) {
-  const headerCell = await waitFor(() => getHeaderCell(canvasElement, columnLabel))
-  await userEvent.click(headerCell.querySelector('.table-column-sort-dropdown-trigger-button')!)
-  // Mantine renders the menu in a portal, outside of the canvas.
-  await userEvent.click(await within(document.body).findByRole('menuitem', { name: itemName }))
+  await waitFor(async () => {
+    const trigger = getHeaderCell(canvasElement, columnLabel).querySelector<HTMLElement>(
+      '.table-column-sort-dropdown-trigger-button',
+    )!
+    if (trigger.getAttribute('aria-expanded') !== 'true') {
+      await userEvent.click(trigger)
+    }
+    // The menu is in a portal, outside the canvas. A synchronous find and click leaves no gap for a rebuild.
+    within(document.body).getByRole('menuitem', { name: itemName }).click()
+  })
 }
 
 /** Sorting fetches sorted submissions, while freezing only rebuilds the columns. */
@@ -457,8 +469,6 @@ export const SettingsChanges: Story = {
   },
   beforeEach: () => {
     onSubmissionsRequest.mockClear()
-    resetTableSettings()
-    return resetTableSettings
   },
   play: async ({ canvasElement }) => {
     const column = 'Record a sound'
@@ -477,10 +487,6 @@ export const SettingsChanges: Story = {
 /** Hiding a column keeps the other ones visible. */
 export const HideColumn: Story = {
   ...Default,
-  beforeEach: () => {
-    resetTableSettings()
-    return resetTableSettings
-  },
   play: async ({ canvasElement }) => {
     await clickColumnMenuItem(canvasElement, 'Record a sound', 'Hide field')
     await waitFor(() => expect(within(canvasElement).queryByText('Record a sound')).not.toBeInTheDocument())

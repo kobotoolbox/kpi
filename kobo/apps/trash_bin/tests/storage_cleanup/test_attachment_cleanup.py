@@ -7,7 +7,6 @@ from constance.test import override_config
 from django.conf import settings
 from django.core.cache import cache
 from django.db import connection
-from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from rest_framework import status
@@ -18,6 +17,8 @@ from kobo.apps.openrosa.apps.logger.models.attachment import AttachmentDeleteSta
 from kobo.apps.organizations.constants import UsageType
 from kobo.apps.stripe.utils.import_management import requires_stripe
 from kobo.apps.trash_bin.constants import AUTO_DELETE_CURSOR_KEY
+from kobo.apps.trash_bin.models.attachment import AttachmentTrash
+from kobo.apps.trash_bin.models.base import TrashPriority
 from kobo.apps.trash_bin.tasks.attachment import (
     auto_delete_excess_attachments,
     schedule_auto_attachment_cleanup_for_users,
@@ -78,7 +79,7 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
             }
         }
         with patch(
-            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
             return_value=mock_balances,
         ):
             auto_delete_excess_attachments(self.owner.pk)
@@ -102,13 +103,17 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
             },
         }
         with patch(
-            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
             return_value=mock_balances,
         ):
             auto_delete_excess_attachments(self.owner.pk)
 
         # Attachment should be soft-deleted
         self.assertFalse(Attachment.objects.filter(pk=self.attachment.pk).exists())
+
+        # The system trashed it, so the purgers delete it after what people trashed
+        attachment_trash = AttachmentTrash.objects.get(attachment_id=self.attachment.pk)
+        assert attachment_trash.priority == TrashPriority.SYSTEM
 
         # API should now return `is_deleted=True` for this attachment
         self.client.force_login(self.owner)
@@ -153,7 +158,7 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
             },
         }
         with patch(
-            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
             return_value=mock_balances,
         ):
             auto_delete_excess_attachments(self.owner.pk)
@@ -170,7 +175,7 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
 
         # Re-run the task and ensure no further deletions
         with patch(
-            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
             return_value={
                 UsageType.STORAGE_BYTES: {
                     'effective_limit': limit_bytes,
@@ -221,8 +226,9 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
     @pytest.mark.skipif(
         not settings.STRIPE_ENABLED, reason='Requires stripe functionality'
     )
-    @override_config(AUTO_DELETE_ATTACHMENTS=True)
-    @override_settings(AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=2)
+    @override_config(
+        AUTO_DELETE_ATTACHMENTS=True, AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=2
+    )
     def test_schedule_cleanup_rotates_users(self):
         """
         Test that each run queues the next users, and starts over from the
@@ -239,8 +245,9 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
     @pytest.mark.skipif(
         not settings.STRIPE_ENABLED, reason='Requires stripe functionality'
     )
-    @override_config(AUTO_DELETE_ATTACHMENTS=True)
-    @override_settings(AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=2)
+    @override_config(
+        AUTO_DELETE_ATTACHMENTS=True, AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=2
+    )
     def test_schedule_cleanup_starts_over_when_cursor_is_past_the_end(self):
         """
         Test that the first users are queued when no counter is left after
@@ -255,8 +262,9 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
     @pytest.mark.skipif(
         not settings.STRIPE_ENABLED, reason='Requires stripe functionality'
     )
-    @override_config(AUTO_DELETE_ATTACHMENTS=True)
-    @override_settings(AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=20)
+    @override_config(
+        AUTO_DELETE_ATTACHMENTS=True, AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=20
+    )
     def test_schedule_cleanup_queues_every_user_when_fewer_than_per_run(self):
         """
         Test that every run queues all the users when there are fewer of them
@@ -277,7 +285,7 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
         nothing should be deleted
         """
         with patch(
-            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances'  # noqa
+            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances'  # noqa: E501
         ) as mock_usage:
             mock_usage.return_value = {}
 
@@ -338,8 +346,9 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
     @pytest.mark.skipif(
         not settings.STRIPE_ENABLED, reason='Requires stripe functionality'
     )
-    @override_config(AUTO_DELETE_ATTACHMENTS=True)
-    @override_settings(AUTO_DELETE_ATTACHMENTS_MAX_PER_USER=2)
+    @override_config(
+        AUTO_DELETE_ATTACHMENTS=True, AUTO_DELETE_ATTACHMENTS_MAX_PER_USER=2
+    )
     def test_auto_delete_excess_attachments_respects_max_per_user(self):
         """
         Test that no more than `AUTO_DELETE_ATTACHMENTS_MAX_PER_USER`
@@ -429,7 +438,7 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
         }
 
         with patch(
-            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
             side_effect=[over_quota_balances, under_quota_balances],
         ):
             auto_delete_excess_attachments(self.owner.pk)
@@ -445,8 +454,9 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
     @pytest.mark.skipif(
         not settings.STRIPE_ENABLED, reason='Requires stripe functionality'
     )
-    @override_config(AUTO_DELETE_ATTACHMENTS=True)
-    @override_settings(AUTO_DELETE_ATTACHMENTS_MAX_PER_USER=2)
+    @override_config(
+        AUTO_DELETE_ATTACHMENTS=True, AUTO_DELETE_ATTACHMENTS_MAX_PER_USER=2
+    )
     def test_auto_delete_excess_attachments_skips_attachments_without_project(self):
         """
         Test that the oldest attachments, when they have no project, do not
@@ -488,8 +498,9 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
     @pytest.mark.skipif(
         not settings.STRIPE_ENABLED, reason='Requires stripe functionality'
     )
-    @override_config(AUTO_DELETE_ATTACHMENTS=True)
-    @override_settings(AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=3)
+    @override_config(
+        AUTO_DELETE_ATTACHMENTS=True, AUTO_DELETE_ATTACHMENTS_USERS_PER_RUN=3
+    )
     def test_schedule_cleanup_keeps_users_left_out_when_queuing_fails(self):
         """
         Test that users whose task could not be queued are the first ones of
@@ -527,7 +538,7 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
         every attachment the task may trash is trashed
         """
         with patch(
-            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa
+            'kobo.apps.trash_bin.tasks.attachment.ServiceUsageCalculator.get_usage_balances',  # noqa: E501
             return_value={
                 UsageType.STORAGE_BYTES: {
                     'effective_limit': 1,
@@ -579,8 +590,8 @@ class AttachmentCleanupTestCase(BaseTestCase, AssetSubmissionTestMixin):
                 '_uuid': str(instance_uid),
                 '_attachments': [
                     {
-                        'download_url': f'http://testserver/{self.owner.username}/audio_conversion_test_clip.3gp',  # noqa
-                        'filename': f'{self.owner.username}/audio_conversion_test_clip.3gp',  # noqa
+                        'download_url': f'http://testserver/{self.owner.username}/audio_conversion_test_clip.3gp',  # noqa: E501
+                        'filename': f'{self.owner.username}/audio_conversion_test_clip.3gp',  # noqa: E501
                         'mimetype': 'video/3gpp',
                     },
                 ],

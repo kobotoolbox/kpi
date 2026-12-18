@@ -4,7 +4,6 @@ import React from 'react'
 
 import classNames from 'classnames'
 import bem from '#/bem'
-import Button from '#/components/common/button'
 import { KEY_CODES } from '#/constants'
 
 interface ModalPartialProps {
@@ -37,11 +36,6 @@ interface ModalProps {
   icon?: string
   small?: boolean
   large?: boolean
-  isDuplicated?: boolean
-  disableEscClose?: boolean
-  disableBackdropClose?: boolean
-  customModalHeader?: React.ReactNode
-  className?: string
 }
 
 /**
@@ -65,13 +59,13 @@ export default class Modal extends React.Component<ModalProps> {
   }
 
   escFunction(evt: KeyboardEvent) {
-    if (!this.props.disableEscClose && (evt.keyCode === KEY_CODES.ESC || evt.key === 'Escape')) {
+    if (evt.keyCode === KEY_CODES.ESC || evt.key === 'Escape') {
       this.props.onClose.call(evt)
     }
   }
 
   backdropClick(evt: TouchEvent) {
-    if (evt.currentTarget === evt.target && !this.props.disableBackdropClose) {
+    if (evt.currentTarget === evt.target) {
       this.props.onClose.call(evt)
     }
   }
@@ -92,15 +86,11 @@ export default class Modal extends React.Component<ModalProps> {
   }
 
   renderClose() {
-    if (this.props.isDuplicated) {
-      return <Button type='text' size='l' label={t('DONE')} onClick={this.props.onClose} />
-    } else {
-      return (
-        <a className='modal__x' type='button' onClick={this.props.onClose}>
-          <i className='k-icon k-icon-close' />
-        </a>
-      )
-    }
+    return (
+      <a className='modal__x' type='button' onClick={this.props.onClose}>
+        <i className='k-icon k-icon-close' />
+      </a>
+    )
   }
 
   render() {
@@ -111,7 +101,6 @@ export default class Modal extends React.Component<ModalProps> {
           aria-label={this.props.title}
           className={classNames(
             'modal',
-            this.props.className,
             this.props.open ? 'modal--open' : null,
             this.props.large ? 'modal--large' : null,
             this.props.icon ? 'modal--withicon' : null,
@@ -120,8 +109,7 @@ export default class Modal extends React.Component<ModalProps> {
           {this.props.icon && <i className={classNames('modal_icon', `modal_icon--${this.props.icon}`)} />}
           <bem.Modal__content>
             <bem.Modal__header>
-              {!this.props.customModalHeader && this.renderTitle()}
-              {this.props.customModalHeader}
+              {this.renderTitle()}
               {this.renderClose()}
             </bem.Modal__header>
             {this.props.children}

@@ -180,7 +180,7 @@ class DataCollectorAdmin(admin.ModelAdmin):
             enketo_url = f'{settings.ENKETO_URL}/x/{enketo_id.decode()}'
             items = (
                 items
-                + f'• <a href="{enketo_url}" target="_blank">{asset.name} (#{asset.uid})</a><br>'  # noqa
+                + f'• <a href="{enketo_url}" target="_blank">{asset.name} (#{asset.uid})</a><br>'  # noqa: E501
             )
 
         return mark_safe(items)

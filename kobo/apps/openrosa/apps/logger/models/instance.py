@@ -143,9 +143,10 @@ class Instance(AbstractTimeStampedModel):
         if self.xform and not self.xform.downloadable:
             raise FormInactiveError()
 
-        UserProfile = apps.get_model(
+        # Avoid circular imports
+        UserProfile = apps.get_model(  # noqa: N806
             'main', 'UserProfile'
-        )  # noqa - Avoid circular imports
+        )
         profile, created = UserProfile.objects.get_or_create(user=self.xform.user)
         if not created and profile.submissions_suspended or self.xform.pending_transfer:
             raise TemporarilyUnavailableError()

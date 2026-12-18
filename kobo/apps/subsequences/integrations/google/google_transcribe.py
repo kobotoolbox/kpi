@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import json
+import os
 import posixpath
 from concurrent.futures import TimeoutError
 from dataclasses import dataclass
+from tempfile import TemporaryDirectory
 from typing import Any, Union
 
 import constance
 from django.apps import apps
+from django.conf import settings
 from django.core.cache import cache
 from google.api_core import client_options
 from google.api_core.exceptions import (
@@ -28,16 +31,23 @@ from kobo.apps.languages.exceptions import LanguageNotSupported
 from kobo.apps.languages.models.transcription import TranscriptionService
 from kobo.apps.openrosa.apps.logger.models.attachment import Attachment
 from kobo.apps.organizations.constants import UsageType
+from kobo.celery import celery_app
 from kpi.exceptions import (
     AttachmentNotFoundException,
+    FFMpegException,
     InvalidXPathException,
     NotSupportedFormatException,
     SubmissionNotFoundException,
     XPathNotFoundException,
 )
 from kpi.utils.audio_duration import get_audio_duration
+from kpi.utils.ffmpeg import convert_to_flac
 from kpi.utils.log import logging
-from ...constants import CANCELLED_ERROR, GOOGLE_CACHE_TIMEOUT
+from ...constants import (
+    CANCELLED_ERROR,
+    GCS_UPLOAD_CHUNK_SIZE,
+    GOOGLE_CACHE_TIMEOUT,
+)
 from ...exceptions import (
     ChunkStorageError,
     ChunkStorageRefusedError,
@@ -158,10 +168,11 @@ class GoogleTranscriptionService(
         """
         Upload the whole file and submit its batch job, sent as `config` says
 
-        `source_lang` (`config.language_code`) places the file and the job's
-        results in storage
+        `content` is the converted file's path on disk and its duration in
+        seconds. `source_lang` (`config.language_code`) places the file and
+        the job's results in storage
         """
-        flac_content, duration = content
+        flac_path, duration = content
         input_path, output_prefix = self._get_batch_paths(xpath, source_lang)
 
         logging.info(
@@ -171,10 +182,25 @@ class GoogleTranscriptionService(
         # Check Redis bucket and halt locally if we are exceeding allowed requests
         require_service_quota(SPEECH_BATCH_RECOGNIZE_QUOTA)
         self._cleanup_batch_files(xpath, source_lang)
-        gcs_input_uri = self.store_file(flac_content, input_path)
+        self.bucket.blob(
+            input_path, chunk_size=GCS_UPLOAD_CHUNK_SIZE
+        ).upload_from_filename(flac_path, content_type='audio/flac')
+        gcs_input_uri = self._get_gcs_uri(input_path)
 
         operation = self._batch_recognize(gcs_input_uri, output_prefix, config)
-        return operation, int(duration.total_seconds())
+        return operation, int(duration)
+
+    def convert_audio_to_file(self, attachment: Attachment, output_path: str) -> float:
+        """
+        Convert the attachment to a FLAC file at `output_path`, and return its
+        duration in seconds, for a recording sent to Google whole
+        """
+
+        return convert_to_flac(
+            attachment.absolute_path,
+            output_path,
+            timeout=settings.TRANSCRIPTION_SILENCE_DETECT_TIMEOUT,
+        )
 
     @property
     def counter_name(self):
@@ -196,7 +222,9 @@ class GoogleTranscriptionService(
         `GoogleService.process_data()`
 
         A recording longer than `CHUNK_HARD_LIMIT_SECONDS` is transcribed in
-        chunks, see `ChunkedTranscriptionRun`. Any other goes to Google whole
+        chunks, see `ChunkedTranscriptionRun`. Any other goes to Google whole.
+        Either way a new job is only started in a Celery worker: a web request
+        answers `in_progress` and leaves it to the poll it schedules
 
         Returns:
         - `in_progress` while Google is still processing
@@ -293,6 +321,13 @@ class GoogleTranscriptionService(
 
         if is_long:
             return chunked_run.start(self, attachment, is_launch=is_launch)
+
+        if not celery_app.current_worker_task:
+            # Converting and uploading a recording can outlast the web server's
+            # request timeout, and a request killed midway leaves its run
+            # in progress with no poll to end it: the poll the launch schedules
+            # starts the job instead
+            return {'status': 'in_progress'}
         return self._start_operation(xpath, attachment, config, bulk_action_item)
 
     def _start_operation(
@@ -305,57 +340,68 @@ class GoogleTranscriptionService(
         """
         Convert the whole file, launch its Google batch job and wait for it up
         to `ASR_MT_GOOGLE_REQUEST_TIMEOUT`, so a short clip can come back
-        complete within the request
+        complete without waiting for the next poll
         """
-        converted_audio = self.get_converted_audio(attachment)
+        with TemporaryDirectory() as work_dir:
+            flac_path = os.path.join(work_dir, 'audio.flac')
+            try:
+                duration = self.convert_audio_to_file(attachment, flac_path)
+            except FFMpegException:
+                logging.exception(f'Could not convert the audio for {xpath=}')
+                return {
+                    'status': 'failed',
+                    'error': (
+                        'Transcription failed: the audio file could not be processed'
+                    ),
+                }
 
-        try:
-            # Launch a new batch job
-            operation, amount = self.begin_google_operation(
-                xpath,
-                source_lang=config.language_code,
-                target_lang=None,
-                content=converted_audio,
-                config=config,
-            )
-        except InvalidArgument as err:
-            logging.error(
-                f'Google API rejected transcription request for {xpath=}: {err}'
-            )
-            return {
-                'status': 'failed',
-                'error': f'Transcription failed with error {str(err)}',
-            }
-        except ServiceRateLimitExceeded as err:
-            logging.info(
-                'Deferred Google transcription start because project quota '
-                f'is exhausted for {xpath=}, '
-                f'retry_after={err.retry_after}'
-            )
-            raise
-        except ResourceExhausted as err:
-            retry_after = get_google_retry_after_seconds(err)
-            logging.warning(
-                'Google transcription quota was exhausted while starting '
-                f'{xpath=}, retry_after={retry_after}: {err}'
-            )
-            raise ServiceQuotaExceededError(retry_after=retry_after) from err
-        except (GoogleAPIError, GoogleCloudError) as err:
-            # Unable to reach Google to start the transcription job,
-            # return 'in_progress' to allow celery to retry
-            logging.error(
-                f'Google infrastructure error while starting transcription '
-                f'for {xpath=}: {err}'
-            )
-            return {'status': 'in_progress'}
-        except Exception as err:
-            self._clear_operation_reference(
-                xpath, config.language_code, bulk_action_item
-            )
-            return {
-                'status': 'failed',
-                'error': f'Transcription failed with error {str(err)}',
-            }
+            try:
+                # Launch a new batch job
+                operation, amount = self.begin_google_operation(
+                    xpath,
+                    source_lang=config.language_code,
+                    target_lang=None,
+                    content=(flac_path, duration),
+                    config=config,
+                )
+            except InvalidArgument as err:
+                logging.error(
+                    f'Google API rejected transcription request for {xpath=}: {err}'
+                )
+                return {
+                    'status': 'failed',
+                    'error': f'Transcription failed with error {str(err)}',
+                }
+            except ServiceRateLimitExceeded as err:
+                logging.info(
+                    'Deferred Google transcription start because project quota '
+                    f'is exhausted for {xpath=}, '
+                    f'retry_after={err.retry_after}'
+                )
+                raise
+            except ResourceExhausted as err:
+                retry_after = get_google_retry_after_seconds(err)
+                logging.warning(
+                    'Google transcription quota was exhausted while starting '
+                    f'{xpath=}, retry_after={retry_after}: {err}'
+                )
+                raise ServiceQuotaExceededError(retry_after=retry_after) from err
+            except (GoogleAPIError, GoogleCloudError) as err:
+                # Unable to reach Google to start the transcription job,
+                # return 'in_progress' to allow celery to retry
+                logging.error(
+                    f'Google infrastructure error while starting transcription '
+                    f'for {xpath=}: {err}'
+                )
+                return {'status': 'in_progress'}
+            except Exception as err:
+                self._clear_operation_reference(
+                    xpath, config.language_code, bulk_action_item
+                )
+                return {
+                    'status': 'failed',
+                    'error': f'Transcription failed with error {str(err)}',
+                }
 
         operation_name = operation.operation.name
         self.update_counters(amount)
@@ -576,9 +622,9 @@ class GoogleTranscriptionService(
             f'{index:03d}.flac',
         )
         try:
-            self.bucket.blob(destination_path).upload_from_filename(
-                local_path, content_type='audio/flac'
-            )
+            self.bucket.blob(
+                destination_path, chunk_size=GCS_UPLOAD_CHUNK_SIZE
+            ).upload_from_filename(local_path, content_type='audio/flac')
         except RetryError as err:
             # The client already retried what may pass (timeouts, lost
             # connections, 429 and 5xx responses) until its deadline, then

@@ -10,7 +10,7 @@ from kpi.fields import (
 )
 
 
-def HyperlinkedIdentityFieldWithSchemaField(  # noqa N802
+def HyperlinkedIdentityFieldWithSchemaField(  # noqa: N802
     schema_field=None, *args, **kwargs
 ):
     if schema_field is None:
@@ -23,7 +23,7 @@ def HyperlinkedIdentityFieldWithSchemaField(  # noqa N802
     return _DynamicField(*args, **kwargs)
 
 
-def JSONFieldWithSchemaField(schema_field=None, *args, **kwargs):  # noqa N802
+def JSONFieldWithSchemaField(schema_field=None, *args, **kwargs):  # noqa: N802
     if schema_field is None:
         raise ValueError('You must provide a `schema_field=` argument')
 
@@ -34,7 +34,7 @@ def JSONFieldWithSchemaField(schema_field=None, *args, **kwargs):  # noqa N802
     return _DynamicField(*args, **kwargs)
 
 
-def ListFieldWithSchemaField(schema_field=None, *args, **kwargs):  # noqa N802
+def ListFieldWithSchemaField(schema_field=None, *args, **kwargs):  # noqa: N802
     if schema_field is None:
         raise ValueError('You must provide a `schema_field=` argument')
 
@@ -45,7 +45,7 @@ def ListFieldWithSchemaField(schema_field=None, *args, **kwargs):  # noqa N802
     return _DynamicField(*args, **kwargs)
 
 
-def PaginatedApiFieldWithSchemaField(schema_field=None, *args, **kwargs):  # noqa N802
+def PaginatedApiFieldWithSchemaField(schema_field=None, *args, **kwargs):  # noqa: N802
     if schema_field is None:
         raise ValueError('You must provide a `schema_field=` argument')
 
@@ -56,7 +56,7 @@ def PaginatedApiFieldWithSchemaField(schema_field=None, *args, **kwargs):  # noq
     return _DynamicField(*args, **kwargs)
 
 
-def ReadOnlyFieldWithSchemaField(schema_field=None, *args, **kwargs):  # noqa N802
+def ReadOnlyFieldWithSchemaField(schema_field=None, *args, **kwargs):  # noqa: N802
     if schema_field is None:
         raise ValueError('You must provide a `schema_field=` argument')
 
@@ -67,7 +67,7 @@ def ReadOnlyFieldWithSchemaField(schema_field=None, *args, **kwargs):  # noqa N8
     return _DynamicField(*args, **kwargs)
 
 
-def RelativePrefixHyperlinkedRelatedFieldWithSchemaField(  # noqa N802
+def RelativePrefixHyperlinkedRelatedFieldWithSchemaField(  # noqa: N802
     schema_field=None, *args, **kwargs
 ):
     if schema_field is None:
@@ -85,7 +85,7 @@ class BinaryFileField(serializers.FileField):
     pass
 
 
-def WriteableJsonWithSchemaField(schema_field=None, *args, **kwargs):  # noqa N802
+def WriteableJsonWithSchemaField(schema_field=None, *args, **kwargs):  # noqa: N802
     if schema_field is None:
         raise ValueError('You must provide a `schema_field=` argument')
 

@@ -169,7 +169,7 @@ export default function SidebarFormsListCategory(props: SidebarFormsListCategory
                 <Link
                   key={asset.uid}
                   to={href}
-                  style={{ background: isActiveProject ? 'var(--mantine-color-gray-7)' : 'transparent' }}
+                  style={{ background: isActiveProject ? 'var(--mantine-color-gray-1)' : 'transparent' }}
                   className={styles.projectLink}
                 >
                   <Text fz='12' p='3 6'>

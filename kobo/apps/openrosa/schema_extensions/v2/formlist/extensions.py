@@ -10,7 +10,7 @@ from kpi.utils.schema_extensions.url_builder import build_url_type
 
 
 class OpenRosaFormListSerializerExtension(OpenApiSerializerExtension):
-    target_class = 'kobo.apps.openrosa.libs.serializers.xform_serializer.XFormListSerializer'  # noqa
+    target_class = 'kobo.apps.openrosa.libs.serializers.xform_serializer.XFormListSerializer'  # noqa: E501
 
     def map_serializer(self, auto_schema, direction):
         xform_schema = build_object_type(

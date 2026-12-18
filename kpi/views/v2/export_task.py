@@ -1,4 +1,3 @@
-# coding: utf-8
 import datetime
 
 from django.conf import settings
@@ -186,7 +185,7 @@ class ExportTaskViewSet(
                     )
                     return Response(
                         data={
-                            'error': f'Another export is already in progress. Please retry in'  # noqa E501
+                            'error': f'Another export is already in progress. Please retry in'  # noqa: E501
                             f' {retry_after} seconds'
                         },
                         status=status.HTTP_503_SERVICE_UNAVAILABLE,
