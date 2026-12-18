@@ -1,0 +1,8 @@
+.footer {
+  margin-top: 20px;
+  text-align: right;
+
+  button:not(:first-of-type) {
+    margin-left: 10px;
+  }
+}
