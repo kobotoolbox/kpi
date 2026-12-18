@@ -1373,9 +1373,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 # Additional processors
                 'kpi.context_processors.external_service_tokens',
-                'kpi.context_processors.email',
                 'kpi.context_processors.config',
-                'kpi.context_processors.django_settings',
                 'kpi.context_processors.kobocat',
             ],
             'debug': os.environ.get('TEMPLATE_DEBUG', 'False') == 'True',
@@ -2005,7 +2003,6 @@ ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = env.int(
     'ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS', 1
 )
 ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
-ACCOUNT_AUTHENTICATED_LOGIN_REDIRECTS = False
 # Accounts can share an email, so login stays username-only: allauth rejects
 # `email` in `ACCOUNT_LOGIN_METHODS` unless emails are unique
 ACCOUNT_UNIQUE_EMAIL = False

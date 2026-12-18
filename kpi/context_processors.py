@@ -13,21 +13,10 @@ def external_service_tokens(request):
     return out
 
 
-def email(request):
-    out = {}
-    # 'kpi_protocol' used in the activation_email.txt template
-    out['kpi_protocol'] = request.META.get('wsgi.url_scheme', 'http')
-    return out
-
-
 def kobocat(request):
     return {
         'koboform_url': settings.KOBOFORM_URL,
     }
-
-
-def django_settings(request):
-    return {'stripe_enabled': settings.STRIPE_ENABLED}
 
 
 class CombinedConfig:
