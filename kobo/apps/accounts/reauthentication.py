@@ -5,7 +5,9 @@ from allauth.account.authentication import get_authentication_records
 from allauth.account.internal.flows.reauthentication import (
     get_reauthentication_flows,
 )
+from allauth.mfa.base.internal.flows import check_rate_limit
 from allauth.mfa.utils import is_mfa_enabled
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext as t
 from rest_framework import serializers, status
 from rest_framework.authentication import (
@@ -154,19 +156,22 @@ def validate_stateless_reauthentication(request) -> None:
 
 def is_valid_mfa_code(user, code) -> bool:
     """
-    Validate a TOTP or recovery code, reusing the serializer that already backs
-    the MFA endpoints so that legacy migrated recovery codes keep working
+    Validate a TOTP or recovery code, including the recovery codes migrated
+    from the former 2FA system, under allauth's limit on failed attempts
     """
-    from kobo.apps.accounts.mfa.serializers import MfaCodeSerializer
-    from kobo.apps.accounts.mfa.utils import MFA_METHOD_NAME, user_has_active_mfa
+    from kobo.apps.accounts.mfa.utils import user_has_active_mfa, validate_mfa_code
 
     if not user_has_active_mfa(user):
         return False
 
-    serializer = MfaCodeSerializer(
-        data={'code': code}, context={'user': user, 'method': MFA_METHOD_NAME}
-    )
-    return serializer.is_valid()
+    try:
+        clear_rate_limit = check_rate_limit(user)
+    except DjangoValidationError:
+        return False
+    if not validate_mfa_code(user, code):
+        return False
+    clear_rate_limit()
+    return True
 
 
 def reauthentication_required_response(request) -> Response:
