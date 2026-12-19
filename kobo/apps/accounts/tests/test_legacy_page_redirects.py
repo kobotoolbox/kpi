@@ -24,6 +24,7 @@ class LegacyPageRedirectTestCase(TestCase):
     """
 
     @data(
+        ('/accounts/', '/#/auth/login'),
         ('/accounts/login/', '/#/auth/login'),
         ('/accounts/logout/', '/#/auth/login'),
         ('/accounts/inactive/', '/#/auth/login'),
@@ -109,7 +110,7 @@ class LegacyPageRedirectTestCase(TestCase):
         ('/accounts/oidc/my-idp/login/', '/#/auth/provider/my-idp/login'),
     )
     @unpack
-    def test_page_only_redirects_on_post(self, url, location):
+    def test_post_does_nothing_but_redirect(self, url, location):
         # Logging out goes through `/logout/`, and a single sign-on starts from
         # the frontend's screen, through allauth's headless `provider/redirect`
         user = get_user_model().objects.create_user(username='user', password=PASSWORD)

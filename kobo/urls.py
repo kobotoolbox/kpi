@@ -37,6 +37,7 @@ from kpi.views.v2.swagger_ui import ExtendedSwaggerUIView
 # serving, and the frontend screens replacing them. Links already sent by email
 # and old bookmarks keep working. Whatever the method, they only redirect
 LEGACY_PAGE_URLPATTERNS = [
+    path('', redirect_view('/#/auth/login')),
     path('login/', redirect_view('/#/auth/login')),
     path('logout/', redirect_view('/#/auth/login')),
     path('inactive/', redirect_view('/#/auth/login')),

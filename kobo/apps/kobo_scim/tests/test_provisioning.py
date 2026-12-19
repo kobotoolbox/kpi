@@ -14,6 +14,9 @@ from kobo.apps.accounts.adapter import SocialAccountAdapter
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.kobo_scim.models import IdentityProvider
 
+# Where the sign-in screen asks allauth to come back after the provider
+CALLBACK_URL = 'http://testserver/#/auth/provider/signup'
+
 
 class ScimProvisioningTestCase(TestCase):
     def setUp(self):
@@ -48,7 +51,7 @@ class ScimProvisioningTestCase(TestCase):
         self.assertIn('scim_pending_sociallogin', request.session)
         self.assertIn('scim_provisioning_start', request.session)
 
-    def test_first_time_login_with_existing_email_renders_error(self):
+    def test_first_time_login_with_existing_email_fails_on_the_frontend(self):
         User.objects.create_user(username='existing', email='user@example.com')
         sociallogin = self._build_login(email='user@example.com')
         request = self._build_request()
@@ -57,7 +60,12 @@ class ScimProvisioningTestCase(TestCase):
             self.adapter.pre_social_login(request, sociallogin)
 
         response = cm.exception.response
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        assert response.status_code == status.HTTP_302_FOUND
+        # allauth adds the error as a real query string, ahead of the hash route
+        assert response.url == (
+            'http://testserver/?error=email_taken&error_process=login'
+            '#/auth/provider/signup'
+        )
         self.assertNotIn('scim_pending_sociallogin', request.session)
         self.assertNotIn('scim_provisioning_start', request.session)
 
@@ -145,7 +153,7 @@ class ScimProvisioningTestCase(TestCase):
         data = response.json()
         self.assertTrue(data['ready'])
         self.assertFalse(data['expired'])
-        self.assertEqual(data['redirect_url'], '/')
+        assert data['redirect_url'] == CALLBACK_URL
         assert data['verification_email'] is None
 
         # User is logged in to the session
@@ -157,10 +165,7 @@ class ScimProvisioningTestCase(TestCase):
 
     @override_settings(SOCIALACCOUNT_EMAIL_VERIFICATION='mandatory')
     def test_provisioning_headless_w_mandatory_email_verification_returns_email(self):
-        # What the sign-in screen's provider redirect leaves in the state
-        callback_url = 'http://testserver/#/auth/provider/signup'
         sociallogin = self._build_login(uid='cleo-uid', email='cleo@example.com')
-        sociallogin.state.update({'headless': True, 'next': callback_url})
         cleo = User.objects.create_user(username='cleo', email='cleo@example.com')
         SocialAccount.objects.create(user=cleo, provider='keycloak', uid='cleo-uid')
 
@@ -174,7 +179,7 @@ class ScimProvisioningTestCase(TestCase):
         data = response.json()
         assert data['ready']
         # Headless logins go back to the callback, even with verification pending
-        assert data['redirect_url'] == callback_url
+        assert data['redirect_url'] == CALLBACK_URL
         assert data['verification_email'] == 'cleo@example.com'
         assert '_auth_user_id' not in self.client.session
 
@@ -206,7 +211,10 @@ class ScimProvisioningTestCase(TestCase):
         sociallogin = SocialLogin(
             user=user, account=account, provider=provider_instance
         )
-        sociallogin.state['process'] = AuthProcess.LOGIN
+        # What the sign-in screen's provider redirect leaves in the state
+        sociallogin.state.update(
+            {'process': AuthProcess.LOGIN, 'headless': True, 'next': CALLBACK_URL}
+        )
         return sociallogin
 
     def _build_request(self):
