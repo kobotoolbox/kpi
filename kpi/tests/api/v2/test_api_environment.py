@@ -118,6 +118,7 @@ class EnvironmentTests(BaseTestCase, RequiresStripeAPIKeyMixin):
                 'logo_url': None,
                 'supporting_image_url': None,
                 'supporting_text': markdownify(I18nUtils.get_sitewide_message()),
+                'signup_closed_message': None,
             },
         }
         if settings.STRIPE_ENABLED:
@@ -362,6 +363,38 @@ class EnvironmentTests(BaseTestCase, RequiresStripeAPIKeyMixin):
         response = self.client.get(self.url, format='json')
         assert response.status_code == status.HTTP_200_OK
         assert response.data['auth_configuration']['supporting_text'] == ''
+
+    def test_auth_configuration_signup_closed_message_is_rendered_html(self):
+        SitewideMessage.objects.create(
+            slug='signup_closed_message', body='Sign in with **SSO** instead'
+        )
+
+        response = self.client.get(self.url, format='json')
+        assert response.status_code == status.HTTP_200_OK
+        assert (
+            '<strong>SSO</strong>'
+            in response.data['auth_configuration']['signup_closed_message']
+        )
+
+    def test_auth_configuration_signup_closed_message_is_localized(self):
+        SitewideMessage.objects.create(
+            slug='signup_closed_message', body='Sign up is closed'
+        )
+        SitewideMessage.objects.create(
+            slug='signup_closed_message_fr', body='Les inscriptions sont closes'
+        )
+
+        response = self.client.get(self.url, format='json', HTTP_ACCEPT_LANGUAGE='fr')
+        assert response.status_code == status.HTTP_200_OK
+        assert (
+            'Les inscriptions sont closes'
+            in response.data['auth_configuration']['signup_closed_message']
+        )
+
+    def test_auth_configuration_signup_closed_message_is_null_when_unset(self):
+        response = self.client.get(self.url, format='json')
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['auth_configuration']['signup_closed_message'] is None
 
     @override_config(REGISTRATION_OPEN=False)
     def test_registration_open_is_exposed(self):

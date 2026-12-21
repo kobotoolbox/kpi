@@ -55,6 +55,14 @@ class AuthConfigurationSerializer(serializers.Serializer):
             'localized for the request language. Empty when unset'
         ),
     )
+    signup_closed_message = serializers.CharField(
+        allow_null=True,
+        help_text=(
+            'Rendered HTML shown instead of the default notice when '
+            'registration is closed, localized for the request language, or '
+            '`null` when unset'
+        ),
+    )
 
 
 class SocialAppSerializer(serializers.Serializer):
