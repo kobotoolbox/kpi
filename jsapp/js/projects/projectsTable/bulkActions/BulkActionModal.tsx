@@ -25,18 +25,20 @@ export function BulkActionModal({
   const onConfirmArchive = async () => {
     modals.updateModal({ modalId, withCloseButton: false, closeOnEscape: false, closeOnClickOutside: false })
 
-    try {
       // The generated request type omits the `payload` wrapper the backend serializer requires
       const data = { payload: { asset_uids: assetUids, action } } as unknown as AssetBulkRequest
 
-      const response = await bulkMutation.mutateAsync({ data })
-
-      notify(response.data.detail)
-    } finally {
+    bulkMutation.mutate(
+      { data },
+      {
+        onSuccess: (response) => notify(response.data.detail),
+        onSettled: () => {
       invalidateSidebarQueries(orgUid)
       customViewStore.fetchAssets()
       onRequestClose()
-    }
+        },
+      },
+    )
   }
 
   return (
