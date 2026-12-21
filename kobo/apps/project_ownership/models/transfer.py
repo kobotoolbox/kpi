@@ -22,7 +22,7 @@ from kpi.models.abstract_models import AbstractTimeStampedModel
 from kpi.utils.log import logging
 from ..exceptions import TransferAlreadyProcessedException
 from ..tasks import async_task, send_email_to_admins
-from ..utils import get_target_folder
+from ..utils import _recover_moved_file, get_target_folder
 from .choices import (
     InviteStatusChoices,
     TransferStatusChoices,
@@ -107,16 +107,28 @@ class Transfer(AbstractTimeStampedModel):
             self._update_invite_status()
 
     def transfer_project(self):
-        if self.status != TransferStatusChoices.PENDING:
-            raise TransferAlreadyProcessedException()
-
-        self.status = TransferStatusChoices.IN_PROGRESS
         new_owner = get_real_owner(self.invite.recipient)
+        # Keep the GLOBAL `PENDING -> IN_PROGRESS` transition inside the same
+        # transaction as ownership reassignment so a hard worker kill rolls
+        # back both instead of leaving `asset.owner` unchanged with `GLOBAL`
+        # stuck in `IN_PROGRESS`.
         success = False
+        already_processed = False
+        failed_recorded = False
+        missing_xform_error = None
         try:
-            if not self.asset.has_deployment:
-                _rewrite_mongo = False
-                with transaction.atomic():
+            with transaction.atomic():
+                global_status = self.statuses.select_for_update().get(
+                    status_type=TransferStatusTypeChoices.GLOBAL
+                )
+                if global_status.status != TransferStatusChoices.PENDING:
+                    already_processed = True
+                    raise TransferAlreadyProcessedException()
+
+                self.status = TransferStatusChoices.IN_PROGRESS
+
+                if not self.asset.has_deployment:
+                    _rewrite_mongo = False
                     self._reassign_project_permissions(update_deployment=False)
                     self._sent_in_app_messages()
                     # Draft projects do not have submissions or attachments to
@@ -130,61 +142,105 @@ class Transfer(AbstractTimeStampedModel):
                     )
                     # Update `is_excluded_from_projects_list` flag
                     self._update_project_exclusion_flag()
-            else:
-                _rewrite_mongo = True
-                with transaction.atomic():
+                else:
+                    _rewrite_mongo = True
                     with kc_transaction_atomic():
                         deployment = self.asset.deployment
                         try:
                             xform = deployment.xform
-                        except (InvalidXFormException, MissingXFormException):
+                        except InvalidXFormException:
+                            xform = self._recover_reassigned_xform(
+                                deployment, new_owner
+                            )
+                        except MissingXFormException:
+                            xform = None
+
+                        if xform is None:
                             id_string = deployment.xform_id_string
-                            self.status = (
-                                TransferStatusChoices.FAILED,
-                                f'Project `{self.asset.uid}` could not be transferred '
-                                f'because XForm `{id_string}` does not exist.',
+                            missing_xform_error = (
+                                f'Project `{self.asset.uid}` could not be '
+                                f'transferred because XForm `{id_string}` '
+                                'does not exist.'
                             )
-                            return
+                        else:
+                            with deployment.suspend_submissions():
+                                old_id_string = None
+                                if xform.id_string != deployment.xform_id_string:
+                                    # KoboCAT already reset `id_string` before
+                                    # KPI rolled back; re-sync KPI's metadata.
+                                    old_id_string = deployment.xform_id_string
+                                    backend_response = deployment.backend_response
+                                    backend_response['previous_id_string'] = (
+                                        old_id_string
+                                    )
+                                    backend_response['id_string'] = xform.id_string
+                                    deployment.store_data(
+                                        {'backend_response': backend_response}
+                                    )
+                                elif (
+                                    XForm.objects.filter(
+                                        id_string=xform.id_string,
+                                        user_id=new_owner.pk,
+                                    )
+                                    .exclude(pk=xform.pk)
+                                    .exists()
+                                ):
+                                    old_id_string = xform.id_string
+                                    deployment.reset_backend_response_id_string()
 
-                        with deployment.suspend_submissions():
-                            old_id_string = None
-                            if XForm.objects.filter(
-                                id_string=xform.id_string,
-                                user_id=new_owner.pk,
-                            ).exists():
-                                old_id_string = xform.id_string
-                                deployment.reset_backend_response_id_string()
+                                # Update counters
+                                deployment.transfer_counters_ownership(new_owner)
+                                previous_owner_username = self.asset.owner.username
+                                self._reassign_project_permissions(
+                                    update_deployment=True
+                                )
 
-                            # Update counters
-                            deployment.transfer_counters_ownership(new_owner)
-                            previous_owner_username = self.asset.owner.username
-                            self._reassign_project_permissions(
-                                update_deployment=True
+                            self._sent_in_app_messages()
+                            # Redis is not transactional: keep this last in the
+                            # KoboCAT transaction (committed first) so that a Redis
+                            # failure rolls back both databases.
+                            deployment.transfer_enketo_links(
+                                previous_owner_username, old_id_string
                             )
 
-                        self._sent_in_app_messages()
-                        # Redis is not transactional: keep this last in the
-                        # KoboCAT transaction (committed first) so that a Redis
-                        # failure rolls back both databases.
-                        deployment.transfer_enketo_links(
-                            previous_owner_username, old_id_string
+                    if missing_xform_error:
+                        self.status = (
+                            TransferStatusChoices.FAILED,
+                            missing_xform_error,
                         )
+                        success = True
+                        return
 
                     # Update `is_excluded_from_projects_list` flag
                     self._update_project_exclusion_flag()
 
-            # Do not delegate anything to Celery before the transaction has
-            # been validated. Otherwise, Celery could fetch outdated data.
-            transaction.on_commit(lambda: self._start_async_jobs(_rewrite_mongo))
-            success = True
+                success = True
+        except TransferAlreadyProcessedException:
+            already_processed = True
+            raise
+        except Exception as e:
+            logging.exception(
+                f'Error occurred while processing transfer {self.pk} '
+                f'(asset {self.asset.uid}): {e}'
+            )
+            self.status = (
+                TransferStatusChoices.FAILED,
+                f'Error occurred while processing transfer: '
+                f'{type(e).__name__}: {e}',
+            )
+            failed_recorded = True
+            raise
         finally:
-            if not success:
-                # We do not know which error has been raised, so no logs are
-                # saved. Sentry is our friend to find out what's going on.
+            if not success and not already_processed and not failed_recorded:
                 self.status = (
                     TransferStatusChoices.FAILED,
                     'Error occurred while processing transfer',
                 )
+
+        # Registered outside `try/except` so a broker error while publishing
+        # async jobs does not mark an already-committed transfer `FAILED`,
+        # allowing `task_restarter` to pick up any unpublished `PENDING` jobs.
+        transaction.on_commit(lambda: self._start_async_jobs(_rewrite_mongo))
 
     def _init_statuses(self):
         TransferStatus.objects.bulk_create(
@@ -217,12 +273,14 @@ class Transfer(AbstractTimeStampedModel):
             owner_perms += list(Asset.CALCULATED_PERMISSIONS)
             xform = self.asset.deployment.xform
             xform.user_id = new_owner.pk
-            if (
+            if not (xform.xls.name or '').startswith(f'{new_owner.username}/') and (
                 target_folder := get_target_folder(
                     old_owner.username, new_owner.username, xform.xls.name
                 )
             ):
-                xform.xls.move(target_folder)
+                old_xls_path = xform.xls.name
+                if not xform.xls.move(target_folder):
+                    _recover_moved_file(xform.xls, target_folder, old_xls_path)
 
             xform.save(update_fields=['user_id', 'xls'])
             backend_response = self.asset.deployment.backend_response
@@ -249,6 +307,35 @@ class Transfer(AbstractTimeStampedModel):
             self.asset.assign_perm(
                 self.invite.recipient, PERM_MANAGE_ASSET
             )
+
+    def _recover_reassigned_xform(self, deployment, new_owner):
+        """
+        Return the KoboCAT XForm if a previous attempt committed the KoboCAT
+        transaction before the outer KPI transaction rolled back.
+        """
+
+        form_id = deployment.backend_response.get('formid')
+        if not form_id:
+            return None
+
+        xform = (
+            XForm.all_objects.filter(pk=form_id, user_id=new_owner.pk)
+            .defer('xml', 'json')
+            .select_related('user')
+            .first()
+        )
+        if not xform:
+            return None
+
+        if xform.id_string not in (deployment.xform_id_string, self.asset.uid):
+            return None
+
+        deployment._xform = xform
+        logging.info(
+            f'Recovered already-reassigned KoboCAT XForm {xform.pk} '
+            f'for transfer {self.pk} (asset {self.asset.uid}).'
+        )
+        return xform
 
     def _sent_in_app_messages(self):
 
@@ -327,43 +414,62 @@ class Transfer(AbstractTimeStampedModel):
         )
         previous_status = invite.status
         is_complete = True
+        has_active_transfers = False
+        has_failed = False
 
         # One of the transfers has begun, mark the invite as `in_progress`
         if invite.status == InviteStatusChoices.PENDING:
             invite.status = InviteStatusChoices.IN_PROGRESS
 
         for transfer in invite.transfers.all():
-            if transfer.status == TransferStatusChoices.FAILED:
-                invite.status = InviteStatusChoices.FAILED
+            transfer_status = transfer.status
+            if transfer_status == TransferStatusChoices.FAILED:
+                has_failed = True
                 is_complete = False
-                break
-            elif transfer.status != TransferStatusChoices.SUCCESS:
+            elif transfer_status != TransferStatusChoices.SUCCESS:
                 is_complete = False
+                if transfer_status in (
+                    TransferStatusChoices.PENDING,
+                    TransferStatusChoices.IN_PROGRESS,
+                ):
+                    has_active_transfers = True
 
-        if is_complete:
+        if has_failed:
+            invite.status = InviteStatusChoices.FAILED
+        elif is_complete:
             invite.status = InviteStatusChoices.COMPLETE
+
+        should_finalize_org_transfer = (
+            invite.invite_type == InviteType.ORG_MEMBERSHIP
+            and not has_active_transfers
+            and invite.status
+            in (
+                InviteStatusChoices.COMPLETE,
+                InviteStatusChoices.FAILED,
+            )
+        )
 
         if previous_status != invite.status:
             invite.save(update_fields=['status', 'date_modified'])
             if invite.status == InviteStatusChoices.FAILED:
                 send_email_to_admins.delay(invite.uid)
 
-            if invite.invite_type == InviteType.ORG_MEMBERSHIP and invite.status in (
-                InviteStatusChoices.COMPLETE,
-                InviteStatusChoices.FAILED,
-            ):
-                sender_id = invite.sender_id
-                recipient_id = invite.recipient_id
-                transaction.on_commit(
-                    lambda: celery_app.send_task(
-                        'kobo.apps.organizations.tasks.finalize_org_ownership_transfer',
-                        args=(sender_id, recipient_id),
-                        queue='kpi_queue',
-                    )
-                )
-
             self.invite.status = invite.status
             self.invite.date_modified = invite.date_modified
+
+        if should_finalize_org_transfer and (
+            previous_status != invite.status
+            or invite.status == InviteStatusChoices.FAILED
+        ):
+            sender_id = invite.sender_id
+            recipient_id = invite.recipient_id
+            transaction.on_commit(
+                lambda: celery_app.send_task(
+                    'kobo.apps.organizations.tasks.finalize_org_ownership_transfer',
+                    args=(sender_id, recipient_id),
+                    queue='kpi_queue',
+                )
+            )
 
     def _update_project_exclusion_flag(self):
         """
