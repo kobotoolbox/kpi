@@ -1,11 +1,9 @@
-from datetime import timedelta
-
 from allauth.mfa.models import Authenticator
 from allauth.socialaccount.models import SocialAccount
 from ddt import data, ddt, unpack
 from django.test import override_settings
 from django.urls import reverse
-from django.utils import timezone
+from freezegun import freeze_time
 from rest_framework import status
 
 from kobo.apps.kobo_auth.shortcuts import User
@@ -622,46 +620,45 @@ class OrganizationMemberAPITestCase(BaseOrganizationAssetApiTestCase):
         self.assertEqual(len(response.data['results']), 0)
 
     def test_default_ordering_places_owner_first_regardless_of_join_date(self):
+        early_member = User.objects.create_user(
+            username='early_member', email='early@test.com'
+        )
+        new_owner = User.objects.create_user(
+            username='new_owner', email='new_owner@test.com'
+        )
+        with freeze_time('2020-01-01 00:00:00'):
+            self.organization.add_user(early_member, is_admin=False)
+        with freeze_time('2099-01-01 00:00:00'):
+            self.organization.add_user(new_owner, is_admin=True)
+
         new_owner_org_user = OrganizationUser.objects.get(
-            organization=self.organization, user=self.admin_user
+            organization=self.organization, user=new_owner
         )
         OrganizationOwner.objects.filter(organization=self.organization).update(
             organization_user=new_owner_org_user
         )
-        # Set explicit join dates where the new owner is newest and the regular
-        # member joined before the former owner.
-        now = timezone.now()
-        OrganizationUser.objects.filter(
-            organization=self.organization, user=self.member_user
-        ).update(created=now - timedelta(days=2))
-        OrganizationUser.objects.filter(
-            organization=self.organization, user=self.owner_user
-        ).update(created=now - timedelta(days=1))
-        OrganizationUser.objects.filter(pk=new_owner_org_user.pk).update(
-            created=now + timedelta(days=1)
-        )
-        self._create_invite(self.admin_user)
+        self._create_invite(new_owner)
 
-        self.client.force_login(self.admin_user)
+        self.client.force_login(new_owner)
         response = self.client.get(self.list_url)
         assert response.status_code == status.HTTP_200_OK
 
         results = response.data['results']
-        assert [r['user__username'] for r in results[:3]] == [
+        assert [r['user__username'] for r in results[:5]] == [
+            new_owner.username,
+            early_member.username,
+            self.owner_user.username,
             self.admin_user.username,
             self.member_user.username,
-            self.owner_user.username,
         ]
         assert results[0]['role'] == ORG_OWNER_ROLE
-        assert len(results[3:]) == 2
-        assert all(r['user__username'] is None for r in results[3:])
+        assert len(results[5:]) == 2
+        assert all(r['user__username'] is None for r in results[5:])
 
-        # Paginated first page starts with owner; second page starts with the
-        # earliest non-owner member.
         page_1 = self.client.get(f'{self.list_url}?limit=1&start=0')
         assert page_1.status_code == status.HTTP_200_OK
-        assert page_1.data['results'][0]['user__username'] == self.admin_user.username
+        assert page_1.data['results'][0]['user__username'] == new_owner.username
 
         page_2 = self.client.get(f'{self.list_url}?limit=1&start=1')
         assert page_2.status_code == status.HTTP_200_OK
-        assert page_2.data['results'][0]['user__username'] == self.member_user.username
+        assert page_2.data['results'][0]['user__username'] == early_member.username

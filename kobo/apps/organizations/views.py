@@ -84,6 +84,7 @@ from .constants import (
     INVITE_ALREADY_ACCEPTED_ERROR,
     INVITE_CANNOT_BE_RESENT_ERROR,
     INVITE_RESENT_TOO_QUICKLY_ERROR,
+    ORG_OWNER_ROLE,
     OWNER_REMOVAL_ERROR,
     OWNERSHIP_TRANSFER_IN_PROGRESS_MEMBER_REMOVAL_ERROR,
     TRANSFER_EXPIRED_ERROR,
@@ -811,7 +812,7 @@ class OrganizationMemberViewSet(viewsets.ModelViewSet):
                 queryset = sorted(
                     queryset,
                     key=lambda row: (
-                        row.model_type != '0_organization_user' or row.role != 'owner',
+                        row.role != ORG_OWNER_ROLE,
                         row.model_type,
                         row.ordering_date,
                     ),
