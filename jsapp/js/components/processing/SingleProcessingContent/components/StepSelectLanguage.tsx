@@ -114,7 +114,7 @@ export default function StepSelectLanguage({
 
   const isAutoEnabled = envStore.data.asr_mt_features_enabled
   // Only highlight languages when the automatic option can actually be used
-  const highlightedServiceType = disableAutomatic ? undefined : automaticServiceType
+  const canHighlight = !disableAutomatic
 
   return (
     <div className={cx(bodyStyles.root, bodyStyles.stepConfig)}>
@@ -128,7 +128,8 @@ export default function StepSelectLanguage({
             // The selected language only shows when it's an option, and it may not be one of the featured ones
             suggestedLanguages={sourceLanguage ? [sourceLanguage] : []}
             value={sourceLanguage}
-            automaticServiceType={highlightedServiceType}
+            serviceType={automaticServiceType}
+            highlightAutomatic={canHighlight}
             required
           />
         )}
@@ -141,7 +142,8 @@ export default function StepSelectLanguage({
           value={languageCode}
           required={textSource !== undefined}
           // The automatic button needs the source to be supported too
-          automaticServiceType={isSourceUnsupported ? undefined : highlightedServiceType}
+          serviceType={automaticServiceType}
+          highlightAutomatic={canHighlight && !isSourceUnsupported}
         />
       </Stack>
 

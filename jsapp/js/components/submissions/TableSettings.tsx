@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import ButtonNew from '#/components/common/ButtonNew'
 import { DATA_TABLE_SETTINGS } from '#/components/submissions/tableConstants'
 import { getShowGroupName, getShowHXLTags, getTranslationIndex } from '#/components/submissions/tableSettingsUtils'
-import tableStore, { useTableSettings } from '#/components/submissions/tableStore'
+import tableStore, { useTableSettingsQuery } from '#/components/submissions/tableStore'
 import type { AssetResponse, AssetTableSettings } from '#/dataInterface'
 
 interface TableSettingsProps {
@@ -22,7 +22,7 @@ interface TableSettingsOption {
  */
 export default function TableSettings(props: TableSettingsProps) {
   // Initial values only, the form doesn't follow later changes.
-  const tableSettings = useTableSettings()
+  const tableSettings = useTableSettingsQuery(props.asset.uid).data ?? {}
   const [showGroupName, setShowGroupName] = useState(() => getShowGroupName(tableSettings))
   const [showHXLTags, setShowHXLTags] = useState(() => getShowHXLTags(tableSettings))
   const [translationIndex, setTranslationIndex] = useState(() => getTranslationIndex(tableSettings))
@@ -73,7 +73,7 @@ export default function TableSettings(props: TableSettingsProps) {
 
   return (
     <Stack gap='md'>
-      <Box fz='sm'>{t('These settings only apply to you, in this browser.')}</Box>
+      <Box fz='sm'>{t('These settings only apply to you.')}</Box>
 
       <Radio.Group
         label={t('Column headers')}
