@@ -34,7 +34,7 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
   const isAllArchived = assets.every((asset) => asset.deployment_status === 'archived')
   const isAllDeployedStatus = assets.every((asset) => asset.deployment_status === 'deployed')
   const isMixedStatus = !isAllArchived && !isAllDeployedStatus
-  const includesDraftStatus = assets.some((asset) => asset.deployment_status === 'draft')
+  const includesDraftStatus = assets.filter((asset) => asset.deployment_status === 'draft')
 
   // Button is enabled for anyone who may see either the confirm or blocker modal.
   // Non-MMO: all selected assets must be deletable
@@ -75,18 +75,18 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
         />
       )}
       {/* Show tooltip, since drafts can't be archived/unarchived */}
-      {includesDraftStatus && (
+      {includesDraftStatus.length > 0 && (
         <Button
           isDisabled
           type='secondary'
           size='s'
           startIcon='archived'
-          tooltip={t('Draft project selected')}
+          tooltip={includesDraftStatus.length === 1 ? t('Draft project selected') : t('Draft projects selected')}
           tooltipPosition='right'
         />
       )}
       {/* Show tooltip, since only one status state should be selected */}
-      {isMixedStatus && !includesDraftStatus && (
+      {isMixedStatus && includesDraftStatus.length === 0 && (
         <Button
           isDisabled
           type='secondary'
