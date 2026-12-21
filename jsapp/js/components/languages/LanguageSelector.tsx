@@ -21,8 +21,10 @@ interface LanguageSelectorProps {
   disabled?: boolean
   required?: boolean
   nothingFoundMessage?: string
-  /** Marks languages that support this automatic service with an icon. */
-  automaticServiceType?: AutomaticServiceType
+  /** The service the language is being picked for; chooses the help article. */
+  serviceType?: AutomaticServiceType
+  /** Marks languages that support `serviceType` automatically with an icon. */
+  highlightAutomatic?: boolean
 }
 
 const MINIMUM_SEARCH_LENGTH = 2
@@ -65,13 +67,13 @@ const LanguageSelector = (props: LanguageSelectorProps) => {
     : []
 
   const knownLanguages = [...suggestedLanguages, ...languages]
-  const { automaticServiceType } = props
+  const highlightedServiceType = props.highlightAutomatic ? props.serviceType : undefined
   const automaticCodes = new Set(
     knownLanguages
-      .filter((lang) => automaticServiceType && hasAutomaticService(lang, automaticServiceType))
+      .filter((lang) => highlightedServiceType && hasAutomaticService(lang, highlightedServiceType))
       .map((lang) => lang.code),
   )
-  const automaticIcon = automaticServiceType && <AutomaticServiceIcon type={automaticServiceType} />
+  const automaticIcon = highlightedServiceType && <AutomaticServiceIcon type={highlightedServiceType} />
 
   // We memoize here for a slight performance improvement, but mainly it makes the logic to group the suggested and 'main'
   // languages easier to read
@@ -126,7 +128,7 @@ const LanguageSelector = (props: LanguageSelectorProps) => {
 
   const openSupportPage = () => {
     const supportUrl = getSupportUrl(
-      props.automaticServiceType === 'translation' ? 'translationLanguages' : 'transcriptionLanguages',
+      props.serviceType === 'translation' ? 'translationLanguages' : 'transcriptionLanguages',
     )
     if (supportUrl) {
       window.open(supportUrl, '_blank')
@@ -180,7 +182,9 @@ const LanguageSelector = (props: LanguageSelectorProps) => {
       )}
       // The input can't place the icon after its text, so it goes on the left. The empty span keeps that space reserved,
       // so the text doesn't shift when the icon comes and goes (e.g. while typing).
-      leftSection={automaticServiceType && (props.value && automaticCodes.has(props.value) ? automaticIcon : <span />)}
+      leftSection={
+        highlightedServiceType && (props.value && automaticCodes.has(props.value) ? automaticIcon : <span />)
+      }
       required={props.required}
       rightSection={isLoading ? <Loader size='xs' /> : undefined}
     />
