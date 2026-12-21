@@ -1,4 +1,3 @@
-# coding: utf-8
 import os
 
 from kobo.apps.openrosa.libs.permissions import assign_perm, remove_perm

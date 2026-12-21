@@ -146,18 +146,26 @@ async function fillForm(canvas: Canvas, overrides: Partial<typeof VALID_INPUT> =
 
 const submit = (canvas: Canvas) => userEvent.click(canvas.getByRole('button', { name: 'Continue' }))
 
-/** No supporting content configured - one column */
+/** No supporting content configured - one column, heading centred like the other auth screens */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
-    await waitForEnvironment(within(canvasElement))
+    const canvas = within(canvasElement)
+    await waitForEnvironment(canvas)
+
+    const heading = canvas.getByRole('heading', { level: 1, name: 'Create your account' })
+    expect(getComputedStyle(heading).textAlign).toBe('center')
   },
 }
 
-/** Supporting content - custom image and text - second column appears */
+/** Supporting content - custom image and text - second column appears, and the heading stays left-aligned */
 export const WithSupportingContent: Story = {
   parameters: { msw: { handlers: storyHandlers({ environment: supportingEnvironmentMock }) } },
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole('heading', { level: 2, name: /Example Organization/ })
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { level: 2, name: /Example Organization/ })
+
+    const heading = canvas.getByRole('heading', { level: 1, name: 'Create your account' })
+    expect(getComputedStyle(heading).textAlign).not.toBe('center')
   },
 }
 

@@ -1,4 +1,3 @@
-# coding: utf-8
 import re
 from xml.etree import ElementTree as ET
 

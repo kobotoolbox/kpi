@@ -1,8 +1,9 @@
-import { Stack, Text, Title } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useState } from 'react'
 import { FlowId } from '#/api/models/flowId'
 import { useAllauthBrowserV1Auth2faAuthenticatePost } from '#/api/react-query/authentication-allauth-headless'
+import AuthTitle from '#/auth/AuthContainer/AuthTitle'
 import InjectedHtml from '#/auth/AuthContainer/InjectedHtml'
 import { useAuthEnvironment } from '#/auth/AuthContainer/useAuthEnvironment'
 import { withAuthFieldError } from '#/auth/AuthFieldError'
@@ -48,9 +49,7 @@ function VerificationIssuesPanel({ helpText, supportEmail, onGoBack }: Verificat
   return (
     <Stack gap='xl'>
       <Stack gap='md'>
-        <Title order={1} size='h3' ta='center'>
-          {t('Verification issues')}
-        </Title>
+        <AuthTitle>{t('Verification issues')}</AuthTitle>
 
         {/* The server always sends its default, so the fixed copy is only for an admin who cleared the setting */}
         {helpText ? (
@@ -144,9 +143,7 @@ export default function MfaForm({ onOutcome, onGoBack, isGoingBack = false }: Mf
   return (
     <Stack gap='xl'>
       <Stack gap='md'>
-        <Title order={1} size='h3' ta='center'>
-          {t('Please enter your verification token or backup code')}
-        </Title>
+        <AuthTitle>{t('Please enter your verification token or backup code')}</AuthTitle>
 
         <Text>
           {t(

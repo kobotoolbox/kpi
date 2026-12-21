@@ -64,9 +64,6 @@ function _doesPermMatch(
   )
 }
 
-// NOTE: be aware of the fact that some of non-TypeScript code is passing
-// things that are not AssetResponse (probably due to how dmix mixin is used
-// - merging asset response directly into component state object)
 export function userCan(
   permName: PermissionCodename,
   asset?: AssetResponse | ProjectViewAsset,

@@ -1,4 +1,3 @@
-# coding: utf-8
 from kpi.utils.xml import strip_nodes
 from ..models.service_definition_interface import ServiceDefinitionInterface
 

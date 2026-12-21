@@ -19,8 +19,8 @@ export const MenuThemeKobo = Menu.extend({
   vars: (theme) => {
     return {
       dropdown: {
-        '--menu-item-hover': theme.colors.gray[8],
-        '--menu-item-color': theme.colors.gray[1],
+        '--menu-item-hover': theme.colors.gray[0],
+        '--menu-item-color': theme.colors.gray[8],
       },
     }
   },

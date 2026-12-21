@@ -21,9 +21,9 @@ interface RESTServiceLogStatusProps {
  * in the parent, which passes them in as the `onRetry` / `onShowInfo` callbacks.
  */
 export default function RESTServiceLogStatus({ log, isHookActive, onRetry, onShowInfo }: RESTServiceLogStatusProps) {
-  // Pick the label text and color based on the log's status. Colors use Kobo's
-  // theme palette (e.g. `teal.4`, `red.6`) rather than raw hex values.
-  let statusColor = 'gray.2'
+  // Pick the label text and color based on the log's status. Colors come from
+  // the theme rather than raw hex values.
+  let statusColor = 'gray.7'
   let statusLabel = ''
   if (log.status === HOOK_LOG_STATUSES.SUCCESS) {
     statusLabel = t('Success')
@@ -37,7 +37,7 @@ export default function RESTServiceLogStatus({ log, isHookActive, onRetry, onSho
     }
   }
   if (log.status === HOOK_LOG_STATUSES.FAILED) {
-    statusColor = 'red.6'
+    statusColor = 'var(--mantine-color-error)'
     statusLabel = t('Failed')
   }
   if (log.status === HOOK_LOG_STATUSES.PROCESSING) {

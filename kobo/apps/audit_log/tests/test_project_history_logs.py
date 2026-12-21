@@ -1899,7 +1899,7 @@ class TestProjectHistoryLogs(BaseAuditLogTestCase):
 
             # simulate a DB error
             mongo_patcher = patch(
-                'kobo.apps.openrosa.apps.viewer.models.parsed_instance.xform_instances.delete_many',  # noqa
+                'kobo.apps.openrosa.apps.viewer.models.parsed_instance.xform_instances.delete_many',  # noqa: E501
                 side_effect=PyMongoError(),
             )
             mongo_patcher.start()

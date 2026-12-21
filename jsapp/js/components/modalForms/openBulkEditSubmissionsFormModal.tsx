@@ -10,10 +10,6 @@ export interface OpenBulkEditSubmissionsFormProps {
    */
   data: SubmissionResponse[]
   /**
-   * number of all submissions
-   */
-  totalSubmissions: number
-  /**
    * list of ids of submissions selected for bulk editing
    */
   selectedSubmissions: string[] | number[] | string | number

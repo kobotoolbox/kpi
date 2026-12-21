@@ -3,8 +3,8 @@ import React, { useEffect } from 'react'
 import DocumentTitle from 'react-document-title'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { actions } from '#/actions'
+import { useAssetQuery } from '#/api/useAssetQuery'
 import { useEnvironmentQuery } from '#/api/useEnvironmentQuery'
-import assetStore from '#/assetStore'
 import bem from '#/bem'
 import Button from '#/components/common/ButtonNew'
 import { getSubmissionRootUuid } from '#/utils'
@@ -32,10 +32,8 @@ export default function SubmissionRoute() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  // NOTE: The parent route is loaded with PermProtectedRoute, so we know the
-  // call to backend to get asset was already made, and thus we can safely assume
-  // asset data is present.
-  const asset = assetUid ? assetStore.getAsset(assetUid) : null
+  // Already in the cache, loaded by the `PermProtectedRoute` of the parent route
+  const { data: asset } = useAssetQuery(assetUid)
 
   const { isPending, isError, record, isPlaceholderData, refresh } = useSubmissionRecord(assetUid, submissionId)
 
@@ -115,8 +113,8 @@ export default function SubmissionRoute() {
     />
   )
 
-  // The asset is already loaded by the time this route renders, so a missing one
-  // means the store has yet to catch up - something to wait out, not an error.
+  // The parent route loads the asset first, so a missing one is something to
+  // wait out, not an error.
   const content =
     !asset || !record ? (
       <SubmissionRecordPlaceholder isPending={isPending || !asset} isError={isError} submissionId={submissionId} />

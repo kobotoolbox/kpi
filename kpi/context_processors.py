@@ -1,4 +1,3 @@
-# coding: utf-8
 import constance
 import markdown
 from django.conf import settings

@@ -3,6 +3,7 @@ import React from 'react'
 import { observer } from 'mobx-react'
 import assetStore from '#/assetStore'
 import { getAssetIcon } from '#/assetUtils'
+import { getLoginRouteWithNext } from '#/auth/nextUrl'
 import bem from '#/bem'
 import Button from '#/components/common/button'
 import Icon from '#/components/common/icon'
@@ -16,7 +17,6 @@ import type { IconName } from '#/k-icons'
 import { router, withRouter } from '#/router/legacy'
 import type { WithRouterProps } from '#/router/legacy'
 import {
-  getLoginUrl,
   isAnyFormRoute,
   isAnyProjectsViewRoute,
   isMyLibraryRoute,
@@ -79,7 +79,8 @@ const MainHeader = class MainHeader extends React.Component<MainHeaderProps> {
           size='l'
           label={t('Log In')}
           onClick={() => {
-            window.location.assign(getLoginUrl())
+            const { pathname, search } = this.props.router.location
+            this.props.router.navigate(getLoginRouteWithNext(pathname + search))
           }}
         />
       </bem.LoginBox>

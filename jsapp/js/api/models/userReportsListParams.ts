@@ -11,6 +11,8 @@
  */
 
 export type UserReportsListParams = {
+  /** Position of the page in cursor pagination, the default mode, in `username` order: follow `next` instead of setting it. Cannot be used with `ordering`, `start`, `offset`, `page` or `page_size`. */
+  cursor?: string
   /** Number of results to return per page. Use with `start`. */
   limit?: number
   /** Deprecated alias of `start`. */

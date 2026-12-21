@@ -98,15 +98,15 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
 
   /**
    * Accepting, declining or cancelling changes the transfer status, and with it the recipient's row in the member list.
-   * Cancelling also refreshes the organization, for the owner's members table. The recipient, who accepts or declines,
-   * sees nothing that depends on it.
+   * Accepting also refreshes the organization, as it makes the recipient its owner. Cancelling does too, for the owner's
+   * members table. Declining changes nothing the recipient sees in it.
    *
    * Responses contain the whole updated transfer, so on success it goes straight into the item cache instead of
    * being refetched. On error the item is invalidated, since a failure may mean the transfer changed in the meantime
    * (e.g. it expired). The lists are invalidated either way.
    */
   for (const [getMutationOptions, isRefreshingOrganization] of [
-    [getOrganizationsOwnershipTransfersAcceptPartialUpdateMutationOptions, false],
+    [getOrganizationsOwnershipTransfersAcceptPartialUpdateMutationOptions, true],
     [getOrganizationsOwnershipTransfersDeclinePartialUpdateMutationOptions, false],
     [getOrganizationsOwnershipTransfersCancelPartialUpdateMutationOptions, true],
   ] as const) {

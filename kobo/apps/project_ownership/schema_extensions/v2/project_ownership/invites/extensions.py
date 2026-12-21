@@ -19,14 +19,14 @@ from kpi.utils.schema_extensions.url_builder import build_url_type
 
 
 class InviteAssetFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.invites.fields.InviteAssetField'  # noqa
+    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.invites.fields.InviteAssetField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return GENERIC_ARRAY_SCHEMA
 
 
 class InviteUrlFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.invites.fields.InviteUrlField'  # noqa
+    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.invites.fields.InviteUrlField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return build_url_type(
@@ -35,7 +35,7 @@ class InviteUrlFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class RecipientSenderUrlFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.invites.fields.RecipientSenderUrlField'  # noqa
+    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.invites.fields.RecipientSenderUrlField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return USER_URL_SCHEMA
@@ -43,7 +43,7 @@ class RecipientSenderUrlFieldExtension(OpenApiSerializerFieldExtension):
 
 class StatusEnumFieldExtension(OpenApiSerializerFieldExtension):
 
-    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.invites.fields.StatusEnumField'  # noqa
+    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.invites.fields.StatusEnumField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return build_choice_field(
@@ -54,7 +54,7 @@ class StatusEnumFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class TransferFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.invites.fields.TransferField'  # noqa
+    target_class = 'kobo.apps.project_ownership.schema_extensions.v2.project_ownership.invites.fields.TransferField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return build_array_type(

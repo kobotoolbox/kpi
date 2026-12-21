@@ -10,7 +10,6 @@ import { TOO_SHORT_SEARCH_WARNING } from '#/components/common/searchPhrase.const
 import organizationMock from '#/endpoints/organization.mocks'
 import organizationMembersMock, { buildMember } from '#/endpoints/organizationMembers.mocks'
 import { ownershipTransferMock } from '#/endpoints/organizationOwnershipTransfers.mocks'
-import { FeatureFlag } from '#/featureFlags'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import { RequireOrg } from '#/router/RequireOrg'
 import ToasterConfig from '#/toasterConfig'
@@ -222,19 +221,31 @@ const transferMembersMocks = (status: OrganizationOwnershipTransferStatusEnum | 
   helpBubbleMock,
 ]
 
-/** Turns `transferTeamOwnershipEnabled` on for a story, as starting a transfer is behind it */
-const enableTransferFlag = () => {
-  sessionStorage.setItem('feature_flags', JSON.stringify({ [FeatureFlag.transferTeamOwnershipEnabled]: true }))
-  return () => sessionStorage.removeItem('feature_flags')
-}
-
-/** Opens the actions menu on `fullName`'s row, and returns the page, which the menu renders into */
-async function openRowMenu(canvasElement: HTMLElement, fullName: string) {
+/**
+ * Opens the actions menu on `fullName`'s row and waits for `itemName` in it to pass `check`. Any re-render of the route
+ * rebuilds the table's cells, which closes an open menu, so it reopens the menu whenever that happens.
+ *
+ * Returns the item, its row, and the page, which the menu renders into.
+ */
+async function findRowMenuItem(
+  canvasElement: HTMLElement,
+  fullName: string,
+  itemName: string,
+  check: (item: HTMLElement) => void = () => {},
+) {
   const canvas = within(canvasElement)
+  const page = within(canvasElement.ownerDocument.body)
   await canvas.findByText(fullName)
-  const row = canvas.getByText(fullName).closest('tr')!
-  await userEvent.click(within(row).getByRole('button'))
-  return { row, page: within(canvasElement.ownerDocument.body) }
+  return waitFor(async () => {
+    const row = canvas.getByText(fullName).closest('tr')!
+    const button = within(row).getByRole('button')
+    if (button.getAttribute('aria-expanded') !== 'true') {
+      await userEvent.click(button)
+    }
+    const item = page.getByRole('menuitem', { name: itemName })
+    check(item)
+    return { item, row, page }
+  })
 }
 
 /**
@@ -245,17 +256,15 @@ async function openRowMenu(canvasElement: HTMLElement, fullName: string) {
 export const PendingOwnerTransfer: Story = {
   parameters: { msw: { handlers: transferMembersMocks(OrganizationOwnershipTransferStatusEnum.pending) } },
   play: async ({ canvasElement }) => {
-    const { row, page } = await openRowMenu(canvasElement, 'Matthew Sungur')
+    // Actions menu shows transfer-specific items
+    const { row, page } = await findRowMenuItem(canvasElement, 'Matthew Sungur', 'Resend request')
+    expect(page.getByRole('menuitem', { name: 'Cancel request' })).toBeEnabled()
 
     // Badge shows "Pending owner" instead of "Active"
     expect(within(row).getByText('Pending owner')).toBeInTheDocument()
 
     // Role selector is disabled
     expect(within(row).getByDisplayValue('Admin')).toBeDisabled()
-
-    // Actions menu shows transfer-specific items
-    await page.findByRole('menuitem', { name: 'Resend request' })
-    expect(page.getByRole('menuitem', { name: 'Cancel request' })).toBeEnabled()
   },
 }
 
@@ -263,9 +272,7 @@ export const PendingOwnerTransfer: Story = {
 export const AcceptedOwnerTransfer: Story = {
   parameters: { msw: { handlers: transferMembersMocks(OrganizationOwnershipTransferStatusEnum.accepted) } },
   play: async ({ canvasElement }) => {
-    const { page } = await openRowMenu(canvasElement, 'Matthew Sungur')
-
-    const cancelItem = await page.findByRole('menuitem', { name: 'Cancel request' })
+    const { item: cancelItem, page } = await findRowMenuItem(canvasElement, 'Matthew Sungur', 'Cancel request')
     expect(cancelItem).toHaveAttribute('aria-disabled', 'true')
     expect(page.queryByRole('menuitem', { name: 'Resend request' })).not.toBeInTheDocument()
   },
@@ -274,11 +281,8 @@ export const AcceptedOwnerTransfer: Story = {
 /** While one admin has a transfer going, no other admin can be made owner. */
 export const OtherAdminDuringTransfer: Story = {
   parameters: { msw: { handlers: transferMembersMocks(OrganizationOwnershipTransferStatusEnum.pending) } },
-  beforeEach: enableTransferFlag,
   play: async ({ canvasElement }) => {
-    const { page } = await openRowMenu(canvasElement, 'Alvin Ailey')
-
-    const makeOwnerItem = await page.findByRole('menuitem', { name: 'Make owner' })
+    const { item: makeOwnerItem } = await findRowMenuItem(canvasElement, 'Alvin Ailey', 'Make owner')
     expect(makeOwnerItem).toHaveAttribute('aria-disabled', 'true')
   },
 }
@@ -304,10 +308,9 @@ export const CancelOwnerTransfer: Story = {
       ],
     },
   },
-  beforeEach: enableTransferFlag,
   play: async ({ canvasElement }) => {
-    const { page: menuPage } = await openRowMenu(canvasElement, 'Matthew Sungur')
-    await userEvent.click(await menuPage.findByRole('menuitem', { name: 'Cancel request' }))
+    const { item: cancelItem } = await findRowMenuItem(canvasElement, 'Matthew Sungur', 'Cancel request')
+    await userEvent.click(cancelItem)
 
     // Looked up afresh each time, as the refetched row may be a new element
     const canvas = within(canvasElement)
@@ -316,16 +319,10 @@ export const CancelOwnerTransfer: Story = {
       expect(within(row).getByText('Active')).toBeInTheDocument()
     })
 
-    // The organization refreshes in its own request, which can land after the members did. When it does, the table
-    // rebuilds its cells, closing any open menu - so reopen it until "Make owner" shows as available.
-    const page = within(canvasElement.ownerDocument.body)
-    await waitFor(async () => {
-      if (!page.queryByRole('menu')) {
-        const row = canvas.getByText('Alvin Ailey').closest('tr')!
-        await userEvent.click(within(row).getByRole('button'))
-      }
-      expect(page.getByRole('menuitem', { name: 'Make owner' })).not.toHaveAttribute('aria-disabled')
-    })
+    // The organization refreshes in its own request, which can land after the members did
+    await findRowMenuItem(canvasElement, 'Alvin Ailey', 'Make owner', (item) =>
+      expect(item).not.toHaveAttribute('aria-disabled'),
+    )
   },
 }
 

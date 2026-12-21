@@ -32,6 +32,7 @@ urlpatterns = [
         'patch': 'partial_update',
         'delete': 'destroy',
     }), name='currentuser-detail'),
+    path('me/asset-settings/', include('kobo.apps.asset_settings.urls')),
     path('api/v2/', include((router_api_v2_urls, URL_NAMESPACE))),
     path('', include('kobo.apps.accounts.urls')),
     path('', include('kobo.apps.service_health.urls')),
@@ -88,7 +89,7 @@ if settings.DEBUG and settings.ENV == 'dev':
         # `handler404`/`handler500` never run. These routes make the standalone error
         # app reachable in a browser during development.
         re_path(
-            r'^__dev__/error/(?P<error_code>404|500)/$',
+            r'^__dev__/error/(?P<error_code>403|404|500)/$',
             dev_error_page_preview,
             name='dev-error-page-preview',
         ),

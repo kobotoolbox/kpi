@@ -1,4 +1,3 @@
-# coding: utf-8
 from pygments.lexers.html import XmlLexer
 from pygments.formatters.html import HtmlFormatter
 from pygments import highlight

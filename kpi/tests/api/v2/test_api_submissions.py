@@ -3,7 +3,6 @@ import json
 import os
 import random
 import string
-import unittest
 import uuid
 from datetime import datetime
 from unittest import mock
@@ -989,6 +988,39 @@ class SubmissionApiTests(SubmissionDeleteTestCaseMixin, BaseSubmissionTestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn('<results></results>', response.content.decode())
 
+    def test_list_submissions_xml_sorted_across_batches_and_pages(self):
+        """
+        Test that XML pages follow the requested sort when PostgreSQL is read
+        in several batches, and that following `next` neither skips nor
+        repeats a submission
+        """
+        url = reverse(
+            self._get_endpoint('submission-list'),
+            kwargs={'uid_asset': self.asset.uid, 'format': 'xml'},
+        )
+        params = {'sort': '{"_id": -1}', 'limit': 4}
+        submissions = sorted(self.submissions, key=lambda s: s['_id'], reverse=True)
+        expected_instance_ids = [s['meta/instanceID'] for s in submissions]
+
+        pages = []
+        # The first page reads `limit` + 1 rows, so 3 batches of at most 2
+        with override_settings(DEFAULT_BATCH_SIZE=2):
+            while url:
+                response = self.client.get(url, params)
+                assert response.status_code == status.HTTP_200_OK
+                xml_root = fromstring_preserve_root_xmlns(response.content)
+                pages.append(
+                    [
+                        node.text
+                        for node in xml_root.findall('./results/*/meta/instanceID')
+                    ]
+                )
+                # `next` already carries every query parameter. The XML renders
+                # a missing link as 'None', so read it from the response data
+                url, params = response.data['next'], None
+
+        assert pages == [expected_instance_ids[:4], expected_instance_ids[4:]]
+
     def test_retrieve_submission_as_owner(self):
         """
         someuser is the owner of the project.
@@ -1281,7 +1313,6 @@ class SubmissionApiTests(SubmissionDeleteTestCaseMixin, BaseSubmissionTestCase):
             response.data['count'], anotheruser_submission_count - 1
         )
 
-    @unittest.skip('TODO: refactor attachments so that this test passes')
     def test_attachments_rewrite(self):
         """
         Test:
@@ -1350,16 +1381,14 @@ class SubmissionApiTests(SubmissionDeleteTestCaseMixin, BaseSubmissionTestCase):
                                 'IMG_4266-11_38_22.jpg'
                         },
                         {
-                            'group_ec9yq67/group_dq8as25/group_xt0za80/my_attachment':
-                                'كوبو-رائع-10_7_41.jpg'
+                            'group_ec9yq67/group_dq8as25/group_xt0za80/my_attachment': 'كوبو-رايع-10_7_41.jpg'  # noqa: E501
                         },
                     ]
                 },
                 {
                     'group_ec9yq67/group_dq8as25/group_xt0za80': [
                         {
-                            'group_ec9yq67/group_dq8as25/group_xt0za80/my_attachment':
-                                'Screenshot 2024-02-14 at 18.31.39-11_38_35.jpg'
+                            'group_ec9yq67/group_dq8as25/group_xt0za80/my_attachment': 'Screenshot_2024-02-14_at_18.31.39-11_38_35.jpg'  # noqa: E501
                         }
                     ]
                 },
@@ -1448,15 +1477,13 @@ class SubmissionApiTests(SubmissionDeleteTestCaseMixin, BaseSubmissionTestCase):
         attachment_2_uid = attachments[2]['uid']
 
         expected_new_download_urls = [
-            'http://testserver/api/v2/assets/'
-            + asset.uid
-            + f'/data/{submission_id}/attachments/{attachment_0_uid}/?format=json',
-            'http://testserver/api/v2/assets/'
-            + asset.uid
-            + f'/data/{submission_id}/attachments/{attachment_1_uid}/?format=json',
-            'http://testserver/api/v2/assets/'
-            + asset.uid
-            + f'/data/{submission_id}/attachments/{attachment_2_uid}/?format=json',
+            f'{settings.KOBOFORM_URL}/api/v2/assets/{asset.uid}'
+            f'/data/{submission_id}/attachments/{attachment_uid}/'
+            for attachment_uid in (
+                attachment_0_uid,
+                attachment_1_uid,
+                attachment_2_uid,
+            )
         ]
 
         for idx, attachment in enumerate(attachments):
@@ -2484,7 +2511,7 @@ class SubmissionEditApiTests(SubmissionEditTestCaseMixin, BaseSubmissionTestCase
         assert submission_json['_id'] == submission['_id']
         assert submission_xml_root.find('./find_this').text == 'hello!'
         assert (
-            submission_xml_root.find('./meta/instanceID').text ==   # noqa: W504
+            submission_xml_root.find('./meta/instanceID').text ==  # noqa: W504
             'uuid:9710c729-00a5-41f1-b740-8dd618bb4a49'
         )
         assert submission_xml_root.find('./formhub/uuid') is None

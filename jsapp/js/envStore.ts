@@ -43,8 +43,9 @@ export interface EnvironmentResponse {
    */
   terms_of_service__sitewidemessage__exists: boolean
   open_rosa_server: string
-  project_history_log_lifespan: number
+  audit_log_lifespan: number
   allow_self_account_deletion: boolean
+  limited_count_max_rows: number
 }
 
 /*
@@ -122,6 +123,8 @@ export class EnvStoreData {
   public terms_of_service__sitewidemessage__exists = false
   public open_rosa_server = ''
   public allow_self_account_deletion = false
+  /** Where capped list counts stop. `app.jsx` renders nothing before it loads. */
+  public limited_count_max_rows = 0
 
   getProjectMetadataField(fieldName: ProjectMetadataFieldKey): EnvStoreFieldItem | boolean {
     for (const f of this.project_metadata_fields) {
@@ -189,6 +192,7 @@ class EnvStore {
     this.data.stripe_public_key = response.stripe_public_key
     this.data.social_apps = response.social_apps
     this.data.open_rosa_server = response.open_rosa_server
+    this.data.limited_count_max_rows = response.limited_count_max_rows
 
     this.data.allow_self_account_deletion = Boolean(response.allow_self_account_deletion)
 

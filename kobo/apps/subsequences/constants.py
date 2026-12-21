@@ -29,6 +29,12 @@ SUBSEQUENCES_ASYNC_CACHE_KEY = 'subsequences'
 # Processing time is not audio length, but it's an estimate
 GOOGLE_CACHE_TIMEOUT = 28800  # 8 hours
 
+# Size of each piece a file is uploaded to Google Cloud Storage in (not the
+# chunks a long recording is cut into). The client holds one piece in memory at
+# a time, 100 MiB by default: enough to run a Celery worker out of memory. The
+# stored file is the same. Must be a multiple of 256 KiB
+GCS_UPLOAD_CHUNK_SIZE = 16 * 1024 * 1024
+
 # Name of the unique constraint on `TranscriptionChunk`, also how a worker
 # recognises that another one saved the same run's chunks first
 UNIQUE_TRANSCRIPTION_CHUNK_PER_VERSION = 'unique_transcription_chunk_per_version'

@@ -1,4 +1,4 @@
-import { Anchor, Stack, Text, Title } from '@mantine/core'
+import { Anchor, Stack, Text } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -6,6 +6,7 @@ import type { MetadataField } from '#/api/models/metadataField'
 import type { SignupBody } from '#/api/models/signupBody'
 import type { SocialApp } from '#/api/models/socialApp'
 import { useAllauthBrowserV1AuthSignupPost } from '#/api/react-query/authentication-allauth-headless'
+import AuthTitle from '#/auth/AuthContainer/AuthTitle'
 import { withAuthFieldError } from '#/auth/AuthFieldError'
 import SsoProviderButtonList from '#/auth/ProviderRoute/SsoProviderButtonList'
 import { getGenericAllauthErrorMessage, isPendingEmailVerification, splitAllauthErrors } from '#/auth/allauthErrors'
@@ -146,9 +147,7 @@ export default function RegisterForm({
 
   return (
     <Stack gap='xl'>
-      <Title order={1} size='h3'>
-        {t('Create your account')}
-      </Title>
+      <AuthTitle>{t('Create your account')}</AuthTitle>
 
       {/* `lg` matches the gaps around the SSO list's divider */}
       <Stack gap='lg'>

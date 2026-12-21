@@ -1,4 +1,3 @@
-# coding: utf-8
 from django.utils.translation import gettext as t
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
@@ -73,8 +72,8 @@ class HookLogViewSet(AssetNestedObjectViewsetMixin,
 
     Available actions:
     - list           → GET       /api/v2/asset/{uid_asset}/hooks/{uid_hook}/logs/  # noqa
-    - retrieve       → GET       /api/v2/asset/{uid_asset}/hooks/{uid_hook}/logs/{uid_log}/  # noqa
-    - retry          → PATCH     /api/v2/asset/{uid_asset}/hooks/{uid_hook}/logs/{uid_log}/retry  # noqa
+    - retrieve       → GET       /api/v2/asset/{uid_asset}/hooks/{uid_hook}/logs/{uid_log}/  # noqa: E501
+    - retry          → PATCH     /api/v2/asset/{uid_asset}/hooks/{uid_hook}/logs/{uid_log}/retry  # noqa: E501
 
     Documentation:
     - docs/api/v2/hooks/logs/action.md

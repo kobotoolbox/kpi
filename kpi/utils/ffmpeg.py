@@ -184,16 +184,28 @@ def convert_and_detect_silences(
         ['-f', 'flac', '-y', output_path],
         timeout,
     )
-    if (duration := probe_duration(output_path)) is None:
-        # ffmpeg reported success, so the file it wrote should be readable.
-        # Named by its local path only: `path_or_url` may be a presigned URL
-        logging.error(
-            'ffprobe could not read the duration of %s, which ffmpeg wrote '
-            'without error',
-            output_path,
-        )
-        raise FFMpegException
+    duration = _written_duration(output_path)
     return parse_silences(stderr, duration), duration
+
+
+def convert_to_flac(
+    path_or_url: str, output_path: str, timeout: float | None = None
+) -> float:
+    """
+    Convert the audio at `path_or_url` to a mono FLAC file at `output_path`,
+    and return its duration in seconds
+
+    The same conversion as `convert_and_detect_silences()`, without looking for
+    pauses: for a recording sent whole, not cut. Written to disk because a
+    recording under an hour converts to a few hundred MB, too much to hold in
+    memory. Pass a `timeout` whenever `path_or_url` may be a presigned URL.
+    """
+
+    run_ffmpeg(
+        [*decode_args(path_or_url), '-f', 'flac', '-y', output_path],
+        timeout=timeout,
+    )
+    return _written_duration(output_path)
 
 
 def cut_audio(
@@ -293,3 +305,22 @@ def _run_silencedetect(
         timeout=timeout,
     )
     return pipe.stderr.decode(errors='replace')
+
+
+def _written_duration(output_path: str) -> float:
+    """
+    Return the duration of the file ffmpeg just wrote at `output_path`
+
+    ffmpeg reported success, so the file should be readable: raise
+    `FFMpegException` if it is not.
+    """
+
+    if (duration := probe_duration(output_path)) is None:
+        # Named by its local path only: the input may be a presigned URL
+        logging.error(
+            'ffprobe could not read the duration of %s, which ffmpeg wrote '
+            'without error',
+            output_path,
+        )
+        raise FFMpegException
+    return duration

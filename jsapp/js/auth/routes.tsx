@@ -2,9 +2,7 @@ import React from 'react'
 
 import { Navigate, Route } from 'react-router-dom'
 import AuthContainer from '#/auth/AuthContainer/AuthContainer'
-import { FeatureFlag } from '#/featureFlags'
 import RequireAnonymous from '#/router/RequireAnonymous'
-import RequireFeatureFlag from '#/router/RequireFeatureFlag'
 import { AUTH_ROUTES, ROUTES } from '#/router/routerConstants'
 import AuthAppProviders from './AuthAppProviders'
 import AuthChangeRedirector from './AuthChangeRedirector'
@@ -20,25 +18,25 @@ const ResetPasswordRoute = React.lazy(
 const NewPasswordRoute = React.lazy(() => import(/* webpackPrefetch: true */ './NewPasswordRoute/NewPasswordRoute'))
 const ProviderLoginRoute = React.lazy(() => import(/* webpackPrefetch: true */ './ProviderRoute/ProviderLoginRoute'))
 const ProviderSignupRoute = React.lazy(() => import(/* webpackPrefetch: true */ './ProviderRoute/ProviderSignupRoute'))
+const ProviderProvisioningRoute = React.lazy(
+  () => import(/* webpackPrefetch: true */ './ProviderRoute/ProviderProvisioningRoute'),
+)
 
 /**
  * The authentication screens you reach without a session.
  *
  * Mounted next to `<App />` rather than inside it, so none of the logged in chrome applies - see
- * `#/router/router`. One feature flag check and one set of providers on the parent route covers every
- * screen underneath, so adding one is a single `<Route>`.
+ * `#/router/router`. The parent route holds the providers, so a new screen is a single `<Route>`.
  */
 export default function authRoutes() {
   return (
     <Route
       path={ROUTES.AUTH_ROOT}
       element={
-        <RequireFeatureFlag flag={FeatureFlag.authRedesignEnabled}>
-          <AuthAppProviders>
-            <AuthChangeRedirector />
-            <AuthContainer />
-          </AuthAppProviders>
-        </RequireFeatureFlag>
+        <AuthAppProviders>
+          <AuthChangeRedirector />
+          <AuthContainer />
+        </AuthAppProviders>
       }
     >
       {/* The two screens a session makes pointless */}
@@ -64,11 +62,12 @@ export default function authRoutes() {
       <Route path={AUTH_ROUTES.NEW_PASSWORD} element={<NewPasswordRoute />} />
 
       {/*
-        Both halves of the single sign-on flow. `PROVIDER_SIGNUP` is also where allauth returns the browser
-        after the provider round trip, whatever the outcome - see `ProviderSignupRoute`.
+        The single sign-on flow. `PROVIDER_SIGNUP` is also where allauth returns the browser after the
+        provider round trip, whatever the outcome - see `ProviderSignupRoute`.
       */}
       <Route path={AUTH_ROUTES.PROVIDER_SIGNUP} element={<ProviderSignupRoute />} />
       <Route path={AUTH_ROUTES.PROVIDER_LOGIN} element={<ProviderLoginRoute />} />
+      <Route path={AUTH_ROUTES.PROVIDER_PROVISIONING} element={<ProviderProvisioningRoute />} />
 
       {/* Anything else under `/auth`, such as an old or mistyped link, starts over at the login screen */}
       <Route path='*' element={<Navigate to={AUTH_ROUTES.LOGIN} replace />} />

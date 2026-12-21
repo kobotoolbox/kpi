@@ -1,4 +1,3 @@
-# coding: utf-8
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 

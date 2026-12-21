@@ -1,6 +1,6 @@
+import { Box, Group, Radio } from '@mantine/core'
 import React from 'react'
-
-import bem from '#/bem'
+import styles from './reportColorsEditor.module.scss'
 import { CHART_COLOR_SETS } from './reportsConstants'
 import type { ChartColorSet, ReportStyle } from './reportsConstants'
 
@@ -16,7 +16,6 @@ export default function ReportColorsEditor(props: ReportColorsEditorProps) {
     if (CHART_COLOR_SETS[value]?.colors) {
       newColors = CHART_COLOR_SETS[value].colors
     }
-
     props.onChange(newColors)
   }
 
@@ -28,26 +27,25 @@ export default function ReportColorsEditor(props: ReportColorsEditorProps) {
     return JSON.stringify(props.style.report_colors) === JSON.stringify(set.colors)
   }
 
-  return (
-    <bem.GraphSettings__colors>
-      {CHART_COLOR_SETS.map((set, index) => (
-        <bem.GraphSettings__radio key={index}>
-          <input
-            type='radio'
-            name='chart_colors'
-            value={index}
-            checked={isChecked(set)}
-            onChange={() => onStyleChange(index)}
-            id={'type-' + set.label}
-          />
+  const checkedIndex = CHART_COLOR_SETS.findIndex(isChecked)
 
-          <label htmlFor={'type-' + set.label}>
-            {CHART_COLOR_SETS[index].colors.map((color, i) => (
-              <div style={{ backgroundColor: color }} key={i} />
-            ))}
-          </label>
-        </bem.GraphSettings__radio>
-      ))}
-    </bem.GraphSettings__colors>
+  return (
+    <Radio.Group
+      className={styles.root}
+      value={checkedIndex === -1 ? null : checkedIndex.toString()}
+      onChange={(value) => onStyleChange(Number.parseInt(value))}
+    >
+      <Group>
+        {CHART_COLOR_SETS.map((set, outerIndex) => (
+          <Radio.Card key={set.label} className={styles.card} value={outerIndex.toString()}>
+            <Group justify='center' gap={0} className={styles.colors}>
+              {CHART_COLOR_SETS[outerIndex].colors.map((color, innerIndex) => (
+                <Box key={innerIndex} bg={color} />
+              ))}
+            </Group>
+          </Radio.Card>
+        ))}
+      </Group>
+    </Radio.Group>
   )
 }

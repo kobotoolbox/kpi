@@ -76,7 +76,7 @@ export default function DataTableCell(props: DataTableCellProps) {
     props.columnKey.startsWith(SUPPLEMENTAL_DETAILS_PROP)
   ) {
     return (
-      <Text truncate='end' fs='italic' c='gray.3' span h='100%' style={{ display: 'flex', alignItems: 'center' }}>
+      <Text truncate='end' fs='italic' c='gray.6' span h='100%' style={{ display: 'flex', alignItems: 'center' }}>
         {t('Processing')}
       </Text>
     )
@@ -129,7 +129,7 @@ export default function DataTableCell(props: DataTableCellProps) {
         if (mediaAttachment !== null && questionXpath !== undefined) {
           return (
             <AudioCell
-              assetUid={props.asset.uid}
+              asset={props.asset}
               xpath={questionXpath}
               submissionData={props.submissionData}
               mediaAttachment={mediaAttachment}

@@ -201,6 +201,7 @@ export function BulkTranslationModal(props: BulkTranslationModalProps) {
               required
               suggestedLanguages={suggestedLanguages}
               hiddenLanguages={hiddenLanguages}
+              automaticServiceType='translation'
               // Smaller message to fit in the modal
               nothingFoundMessage={t('I cannot find my language')}
             />
@@ -215,6 +216,7 @@ export function BulkTranslationModal(props: BulkTranslationModalProps) {
             <ActionIcon
               size='sm'
               variant='transparent'
+              c='gray.5'
               icon={IconHelpCircleFilled}
               aria-label={t('About automatic approval')}
               tooltip={t('All generated translations will be approved automatically without requiring manual review')}

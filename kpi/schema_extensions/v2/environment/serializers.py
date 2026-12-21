@@ -96,6 +96,7 @@ class EnvironmentResponseSerializer(serializers.Serializer):
     usage_limit_enforcement = serializers.BooleanField()
     allow_self_account_deletion = serializers.BooleanField()
     project_history_log_lifespan = serializers.IntegerField()
+    audit_log_lifespan = serializers.IntegerField()
 
     sector_choices = serializers.ListField(
         child=serializers.ListField(

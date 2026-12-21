@@ -5,8 +5,11 @@ import React, { useState, useEffect } from 'react'
 import Dropzone from 'react-dropzone'
 import OrgInviteAcceptedBanner from '#/account/organization/invites/OrgInviteAcceptedBanner'
 import OrgInviteModalWrapper from '#/account/organization/invites/OrgInviteModalWrapper'
-import OwnershipTransferModal from '#/account/organization/ownershipTransfer/OwnershipTransferModal'
-import { useOwnershipTransferToShow } from '#/account/organization/ownershipTransfer/useOwnershipTransferToShow'
+import {
+  AcceptOwnershipTransferModal,
+  OwnershipTransferInProgressBanner,
+  useOwnershipTransferToShow,
+} from '#/account/organization/ownershipTransfer'
 import { fetchPostUrl, handleApiFail } from '#/api'
 import { useOrganizationAssumed } from '#/api/useOrganizationAssumed'
 import Button from '#/components/common/button'
@@ -131,7 +134,7 @@ function UniversalProjectsRoute(props: UniversalProjectsRouteProps) {
             <OrgInviteModalWrapper />
 
             {ownershipTransferToShow.ids && (
-              <OwnershipTransferModal
+              <AcceptOwnershipTransferModal
                 orgId={ownershipTransferToShow.ids.orgId}
                 transferUid={ownershipTransferToShow.ids.transferUid}
                 opened={ownershipTransferToShow.isOpen}
@@ -141,6 +144,10 @@ function UniversalProjectsRoute(props: UniversalProjectsRouteProps) {
 
             {profile.currentLoggedAccount && (
               <OrgInviteAcceptedBanner username={profile.currentLoggedAccount.username} organization={organization} />
+            )}
+
+            {profile.currentLoggedAccount && (
+              <OwnershipTransferInProgressBanner username={profile.currentLoggedAccount.username} />
             )}
 
             <LimitNotifications pageCanShowModal />

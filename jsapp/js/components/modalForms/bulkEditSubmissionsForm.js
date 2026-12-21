@@ -15,6 +15,7 @@ import Button from '#/components/common/button'
 import { FUSE_OPTIONS, QuestionTypeName } from '#/constants'
 import envStore from '#/envStore'
 import { recordKeys } from '#/utils'
+import styles from './bulkEditSubmissionsForm.module.scss'
 
 // we need a text to display when we need to say "this question has no answer"
 const EMPTY_VALUE_LABEL = t('n/d')
@@ -38,7 +39,6 @@ const EXCLUDED_TYPES = [
  *
  * @prop {object} asset
  * @prop {object[]} data - submissions data (all user responses)
- * @prop {number} totalSubmissions - number of all submissions
  * @prop {string|number[]} selectedSubmissions - list of ids of submissions selected for bulk editing
  * @prop {function} onSelectedQuestionChange - called with the label of the question being edited, or `null` when
  * back on the questions list; the modal wrapper uses it to keep the title in sync with the displayed step
@@ -394,7 +394,7 @@ class BulkEditSubmissionsForm extends React.Component {
           />
         </bem.FormModal__item>
 
-        <bem.Modal__footer>
+        <bem.Modal__footer className={styles.footer}>
           <Button
             type='secondary'
             size='l'

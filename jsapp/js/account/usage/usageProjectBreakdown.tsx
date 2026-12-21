@@ -7,6 +7,7 @@ import { keepPreviousData } from '@tanstack/react-query'
 import prettyBytes from 'pretty-bytes'
 import { Link } from 'react-router-dom'
 import UniversalTable, { DEFAULT_PAGE_SIZE, type UniversalTableColumn } from '#/UniversalTable'
+import { formatCount } from '#/api/limitedCount'
 import type { CustomAssetUsage } from '#/api/models/customAssetUsage'
 import type { ErrorDetail } from '#/api/models/errorDetail'
 import type { OrganizationsAssetUsageListParams } from '#/api/models/organizationsAssetUsageListParams'
@@ -63,12 +64,13 @@ const ProjectBreakdown = () => {
     },
   })
 
+  const projectsCount = queryResult.data?.status === 200 ? queryResult.data.data.count : undefined
   const usageName: ProjectFieldDefinition = {
     name: 'name',
     label:
-      queryResult.data && queryResult.data.status === 200
-        ? t('##count## Projects').replace('##count##', queryResult.data.data.count.toString())
-        : t('Projects'),
+      projectsCount === undefined || projectsCount === 'unknown'
+        ? t('Projects')
+        : t('##count## Projects').replace('##count##', formatCount(projectsCount)),
     apiFilteringName: 'name',
     apiOrderingName: 'name',
     availableConditions: [],

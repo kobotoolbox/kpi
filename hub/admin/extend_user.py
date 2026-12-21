@@ -252,12 +252,11 @@ class ExtendedUserAdmin(AdvancedSearchMixin, UserAdmin):
                     fieldset_options['fields'] = tuple(fields)
         return fieldsets
 
-    @admin.action(description='Remove selected users (delete everything but their username)')
+    @admin.action(description='Move selected users to trash (keep their usernames)')
     def remove(self, request, queryset, **kwargs):
         """
-        Put users in trash and schedule their data deletion according to
-        constance setting `ACCOUNT_TRASH_RETENTION`. Keep only their
-        username.
+        Move users to trash. Their data is deleted once the Constance setting
+        `ACCOUNT_TRASH_RETENTION` has passed, and their usernames are kept.
         """
         if not request.user.is_superuser:
             return
@@ -267,18 +266,21 @@ class ExtendedUserAdmin(AdvancedSearchMixin, UserAdmin):
             request, users=users, grace_period=config.ACCOUNT_TRASH_RETENTION
         )
 
-    @admin.action(description='Delete selected users (keep nothing)')
+    @admin.action(description='Delete selected users now (free their usernames)')
     def delete(self, request, queryset, **kwargs):
         """
-        Put users in trash and schedule their account deletion according to
-        constance setting `ACCOUNT_TRASH_RETENTION`. Remove everything.
+        Move users to trash and delete them right away, usernames included.
         """
         if not request.user.is_superuser:
             return
 
         users = list(queryset.values('pk', 'username'))
         self._remove_or_delete(
-            request, users=users, grace_period=0, retain_placeholder=False
+            request,
+            users=users,
+            grace_period=0,
+            retain_placeholder=False,
+            empty_now=True,
         )
 
     @admin.action(description='Mark selected users active')
@@ -469,10 +471,16 @@ class ExtendedUserAdmin(AdvancedSearchMixin, UserAdmin):
         grace_period: int,
         users: list[dict],
         retain_placeholder: bool = True,
+        empty_now: bool = False,
     ):
         try:
             move_to_trash(
-                request.user, users, grace_period, 'user', retain_placeholder
+                request.user,
+                users,
+                grace_period,
+                'user',
+                retain_placeholder,
+                empty_now=empty_now,
             )
         except TrashIntegrityError:
             self.message_user(
@@ -484,40 +492,44 @@ class ExtendedUserAdmin(AdvancedSearchMixin, UserAdmin):
 
         self.message_user(
             request,
-            self._get_message(len(users) == 1, grace_period),
+            self._get_message(len(users) == 1, grace_period, retain_placeholder),
             messages.SUCCESS,
         )
 
-    def _get_message(self, singular: bool, grace_period: int) -> str:
+    def _get_message(
+        self, singular: bool, grace_period: int, retain_placeholder: bool
+    ) -> str:
+        """
+        Return the message that tells when the data of the trashed users is
+        deleted
+
+        "Delete selected users now" (`retain_placeholder=False`) deletes the
+        users right away, even when `AUTO_EMPTY_TRASH_BIN` is off.
+        """
 
         url = reverse('admin:trash_bin_accounttrash_changelist')
+        trash_link = f'<a href="{url}">trash</a>'
+        moved_to_trash = (
+            'User has been moved to trash.'
+            if singular
+            else 'Users have been moved to trash.'
+        )
 
-        if grace_period == -1:
+        if retain_placeholder and not config.AUTO_EMPTY_TRASH_BIN:
             message = (
-                'User has been archived.'
-                if singular
-                else 'Users have been archived.'
-            )
-            message += (
-                f' Their data is in <a href="{url}">trash</a> and must be '
-                f'emptied manually.'
+                f'{moved_to_trash} Their data stays in {trash_link} until a '
+                f'superuser empties it.'
             )
         elif grace_period:
+            days = 'day' if grace_period == 1 else 'days'
             message = (
-                'User has been archived '
-                if singular
-                else 'Users have been archived '
-            )
-            message += (
-                f' and their data deletion is scheduled for {grace_period} days'
-                f' from now. View <a href="{url}">trash.</a>'
+                f'{moved_to_trash} Their data will be deleted in {grace_period} '
+                f'{days}. View {trash_link}.'
             )
         else:
-            message = (
-                'User deletion is in progress. '
-                if singular
-                else 'Users deletion is in progress. '
+            being_deleted = (
+                'User is being deleted.' if singular else 'Users are being deleted.'
             )
-            message += f'View <a href="{url}">trash.</a>'
+            message = f'{being_deleted} View {trash_link}.'
 
         return mark_safe(message)

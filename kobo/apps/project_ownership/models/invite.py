@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import math
+from datetime import timedelta
+
 import jsonschema
 from constance import config
 from django.apps import apps
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.translation import gettext as t
 from django.utils.translation import override
@@ -153,7 +157,7 @@ class Invite(AbstractTimeStampedModel):
                 for transfer in self.transfers.all()
             ],
             'base_url': settings.KOBOFORM_URL,
-            'invite_expiry': config.PROJECT_OWNERSHIP_INVITE_EXPIRY,
+            'invite_expiry': config.OWNERSHIP_TRANSFER_INVITE_EXPIRY,
             'invite_uid': self.uid,
         }
 
@@ -327,6 +331,17 @@ class OrgOwnershipTransferInvite(Invite):
             f'&organization_id={org.id}'
         )
 
+        expiry_days = config.OWNERSHIP_TRANSFER_INVITE_EXPIRY
+        if self.date_created is not None and expiry_days > 0:
+            expires_at = self.date_created + timedelta(days=expiry_days)
+            remaining = expires_at - timezone.now()
+            remaining_days = min(
+                expiry_days,
+                max(0, math.ceil(remaining / timedelta(days=1))),
+            )
+        else:
+            remaining_days = expiry_days
+
         template_variables = {
             'new_owner_username': self.recipient.username,
             'current_owner_username': self.sender.username,
@@ -334,7 +349,7 @@ class OrgOwnershipTransferInvite(Invite):
             'team_name': org.name,
             'accept_url': accept_url,
             'billing_review_requested': self.billing_review_requested,
-            'invite_expiry': config.PROJECT_OWNERSHIP_INVITE_EXPIRY,
+            'invite_expiry': remaining_days,
         }
 
         with override(recipient_language):

@@ -1,4 +1,4 @@
-import { Stack, Text, Title } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import type {
@@ -12,6 +12,7 @@ import AccountFieldsEditor from '#/account/accountFieldsEditor.component'
 import { ServerError } from '#/api/ServerError'
 import type { OrvalFetchError } from '#/api/onErrorDefaultHandler'
 import { getMeRetrieveQueryKey, useMePartialUpdate } from '#/api/react-query/user-team-organization-usage'
+import AuthTitle from '#/auth/AuthContainer/AuthTitle'
 import { useLogoutAndReload } from '#/auth/useLogout'
 import ButtonNew from '#/components/common/ButtonNew'
 import Alert from '#/components/common/alert'
@@ -136,9 +137,7 @@ export default function ProfileDetailsForm({
   return (
     <Stack gap='xl'>
       <Stack gap='xs'>
-        <Title order={1} size='h3'>
-          {t('Complete your profile details')}
-        </Title>
+        <AuthTitle>{t('Complete your profile details')}</AuthTitle>
         <Text>
           {t(
             'Some details are missing from your profile. The fields marked as required have to be filled in before you can continue.',

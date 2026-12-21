@@ -1,5 +1,4 @@
 import { useAllauthBrowserV1AuthSessionGet } from '#/api/react-query/authentication-allauth-headless'
-import { FeatureFlag, useFeatureFlag } from '#/featureFlags'
 import { getAuthStatusQueryKey } from './authChangeWatcher'
 import { type AuthStatus, getAuthStatus } from './authStatus'
 
@@ -15,14 +14,9 @@ import { type AuthStatus, getAuthStatus } from './authStatus'
 const AUTH_STATUS_STALE_TIME = 60 * 1000
 
 export function useAuthStatus() {
-  // TODO: DEV-1868 delete along with `FeatureFlag.authRedesignEnabled`. With the flag off nothing reads this, so there
-  // is no reason to pay for a request per page load.
-  const isAuthRedesignEnabled = useFeatureFlag(FeatureFlag.authRedesignEnabled)
-
   return useAllauthBrowserV1AuthSessionGet<AuthStatus>({
     query: {
       queryKey: getAuthStatusQueryKey(),
-      enabled: isAuthRedesignEnabled,
       select: getAuthStatus,
       staleTime: AUTH_STATUS_STALE_TIME,
       // `'always'`, not `true`: `true` skips a query still inside `staleTime`, hiding a sign-out from another tab

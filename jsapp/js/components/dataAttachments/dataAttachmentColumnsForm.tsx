@@ -21,7 +21,7 @@ export interface DataAttachmentColumnsFormProps {
 }
 
 /**
- * The content of the DATA_ATTACHMENT_COLUMNS modal
+ * The content of the data attachment columns modal
  *
  * @prop {function} onRequestClose - causes the modal to close
  * @prop {object} asset - current asset

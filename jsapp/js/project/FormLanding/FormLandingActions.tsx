@@ -1,12 +1,13 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ActionIcon from '#/components/common/ActionIcon'
 import KoboMenu from '#/components/common/Menu'
 import { openKoboConfirmModal } from '#/components/common/openKoboConfirmModal'
 import { openEnketoPreviewModal } from '#/components/enketoPreview/openEnketoPreviewModal'
 import { openSharingModal } from '#/components/permissions/openSharingModal'
-import { AssetTypeName } from '#/constants'
+import { AssetTypeName, PROJECT_SETTINGS_CONTEXTS } from '#/constants'
 import type { AssetResponse } from '#/dataInterface'
-import { openReplaceProjectModal } from '#/project/ProjectSettings/openReplaceProjectModal'
+import ProjectSettingsModal from '#/project/ProjectSettings/ProjectSettingsModal'
 import type { FormLandingCloneAssetType } from './index'
 
 interface FormLandingActionsProps {
@@ -26,6 +27,8 @@ export default function FormLandingActions({
   onRemoveSharedProject,
   onClone,
 }: FormLandingActionsProps) {
+  const [isReplaceModalOpen, setIsReplaceModalOpen] = useState(false)
+
   const onRemoveSharedProjectClick = () => {
     openKoboConfirmModal({
       title: t('Remove shared form'),
@@ -75,9 +78,16 @@ export default function FormLandingActions({
           iconName='replace'
           tooltip={t('Replace form')}
           aria-label={t('Replace form')}
-          onClick={() => openReplaceProjectModal({ asset })}
+          onClick={() => setIsReplaceModalOpen(true)}
         />
       )}
+
+      <ProjectSettingsModal
+        opened={isReplaceModalOpen}
+        onClose={() => setIsReplaceModalOpen(false)}
+        context={PROJECT_SETTINGS_CONTEXTS.REPLACE}
+        formAsset={asset}
+      />
 
       <KoboMenu>
         <KoboMenu.Target>

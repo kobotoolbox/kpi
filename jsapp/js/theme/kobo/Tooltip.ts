@@ -13,7 +13,7 @@ export const TooltipThemeKobo = Tooltip.extend({
   vars: (theme) => {
     return {
       tooltip: {
-        '--tooltip-bg': theme.colors.gray[2],
+        '--tooltip-bg': theme.colors.gray[7],
         '--tooltip-color': 'var(--mantine-color-white)',
         '--tooltip-radius': theme.radius.xs,
       },

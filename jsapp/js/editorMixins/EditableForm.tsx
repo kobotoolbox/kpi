@@ -1,15 +1,15 @@
-import { Box } from '@mantine/core'
+import { Box, ScrollArea, Text } from '@mantine/core'
 import alertify from 'alertifyjs'
 import { cloneDeep, debounce, last } from 'lodash-es'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import DocumentTitle from 'react-document-title'
-import { useBeforeUnload, useBlocker } from 'react-router-dom'
+import { useBeforeUnload, useBlocker, useLocation, useNavigate } from 'react-router-dom'
 import type { AssetSnapshotResponse } from '#/api/models/assetSnapshotResponse'
 import { invalidateItem } from '#/api/mutation-defaults/common'
 import { getAssetsRetrieveQueryKey, useAssetsRetrieve } from '#/api/react-query/manage-projects-and-library-content'
 import assetUtils from '#/assetUtils'
+import ModalNew from '#/components/common/ModalNew'
 import LoadingSpinner from '#/components/common/loadingSpinner'
-import Modal from '#/components/common/modal'
 import {
   type KoboMatrixParserParams,
   getFormBuilderAssetType,
@@ -26,7 +26,6 @@ import {
   type UpdateStatesValue,
   update_states,
 } from '#/constants'
-import type { RouterProp } from '#/router/legacy'
 import { ROUTES } from '#/router/routerConstants'
 import { isAnyLibraryRoute } from '#/router/routerUtils'
 import dkobo_xlform from '../../xlform/src/_xlform.init'
@@ -70,7 +69,6 @@ interface EditableFormProps {
   isNewAsset?: boolean
   backRoute: string | null
   parentAssetUid?: string
-  router: RouterProp
 }
 
 interface EditableFormState extends SurveyStateStoreData {
@@ -117,6 +115,8 @@ export default function EditableForm(props: EditableFormProps) {
     multioptionsExpanded: true,
   })
 
+  const navigate = useNavigate()
+  const location = useLocation()
   const formWrapRef = useRef<HTMLDivElement>(null)
   const appRef = useRef<SurveyApp | undefined>(undefined)
 
@@ -406,8 +406,8 @@ export default function EditableForm(props: EditableFormProps) {
         params.parent = assetUtils.buildAssetUrl(props.parentAssetUid)
       }
       actions.resources.createResource.triggerAsync(params).then(() => {
-        if (props.router && state.backRoute) {
-          props.router.navigate(state.backRoute)
+        if (state.backRoute) {
+          navigate(state.backRoute)
         }
       })
     } else if (assetUid !== '') {
@@ -592,11 +592,11 @@ export default function EditableForm(props: EditableFormProps) {
 
   function safeNavigateToList() {
     if (state.backRoute) {
-      props.router.navigate(state.backRoute)
-    } else if (props.router.location.pathname.startsWith(ROUTES.LIBRARY)) {
-      props.router.navigate(ROUTES.LIBRARY)
+      navigate(state.backRoute)
+    } else if (location.pathname.startsWith(ROUTES.LIBRARY)) {
+      navigate(ROUTES.LIBRARY)
     } else {
-      props.router.navigate(ROUTES.FORMS)
+      navigate(ROUTES.FORMS)
     }
   }
 
@@ -619,7 +619,7 @@ export default function EditableForm(props: EditableFormProps) {
       }
     }
 
-    props.router.navigate(targetRoute)
+    navigate(targetRoute)
   }
 
   /**
@@ -636,7 +636,7 @@ export default function EditableForm(props: EditableFormProps) {
 
     // Read at click time rather than from `state.backRoute`, which is captured when the Form Builder is built
     const route = isAnyLibraryRoute() ? ROUTES.LIBRARY_ITEM : ROUTES.FORM
-    props.router.navigate(route.replace(':uid', assetUid))
+    navigate(route.replace(':uid', assetUid))
   }
 
   // For the next four functions, FormbuilderHeader can't touch `app` directly, so these helpers are passed down as props
@@ -762,21 +762,17 @@ export default function EditableForm(props: EditableFormProps) {
           </Box>
 
           {state.enketopreviewOverlay && (
-            <Modal open large onClose={hidePreview} title={t('Form Preview')}>
-              <Modal.Body>
-                <div className='enketo-holder'>
-                  <iframe src={state.enketopreviewOverlay} />
-                </div>
-              </Modal.Body>
-            </Modal>
+            <ModalNew opened size='min(80vw, 1240px)' onClose={hidePreview} title={t('Form Preview')}>
+              <Box component='iframe' h='73vh' w='100%' src={state.enketopreviewOverlay} title={t('Form Preview')} />
+            </ModalNew>
           )}
 
           {!state.enketopreviewOverlay && state.enketopreviewError && (
-            // This used to have `error` prop, but `modal.tsx` no longer has the prop. I am leaving this comment here
-            // as I am not sure how to test this, and maybe the popup should appear differently?
-            <Modal open onClose={clearPreviewError} title={t('Error generating preview')}>
-              <Modal.Body>{state.enketopreviewError}</Modal.Body>
-            </Modal>
+            <ModalNew opened onClose={clearPreviewError} title={t('Error generating preview')}>
+              <ScrollArea.Autosize mah={300} type='auto' offsetScrollbars>
+                <Text>{state.enketopreviewError}</Text>
+              </ScrollArea.Autosize>
+            </ModalNew>
           )}
         </div>
       </>
