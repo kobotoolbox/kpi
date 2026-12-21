@@ -584,12 +584,12 @@ export function getCsrfToken(): string | undefined {
   return csrfCookies.at(-1)?.slice(prefix.length) || undefined
 }
 
-export function downloadUrl(url: string) {
+/** `fileName` defaults to the last segment of `url`, so a blob URL needs one */
+export function downloadUrl(url: string, fileName?: string) {
   const aEl = document.createElement('a')
   const splitUrl = url.split('/')
-  const fileName = splitUrl[splitUrl.length - 1]
   aEl.href = url
-  aEl.setAttribute('download', fileName)
+  aEl.setAttribute('download', fileName ?? splitUrl[splitUrl.length - 1])
   aEl.click()
 }
 

@@ -7,15 +7,15 @@ import Tooltip from '#/components/common/tooltip'
 import envStore from '#/envStore'
 import profileStore from '#/stores/profile'
 import { formatTime } from '#/utils'
+import MfaModal, { type MfaModalJob } from './MfaModal'
 import { useMfaActivate, useMfaStatus } from './mfa.api'
-import MFAModals, { type MfaModalType } from './mfaModals'
 import styles from './mfaSection.module.scss'
 
 export default function MfaSection() {
   const { data: mfaStatus } = useMfaStatus()
   const activate = useMfaActivate()
   /** `null` while closed */
-  const [openModal, setOpenModal] = useState<{ modalType: MfaModalType; qrCode?: string } | null>(null)
+  const [openModal, setOpenModal] = useState<MfaModalJob | null>(null)
 
   const isMfaActive = mfaStatus?.isActive ?? false
 
@@ -26,16 +26,12 @@ export default function MfaSection() {
 
   const isDisabled = isSuperuserMfaLocked && isMfaActive
 
-  function showMfaModal(modalType: MfaModalType, qrCode?: string) {
-    setOpenModal({ modalType, qrCode })
-  }
-
   function onToggleChange(isActive: boolean) {
     if (isActive) {
       // The switch stays off until a token is confirmed, which is the modal's job
-      activate.mutate(undefined, { onSuccess: ({ qrCodeUrl }) => showMfaModal('qr', qrCodeUrl) })
+      activate.mutate(undefined, { onSuccess: ({ qrCodeUrl }) => setOpenModal({ modalType: 'activate', qrCodeUrl }) })
     } else {
-      showMfaModal('deactivate')
+      setOpenModal({ modalType: 'deactivate' })
     }
   }
 
@@ -76,13 +72,23 @@ export default function MfaSection() {
 
                 {mfaStatus?.dateCreated && <div>{formatTime(mfaStatus.dateCreated)}</div>}
 
-                <Button type='primary' label={t('Reconfigure')} size='m' onClick={() => showMfaModal('reconfigure')} />
+                <Button
+                  type='primary'
+                  label={t('Reconfigure')}
+                  size='m'
+                  onClick={() => setOpenModal({ modalType: 'reconfigure' })}
+                />
               </div>
 
               <div className={styles.mfaOptionsRow}>
                 <h3 className={styles.mfaOptionsLabel}>{t('Recovery codes')}</h3>
 
-                <Button type='primary' label={t('Generate new')} size='m' onClick={() => showMfaModal('regenerate')} />
+                <Button
+                  type='primary'
+                  label={t('Generate new')}
+                  size='m'
+                  onClick={() => setOpenModal({ modalType: 'regenerate' })}
+                />
               </div>
             </div>
           )}
@@ -102,7 +108,7 @@ export default function MfaSection() {
       )}
 
       {/* Mounted only while open, so every opening starts on its first step */}
-      {openModal && <MFAModals {...openModal} onModalClose={() => setOpenModal(null)} />}
+      {openModal && <MfaModal {...openModal} onClose={() => setOpenModal(null)} />}
     </section>
   )
 }

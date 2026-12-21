@@ -15,29 +15,29 @@ import {
   mfaRecoveryCodesHiddenMock,
   mfaRecoveryCodesServerErrorMock,
 } from '#/endpoints/mfa.mocks'
-import { seedEnvStore } from '#/envStore.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import ToasterConfig from '#/toasterConfig'
-import MFAModals from './mfaModals'
+import MfaModal from '.'
+import { allowFailingContrast } from './mfaStoryHelpers'
+
+/** How the modal walks through its steps and talks to allauth. What each step shows is in its own stories. */
 
 /** Shared by every story, reset before each */
 const state: MfaMockState = { totp: null }
-const seedSettings = seedEnvStore({ mfa_code_length: 6, mfa_localized_help_text: '<p>Ask your administrator.</p>' })
 
-const meta: Meta<typeof MFAModals> = {
-  title: 'Features/MfaModals',
-  component: MFAModals,
+const meta: Meta<typeof MfaModal> = {
+  title: 'Features/MfaModal',
+  component: MfaModal,
   tags: ['!autodocs'],
   parameters: {
+    ...allowFailingContrast,
     msw: { handlers: mfaMocks(state) },
-    a11y: { disable: true },
   },
-  args: { onModalClose: fn() },
-  beforeEach: async () => {
+  args: { onClose: fn() },
+  beforeEach: () => {
     state.totp = null
     // Toasts outlive a story, and one story checks there are none
     toast.remove()
-    return seedSettings()
   },
   decorators: [
     (Story) => (
@@ -51,7 +51,7 @@ const meta: Meta<typeof MFAModals> = {
 }
 
 export default meta
-type Story = StoryObj<typeof MFAModals>
+type Story = StoryObj<typeof MfaModal>
 
 /** Mantine renders the modal in a portal, outside the story root */
 function withinModal(canvasElement: HTMLElement) {
@@ -69,9 +69,8 @@ async function typePassword(canvas: Canvas, password: string) {
 }
 
 /**
- * For SSO-only accounts. Until the session answers the modal assumes a password, shows its field and keeps Next
- * disabled, so this waits for the field to go before anything is pressed. A long timeout, as a slow CI runner can
- * take over a second to answer.
+ * For SSO-only accounts. Until the session answers the modal assumes a password and requires it, so this waits for
+ * the field to go before anything is pressed. A long timeout, as a slow CI runner can take over a second to answer.
  */
 async function waitForNoPasswordField(canvas: Canvas) {
   await canvas.findByRole('textbox')
@@ -86,7 +85,7 @@ async function expectBackupCodes(canvas: Canvas) {
 
 /** Turning 2FA on */
 export const ConfirmNewSetup: Story = {
-  args: { modalType: 'qr', qrCode: TOTP_URL },
+  args: { modalType: 'activate', qrCodeUrl: TOTP_URL },
   play: async ({ canvasElement, args }) => {
     const canvas = withinModal(canvasElement)
     expect(await canvas.findByRole('button', { name: 'Close' })).toBeInTheDocument()
@@ -95,10 +94,9 @@ export const ConfirmNewSetup: Story = {
     await submitCode(canvas, VALID_CODE)
 
     await expectBackupCodes(canvas)
-    // Nothing may close this step before the codes have been downloaded
-    expect(canvas.getByRole('button', { name: 'I saved my codes' })).toBeDisabled()
+    // The codes show only once, so only the step itself may close the modal
     expect(canvas.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
-    expect(args.onModalClose).not.toHaveBeenCalled()
+    expect(args.onClose).not.toHaveBeenCalled()
   },
 }
 
@@ -107,7 +105,7 @@ let reauthenticationCount = 0
 
 /** 2FA went on but the codes didn't load. The retry takes a new token and never activates twice */
 export const ConfirmRetriesRecoveryCodes: Story = {
-  args: { modalType: 'qr', qrCode: TOTP_URL },
+  args: { modalType: 'activate', qrCodeUrl: TOTP_URL },
   parameters: {
     msw: {
       handlers: [
@@ -129,8 +127,9 @@ export const ConfirmRetriesRecoveryCodes: Story = {
     await submitCode(canvas, VALID_CODE)
     expect(await canvas.findByText(/Enter a new token to see your recovery codes/)).toBeInTheDocument()
     expect(state.totp).not.toBeNull()
+    // The spent token is gone, and the password isn't asked again
+    expect(canvas.getByRole('textbox')).toHaveValue('')
     expect(canvas.queryByLabelText('Password')).not.toBeInTheDocument()
-    expect(canvas.getByRole('button', { name: 'Next' })).toBeDisabled()
 
     await submitCode(canvas, VALID_CODE)
 
@@ -144,7 +143,7 @@ let generationCount = 0
 
 /** Codes kept from the old 2FA system can't be shown, so a new setup gets new ones */
 export const ConfirmReplacesHiddenRecoveryCodes: Story = {
-  args: { modalType: 'qr', qrCode: TOTP_URL },
+  args: { modalType: 'activate', qrCodeUrl: TOTP_URL },
   parameters: {
     msw: {
       handlers: [
@@ -169,7 +168,7 @@ export const ConfirmReplacesHiddenRecoveryCodes: Story = {
 }
 
 export const ConfirmRejectsBadPassword: Story = {
-  args: { modalType: 'qr', qrCode: TOTP_URL },
+  args: { modalType: 'activate', qrCodeUrl: TOTP_URL },
   play: async ({ canvasElement }) => {
     const canvas = withinModal(canvasElement)
 
@@ -178,16 +177,12 @@ export const ConfirmRejectsBadPassword: Story = {
 
     expect(await canvas.findByText('Incorrect password.')).toBeInTheDocument()
     expect(state.totp).toBeNull()
-
-    // A new attempt clears it
-    await typePassword(canvas, 'x')
-    expect(canvas.queryByText('Incorrect password.')).not.toBeInTheDocument()
   },
 }
 
 /** SSO-only accounts have no password, and allauth lets them through without one */
 export const ConfirmWithoutPassword: Story = {
-  args: { modalType: 'qr', qrCode: TOTP_URL },
+  args: { modalType: 'activate', qrCodeUrl: TOTP_URL },
   parameters: { msw: { handlers: mfaMocks(state, { hasUsablePassword: false }) } },
   play: async ({ canvasElement }) => {
     const canvas = withinModal(canvasElement)
@@ -196,17 +191,6 @@ export const ConfirmWithoutPassword: Story = {
     await submitCode(canvas, VALID_CODE)
 
     await expectBackupCodes(canvas)
-  },
-}
-
-export const EnterKeyManually: Story = {
-  args: { modalType: 'qr', qrCode: TOTP_URL },
-  play: async ({ canvasElement }) => {
-    const canvas = withinModal(canvasElement)
-
-    await userEvent.click(await canvas.findByText('Enter key manually'))
-
-    expect(await canvas.findByText('MFADEMOSECRET234')).toBeInTheDocument()
   },
 }
 
@@ -220,14 +204,35 @@ export const ReconfigureContinuesToNewSetup: Story = {
     await submitCode(canvas, VALID_CODE)
 
     // The modal opened without a QR code, so this secret can only come from the new setup
-    await userEvent.click(await canvas.findByText('Enter key manually'))
+    await userEvent.click(await canvas.findByRole('button', { name: 'Enter key manually' }))
     expect(await canvas.findByText('MFADEMOSECRET234')).toBeInTheDocument()
 
     await typePassword(canvas, VALID_PASSWORD)
     await submitCode(canvas, VALID_CODE)
 
     await expectBackupCodes(canvas)
-    expect(args.onModalClose).not.toHaveBeenCalled()
+    expect(args.onClose).not.toHaveBeenCalled()
+  },
+}
+
+export const RegenerateShowsNewCodes: Story = {
+  args: { modalType: 'regenerate' },
+  play: async ({ canvasElement }) => {
+    const canvas = withinModal(canvasElement)
+
+    await userEvent.click(await canvas.findByRole('button', { name: 'Next' }))
+    await submitCode(canvas, VALID_CODE)
+
+    await expectBackupCodes(canvas)
+  },
+}
+
+export const DeactivateCloses: Story = {
+  args: { modalType: 'deactivate' },
+  play: async ({ canvasElement, args }) => {
+    await submitCode(withinModal(canvasElement), VALID_CODE)
+
+    await waitFor(() => expect(args.onClose).toHaveBeenCalled())
   },
 }
 
@@ -240,11 +245,7 @@ export const DeactivateRejectsBadCode: Story = {
 
     // By the field only, no toast
     expect(await canvas.findAllByText(INCORRECT_CODE_MESSAGE)).toHaveLength(1)
-    expect(args.onModalClose).not.toHaveBeenCalled()
-
-    // A new attempt clears it
-    await userEvent.type(canvas.getByRole('textbox'), '1')
-    expect(canvas.queryByText(INCORRECT_CODE_MESSAGE)).not.toBeInTheDocument()
+    expect(args.onClose).not.toHaveBeenCalled()
   },
 }
 
@@ -257,6 +258,6 @@ export const DeactivateRefusedForSuperuser: Story = {
     await submitCode(canvas, VALID_CODE)
 
     expect(await canvas.findByText('You cannot deactivate two-factor authentication.')).toBeInTheDocument()
-    expect(args.onModalClose).not.toHaveBeenCalled()
+    expect(args.onClose).not.toHaveBeenCalled()
   },
 }
