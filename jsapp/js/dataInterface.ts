@@ -594,7 +594,7 @@ export interface TableSortBySetting {
 }
 
 /**
- * Data Table settings, kept per user in `localStorage` (see `tableStore`).
+ * Data Table settings, kept per user and per asset in `/me/asset-settings/` (see `tableStore`).
  *
  * None of these are actually stored as `null`s, but we use this interface for
  * a new settings draft too and it's simpler that way.
