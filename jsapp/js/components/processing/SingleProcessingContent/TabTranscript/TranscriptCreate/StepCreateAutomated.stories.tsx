@@ -221,20 +221,18 @@ export const ServiceLoading: Story = {
   },
 }
 
-let listRequestCount = 0
+// Flipped by the play function rather than counted, as the step can refetch before Retry is clicked
+let isListFailing = true
 
-/** The languages request fails once. Retry loads the service, and the transcription can start. */
+/** The languages request fails until Retry. Retry loads the service, and the transcription can start. */
 export const ServiceLoadFailed: Story = {
   beforeEach: () => {
-    listRequestCount = 0
+    isListFailing = true
   },
   parameters: {
     msw: {
       handlers: [
-        http.get(LANGUAGES_LIST_URL, () => {
-          listRequestCount += 1
-          return listRequestCount === 1 ? new HttpResponse(null, { status: 500 }) : undefined
-        }),
+        http.get(LANGUAGES_LIST_URL, () => (isListFailing ? new HttpResponse(null, { status: 500 }) : undefined)),
         languagesList([GOOGLE]),
         languageDetail,
         ...mutationHandlers,
@@ -246,6 +244,7 @@ export const ServiceLoadFailed: Story = {
     await expect(await canvas.findByText('Failed to load the transcription service for this language.')).toBeVisible()
     await expect(canvas.getByRole('button', { name: 'create transcript' })).toBeDisabled()
 
+    isListFailing = false
     await userEvent.click(canvas.getByRole('button', { name: 'Retry' }))
 
     await waitFor(() => expect(canvas.queryByText(/Failed to load the transcription service/)).toBeNull())
