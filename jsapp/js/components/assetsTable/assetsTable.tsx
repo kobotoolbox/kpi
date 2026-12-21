@@ -1,5 +1,6 @@
 import './assetsTable.scss'
 import React from 'react'
+import { type LimitedCount, formatCount } from '#/api/limitedCount'
 import bem, { makeBem } from '#/bem'
 import Menu from '#/components/common/Menu'
 import Button from '#/components/common/button'
@@ -10,6 +11,7 @@ import { getScrollbarWidth, hasVerticalScrollbar } from '#/utils'
 import { ASSETS_TABLE_COLUMNS, ASSETS_TABLE_CONTEXTS, ORDER_DIRECTIONS } from './assetsTableConstants'
 import { type AssetsTableColumn, AssetsTableContextName } from './assetsTableConstants'
 import AssetsTableRow from './assetsTableRow'
+import { getPagerState } from './getPagerState'
 
 bem.AssetsTable = makeBem(null, 'assets-table')
 bem.AssetsTable__header = makeBem(bem.AssetsTable, 'header')
@@ -36,7 +38,7 @@ interface AssetsTableProps {
   /** List of assets to be displayed. */
   assets: AssetResponse[]
   /** Number of assets on all pages. */
-  totalAssets: number | null
+  totalAssets: LimitedCount | null
   /** List of available filters values. */
   metadata?: MetadataResponse // this type ??
   /** Seleceted order column id, one of ASSETS_TABLE_COLUMNS. */
@@ -51,12 +53,11 @@ interface AssetsTableProps {
   filterValue: string | null
   /** Called when user selects a column for filtering. */
   onFilterChange: FilterChangeCallback
-  /**
-   * For displaying pagination. If you omit any of these, pagination will simply
-   * not be rendered. Good to use when you actually don't need it.
-   */
+  /** Pagination renders only with `currentPage`, `onSwitchPage`, and `totalPages` or `hasNextPage` */
   currentPage?: number
+  /** Omit when the total isn't known exactly; `hasNextPage` then decides whether "Next" is enabled */
   totalPages?: number
+  hasNextPage?: boolean
   /** Called when user clicks page change. */
   onSwitchPage?: SwitchPageCallback
 }
@@ -289,13 +290,12 @@ export default class AssetsTable extends React.Component<AssetsTableProps, Asset
    * Safe: returns nothing if pagination properties are not set.
    */
   renderPagination() {
-    if (
-      // Note that `currentPage` and `totalPages` might be `0`
-      typeof this.props.currentPage === 'number' &&
-      typeof this.props.totalPages === 'number' &&
-      typeof this.props.onSwitchPage === 'function'
-    ) {
-      const naturalCurrentPage = this.props.currentPage + 1
+    // Note that `currentPage` and `totalPages` might be `0`
+    if (typeof this.props.currentPage !== 'number' || typeof this.props.onSwitchPage !== 'function') {
+      return null
+    }
+    const pager = getPagerState(this.props.currentPage, this.props.totalPages, this.props.hasNextPage)
+    if (pager) {
       return (
         <bem.AssetsTablePagination>
           <Button
@@ -303,21 +303,18 @@ export default class AssetsTable extends React.Component<AssetsTableProps, Asset
             size='s'
             startIcon='angle-left'
             label={t('Previous')}
-            isDisabled={this.props.currentPage === 0}
+            isDisabled={pager.isFirstPage}
             onClick={this.switchPage.bind(this, this.props.currentPage - 1)}
           />
 
-          <span>
-            {/* we avoid displaying 1/0 as it doesn't make sense to humans */}
-            {naturalCurrentPage}/{this.props.totalPages || 1}
-          </span>
+          <span>{pager.label}</span>
 
           <Button
             type='text'
             size='s'
             endIcon='angle-right'
             label={t('Next')}
-            isDisabled={naturalCurrentPage >= this.props.totalPages}
+            isDisabled={pager.isLastPage}
             onClick={this.switchPage.bind(this, this.props.currentPage + 1)}
           />
         </bem.AssetsTablePagination>
@@ -330,8 +327,8 @@ export default class AssetsTable extends React.Component<AssetsTableProps, Asset
   renderFooter() {
     return (
       <bem.AssetsTable__footer>
-        {this.props.totalAssets !== null && (
-          <span>{t('##count## items').replace('##count##', String(this.props.totalAssets))}</span>
+        {this.props.totalAssets !== null && this.props.totalAssets !== 'unknown' && (
+          <span>{t('##count## items').replace('##count##', formatCount(this.props.totalAssets))}</span>
         )}
 
         {this.renderPagination()}
