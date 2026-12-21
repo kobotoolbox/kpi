@@ -22,20 +22,20 @@ export function BulkActionModal({
   const orgUid = profile.currentLoggedAccount?.organization?.uid
   const bulkMutation = useAssetsBulkCreate()
 
-  const onConfirmArchive = async () => {
+  const onConfirm = () => {
     modals.updateModal({ modalId, withCloseButton: false, closeOnEscape: false, closeOnClickOutside: false })
 
-      // The generated request type omits the `payload` wrapper the backend serializer requires
-      const data = { payload: { asset_uids: assetUids, action } } as unknown as AssetBulkRequest
+    // The generated request type omits the `payload` wrapper the backend serializer requires
+    const data = { payload: { asset_uids: assetUids, action } } as unknown as AssetBulkRequest
 
     bulkMutation.mutate(
       { data },
       {
         onSuccess: (response) => notify(response.data.detail),
         onSettled: () => {
-      invalidateSidebarQueries(orgUid)
-      customViewStore.fetchAssets()
-      onRequestClose()
+          invalidateSidebarQueries(orgUid)
+          customViewStore.fetchAssets()
+          onRequestClose()
         },
       },
     )
@@ -48,7 +48,12 @@ export function BulkActionModal({
         <ButtonNew variant='light' size='md' onClick={onRequestClose} disabled={bulkMutation.isPending}>
           {cancelLabel}
         </ButtonNew>
-        <ButtonNew variant='danger' size='md' onClick={onConfirmArchive} loading={bulkMutation.isPending}>
+        <ButtonNew
+          variant={action === 'unarchive' ? 'filled' : 'danger'}
+          size='md'
+          onClick={onConfirm}
+          loading={bulkMutation.isPending}
+        >
           {confirmLabel}
         </ButtonNew>
       </Group>
