@@ -15,6 +15,7 @@ import Textarea from '#/components/common/Textarea'
 import Button from '#/components/common/button'
 import { FUSE_OPTIONS, QuestionTypeName } from '#/constants'
 import { recordKeys } from '#/utils'
+import styles from './bulkEditSubmissionsForm.module.scss'
 
 // we need a text to display when we need to say "this question has no answer"
 const EMPTY_VALUE_LABEL = t('n/d')
@@ -393,7 +394,7 @@ class BulkEditSubmissionsForm extends React.Component {
           />
         </bem.FormModal__item>
 
-        <bem.Modal__footer>
+        <bem.Modal__footer className={styles.footer}>
           <Button
             type='secondary'
             size='l'

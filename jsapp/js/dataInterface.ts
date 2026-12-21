@@ -835,7 +835,9 @@ export interface ProjectViewAsset {
   deployment_status: 'archived' | 'deployed' | 'draft' | '-'
 }
 
-export interface AssetsResponse extends PaginatedResponse<AssetResponse> {
+/** Asset lists cap their count */
+export interface AssetsResponse extends Omit<PaginatedResponse<AssetResponse>, 'count'> {
+  count: LimitedCount
   metadata?: MetadataResponse
 }
 

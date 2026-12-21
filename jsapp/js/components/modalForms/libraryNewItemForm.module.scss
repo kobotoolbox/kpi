@@ -1,0 +1,41 @@
+@use 'scss/breakpoints';
+@use 'scss/colors';
+
+$buttons-spacing: 10px;
+
+.sourceButtons {
+  margin: 0 auto;
+  max-width: 500px;
+
+  button {
+    display: inline-block;
+    vertical-align: top;
+    border: none;
+    background: colors.$kobo-gray-200;
+    border-radius: 6px;
+    color: colors.$kobo-gray-700;
+    cursor: pointer;
+    margin: 0.5 * $buttons-spacing;
+    padding: $buttons-spacing;
+    width: calc(50% - #{$buttons-spacing});
+    min-height: 120px;
+    box-shadow: 0 2px 4px 0 rgb(0 0 0 / 25%);
+
+    @media screen and (min-width: breakpoints.$b768) {
+      margin: $buttons-spacing;
+      padding: 2 * $buttons-spacing;
+      width: calc(50% - #{2 * $buttons-spacing});
+    }
+
+    &:hover {
+      color: colors.$kobo-gray-800;
+      background-color: colors.$kobo-gray-300;
+    }
+
+    &:active {
+      // shrinks the shadow and nudges the button down so it looks pressed in
+      transform: translateY(1px);
+      box-shadow: 0 1px 3px 0 rgb(0 0 0 / 25%);
+    }
+  }
+}
