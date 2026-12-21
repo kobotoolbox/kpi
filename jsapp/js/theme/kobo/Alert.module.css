@@ -9,4 +9,5 @@
 
 .message a {
   color: var(--mantine-color-blue-7);
+  text-decoration: underline;
 }
