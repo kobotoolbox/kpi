@@ -4,17 +4,14 @@ export interface AssetsBulkResponse {
   detail: string
 }
 
-export interface BulkDeleteModalProps {
+export interface BulkModalBaseProps {
   assetUids: string[]
   modalId: string
   onRequestClose: () => void
 }
 
-export interface BulkArchiveModalProps {
-  assetUids: string[]
-  modalId: string
-  onRequestClose: () => void
-  action: AssetsBulkAction
+export interface BulkActionModalProps extends BulkModalBaseProps {
+  action: Extract<AssetsBulkAction, 'archive' | 'unarchive'>
   // Already translated
   confirmLabel: string
   // Already translated

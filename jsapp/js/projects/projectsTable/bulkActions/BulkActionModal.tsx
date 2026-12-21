@@ -7,7 +7,7 @@ import customViewStore from '#/projects/customViewStore'
 import { invalidateSidebarQueries } from '#/sidebar/SidebarFormsList'
 import { useProfile } from '#/stores/useProfile'
 import { notify } from '#/utils'
-import type { BulkArchiveModalProps } from './types'
+import type { BulkActionModalProps } from './types'
 
 export function BulkActionModal({
   assetUids,
@@ -17,7 +17,7 @@ export function BulkActionModal({
   confirmLabel,
   cancelLabel,
   message,
-}: BulkArchiveModalProps) {
+}: BulkActionModalProps) {
   const profile = useProfile()
   const orgUid = profile.currentLoggedAccount?.organization?.uid
   const bulkMutation = useAssetsBulkCreate()
