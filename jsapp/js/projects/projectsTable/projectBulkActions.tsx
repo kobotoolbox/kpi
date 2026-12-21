@@ -76,7 +76,7 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
         type='secondary'
         size='s'
         startIcon='user-share'
-        tooltip={t('Share projects')}
+        tooltip={t('Coming soon')}
         tooltipPosition='right'
       />
       {/* Delete */}
