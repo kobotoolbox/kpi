@@ -24,9 +24,6 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
   const [organization] = useOrganizationAssumed()
 
   const isChangingPossible = assets.every((asset) => userCan('change_asset', asset))
-  const isManagingPossible =
-    assets.every((asset) => userCan('manage_asset', asset)) || organization.request_user_role === MemberRoleEnum.admin
-  const isProjectViewAsset = assets.every((asset) => !('permissions' in asset))
   const isAdmin = organization.request_user_role === MemberRoleEnum.admin
   const isMmoMember = organization.is_mmo && organization.request_user_role === MemberRoleEnum.member
 
