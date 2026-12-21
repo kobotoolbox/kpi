@@ -2120,3 +2120,35 @@ class OrganizationOwnershipTransferTestCase(BaseOrganizationOwnershipTransferTes
             html_body = sent_email.alternatives[0][0]
             assert 'This transfer request will expire in 1 day.' in html_body
             assert '7 days' not in html_body
+
+    def test_list_transfers_ordered_by_newest_first(self):
+        """
+        GET /ownership-transfers/ orders by -date_created, -id.
+        """
+
+        now = timezone.now()
+        t1, t2, t3 = [
+            OrgOwnershipTransferInvite.objects.create(
+                sender=self.owner_user,
+                recipient=self.admin_user,
+                organization=self.organization,
+                status=InviteStatusChoices.CANCELLED,
+            )
+            for _ in range(3)
+        ]
+        OrgOwnershipTransferInvite.objects.filter(pk=t1.pk).update(
+            date_created=now - timedelta(days=1)
+        )
+        OrgOwnershipTransferInvite.objects.filter(pk__in=[t2.pk, t3.pk]).update(
+            date_created=now - timedelta(days=5)
+        )
+
+        self.client.force_login(self.owner_user)
+        res = self.client.get(self.list_url)
+
+        assert res.status_code == status.HTTP_200_OK
+        assert [item['uid'] for item in res.data['results']] == [
+            str(t1.uid),
+            str(t3.uid),
+            str(t2.uid),
+        ]

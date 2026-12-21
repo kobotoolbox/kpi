@@ -4,7 +4,7 @@ import { IconInfoCircleFilled, IconSparkles } from '@tabler/icons-react'
 import { useQueries } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { getLanguagesRetrieveQueryOptions, useLanguagesList } from '#/api/react-query/other'
-import envStore from '#/envStore'
+import { getSupportUrl } from '#/supportUrls'
 import { KOBO_Z_INDEX } from '#/theme/kobo/zIndex'
 import KoboIcon from '../common/KoboIcon'
 import Select from '../common/Select'
@@ -21,14 +21,15 @@ interface LanguageSelectorProps {
   disabled?: boolean
   required?: boolean
   nothingFoundMessage?: string
-  /** Marks languages that support this automatic service with an icon. */
-  automaticServiceType?: AutomaticServiceType
+  /** The service the language is being picked for; chooses the help article. */
+  serviceType?: AutomaticServiceType
+  /** Marks languages that support `serviceType` automatically with an icon. */
+  highlightAutomatic?: boolean
 }
 
 const MINIMUM_SEARCH_LENGTH = 2
 // Timeout chosen based on same debounce time in old languageSelector.tsx
 const SEARCH_DEBOUNCE_MS = 300
-const LANGUAGE_SELECTOR_SUPPORT_URL = 'transcription-translation.html#language-list'
 
 function AutomaticServiceIcon({ type }: { type: AutomaticServiceType }) {
   const label = type === 'transcript' ? t('Automatic transcription available') : t('Automatic translation available')
@@ -66,13 +67,13 @@ const LanguageSelector = (props: LanguageSelectorProps) => {
     : []
 
   const knownLanguages = [...suggestedLanguages, ...languages]
-  const { automaticServiceType } = props
+  const highlightedServiceType = props.highlightAutomatic ? props.serviceType : undefined
   const automaticCodes = new Set(
     knownLanguages
-      .filter((lang) => automaticServiceType && hasAutomaticService(lang, automaticServiceType))
+      .filter((lang) => highlightedServiceType && hasAutomaticService(lang, highlightedServiceType))
       .map((lang) => lang.code),
   )
-  const automaticIcon = automaticServiceType && <AutomaticServiceIcon type={automaticServiceType} />
+  const automaticIcon = highlightedServiceType && <AutomaticServiceIcon type={highlightedServiceType} />
 
   // We memoize here for a slight performance improvement, but mainly it makes the logic to group the suggested and 'main'
   // languages easier to read
@@ -126,7 +127,12 @@ const LanguageSelector = (props: LanguageSelectorProps) => {
   }
 
   const openSupportPage = () => {
-    window.open(envStore.data.support_url + LANGUAGE_SELECTOR_SUPPORT_URL, '_blank')
+    const supportUrl = getSupportUrl(
+      props.serviceType === 'translation' ? 'translationLanguages' : 'transcriptionLanguages',
+    )
+    if (supportUrl) {
+      window.open(supportUrl, '_blank')
+    }
   }
 
   return (
@@ -176,7 +182,9 @@ const LanguageSelector = (props: LanguageSelectorProps) => {
       )}
       // The input can't place the icon after its text, so it goes on the left. The empty span keeps that space reserved,
       // so the text doesn't shift when the icon comes and goes (e.g. while typing).
-      leftSection={automaticServiceType && (props.value && automaticCodes.has(props.value) ? automaticIcon : <span />)}
+      leftSection={
+        highlightedServiceType && (props.value && automaticCodes.has(props.value) ? automaticIcon : <span />)
+      }
       required={props.required}
       rightSection={isLoading ? <Loader size='xs' /> : undefined}
     />

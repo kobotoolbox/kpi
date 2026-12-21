@@ -6,6 +6,7 @@ import { SortValues } from './tableConstants'
 import {
   CELL_PREVIEW_MAX_LENGTH,
   buildColumnRowFinder,
+  buildFilterQuery,
   getAllDataColumns,
   getAllDataColumnsWithAliases,
   getCellPreviewText,
@@ -891,6 +892,40 @@ describe('tableUtils', () => {
       const test = getMetadataColumns(assetWithNestedGroupsAndNLP, submissions)
 
       chai.expect(test).to.deep.equal(['_id', '_uuid', '_submission_time'])
+    })
+  })
+
+  describe('buildFilterQuery', () => {
+    const SURVEY = [
+      { type: QuestionTypeName.text, name: 'comments' },
+      { type: QuestionTypeName.decimal, name: 'weight' },
+    ] as SurveyRow[]
+
+    /** Stands in for the regex Mongo runs on one column's search. */
+    function getFilterRegExp(id: string, value: string) {
+      const { $regex, $options } = buildFilterQuery(SURVEY, [{ id, value }]).queryObj[id] as {
+        $regex: string
+        $options: string
+      }
+      return new RegExp($regex, $options)
+    }
+
+    it('should match regex symbols as typed', () => {
+      for (const symbol of ['*', '(', ')', '[', ']', '\\', '?', '+', '|']) {
+        chai.expect(getFilterRegExp('comments', symbol).test(`a ${symbol} b`), symbol).to.equal(true)
+      }
+    })
+
+    it('should not treat a dot as a wildcard', () => {
+      chai.expect(getFilterRegExp('comments', 'a.c').test('abc')).to.equal(false)
+    })
+
+    it('should match an exact-match question only by its whole literal value', () => {
+      const regExp = getFilterRegExp('weight', '1.5')
+
+      chai.expect(regExp.test('1.5')).to.equal(true)
+      chai.expect(regExp.test('1x5')).to.equal(false)
+      chai.expect(regExp.test('11.5')).to.equal(false)
     })
   })
 
