@@ -1,7 +1,7 @@
 import { modals } from '@mantine/modals'
 import type { AssetResponse, ProjectViewAsset } from '#/dataInterface'
 import { generateUuid } from '#/utils'
-import { BulkArchiveModal } from './BulkArchiveModal'
+import { BulkActionModal } from './BulkActionModal'
 
 /** Opens the bulk archive confirmation modal for the selected projects. */
 export function openBulkArchiveModal(assets: Array<AssetResponse | ProjectViewAsset>) {
@@ -13,11 +13,23 @@ export function openBulkArchiveModal(assets: Array<AssetResponse | ProjectViewAs
     ? t('Archive 1 project')
     : t('Archive ##count## projects').replace('##count##', String(assetUids.length))
 
+  const count = String(assetUids.length)
+
   modals.open({
     modalId,
     title,
     size: 'md',
-    children: <BulkArchiveModal assetUids={assetUids} onRequestClose={() => modals.close(modalId)} modalId={modalId} />,
+    children: (
+      <BulkActionModal
+        assetUids={assetUids}
+        onRequestClose={() => modals.close(modalId)}
+        modalId={modalId}
+        action='archive'
+        confirmLabel={t('Archive')}
+        cancelLabel={t('Cancel')}
+        message={t('Are you sure you want to archive ##count## projects?').replace('##count##', count)}
+      />
+    ),
   })
 
   return {

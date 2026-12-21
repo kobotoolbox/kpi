@@ -10,9 +10,9 @@ import customViewStore from '#/projects/customViewStore'
 import { invalidateSidebarQueries } from '#/sidebar/SidebarFormsList'
 import { useProfile } from '#/stores/useProfile'
 import { notify } from '#/utils'
-import type { AssetsBulkAction, AssetsBulkResponse, BulkModalProps } from './types'
+import type { AssetsBulkAction, AssetsBulkResponse, BulkDeleteModalProps } from './types'
 
-export function BulkDeleteModal({ assetUids, modalId, onRequestClose }: BulkModalProps) {
+export function BulkDeleteModal({ assetUids, modalId, onRequestClose }: BulkDeleteModalProps) {
   const profile = useProfile()
   const orgUid = profile.currentLoggedAccount?.organization?.uid
 

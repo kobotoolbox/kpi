@@ -7,19 +7,27 @@ import customViewStore from '#/projects/customViewStore'
 import { invalidateSidebarQueries } from '#/sidebar/SidebarFormsList'
 import { useProfile } from '#/stores/useProfile'
 import { notify } from '#/utils'
-import type { BulkModalProps } from './types'
+import type { BulkArchiveModalProps } from './types'
 
-export function BulkUnarchiveModal({ assetUids, modalId, onRequestClose }: BulkModalProps) {
+export function BulkActionModal({
+  assetUids,
+  modalId,
+  onRequestClose,
+  action,
+  confirmLabel,
+  cancelLabel,
+  message,
+}: BulkArchiveModalProps) {
   const profile = useProfile()
   const orgUid = profile.currentLoggedAccount?.organization?.uid
   const bulkMutation = useAssetsBulkCreate()
 
-  const onConfirmUnarchive = async () => {
+  const onConfirmArchive = async () => {
     modals.updateModal({ modalId, withCloseButton: false, closeOnEscape: false, closeOnClickOutside: false })
 
     try {
       // The generated request type omits the `payload` wrapper the backend serializer requires
-      const data = { payload: { asset_uids: assetUids, action: 'unarchive' } } as unknown as AssetBulkRequest
+      const data = { payload: { asset_uids: assetUids, action } } as unknown as AssetBulkRequest
 
       const response = await bulkMutation.mutateAsync({ data })
 
@@ -31,17 +39,15 @@ export function BulkUnarchiveModal({ assetUids, modalId, onRequestClose }: BulkM
     }
   }
 
-  const count = String(assetUids.length)
-
   return (
     <Stack gap='md'>
-      <Text>{t('Are you sure you want to unarchive ##count## projects?').replace('##count##', count)}</Text>
+      <Text>{message}</Text>
       <Group justify='flex-end' mt='lg'>
         <ButtonNew variant='light' size='md' onClick={onRequestClose} disabled={bulkMutation.isPending}>
-          {t('Cancel')}
+          {cancelLabel}
         </ButtonNew>
-        <ButtonNew variant='filled' size='md' onClick={onConfirmUnarchive} loading={bulkMutation.isPending}>
-          {t('Unarchive')}
+        <ButtonNew variant='danger' size='md' onClick={onConfirmArchive} loading={bulkMutation.isPending}>
+          {confirmLabel}
         </ButtonNew>
       </Group>
     </Stack>
