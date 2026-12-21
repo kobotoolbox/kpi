@@ -32,6 +32,7 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
   const isAllArchived = assets.every((asset) => asset.deployment_status === 'archived')
   const isAllDeployedStatus = assets.every((asset) => asset.deployment_status === 'deployed')
   const isMixedStatus = !isAllArchived && !isAllDeployedStatus
+  const includesDraftStatus = assets.some((asset) => asset.deployment_status === 'draft')
 
   // Button is enabled for anyone who may see either the confirm or blocker modal.
   // Non-MMO: all selected assets must be deletable
@@ -59,6 +60,7 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
           onClick={() => openBulkArchiveModal(assets)}
         />
       )}
+      {/* Unarchive */}
       {isAllArchived && (
         <Button
           isDisabled={!isChangingPossible || isAllSurveys || isAllDeployed || isMixedStatus}
@@ -68,6 +70,28 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
           tooltip={t('Unarchive')}
           tooltipPosition='right'
           onClick={() => openBulkUnarchiveModal(assets)}
+        />
+      )}
+      {/* Show tooltip, since drafts can't be archived/unarchived */}
+      {includesDraftStatus && (
+        <Button
+          isDisabled
+          type='secondary'
+          size='s'
+          startIcon='archived'
+          tooltip={t('Draft project selected')}
+          tooltipPosition='right'
+        />
+      )}
+      {/* Show tooltip, since only one status state should be selected */}
+      {isMixedStatus && (
+        <Button
+          isDisabled
+          type='secondary'
+          size='s'
+          startIcon='archived'
+          tooltip={t('Multiple statuses selected')}
+          tooltipPosition='right'
         />
       )}
       {/* Share - Bulk action not supported yet */}
