@@ -7,7 +7,7 @@ import { BulkUnarchiveModal } from './BulkUnarchiveModal'
 export function openBulkUnarchiveModal(assets: Array<AssetResponse | ProjectViewAsset>) {
   const assetUids = assets.map((asset) => asset.uid)
   const isSingle = assets.length === 1
-  const modalId = `bulk-archive-${generateUuid()}`
+  const modalId = `bulk-unarchive-${generateUuid()}`
 
   const title = isSingle
     ? t('Unarchive 1 project')

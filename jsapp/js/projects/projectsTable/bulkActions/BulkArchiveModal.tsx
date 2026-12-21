@@ -7,14 +7,9 @@ import customViewStore from '#/projects/customViewStore'
 import { invalidateSidebarQueries } from '#/sidebar/SidebarFormsList'
 import { useProfile } from '#/stores/useProfile'
 import { notify } from '#/utils'
+import type { BulkModalProps } from './types'
 
-export interface BulkArchiveModalProps {
-  assetUids: string[]
-  modalId: string
-  onRequestClose: () => void
-}
-
-export function BulkArchiveModal({ assetUids, modalId, onRequestClose }: BulkArchiveModalProps) {
+export function BulkArchiveModal({ assetUids, modalId, onRequestClose }: BulkModalProps) {
   const profile = useProfile()
   const orgUid = profile.currentLoggedAccount?.organization?.uid
   const bulkMutation = useAssetsBulkCreate()

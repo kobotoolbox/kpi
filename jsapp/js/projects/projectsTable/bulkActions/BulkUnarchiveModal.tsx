@@ -40,7 +40,7 @@ export function BulkUnarchiveModal({ assetUids, modalId, onRequestClose }: BulkM
         <ButtonNew variant='light' size='md' onClick={onRequestClose} disabled={bulkMutation.isPending}>
           {t('Cancel')}
         </ButtonNew>
-        <ButtonNew variant='danger' size='md' onClick={onConfirmUnarchive} loading={bulkMutation.isPending}>
+        <ButtonNew variant='filled' size='md' onClick={onConfirmUnarchive} loading={bulkMutation.isPending}>
           {t('Unarchive')}
         </ButtonNew>
       </Group>
