@@ -1,10 +1,10 @@
 import { MutationObserver, type QueryClient, useQueryClient } from '@tanstack/react-query'
+import { countPendingAssetSettingsSaves } from '#/api/countPendingAssetSettingsSaves'
 import type { BulkActionResponse } from '#/api/models/bulkActionResponse'
 import type { OrvalFetchError } from '#/api/onErrorDefaultHandler'
 import { queryClient as appQueryClient } from '#/api/queryClient'
 import {
   getMeAssetSettingsRetrieveQueryKey,
-  getMeAssetSettingsUpdateMutationKey,
   getMeAssetSettingsUpdateMutationOptions,
   type meAssetSettingsRetrieveResponse,
   useMeAssetSettingsRetrieve,
@@ -144,7 +144,7 @@ export function useTableSettingsQuery(assetUid: string) {
       select: selectTableSettings,
       // A refetch during a save can bring back old settings for the next save to send. The last save refetches anyway.
       staleTime: () =>
-        queryClient.isMutating({ mutationKey: getMeAssetSettingsUpdateMutationKey() }) ? Number.POSITIVE_INFINITY : 0,
+        countPendingAssetSettingsSaves(queryClient, assetUid, DATA_TABLE_DISPLAY_TYPE) ? Number.POSITIVE_INFINITY : 0,
       // So a server error shows right away, not after all the retries.
       retry: retryNetworkErrors,
       // `DataTableWrapper` shows the error instead of the table.

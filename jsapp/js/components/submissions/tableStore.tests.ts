@@ -218,6 +218,33 @@ describe('tableStore', () => {
     await waitFor(() => chai.expect(result.current.data).to.deep.equal(serverSettings))
   })
 
+  it('should roll back a failed save while another asset saves', async () => {
+    const firstSave = holdNextRequest()
+    holdNextRequest()
+
+    tableStore.setFrozenColumn('Age', true)
+    await settle()
+    mockGetRouteAssetUid.mockReturnValue('assetB')
+    tableStore.setFrozenColumn('Name', true)
+    await settle()
+    firstSave.fail()
+    await waitFor(() => chai.expect(countRequests('PUT')).to.equal(2))
+
+    mockGetRouteAssetUid.mockReturnValue('assetA')
+    chai.expect(isFieldFrozen(getSettings(), 'Age')).to.equal(false)
+  })
+
+  it('should refetch settings while another asset saves', async () => {
+    holdNextRequest()
+    mockGetRouteAssetUid.mockReturnValue('assetB')
+    tableStore.setFrozenColumn('Name', true)
+    await settle()
+
+    renderTableSettingsQuery()
+
+    await waitFor(() => chai.expect(countRequests('GET')).to.equal(1))
+  })
+
   it('should start with defaults until settings load', () => {
     queryClient.clear()
 

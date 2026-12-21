@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
+import { countPendingAssetSettingsSaves } from '#/api/countPendingAssetSettingsSaves'
 import {
   getMeAssetSettingsRetrieveQueryKey,
   getMeAssetSettingsUpdateMutationKey,
@@ -377,8 +378,8 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
           ),
         }),
         onSettled: (_data, error, { uidAsset, displayType }, context) => {
-          // Queued saves send these settings again, so only the last one rolls back and refetches.
-          if (client.isMutating({ mutationKey: getMeAssetSettingsUpdateMutationKey() }) !== 1) return
+          // Queued saves of the same settings send them again, so only the last one rolls back and refetches.
+          if (countPendingAssetSettingsSaves(client, uidAsset, displayType) !== 1) return
           if (error && context) client.setQueryData(...context.snapshot)
           client.invalidateQueries({ queryKey: getMeAssetSettingsRetrieveQueryKey(uidAsset, displayType) })
         },
