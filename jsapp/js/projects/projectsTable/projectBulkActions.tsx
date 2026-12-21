@@ -24,11 +24,13 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
   const [organization] = useOrganizationAssumed()
 
   const isChangingPossible = assets.every((asset) => userCan('change_asset', asset))
+  const isManagingPossible =
+    assets.every((asset) => userCan('manage_asset', asset)) || organization.request_user_role === MemberRoleEnum.admin
   const isAdmin = organization.request_user_role === MemberRoleEnum.admin
   const isMmoMember = organization.is_mmo && organization.request_user_role === MemberRoleEnum.member
 
-  const isAllSurveys = assets.every((asset) => asset.asset_type !== ASSET_TYPES.survey.id)
-  const isAllDeployed = assets.every((asset) => !asset.has_deployment)
+  const isAllSurveys = assets.every((asset) => asset.asset_type === ASSET_TYPES.survey.id)
+  const isAllDeployed = assets.every((asset) => asset.has_deployment)
   const isAllArchived = assets.every((asset) => asset.deployment_status === 'archived')
   const isAllDeployedStatus = assets.every((asset) => asset.deployment_status === 'deployed')
   const isMixedStatus = !isAllArchived && !isAllDeployedStatus
@@ -51,7 +53,7 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
       {/* Archive */}
       {isAllDeployedStatus && (
         <Button
-          isDisabled={!isChangingPossible || isAllSurveys || isAllDeployed || isMixedStatus}
+          isDisabled={!isChangingPossible || !isAllSurveys || !isAllDeployed || !isManagingPossible}
           type='secondary'
           size='s'
           startIcon='archived'
@@ -63,7 +65,7 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
       {/* Unarchive */}
       {isAllArchived && (
         <Button
-          isDisabled={!isChangingPossible || isAllSurveys || isAllDeployed || isMixedStatus}
+          isDisabled={!isChangingPossible || !isAllSurveys || !isAllDeployed || !isManagingPossible}
           type='secondary'
           size='s'
           startIcon='archived'
@@ -84,7 +86,7 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
         />
       )}
       {/* Show tooltip, since only one status state should be selected */}
-      {isMixedStatus && (
+      {isMixedStatus && !includesDraftStatus && (
         <Button
           isDisabled
           type='secondary'
