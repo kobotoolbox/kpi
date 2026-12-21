@@ -446,8 +446,16 @@ function getHeaderCell(canvasElement: HTMLElement, columnLabel: string, classNam
   return headerCell!
 }
 
+/** The table rebuilds its columns while it fetches, so we only touch the headers once it has finished loading. */
+async function waitForTableLoaded(canvasElement: HTMLElement) {
+  await waitFor(() => {
+    expect(canvasElement.querySelector('.form-view__group--table-loaded')).toBeInTheDocument()
+  })
+}
+
 /** A column rebuild remounts the header cells and closes an open menu, so we reopen it until the item shows. */
 async function clickColumnMenuItem(canvasElement: HTMLElement, columnLabel: string, itemName: string) {
+  await waitForTableLoaded(canvasElement)
   await waitFor(async () => {
     const trigger = getHeaderCell(canvasElement, columnLabel).querySelector<HTMLElement>(
       '.table-column-sort-dropdown-trigger-button',
