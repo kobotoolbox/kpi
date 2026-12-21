@@ -6,8 +6,8 @@ import { hasAssetRestriction, isAssetLockable } from '#/components/locking/locki
 import MetadataEditor from '#/components/metadataEditor'
 import { AVAILABLE_FORM_STYLES, type FormStyleName } from '#/constants'
 import type { AssetResponse } from '#/dataInterface'
-import envStore from '#/envStore'
 import { ROUTES } from '#/router/routerConstants'
+import { getSupportUrl } from '#/supportUrls'
 import type { Survey } from '../../xlform/src/model.survey'
 import AssetNavigator from './AssetNavigator'
 
@@ -22,8 +22,6 @@ interface FormbuilderSidebarProps {
   asset: AssetResponse | undefined
   hasMetadataAndDetails: boolean
 }
-
-const WEBFORM_STYLES_SUPPORT_URL = 'alternative_enketo.html'
 
 function getStyleSelectVal(optionVal?: FormStyleName) {
   // Styles we no longer offer leave the dropdown empty instead of adding an
@@ -55,9 +53,9 @@ export default function FormbuilderSidebar(props: FormbuilderSidebarProps) {
             <Text className='form-builder-aside__header'>
               {t('Form style')}
 
-              {envStore.isReady && envStore.data.support_url && (
+              {getSupportUrl('webformStyles') && (
                 <Anchor
-                  href={envStore.data.support_url + WEBFORM_STYLES_SUPPORT_URL}
+                  href={getSupportUrl('webformStyles')}
                   target='_blank'
                   data-tip={t('Read more about form styles')}
                 >

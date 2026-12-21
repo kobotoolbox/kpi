@@ -11,7 +11,7 @@ import LoadingSpinner from '#/components/common/loadingSpinner'
 import myLibraryStore from '#/components/library/myLibraryStore'
 import { ASSET_TYPES, IMPORT_STATUS_POLL_INTERVAL, MODAL_TYPES } from '#/constants'
 import type { CreateImportRequest, ImportResponse } from '#/dataInterface'
-import envStore from '#/envStore'
+import { getSupportUrl } from '#/supportUrls'
 import { escapeHtml, join, notify, validFileTypes } from '#/utils'
 
 export interface LibraryUploadModalParams {
@@ -311,10 +311,15 @@ export default function LibraryUploadModal(props: LibraryUploadModalProps) {
             />
 
             <Text size='sm'>
-              {t('Note that this will be ignored when uploading a collection file.')}{' '}
-              <a href={envStore.data.support_url + 'import_collection.html'} target='_blank' rel='noreferrer'>
-                {t('Learn more')}
-              </a>
+              {t('Note that this will be ignored when uploading a collection file.')}
+              {getSupportUrl('importCollection') && (
+                <>
+                  {' '}
+                  <a href={getSupportUrl('importCollection')} target='_blank' rel='noreferrer'>
+                    {t('Learn more')}
+                  </a>
+                </>
+              )}
             </Text>
           </Stack>
         </>
