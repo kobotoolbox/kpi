@@ -8,6 +8,7 @@ import { ASSET_TYPES } from '#/constants'
 import type { AssetResponse, ProjectViewAsset } from '#/dataInterface'
 import { openBulkArchiveModal } from './bulkActions/openBulkArchiveModal'
 import { openBulkDeleteModal } from './bulkActions/openBulkDeleteModal'
+import { openBulkUnarchiveModal } from './bulkActions/openBulkUnarchiveModal'
 import actionsStyles from './projectActions.module.scss'
 
 interface ProjectBulkActionsProps {
@@ -31,6 +32,9 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
 
   const isAllSurveys = assets.every((asset) => asset.asset_type !== ASSET_TYPES.survey.id)
   const isAllDeployed = assets.every((asset) => !asset.has_deployment)
+  const isAllArchived = assets.every((asset) => asset.deployment_status === 'archived')
+  const isAllDeployedStatus = assets.every((asset) => asset.deployment_status === 'deployed')
+  const isMixedStatus = !isAllArchived && !isAllDeployedStatus
 
   // Button is enabled for anyone who may see either the confirm or blocker modal.
   // Non-MMO: all selected assets must be deletable
@@ -46,19 +50,29 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
 
   return (
     <div className={actionsStyles.root}>
-      {/* Archive / Unarchive - Bulk action not supported yet */}
-      {assets.every((asset) => asset.deployment_status === 'deployed') && (
+      {/* Archive */}
+      {isAllDeployedStatus && (
         <Button
-          isDisabled={!isChangingPossible || isAllSurveys || isAllDeployed}
+          isDisabled={!isChangingPossible || isAllSurveys || isAllDeployed || isMixedStatus}
           type='secondary'
           size='s'
           startIcon='archived'
-          tooltip={t('Archive/Unarchive')}
+          tooltip={t('Archive')}
           tooltipPosition='right'
           onClick={() => openBulkArchiveModal(assets)}
         />
       )}
-
+      {isAllArchived && (
+        <Button
+          isDisabled={!isChangingPossible || isAllSurveys || isAllDeployed || isMixedStatus}
+          type='secondary'
+          size='s'
+          startIcon='archived'
+          tooltip={t('Unarchive')}
+          tooltipPosition='right'
+          onClick={() => openBulkUnarchiveModal(assets)}
+        />
+      )}
       {/* Share - Bulk action not supported yet */}
       <Button
         isDisabled
@@ -68,7 +82,6 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
         tooltip={t('Share projects')}
         tooltipPosition='right'
       />
-
       {/* Delete */}
       <Button
         isDisabled={!canOpenDeleteModal}
