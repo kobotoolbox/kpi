@@ -379,7 +379,7 @@ module.exports = do ->
               name="#{uniqueName}"
               value="custom" #{if modifier is 'custom' then 'checked' else ''}
             >
-            <span class="radio__label">#{t('Custom logic')}</span>
+            <span class="fb-radio__label">#{t('Custom logic')}</span>
             <label class="mandatory-settings-input-wrapper">
               <input
                 type="text"
