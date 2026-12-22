@@ -74,7 +74,10 @@ class AccountEmailTemplateTestCase(TestCase):
     @data(*ACCOUNT_EMAILS)
     @unpack
     def test_html_body_uses_the_shared_chrome(self, template_prefix, _phrase):
-        """All extend `base_message.html`, so all get its footer"""
+        """
+        All extend `base_message.html`, so all get its footer
+        """
+
         html = html_body(render_email(template_prefix, self.user))
 
         assert '<!doctype html>' in html
@@ -162,7 +165,10 @@ class AccountEmailTemplateTestCase(TestCase):
 
     @override_settings(ACCOUNT_RATE_LIMITS=False)
     def test_forgot_password_sends_an_html_email(self):
-        """The real send path, as the "Forgot password" screen triggers it"""
+        """
+        The real send path, as the "Forgot password" screen triggers it
+        """
+
         response = self.client.post(
             HEADLESS_PASSWORD_REQUEST_URL,
             {'email': self.user.email},
@@ -277,10 +283,15 @@ class EmailPreviewTestCase(TestCase):
         for preview in PREVIEWS:
             with self.subTest(preview.slug):
                 message = render_preview(preview)
+                link = (
+                    PASSWORD_RESET_URL
+                    if preview.template_prefix == PASSWORD_RESET
+                    else ACTIVATE_URL
+                )
 
                 assert message.subject
-                assert message.body
-                assert '<!doctype html>' in html_body(message)
+                assert link in message.body
+                assert link in html_body(message)
 
     def test_rendering_leaves_the_instance_own_content_alone(self):
         """

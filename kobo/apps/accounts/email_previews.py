@@ -92,6 +92,7 @@ def render_email(template_prefix, user, activate_url=ACTIVATE_URL):
 
     One context for every email; each template reads only its own keys.
     """
+
     adapter = get_adapter()
     return adapter.render_mail(
         template_prefix,
@@ -163,6 +164,7 @@ def dev_email_preview(request, slug=PREVIEWS[0].slug):
     and use the browser's appearance setting, as the email reacts to both on its
     own.
     """
+
     preview = _get_preview(slug)
     return TemplateResponse(
         request,
