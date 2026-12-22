@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAssetsList } from '#/api/react-query/manage-projects-and-library-content'
 import { useOrganizationAssumed } from '#/api/useOrganizationAssumed'
 import Button from '#/components/common/ButtonNew'
-import { PROJECTS_ROUTES } from '#/router/routerConstants'
+import { PROJECTS_ROUTES, ROUTES } from '#/router/routerConstants'
 import { useProfile } from '#/stores/useProfile'
 import styles from './DeleteAccountBanner.module.scss'
 import DeleteAccountModal from './DeleteAccountModal'
@@ -16,8 +16,9 @@ export default function DeleteAccountBanner() {
   const isAccountOrganizationOwner = organization.is_mmo && organization.is_owner
 
   const username = profile.currentLoggedAccount.username
+  // Matches the backend check: any owned asset except `empty` blocks deletion.
   const { data: assetsData, isPending } = useAssetsList({
-    q: `(owner__username:${username} AND asset_type:survey)`,
+    q: `(owner__username:${username} AND NOT asset_type:empty)`,
     limit: 1,
   })
 
@@ -46,20 +47,26 @@ export default function DeleteAccountBanner() {
       <Group gap='4px'>
         <Text>
           {t(
-            'You need to delete or transfer ownership of all projects owned by your user before you can delete your account.',
+            'You need to delete or transfer ownership of all projects and library items owned by your user before you can delete your account.',
           )}
         </Text>
 
-        <Button
-          p='0'
-          size='sm'
-          rightIcon='arrow-right'
-          variant='transparent'
-          component={Link}
-          to={PROJECTS_ROUTES.MY_PROJECTS}
-        >
-          {t('Go to project list')}
-        </Button>
+        <Group gap='md'>
+          <Button
+            p='0'
+            size='sm'
+            rightIcon='arrow-right'
+            variant='transparent'
+            component={Link}
+            to={PROJECTS_ROUTES.MY_PROJECTS}
+          >
+            {t('Go to project list')}
+          </Button>
+
+          <Button p='0' size='sm' rightIcon='arrow-right' variant='transparent' component={Link} to={ROUTES.MY_LIBRARY}>
+            {t('Go to My Library')}
+          </Button>
+        </Group>
       </Group>
     )
   }
