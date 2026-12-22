@@ -1195,27 +1195,6 @@ export const dataInterface: DataInterface = {
       url: userUrl,
     }),
 
-  logout: (): JQuery.Promise<AccountResponse | UserNotLoggedInResponse> => {
-    const d = $.Deferred()
-    $ajax({ url: `${ROOT_URL}/accounts/logout/`, method: 'POST' })
-      .done(d.resolve)
-      .fail((/*resp, etype, emessage*/) => {
-        // logout request wasn't successful, but may have logged the user out
-        // querying '${endpoints.ME}' can confirm if we have logged out.
-        dataInterface
-          .selfProfile()
-          .done((data: { message?: string }) => {
-            if (data.message === 'user is not logged in') {
-              d.resolve(data)
-            } else {
-              d.reject(data)
-            }
-          })
-          .fail(d.fail)
-      })
-    return d.promise()
-  },
-
   patchProfile(data: AccountRequest): JQuery.jqXHR<AccountResponse> {
     return $ajax({
       url: `${ROOT_URL}${endpoints.ME}`,
