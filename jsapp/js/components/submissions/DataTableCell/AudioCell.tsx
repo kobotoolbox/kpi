@@ -13,7 +13,9 @@ import ProcessingPromptModal from '#/components/common/ProcessingPromptModal'
 import AudioPlayer from '#/components/common/audioPlayer'
 import Icon from '#/components/common/icon'
 import MiniAudioPlayer from '#/components/common/miniAudioPlayer'
+import { getProcessingActionLabel } from '#/components/processing/common/utils'
 import { goToProcessing } from '#/components/processing/routes.utils'
+import { QUESTION_TYPES } from '#/constants'
 import type { AssetResponse, SubmissionAttachment, SubmissionResponse } from '#/dataInterface'
 import { getSubmissionRootUuid } from '#/utils'
 import { useAttachmentDuration } from '../AudioDurationsContext'
@@ -71,7 +73,7 @@ export default function AudioCell(props: AudioCellProps) {
             )}
             <ActionIcon
               variant='transparent'
-              tooltip={t('Process audio')}
+              tooltip={getProcessingActionLabel(QUESTION_TYPES.audio.id)}
               icon={IconPencilStar}
               size='sm'
               onClick={() => {
@@ -83,7 +85,7 @@ export default function AudioCell(props: AudioCellProps) {
 
       {attachment?.download_url && (
         <ProcessingPromptModal
-          label={t('Process audio')}
+          label={getProcessingActionLabel(QUESTION_TYPES.audio.id)}
           opened={isDetailsDialogOpen}
           onClose={() => setIsDetailsDialogOpen(false)}
           title={

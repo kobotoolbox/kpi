@@ -8,6 +8,7 @@ import bem, { makeBem } from '#/bem'
 import ActionIcon from '#/components/common/ActionIcon'
 import Button from '#/components/common/button'
 import Icon from '#/components/common/icon'
+import { getProcessingActionLabel } from '#/components/processing/common/utils'
 import { goToProcessing } from '#/components/processing/routes.utils'
 import { openTableMediaPreviewModal } from '#/components/submissions/DataTableCell/TableMediaPreview'
 import { QUESTION_TYPES } from '#/constants'
@@ -126,7 +127,7 @@ class MediaCell extends React.Component<MediaCellProps, {}> {
           {this.props.showProcessingAction && this.props.xpath !== undefined && (
             <ActionIcon
               variant='transparent'
-              tooltip={t('Process image')}
+              tooltip={getProcessingActionLabel(QUESTION_TYPES.image.id)}
               icon={IconPencilStar}
               size='sm'
               onClick={this.openProcessing}
