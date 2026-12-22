@@ -4,7 +4,6 @@ import { MemberRoleEnum } from '#/api/models/memberRoleEnum'
 import { useOrganizationAssumed } from '#/api/useOrganizationAssumed'
 import Button from '#/components/common/button'
 import { userCan } from '#/components/permissions/utils'
-import { ASSET_TYPES } from '#/constants'
 import type { AssetResponse, ProjectViewAsset } from '#/dataInterface'
 import { openBulkArchiveModal } from './bulkActions/openBulkArchiveModal'
 import { openBulkDeleteModal } from './bulkActions/openBulkDeleteModal'
@@ -27,7 +26,6 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
   const isAdmin = organization.request_user_role === MemberRoleEnum.admin
   const isMmoMember = organization.is_mmo && organization.request_user_role === MemberRoleEnum.member
 
-  const isAllSurveys = assets.every((asset) => asset.asset_type === ASSET_TYPES.survey.id)
   const isAllDeployed = assets.every((asset) => asset.has_deployment)
   const isAllArchived = assets.every((asset) => asset.deployment_status === 'archived')
   const isAllDeployedStatus = assets.every((asset) => asset.deployment_status === 'deployed')
@@ -51,7 +49,7 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
       {/* Archive */}
       {isAllDeployedStatus && (
         <Button
-          isDisabled={!isChangingPossible || !isAllSurveys || !isAllDeployed}
+          isDisabled={!isChangingPossible || !isAllDeployed}
           type='secondary'
           size='s'
           startIcon='archived'
@@ -63,7 +61,7 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
       {/* Unarchive */}
       {isAllArchived && (
         <Button
-          isDisabled={!isChangingPossible || !isAllSurveys || !isAllDeployed}
+          isDisabled={!isChangingPossible || !isAllDeployed}
           type='secondary'
           size='s'
           startIcon='archived'
