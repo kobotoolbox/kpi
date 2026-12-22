@@ -42,7 +42,7 @@ const meta: Meta<typeof SharingForm> = {
   component: SharingForm,
   tags: ['!autodocs'],
   decorators: [queryClientDecorator],
-  args: { assetUid: ASSET_UID },
+  args: { assetUid: ASSET_UID, rootUrl: 'https://kobo.kb' },
   beforeEach: () => {
     permConfig.setPermissions(endpoints.permissions.results)
     assignments = [ownerPermission]
