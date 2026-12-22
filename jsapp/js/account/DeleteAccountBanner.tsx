@@ -16,8 +16,9 @@ export default function DeleteAccountBanner() {
   const isAccountOrganizationOwner = organization.is_mmo && organization.is_owner
 
   const username = profile.currentLoggedAccount.username
+  // Matches the backend check: any owned asset except `empty` blocks deletion.
   const { data: assetsData, isPending } = useAssetsList({
-    q: `(owner__username:${username} AND asset_type:survey)`,
+    q: `(owner__username:${username} AND NOT asset_type:empty)`,
     limit: 1,
   })
 
@@ -46,7 +47,7 @@ export default function DeleteAccountBanner() {
       <Group gap='4px'>
         <Text>
           {t(
-            'You need to delete or transfer ownership of all projects owned by your user before you can delete your account.',
+            'You need to delete or transfer ownership of all projects and library items owned by your user before you can delete your account.',
           )}
         </Text>
 
