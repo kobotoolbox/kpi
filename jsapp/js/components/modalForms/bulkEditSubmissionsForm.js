@@ -1,8 +1,7 @@
 import React from 'react'
 import { getSupportUrl } from '#/supportUrls'
 
-import { Text } from '@mantine/core'
-import { Group } from '@mantine/core'
+import { Group, Text } from '@mantine/core'
 import Fuse from 'fuse.js'
 import { cloneDeep } from 'lodash-es'
 import autoBind from 'react-autobind'
@@ -15,7 +14,7 @@ import Textarea from '#/components/common/Textarea'
 import Button from '#/components/common/button'
 import { FUSE_OPTIONS, QuestionTypeName } from '#/constants'
 import { recordKeys } from '#/utils'
-import styles from './bulkEditSubmissionsForm.module.scss'
+import ButtonNew from '../common/ButtonNew'
 
 // we need a text to display when we need to say "this question has no answer"
 const EMPTY_VALUE_LABEL = t('n/d')
@@ -394,17 +393,12 @@ class BulkEditSubmissionsForm extends React.Component {
           />
         </bem.FormModal__item>
 
-        <bem.Modal__footer className={styles.footer}>
-          <Button
-            type='secondary'
-            size='l'
-            onClick={this.goBackToList.bind(this)}
-            label={t('Back')}
-            className='footer-back-button'
-          />
-
-          <Button type='primary' size='l' onClick={this.saveOverride.bind(this)} label={t('Save')} />
-        </bem.Modal__footer>
+        <Group justify='space-between'>
+          <ButtonNew variant='light' onClick={this.goBackToList.bind(this)}>
+            {t('Back')}
+          </ButtonNew>
+          <ButtonNew onClick={this.saveOverride.bind(this)}>{t('Save')}</ButtonNew>
+        </Group>
       </React.Fragment>
     )
   }
