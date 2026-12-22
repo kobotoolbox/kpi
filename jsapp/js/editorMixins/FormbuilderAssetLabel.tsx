@@ -2,10 +2,8 @@ import { Anchor, Box } from '@mantine/core'
 import { getFormBuilderAssetType } from '#/components/formBuilder/formBuilderUtils'
 import { hasAssetAnyLocking, isAssetAllLocked } from '#/components/locking/lockingUtils'
 import type { AssetTypeName } from '#/constants'
-import envStore from '#/envStore'
+import { getSupportUrl } from '#/supportUrls'
 import type { AssetResponse } from '../dataInterface'
-
-const LOCKING_SUPPORT_URL = 'library_locking.html'
 
 interface FormbuilderAssetLabelProps {
   asset: AssetResponse | undefined
@@ -36,12 +34,8 @@ export default function FormbuilderAssetLabel(props: FormbuilderAssetLabelProps)
 
       {lockedLabel}
 
-      {envStore.isReady && envStore.data.support_url && (
-        <Anchor
-          href={envStore.data.support_url + LOCKING_SUPPORT_URL}
-          target='_blank'
-          data-tip={t('Read more about Locking')}
-        >
+      {getSupportUrl('libraryLocking') && (
+        <Anchor href={getSupportUrl('libraryLocking')} target='_blank' data-tip={t('Read more about Locking')}>
           <i className='k-icon k-icon-help' />
         </Anchor>
       )}

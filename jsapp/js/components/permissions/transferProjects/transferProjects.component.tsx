@@ -10,10 +10,9 @@ import KoboModalHeader from '#/components/modals/koboModalHeader'
 import type { AssetResponse } from '#/dataInterface'
 import envStore from '#/envStore'
 import profileStore from '#/stores/profile'
+import { getSupportUrl } from '#/supportUrls'
 import { TransferStatuses, cancelInvite, sendInvite } from './transferProjects.api'
 import styles from './transferProjects.module.scss'
-
-const SUPPORT_TRANSFER_OWNERSHIP_URL = 'project_sharing_settings.html#transferring-ownership-of-a-project'
 
 interface TransferProjectsProps {
   asset: AssetResponse
@@ -149,10 +148,14 @@ export default function TransferProjects(props: TransferProjectsProps) {
                   {t(
                     'Transfer ownership of this project to another user. All submissions, data storage, and transcription and translation usage for this project will be transferred to the new project owner.',
                   )}
-                  &nbsp;
-                  <a href={envStore.data.support_url + SUPPORT_TRANSFER_OWNERSHIP_URL} target='_blank'>
-                    {t('Learn more →')}
-                  </a>
+                  {getSupportUrl('projectOwnershipTransfer') && (
+                    <>
+                      &nbsp;
+                      <a href={getSupportUrl('projectOwnershipTransfer')} target='_blank'>
+                        {t('Learn more →')}
+                      </a>
+                    </>
+                  )}
                 </span>
               )}
             </div>
@@ -221,10 +224,14 @@ export default function TransferProjects(props: TransferProjectsProps) {
                     {t('You will be the owner of the project until the transfer is accepted.')}
                     <br />
                     <strong>{t('Once the transfer is accepted, you will not be able to undo this action.')}</strong>
-                    &nbsp;
-                    <a href={envStore.data.support_url + SUPPORT_TRANSFER_OWNERSHIP_URL} target='_blank'>
-                      {t('Learn more')}
-                    </a>
+                    {getSupportUrl('projectOwnershipTransfer') && (
+                      <>
+                        &nbsp;
+                        <a href={getSupportUrl('projectOwnershipTransfer')} target='_blank'>
+                          {t('Learn more')}
+                        </a>
+                      </>
+                    )}
                   </div>
                 }
               />

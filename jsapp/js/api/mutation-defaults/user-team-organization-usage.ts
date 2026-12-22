@@ -1,5 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query'
+import { countPendingAssetSettingsSaves } from '#/api/countPendingAssetSettingsSaves'
 import {
+  getMeAssetSettingsRetrieveQueryKey,
+  getMeAssetSettingsUpdateMutationKey,
+  getMeAssetSettingsUpdateMutationOptions,
   getMeEmailsCreateMutationOptions,
   getMeEmailsListQueryKey,
   getOrganizationsInvitesCreateMutationOptions,
@@ -20,6 +24,7 @@ import {
   getOrganizationsOwnershipTransfersRetrieveQueryKey,
   getOrganizationsPartialUpdateMutationOptions,
   getOrganizationsRetrieveQueryKey,
+  type meAssetSettingsRetrieveResponse,
   type organizationsInvitesRetrieveResponse,
   type organizationsMembersListResponse,
   type organizationsMembersRetrieveResponse,
@@ -350,6 +355,33 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
       mutation: {
         onSettled: () => {
           client.invalidateQueries({ queryKey: getMeEmailsListQueryKey() })
+        },
+      },
+    }),
+  )
+
+  client.setMutationDefaults(
+    getMeAssetSettingsUpdateMutationKey(),
+    getMeAssetSettingsUpdateMutationOptions({
+      mutation: {
+        // Each save sends all settings, so saves run one at a time and the last one wins.
+        scope: { id: 'meAssetSettingsUpdate' },
+        // Not `snapshots`, or the global rollback of a failed save would also undo the saves queued after it.
+        onMutate: async ({ uidAsset, displayType, data: { settings } }) => ({
+          snapshot: await optimisticallyUpdateItem<meAssetSettingsRetrieveResponse>(
+            getMeAssetSettingsRetrieveQueryKey(uidAsset, displayType),
+            (response) =>
+              response?.status === 200 || response?.status === 201
+                ? { ...response, data: { ...response.data, settings } }
+                : response,
+            client,
+          ),
+        }),
+        onSettled: (_data, error, { uidAsset, displayType }, context) => {
+          // Queued saves of the same settings send them again, so only the last one rolls back and refetches.
+          if (countPendingAssetSettingsSaves(client, uidAsset, displayType) !== 1) return
+          if (error && context) client.setQueryData(...context.snapshot)
+          client.invalidateQueries({ queryKey: getMeAssetSettingsRetrieveQueryKey(uidAsset, displayType) })
         },
       },
     }),

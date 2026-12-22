@@ -1,10 +1,11 @@
-import { Group, Stack, Text } from '@mantine/core'
+import { Anchor, Group, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
 import ButtonNew from '#/components/common/ButtonNew'
 import CheckboxNew from '#/components/common/CheckboxNew'
 import ModalNew from '#/components/common/ModalNew'
 import Alert from '#/components/common/alert'
 import envStore from '#/envStore'
+import { getSupportUrl } from '#/supportUrls'
 
 interface RequestOwnershipTransferModalProps {
   username: string
@@ -68,6 +69,14 @@ export default function RequestOwnershipTransferModal({
               <Text span fw={600}>
                 {t('Once the transfer is accepted, you will not be able to undo this action.')}
               </Text>
+              {getSupportUrl('teamOwnershipTransfer') && (
+                <>
+                  {' '}
+                  <Anchor href={getSupportUrl('teamOwnershipTransfer')} target='_blank' rel='noreferrer'>
+                    {t('Learn more')}
+                  </Anchor>
+                </>
+              )}
             </Text>
           </Alert>
 

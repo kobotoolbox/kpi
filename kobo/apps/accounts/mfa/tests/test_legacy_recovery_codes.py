@@ -22,8 +22,7 @@ from kobo.apps.accounts.views import (
 )
 from kobo.apps.kobo_auth.shortcuts import User
 from kpi.tests.kpi_test_case import BaseTestCase
-from ..serializers import MfaCodeSerializer
-from ..utils import MFA_METHOD_NAME
+from ...reauthentication import is_valid_mfa_code
 from .utils import (
     activate_mfa_for_user,
     get_mfa_code_for_user,
@@ -41,7 +40,7 @@ class HeadlessLegacyRecoveryCodesTestCase(BaseTestCase):
     """
     Recovery codes migrated from the former 2FA system are stored hashed, which
     allauth's own code check cannot compare. The headless 2FA screens must
-    accept them like the templated pages do
+    accept them anyway
     """
 
     fixtures = ['test_data']
@@ -251,10 +250,10 @@ class HeadlessLegacyRecoveryCodesTestCase(BaseTestCase):
 
 @override_config(MFA_ENABLED=True)
 @override_settings(ACCOUNT_RATE_LIMITS=False)
-class MfaCodeSerializerLegacyRecoveryCodesTestCase(BaseTestCase):
+class IsValidMfaCodeLegacyRecoveryCodesTestCase(BaseTestCase):
     """
-    `MfaCodeSerializer` backs KPI's own 2FA endpoints (`/api/v2/auth/app/...`),
-    so it is checked directly too
+    `is_valid_mfa_code()` checks the code that KPI's API asks for to change the
+    email address or the password without a browser session
     """
 
     fixtures = ['test_data']
@@ -264,13 +263,9 @@ class MfaCodeSerializerLegacyRecoveryCodesTestCase(BaseTestCase):
         activate_mfa_for_user(self.client, self.someuser)
 
     def _is_valid(self, code):
-        serializer = MfaCodeSerializer(
-            data={'code': code},
-            context={'user': self.someuser, 'method': MFA_METHOD_NAME},
-        )
         # allauth's rate limiting reads the current request
         with context.request_context(RequestFactory().post('/')):
-            return serializer.is_valid()
+            return is_valid_mfa_code(self.someuser, code)
 
     def test_legacy_recovery_code_is_valid_once(self):
         set_legacy_recovery_codes(self.someuser, LEGACY_CODES)

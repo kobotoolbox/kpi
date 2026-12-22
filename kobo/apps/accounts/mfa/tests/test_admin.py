@@ -12,7 +12,7 @@ from kobo.apps.openrosa.apps.main.models import UserProfile
 from kpi.tests.kpi_test_case import BaseTestCase
 from ..admin import MfaAuthenticatorAdmin
 from ..utils import get_totp_authenticator
-from .utils import activate_mfa_for_user, get_pending_mfa_code
+from .utils import activate_mfa_for_user
 
 
 class MfaAdminTestCase(BaseTestCase):
@@ -55,14 +55,7 @@ class MfaAdminTestCase(BaseTestCase):
         self.assertFalse(profile.is_mfa_active)
 
         # The user can turn MFA on again
-        self.client.force_login(self.someuser)
-        self.client.post(reverse('mfa-activate', kwargs={'method': 'app'}))
-        confirm_response = self.client.post(
-            reverse('mfa-confirm', kwargs={'method': 'app'}),
-            data={'code': str(get_pending_mfa_code(self.client))},
-        )
-
-        self.assertEqual(confirm_response.status_code, status.HTTP_200_OK)
+        activate_mfa_for_user(self.client, self.someuser)
         self.assertIsNotNone(get_totp_authenticator(self.someuser))
 
     def test_bulk_deactivation(self):

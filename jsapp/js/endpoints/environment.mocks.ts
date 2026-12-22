@@ -352,6 +352,7 @@ export const environmentResponse = {
     logo_url: null,
     supporting_image_url: null,
     supporting_text: '',
+    signup_closed_message: null,
   },
   project_metadata_fields: [
     {

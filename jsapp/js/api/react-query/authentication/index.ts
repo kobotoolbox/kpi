@@ -67,7 +67,7 @@ export const getSocialAccountsProvisioningCreateUrl = () => {
  * {
  *     "ready": true,
  *     "expired": false,
- *     "redirect_url": "/",
+ *     "redirect_url": "https://kf.kobotoolbox.org/#/auth/provider/signup",
  *     "verification_email": null
  * }
  * ```
@@ -77,7 +77,7 @@ export const getSocialAccountsProvisioningCreateUrl = () => {
  * {
  *     "ready": true,
  *     "expired": false,
- *     "redirect_url": "/accounts/confirm-email/",
+ *     "redirect_url": "https://kf.kobotoolbox.org/#/auth/provider/signup",
  *     "verification_email": "user@example.com"
  * }
  * ```

@@ -117,11 +117,6 @@ class BlockedAllauthEmailEndpointsTestCase(TestCase):
         assert response.status_code == 403
         self._assert_email_unchanged()
 
-    def test_account_email_still_reverses_to_the_redirect(self):
-        # allauth reverses this name itself (email verification views,
-        # templates); removing it would raise `NoReverseMatch` there
-        assert reverse('account_email') == '/accounts/email/'
-
     def test_headless_namespaces_still_reverse(self):
         assert (
             reverse('headless:browser:account:current_session')

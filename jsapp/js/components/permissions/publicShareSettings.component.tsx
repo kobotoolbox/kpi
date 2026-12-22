@@ -12,10 +12,16 @@ interface PublicShareSettingsProps {
   publicPerms: PermissionResponse[]
   assetUid: string
   userCanShare: boolean
+  rootUrl?: string
 }
 
 /** Public access switches. Making submissions public asks for confirmation first. */
-export default function PublicShareSettings({ publicPerms, assetUid, userCanShare }: PublicShareSettingsProps) {
+export default function PublicShareSettings({
+  publicPerms,
+  assetUid,
+  userCanShare,
+  rootUrl = ROOT_URL,
+}: PublicShareSettingsProps) {
   const [isConfirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure()
   const { hasPublicPerm, isSaving, togglePublicPerm } = usePublicPermToggle(assetUid, publicPerms)
   const publicDataLabelId = useId()
@@ -71,7 +77,7 @@ export default function PublicShareSettings({ publicPerms, assetUid, userCanShar
         }
       />
 
-      {anonCanView && <TextInput label={t('Shareable link')} readOnly value={`${ROOT_URL}/#/forms/${assetUid}`} />}
+      {anonCanView && <TextInput label={t('Shareable link')} readOnly value={`${rootUrl}/#/forms/${assetUid}`} />}
 
       <ModalNew
         opened={isConfirmOpened}

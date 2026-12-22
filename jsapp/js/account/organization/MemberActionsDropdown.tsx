@@ -12,7 +12,6 @@ import {
 import Menu from '#/components/common/Menu'
 import MenuItemWithDisabledReason from '#/components/common/MenuItemWithDisabledReason'
 import envStore from '#/envStore'
-import { FeatureFlag, useFeatureFlag } from '#/featureFlags'
 import router from '#/router/router'
 import { ROUTES } from '#/router/routerConstants'
 import { useProfile } from '#/stores/useProfile'
@@ -54,7 +53,6 @@ export default function MemberActionsDropdown({
   teamHasActiveOwnershipTransfer,
 }: MemberActionsDropdownProps) {
   const profile = useProfile()
-  const isTransferOwnershipEnabled = useFeatureFlag(FeatureFlag.transferTeamOwnershipEnabled)
   const [isRemoveModalVisible, setIsRemoveModalVisible] = useState(false)
   const [isTransferOwnerVisible, setIsTransferOwnerVisible] = useState(false)
   const transferMutation = useOrganizationsOwnershipTransfersCreate()
@@ -135,8 +133,7 @@ export default function MemberActionsDropdown({
       )
     }
 
-    // Only starting a transfer is behind the flag, so an existing one can always be handled
-    if (!isTransferOwnershipEnabled || targetRole !== MemberRoleEnum.admin) {
+    if (targetRole !== MemberRoleEnum.admin) {
       return null
     }
 

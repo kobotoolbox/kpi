@@ -101,6 +101,7 @@ export function onErrorDefaultHandler(
   _variablesOrQuery: unknown | Query<unknown, OrvalFetchError, unknown, readonly unknown[]>,
   _context?: unknown,
 ): boolean | void {
+  const message = getApiErrorMessage(error) || getGenericErrorMessage()
   if (error instanceof ServerError) {
     // Log the whole body rather than `detail`, which drops error page output on purpose. A suppressed traceback is
     // still the fastest way to find out what broke.
@@ -110,20 +111,15 @@ export function onErrorDefaultHandler(
     } catch {
       body = String(error.parsedResponse)
     }
-    notify(
-      getApiErrorMessage(error) || getGenericErrorMessage(),
-      'error',
-      {},
-      [`${error.name}: ${error.message}`, body].filter(Boolean).join(' | '),
-    )
+    notify(message, 'error', { id: message }, [`${error.name}: ${error.message}`, body].filter(Boolean).join(' | '))
   } else if (error instanceof TypeError) {
-    notify(getApiErrorMessage(error) || getGenericErrorMessage(), 'error', {}, `${error.name}: ${error.message}`)
+    notify(message, 'error', { id: message }, `${error.name}: ${error.message}`)
   } else if (error instanceof DOMException && error.name === 'AbortError') {
     // Don't display error if user aborted the request.
   } else if (error instanceof DOMException && error.name === 'NotAllowedError') {
-    notify(getApiErrorMessage(error) || getGenericErrorMessage(), 'error', {}, `${error.name}: ${error.message}`)
+    notify(message, 'error', { id: message }, `${error.name}: ${error.message}`)
   } else {
-    notify(getApiErrorMessage(error) || getGenericErrorMessage(), 'error', {}, `${error.name}: ${error.message}`)
+    notify(message, 'error', { id: message }, `${error.name}: ${error.message}`)
   }
 
   // Query's `throwOnError` by default returns a false, whereas Mutation's `onError` return nothing.
