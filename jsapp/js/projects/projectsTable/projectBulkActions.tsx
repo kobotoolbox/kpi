@@ -37,8 +37,7 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
     ? t('Delete ##count## projects').replace('##count##', String(assets.length))
     : t('Delete projects')
 
-  const isManagingPossible =
-    assets.every((asset) => userCan('manage_asset', asset)) || organization.request_user_role === MemberRoleEnum.admin
+  const isManagingPossible = assets.every((asset) => userCan('manage_asset', asset))
 
   const { action, tooltip } = getBulkArchiveState(assets)
 
