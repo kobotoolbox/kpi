@@ -31,6 +31,8 @@ interface SharingFormProps {
   assetUid: string
   /** Closes the modal this form lives in. Called when user presses Escape. */
   onRequestClose?: () => void
+  /** Start of the shareable link, `ROOT_URL` by default. Stories pin it, as the Storybook host changes per build. */
+  rootUrl?: string
 }
 
 /**
@@ -276,6 +278,7 @@ export default class SharingForm extends React.Component<SharingFormProps, Shari
               publicPerms={this.state.publicPerms}
               assetUid={this.props.assetUid}
               userCanShare={isManagingPossible}
+              rootUrl={this.props.rootUrl}
             />
           </Stack>
         )}
