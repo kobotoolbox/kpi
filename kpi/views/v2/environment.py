@@ -264,6 +264,9 @@ class EnvironmentView(APIView):
         # Localized for the request language, falling back to the untranslated
         # message; `None` when no administrator has written one
         supporting_text = I18nUtils.get_sitewide_message()
+        signup_closed_message = I18nUtils.get_sitewide_message(
+            slug='signup_closed_message'
+        )
 
         return {
             'auth_configuration': {
@@ -282,6 +285,11 @@ class EnvironmentView(APIView):
                 ),
                 'supporting_text': (
                     markdownify(supporting_text) if supporting_text else ''
+                ),
+                'signup_closed_message': (
+                    markdownify(signup_closed_message)
+                    if signup_closed_message
+                    else None
                 ),
             }
         }

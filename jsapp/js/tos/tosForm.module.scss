@@ -1,5 +1,0 @@
-// The announcement's own `h1` is the card title, so it gets the size other auth card titles have.
-.message :global h1 {
-  font-size: var(--mantine-h3-font-size);
-  line-height: var(--mantine-h3-line-height);
-}

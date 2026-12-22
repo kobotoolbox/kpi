@@ -108,7 +108,7 @@ class ColumnsHideForm extends React.Component<ColumnsHideFormPropsInternal, Colu
     const filteredFieldsList = this.getFilteredFieldsList()
     return (
       <Stack w={360} gap='sm' p='sm' mah='calc(100vh - 200px)' mih={200}>
-        <Box fz='sm'>{t('These settings only apply to you, in this browser.')}</Box>
+        <Box fz='sm'>{t('These settings only apply to you.')}</Box>
 
         <TextInput
           value={this.state.filterPhrase}

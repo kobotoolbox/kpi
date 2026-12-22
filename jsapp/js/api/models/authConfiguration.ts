@@ -49,4 +49,9 @@ export interface AuthConfiguration {
   supporting_image_url: string | null
   /** Rendered HTML displayed alongside the account creation form, localized for the request language. Empty when unset */
   supporting_text: string
+  /**
+   * Rendered HTML shown instead of the default notice when registration is closed, localized for the request language, or `null` when unset
+   * @nullable
+   */
+  signup_closed_message: string | null
 }

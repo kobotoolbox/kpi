@@ -1,3 +1,4 @@
+import { escapeRegExp } from 'lodash-es'
 import type { Filter } from 'react-table'
 import type { BulkActionResponse } from '#/api/models/bulkActionResponse'
 import {
@@ -760,16 +761,18 @@ export function buildFilterQuery(
       default: {
         // We assume `filter.id` is the question name (Data Table column name)
         const foundRow = survey.find((row) => getRowName(row) === filter.id)
+        // Searches are plain text, so symbols like `*` or `?` match themselves
+        const pattern = escapeRegExp(filter.value)
 
         // Some question types needs the data to be filtered by exact values
         // (e.g. "yes" shouldn't mach "yessica" or "yes and no")
         if (foundRow && FILTER_EXACT_TYPES.includes(foundRow.type)) {
           output.queryObj[filter.id] = {
-            $regex: `^${filter.value}$`,
+            $regex: `^${pattern}$`,
             $options: 'i',
           }
         } else {
-          output.queryObj[filter.id] = { $regex: filter.value, $options: 'i' }
+          output.queryObj[filter.id] = { $regex: pattern, $options: 'i' }
         }
         break
       }

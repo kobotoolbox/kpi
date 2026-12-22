@@ -1,0 +1,5 @@
+@use 'scss/z-indexes';
+
+.root {
+  z-index: z-indexes.$z-fullscreen;
+}

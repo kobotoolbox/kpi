@@ -10,7 +10,4 @@
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
 
-/**
- * If specified, payment collection for this subscription will be paused.
- */
 export type SubscriptionPauseCollection = unknown | null

@@ -47,13 +47,17 @@ class TestCustomerPortalAPITestCase(BaseTestCase):
             now = timezone.now()
             self.subscription = baker.make(
                 Subscription,
-                status='active',
                 customer=self.customer,
                 items__price=self.price,
                 livemode=False,
-                billing_cycle_anchor=now,
-                current_period_start=now,
-                current_period_end=now + timezone.timedelta(days=30),
+                stripe_data={
+                    'status': 'active',
+                    'billing_cycle_anchor': int(now.timestamp()),
+                    'current_period_start': int(now.timestamp()),
+                    'current_period_end': int(
+                        (now + timezone.timedelta(days=30)).timestamp()
+                    ),
+                },
             )
 
     def _get_url_for_expected_request(self, create_subscription=True, product_type='plan'):
@@ -181,19 +185,21 @@ class TestCustomerPortalAPITestCase(BaseTestCase):
             'url': 'https://billing.stripe.com/p/session/test_YWNjdF8x'
         }
         self._create_stripe_data(create_subscription=True)
-        self.customer.name = 'Test Org Customer'
         self.customer.email = 'billing@example.com'
-        self.customer.phone = '+1234567890'
-        self.customer.address = {
-            'city': 'New York',
-            'country': 'US',
-            'line1': '123 Test St',
-            'line2': 'Apt 4B',
-            'postal_code': '10001',
-            'state': 'NY',
+        self.customer.stripe_data = {
+            'address': {
+                'city': 'New York',
+                'country': 'US',
+                'line1': '123 Test St',
+                'line2': 'Apt 4B',
+                'postal_code': '10001',
+                'state': 'NY',
+            },
+            'balance': 500,
+            'currency': 'usd',
+            'name': 'Test Org Customer',
+            'phone': '+1234567890',
         }
-        self.customer.balance = 500
-        self.customer.currency = 'usd'
         self.customer.save()
         self.organization.add_user(self.some_user)
 
@@ -234,10 +240,10 @@ class TestCustomerPortalAPITestCase(BaseTestCase):
         self._create_stripe_data(create_subscription=False)
         self.subscription = baker.make(
             Subscription,
-            status='canceled',
             customer=self.customer,
             items__price=self.price,
             livemode=False,
+            stripe_data={'status': 'canceled'},
         )
         self.organization.add_user(self.some_user)
 
@@ -321,28 +327,37 @@ class TestCustomerPortalAPITestCase(BaseTestCase):
             'url': 'https://billing.stripe.com/p/session/test_YWNjdF8x'
         }
         self._create_stripe_data(create_subscription=True, product_type='plan')
-        self.price.recurring = {'interval': 'month'}
+        self.price.stripe_data = {'recurring': {'interval': 'month'}}
         self.price.save()
 
         now = timezone.now()
-        self.subscription.start_date = now - timezone.timedelta(days=30)
+        two_days_ago = int((now - timezone.timedelta(days=2)).timestamp())
+        self.subscription.stripe_data['start_date'] = int(
+            (now - timezone.timedelta(days=30)).timestamp()
+        )
         self.subscription.save()
 
         # Newer addon subscription
         addon_product = baker.make(Product, metadata={'product_type': 'addon'})
         addon_price = baker.make(
-            Price, product=addon_product, recurring={'interval': 'year'}
+            Price,
+            product=addon_product,
+            stripe_data={'recurring': {'interval': 'year'}},
         )
         baker.make(
             Subscription,
-            status='active',
             customer=self.customer,
             items__price=addon_price,
             livemode=False,
-            start_date=now - timezone.timedelta(days=2),
-            billing_cycle_anchor=now - timezone.timedelta(days=2),
-            current_period_start=now - timezone.timedelta(days=2),
-            current_period_end=now + timezone.timedelta(days=363),
+            stripe_data={
+                'status': 'active',
+                'start_date': two_days_ago,
+                'billing_cycle_anchor': two_days_ago,
+                'current_period_start': two_days_ago,
+                'current_period_end': int(
+                    (now + timezone.timedelta(days=363)).timestamp()
+                ),
+            },
         )
 
         self.organization.add_user(self.some_user)
@@ -366,7 +381,9 @@ class TestCustomerPortalAPITestCase(BaseTestCase):
         }
         self._create_stripe_data(create_subscription=True, product_type='plan')
         now = timezone.now()
-        self.subscription.start_date = now - timezone.timedelta(days=60)
+        self.subscription.stripe_data['start_date'] = int(
+            (now - timezone.timedelta(days=60)).timestamp()
+        )
         self.subscription.save()
 
         # Newer canceled plan subscription
@@ -374,11 +391,13 @@ class TestCustomerPortalAPITestCase(BaseTestCase):
         canceled_plan_price = baker.make(Price, product=canceled_plan_product)
         baker.make(
             Subscription,
-            status='canceled',
             customer=self.customer,
             items__price=canceled_plan_price,
             livemode=False,
-            start_date=now - timezone.timedelta(days=5),
+            stripe_data={
+                'status': 'canceled',
+                'start_date': int((now - timezone.timedelta(days=5)).timestamp()),
+            },
         )
 
         self.organization.add_user(self.some_user)

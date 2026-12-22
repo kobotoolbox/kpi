@@ -23,8 +23,8 @@ import { getSupplementalPathParts } from '#/components/processing/processingUtil
 import { hasTranscriptInAnyLanguage } from '#/components/submissions/bulkProcessingUtils'
 import { useCalculateAudioDuration } from '#/components/submissions/useCalculateAudioDuration.hook'
 import type { SubmissionResponse } from '#/dataInterface'
-import envStore from '#/envStore'
 import { useProfile } from '#/stores/useProfile'
+import { getSupportUrl } from '#/supportUrls'
 import { formatTimeFromSeconds, getSubmissionRootUuid, notify } from '#/utils'
 import ActionIcon from '../../../common/ActionIcon'
 import ButtonNew from '../../../common/ButtonNew'
@@ -33,8 +33,6 @@ import type { LanguageCode } from '../../../languages/languagesStore'
 import { BulkProcessingWarningModal } from '../../BulkProcessingModals/BulkProcessingWarningModal'
 import BulkProcessingAlerts from '../alerts/BulkProcessingAlerts'
 import { useBulkProcessingAlerts } from '../alerts/useBulkProcessingAlerts'
-
-const GOOGLE_TRANSCRIPTION_LANGUAGE_SUPPORT_URL = 'transcription-translation.html#language-list'
 
 function getAlreadyTranscribedMessage(count: number, duration: string): string {
   return (
@@ -283,7 +281,8 @@ export function BulkTranscriptionModal(props: BulkTranscriptionModalProps) {
               value={selectedLanguage}
               required
               suggestedLanguages={suggestedLanguages}
-              automaticServiceType='transcript'
+              serviceType='transcript'
+              highlightAutomatic
               // Smaller message to fit in the modal
               nothingFoundMessage={t('I cannot find my language')}
             />
@@ -306,6 +305,7 @@ export function BulkTranscriptionModal(props: BulkTranscriptionModalProps) {
             <ActionIcon
               size='sm'
               variant='transparent'
+              c='gray.5'
               icon={IconHelpCircleFilled}
               aria-label={t('About automatic approval')}
               tooltip={t('All generated transcripts will be approved automatically without requiring manual review')}
@@ -317,10 +317,14 @@ export function BulkTranscriptionModal(props: BulkTranscriptionModalProps) {
 
           <Text size='xs'>
             {t('Automatic transcription is provided by Google Cloud Platform.')}
-            &nbsp;
-            <Anchor href={envStore.data.support_url + GOOGLE_TRANSCRIPTION_LANGUAGE_SUPPORT_URL} underline='always'>
-              {t('Learn more')}
-            </Anchor>
+            {getSupportUrl('transcriptionLanguages') && (
+              <>
+                &nbsp;
+                <Anchor href={getSupportUrl('transcriptionLanguages')} underline='always'>
+                  {t('Learn more')}
+                </Anchor>
+              </>
+            )}
           </Text>
 
           <Group justify='flex-end' mt='md'>

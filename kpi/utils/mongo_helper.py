@@ -122,6 +122,43 @@ class MongoHelper:
         return total_count
 
     @classmethod
+    def get_instance_ids(
+        cls,
+        mongo_userform_id: str,
+        start: int = 0,
+        limit: Optional[int] = None,
+        sort: Optional[dict] = None,
+        query: Optional[dict] = None,
+        submission_ids: Optional[list] = None,
+        permission_filters: Optional[
+            Union[PermissionFilter, list[PermissionFilter]]
+        ] = None,
+        skip_count: bool = False,
+    ) -> tuple[list[int], Optional[LimitedCount]]:
+        """
+        Return the ids of the submissions that `get_instances()` would return
+        with the same arguments, and their count.
+
+        Only `_id` is projected, so that the `_userform_id` and `_id` index
+        answers the query without reading any document. `get_instances()`
+        cannot: it always projects `_uuid` and `meta/rootUuid` too.
+
+        The ids are read at once, so that no cursor stays open, and times out,
+        while the caller works on them.
+        """
+
+        query = cls._get_query(
+            mongo_userform_id, query, submission_ids, permission_filters
+        )
+        cursor = settings.MONGO_DB.instances.find(
+            query, {'_id': 1}, max_time_ms=cls.get_max_time_ms()
+        )
+        cls._paginate(cursor, start, limit, sort)
+        ids = [submission['_id'] for submission in cursor]
+        count = None if skip_count else cls._get_limited_count(query)
+        return ids, count
+
+    @classmethod
     def get_instances(
         cls,
         mongo_userform_id,
@@ -142,15 +179,7 @@ class MongoHelper:
             permission_filters=permission_filters,
             skip_count=skip_count,
         )
-
-        cursor.skip(start)
-        if limit is not None:
-            cursor.limit(limit)
-
-        if sort is not None:
-            sorts = MongoHelper.to_safe_dict(sort, reading=True)
-            sort_params = [(key, int(val)) for key, val in sorts.items()]
-            cursor.sort(sort_params)
+        cls._paginate(cursor, start, limit, sort)
 
         # set batch size
         cursor.batch_size = settings.DEFAULT_BATCH_SIZE
@@ -386,19 +415,9 @@ class MongoHelper:
         ] = None,
         skip_count: bool = False,
     ) -> tuple[Cursor, Optional[LimitedCount]]:
-        if query is None:
-            query = {}
-
-        if submission_ids is not None and len(submission_ids) > 0:
-            query.update({'_id': {cls.IN_OPERATOR: submission_ids}})
-
-        query.update({cls.USERFORM_ID: mongo_userform_id})
-
-        # Narrow down query
-        if permission_filters is not None:
-            query = cls.get_permission_filters_query(query, permission_filters)
-
-        query = cls.to_safe_dict(query, reading=True)
+        query = cls._get_query(
+            mongo_userform_id, query, submission_ids, permission_filters
+        )
 
         if fields is not None and len(fields) > 0:
             # `cls.SUBMISSION_UUID` is mandatory.
@@ -473,6 +492,33 @@ class MongoHelper:
         return LIMITED_COUNT_MANY if count > max_rows else count
 
     @classmethod
+    def _get_query(
+        cls,
+        mongo_userform_id: str,
+        query: Optional[dict],
+        submission_ids: Optional[list],
+        permission_filters: Optional[Union[PermissionFilter, list[PermissionFilter]]],
+    ) -> dict:
+        """
+        Build the query for the submissions of `mongo_userform_id` that match
+        `query` and `submission_ids`, narrowed down by `permission_filters`.
+        """
+
+        if query is None:
+            query = {}
+
+        if submission_ids is not None and len(submission_ids) > 0:
+            query.update({'_id': {cls.IN_OPERATOR: submission_ids}})
+
+        query.update({cls.USERFORM_ID: mongo_userform_id})
+
+        # Narrow down query
+        if permission_filters is not None:
+            query = cls.get_permission_filters_query(query, permission_filters)
+
+        return cls.to_safe_dict(query, reading=True)
+
+    @classmethod
     def _is_attribute_encoded(cls, key: str) -> bool:
         """
         Checks if an attribute has been encoded when saved in Mongo.
@@ -513,6 +559,27 @@ class MongoHelper:
 
         # Otherwise, wrap inside $set
         return {'$set': update}
+
+    @classmethod
+    def _paginate(
+        cls,
+        cursor: Cursor,
+        start: Optional[int],
+        limit: Optional[int],
+        sort: Optional[dict],
+    ):
+        """
+        Apply `start`, `limit` and `sort` to `cursor`.
+        """
+
+        cursor.skip(start)
+        if limit is not None:
+            cursor.limit(limit)
+
+        if sort is not None:
+            sorts = cls.to_safe_dict(sort, reading=True)
+            sort_params = [(key, int(val)) for key, val in sorts.items()]
+            cursor.sort(sort_params)
 
     @classmethod
     def _raw_delete(cls, query: dict, many: bool = True) -> int:

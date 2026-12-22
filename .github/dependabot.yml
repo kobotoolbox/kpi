@@ -77,6 +77,10 @@ updates:
     labels:
       - "dependencies"
       - "Back end"
+    # By default only packages named in requirements.in get updates; this adds
+    # the ones we only get through them, which are pinned in the locks too.
+    allow:
+      - dependency-type: "all"
     groups:
       minor-and-patch:
         patterns:
@@ -92,9 +96,10 @@ updates:
     open-pull-requests-limit: 5
     # Without these, dependabot rewrites our caps in requirements.in.
     ignore:
-      # 2.10+ drops model fields and the migrations user_reports depends on.
+      # Minor upgrades are done by hand (see requirements.in): 2.10 needed
+      # data and user_reports migration changes.
       - dependency-name: "dj-stripe"
-        versions: [">=2.10"]
+        versions: [">=2.11"]
       # mongomock breaks with pymongo>=4.11 (see requirements.in).
       - dependency-name: "pymongo"
         versions: [">=4.11"]

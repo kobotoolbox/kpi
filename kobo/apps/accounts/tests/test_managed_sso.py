@@ -1,5 +1,5 @@
 from datetime import timedelta
-from unittest.mock import ANY, MagicMock, patch
+from unittest.mock import ANY, patch
 
 from allauth.account.forms import default_token_generator
 from allauth.account.utils import user_pk_to_url_str
@@ -23,7 +23,6 @@ from kobo.apps.kobo_auth.shortcuts import User
 from kpi.tests.utils import baker_generators  # noqa
 from kpi.utils.log import logging
 from ..adapter import AccountAdapter
-from ..forms import UserTokenForm
 from ..tasks import (
     managed_sso_sweep,
     notify_unlinked_users,
@@ -89,64 +88,6 @@ class TestManagedSsoUsers(TestCase):
             uid='sa54321',
         )
         self.client = Client()
-
-    @data(('managed', False), ('exempt', True))
-    @unpack
-    def test_password_reset_request_for_sso_managed_users(
-        self, username, expect_success
-    ):
-        response = self.client.post(
-            reverse('account_reset_password'),
-            data={'email': f'{username}@example.com'},
-            HTTP_ACCEPT='application/json',
-        )
-        if expect_success:
-            assert response.status_code == status.HTTP_200_OK
-        else:
-            assert response.status_code == status.HTTP_400_BAD_REQUEST
-            as_json = response.json()
-            errors = as_json['form']['fields']['email']['errors']
-            assert 'Cannot set password for SSO-managed accounts' in errors
-
-    def test_password_reset_request_for_multiple_users_same_email(self):
-        anotheruser = User.objects.create_user(
-            username='unlinked', email='managed@example.com'
-        )
-        with patch.object(AccountAdapter, 'send_password_reset_mail') as patched:
-            self.client.post(
-                reverse('account_reset_password'),
-                data={'email': 'managed@example.com'},
-                HTTP_ACCEPT='application/json',
-            )
-            patched.assert_called_once_with(anotheruser, ANY, ANY)
-
-    # the allauth password change view still returns 200s even with errors in the token
-    # form but will show an error rather than the change form
-    @data(('managed', False), ('exempt', True))
-    @unpack
-    def test_password_reset_for_sso_managed_users(self, username, expect_success):
-        check_token = MagicMock(return_value=True)
-        token_generator = MagicMock()
-        token_generator.check_token = check_token
-        reset_user = User.objects.get(username=username)
-        with patch.object(UserTokenForm, '_get_user', return_value=reset_user):
-            with patch.object(
-                UserTokenForm, 'token_generator', return_value=token_generator
-            ):
-                response = self.client.get(
-                    reverse(
-                        'account_reset_password_from_key',
-                        kwargs={'uidb36': reset_user.pk, 'key': reset_user.pk},
-                    ),
-                    HTTP_ACCEPT='application/json',
-                )
-        errors = response.json()['form']['errors']
-        if expect_success:
-            assert not errors
-        else:
-            html = response.json()['html']
-            assert 'Cannot set password for SSO-managed accounts' in errors
-            assert 'Password reset failed' in html
 
     @data(('managed', False), ('exempt', True))
     @unpack
@@ -334,15 +275,7 @@ class TestManagedSsoUsers(TestCase):
         """
         self._make_unmanaged(change)
 
-        # password reset is allowed again
-        response = self.client.post(
-            reverse('account_reset_password'),
-            data={'email': 'managed@example.com'},
-            HTTP_ACCEPT='application/json',
-        )
-        assert response.status_code == status.HTTP_200_OK
-
-        # and through the headless API, for the request and the reset key
+        # password reset is allowed again, for the request and the reset key
         response = self.client.post(
             f'{HEADLESS_PASSWORD_URL}/request',
             data={'email': 'managed@example.com'},

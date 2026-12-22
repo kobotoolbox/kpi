@@ -1,6 +1,7 @@
 import type { RouterState } from 'react-router'
 import Reflux from 'reflux'
 import { actions } from '#/actions'
+import { type LimitedCount, getPageCount, isExactCount } from '#/api/limitedCount'
 import assetUtils from '#/assetUtils'
 import { ASSETS_TABLE_COLUMNS, ORDER_DIRECTIONS } from '#/components/assetsTable/assetsTableConstants'
 import type { AssetResponse, AssetsResponse, MetadataResponse, SearchAssetsPredefinedParams } from '#/dataInterface'
@@ -13,8 +14,9 @@ interface SingleCollectionStoreData {
   isFetchingData: boolean
   currentPage?: number
   totalPages?: number
-  totalUserAssets: number | null
-  totalSearchAssets: number
+  hasNextPage?: boolean
+  totalUserAssets: LimitedCount | null
+  totalSearchAssets: LimitedCount
   assets: AssetResponse[]
   metadata: MetadataResponse
   orderColumnId: string
@@ -46,6 +48,7 @@ class SingleCollectionStore extends Reflux.Store {
     isFetchingData: false,
     currentPage: 0,
     totalPages: undefined,
+    hasNextPage: undefined,
     totalUserAssets: null,
     totalSearchAssets: 0,
     assets: [],
@@ -181,7 +184,14 @@ class SingleCollectionStore extends Reflux.Store {
 
   onSearchCompleted(response: AssetsResponse) {
     delete this.abortFetchData
-    this.data.totalPages = Math.ceil(response.count / this.PAGE_SIZE)
+    // The list shrank since the last fetch (e.g. assets were deleted), so the current page is past its end
+    if (response.results.length === 0 && this.data.currentPage !== undefined && this.data.currentPage > 0) {
+      this.data.currentPage--
+      this.fetchData(true)
+      return
+    }
+    this.data.totalPages = getPageCount(response.count, this.PAGE_SIZE)
+    this.data.hasNextPage = response.next !== null
     this.data.assets = response.results
     // if we didn't fetch metadata, we assume it didn't change so leave current one
     if (response.metadata) {
@@ -212,7 +222,7 @@ class SingleCollectionStore extends Reflux.Store {
 
   onMoveToCollectionCompleted(asset: AssetResponse) {
     if (assetUtils.isLibraryAsset(asset.asset_type)) {
-      if (this.data.totalUserAssets !== null) {
+      if (isExactCount(this.data.totalUserAssets)) {
         // update total root assets after moving asset into/out of collection
         if (asset.parent === null) {
           this.data.totalUserAssets++
@@ -249,7 +259,7 @@ class SingleCollectionStore extends Reflux.Store {
 
   onAssetCreated(asset: AssetResponse) {
     if (assetUtils.isLibraryAsset(asset.asset_type) && asset.parent === null) {
-      if (this.data.totalUserAssets !== null) {
+      if (isExactCount(this.data.totalUserAssets)) {
         this.data.totalUserAssets++
       }
       this.fetchData(true)
@@ -259,7 +269,7 @@ class SingleCollectionStore extends Reflux.Store {
   onDeleteAssetCompleted(response: { uid: string }) {
     const found = this.findAsset(response.uid)
     if (found) {
-      if (this.data.totalUserAssets !== null) {
+      if (isExactCount(this.data.totalUserAssets)) {
         this.data.totalUserAssets--
       }
       this.fetchData(true)

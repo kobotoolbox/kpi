@@ -105,7 +105,8 @@ class BlockedAllauthEmailEndpointsTestCase(TestCase):
         )
 
         assert response.status_code == 302
-        assert response['Location'] == '/#/account/settings'
+        # A GET carries its query string over, as every redirected page does
+        assert response['Location'].partition('?')[0] == '/#/account/settings'
         self._assert_email_unchanged()
 
     def test_templated_email_page_write_without_csrf_token_changes_nothing(self):

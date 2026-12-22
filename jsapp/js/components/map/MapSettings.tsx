@@ -1,11 +1,13 @@
 import { Group, Radio, Stack, Tabs, Text } from '@mantine/core'
-import type { FileRejection } from '@mantine/dropzone'
+import type { FileRejection, FileWithPath } from '@mantine/dropzone'
+import { IconFileTypography } from '@tabler/icons-react'
 import alertify from 'alertifyjs'
-import React from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { actions } from '#/actions'
 import { getQuestionOrChoiceDisplayName, getRowName } from '#/assetUtils'
 import ButtonNew from '#/components/common/ButtonNew'
 import DropzoneNew from '#/components/common/DropzoneNew'
+import KoboIcon from '#/components/common/KoboIcon'
 import ModalNew from '#/components/common/ModalNew'
 import Select from '#/components/common/Select'
 import TextInput from '#/components/common/TextInput'
@@ -88,169 +90,143 @@ interface MapSettingsProps {
   overridenStyles?: AssetMapStyles
 }
 
-interface MapSettingsState {
-  activeModalTab: MapSettingsTabNames
-  geoQuestions: LabelValuePair[]
-  mapSettings: AssetMapStyles
-  files: AssetFileResponse[]
-  layerName: string
-  queryCount: number
-}
-
-export default class MapSettings extends React.Component<MapSettingsProps, MapSettingsState> {
-  private unlisteners: Function[] = []
-
-  constructor(props: MapSettingsProps) {
-    super(props)
-
-    const geoQuestions: LabelValuePair[] = []
-    props.asset.content?.survey?.forEach((question: any) => {
-      if (isMapDisplayableGeopointType(question.type)) {
-        geoQuestions.push({
-          value: getRowName(question),
-          label: getQuestionOrChoiceDisplayName(question, 0),
-        })
-      }
-    })
-
-    const queryCount = props.asset.deployment__submission_count
-
-    const mapStyles = Object.assign({}, this.props.asset.map_styles)
-    if (this.props.overridenStyles) {
-      Object.assign(mapStyles, this.props.overridenStyles)
-    }
+const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles }: MapSettingsProps) => {
+  const [activeModalTab, setActiveModalTab] = useState<MapSettingsTabNames>(MapSettingsTabNames.colors)
+  const [pendingFile, setPendingFile] = useState<FileWithPath | null>(null)
+  const [layerName, setLayerName] = useState<string>('')
+  const [isFileUploading, setIsFileUploading] = useState<boolean>(false)
+  const [files, setFiles] = useState<AssetFileResponse[]>([])
+  const [mapSettings, setMapSettings] = useState<AssetMapStyles>(() => {
+    const styles = { ...asset.map_styles, ...overridenStyles }
 
     // Force first geopoint question to be selected if there otherwise would be none
-    if (!mapStyles.selectedQuestion) {
-      if (props.asset.content?.survey) {
-        const firstGeopoint = findFirstGeopoint(props.asset.content.survey)
-        // Can only fail if this component somehow does not get the survey
-        if (firstGeopoint) {
-          Object.assign(mapStyles, { selectedQuestion: getRowName(firstGeopoint) })
-        }
+    if (!styles.selectedQuestion && asset.content?.survey) {
+      const firstGeopoint = findFirstGeopoint(asset.content.survey)
+      // Can only fail if this component somehow does not get the survey
+      if (firstGeopoint) {
+        styles.selectedQuestion = getRowName(firstGeopoint)
       }
     }
 
-    this.state = {
-      activeModalTab: MapSettingsTabNames.colors,
-      geoQuestions: geoQuestions,
-      mapSettings: mapStyles,
-      files: [],
-      layerName: '',
-      queryCount: queryCount,
-    }
-  }
+    return styles
+  })
 
-  componentDidMount() {
-    this.unlisteners.push(actions.resources.getAssetFiles.completed.listen(this.onGetAssetFilesCompleted.bind(this)))
-    actions.resources.getAssetFiles(this.props.asset.uid, ASSET_FILE_TYPES.map_layer.id)
-  }
+  const geoQuestions = useMemo<LabelValuePair[]>(
+    () =>
+      (asset.content?.survey ?? [])
+        .filter((question) => isMapDisplayableGeopointType(question.type))
+        .map((question) => {
+          return {
+            value: getRowName(question),
+            label: getQuestionOrChoiceDisplayName(question, 0),
+          }
+        }),
+    [asset.content?.survey],
+  )
 
-  componentWillUnmount(): void {
-    this.unlisteners.forEach((unlisten) => unlisten())
-  }
+  const queryCount = asset.deployment__submission_count
 
-  // modal handling
+  useEffect(() => {
+    const unlisten = actions.resources.getAssetFiles.completed.listen((data: PaginatedResponse<AssetFileResponse>) => {
+      if (data.results) {
+        setFiles(data.results)
+      }
+    })
+    actions.resources.getAssetFiles(asset.uid, ASSET_FILE_TYPES.map_layer.id)
 
-  switchTab(newActiveTab: MapSettingsTabNames) {
-    this.setState({ activeModalTab: newActiveTab })
-  }
+    return () => unlisten()
+  }, [asset.uid])
 
-  onSave() {
-    this.saveMapSettings(this.state.mapSettings)
-  }
-
-  saveMapSettings(newSettings: AssetMapStyles) {
-    const assetUid = this.props.asset.uid
-    if (userCan('change_asset', this.props.asset)) {
+  const saveMapSettings = (newSettings: AssetMapStyles) => {
+    const assetUid = asset.uid
+    if (userCan('change_asset', asset)) {
       actions.map.setMapStyles(assetUid, newSettings)
     } else {
       // pass settings to parent component directly
       // for users with no permission to edit asset
-      this.props.overrideStyles(newSettings)
+      overrideStyles(newSettings)
     }
-    this.props.toggleMapSettings()
+    toggleMapSettings()
   }
 
   // user input handling
 
-  onGeoPointQuestionChange(value: string) {
-    this.setState((prevState) => {
+  const onGeoPointQuestionChange = (value: string) => {
+    setMapSettings((prevState) => {
       return {
-        mapSettings: {
-          ...prevState.mapSettings,
-          selectedQuestion: value,
-        },
+        ...prevState,
+        selectedQuestion: value,
       }
     })
   }
 
-  onQueryLimitChange(newValue: string | null) {
+  const onQueryLimitChange = (newValue: string | null) => {
     if (newValue === null) {
       return
     }
-    const settings = this.state.mapSettings
-    settings.querylimit = newValue
-    this.setState({ mapSettings: settings })
+    setMapSettings((prevState) => {
+      return {
+        ...prevState,
+        querylimit: newValue,
+      }
+    })
   }
 
-  onColorChange(newVal: ColorSetName) {
-    const settings = this.state.mapSettings
-    settings.colorSet = newVal
-    this.setState({ mapSettings: settings })
+  const onColorChange = (newVal: ColorSetName) => {
+    setMapSettings((prevState) => {
+      return {
+        ...prevState,
+        colorSet: newVal,
+      }
+    })
   }
 
-  onLayerNameChange(evt: React.ChangeEvent<HTMLInputElement>) {
-    this.setState({ layerName: evt.target.value })
+  const onLayerNameChange = (evt: React.ChangeEvent<HTMLInputElement>) => {
+    setLayerName(evt.target.value)
   }
 
   // handling files
 
-  onGetAssetFilesCompleted(data: PaginatedResponse<AssetFileResponse>) {
-    if (data.results) {
-      this.setState({ files: data.results })
+  const uploadFile = (file: FileWithPath) => {
+    setIsFileUploading(true)
+    const description = layerName
+
+    const metadata = {
+      type: file.name.split('.').pop(),
+      size: file.size,
+    }
+    const data = {
+      content: file,
+      description,
+      file_type: 'map_layer',
+      metadata: JSON.stringify(metadata),
+    }
+    dataInterface
+      .uploadAssetFile(asset.uid, data)
+      .done(() => {
+        setLayerName('')
+        setPendingFile(null)
+        setIsFileUploading(false)
+        actions.resources.getAssetFiles(asset.uid, 'map_layer')
+      })
+      .fail((error: FailResponse) => {
+        setIsFileUploading(false)
+        var errMsg = t('Upload error: ##error_message##.').replace('##error_message##', error.statusText)
+        notify.error(errMsg)
+      })
+  }
+
+  const onFilesRejected = (rejectedFiles: FileRejection[]) => {
+    if (rejectedFiles.length > 1) {
+      notify.error(t('Upload error: upload only one file at a time.'))
+    } else {
+      rejectedFiles.forEach(() => {
+        notify.error(t('Upload error: not a valid map overlay format.'))
+      })
     }
   }
 
-  dropFiles(files: File[]) {
-    const description = this.state.layerName
-
-    if (!description) {
-      notify.error(t('Please add a name for your layer file.'))
-      return
-    }
-
-    files.map((file) => {
-      const metadata = {
-        type: file.name.split('.').pop(),
-        size: file.size,
-      }
-      const data = {
-        content: file,
-        description: description,
-        file_type: 'map_layer',
-        metadata: JSON.stringify(metadata),
-      }
-      dataInterface
-        .uploadAssetFile(this.props.asset.uid, data)
-        .done(() => {
-          this.setState({ layerName: '' })
-          actions.resources.getAssetFiles(this.props.asset.uid, 'map_layer')
-        })
-        .fail((error: FailResponse) => {
-          var errMsg = t('Upload error: ##error_message##.').replace('##error_message##', error.statusText)
-          notify.error(errMsg)
-        })
-    })
-  }
-
-  onFilesRejected(rejectedFiles: FileRejection[]) {
-    rejectedFiles.forEach(() => {
-      notify.error(t('Upload error: not a valid map overlay format.'))
-    })
-  }
-
-  deleteFile(fileUid: string) {
+  const deleteFile = (fileUid: string) => {
     const dialog = alertify.dialog('confirm')
 
     const message =
@@ -264,8 +240,8 @@ export default class MapSettings extends React.Component<MapSettingsProps, MapSe
       message: message,
       labels: { ok: t('Delete'), cancel: t('Cancel') },
       onok: () => {
-        dataInterface.deleteAssetFile(this.props.asset.uid, fileUid).done(() => {
-          actions.resources.getAssetFiles(this.props.asset.uid, 'map_layer')
+        dataInterface.deleteAssetFile(asset.uid, fileUid).done(() => {
+          actions.resources.getAssetFiles(asset.uid, 'map_layer')
           dialog.destroy()
         })
       },
@@ -276,130 +252,152 @@ export default class MapSettings extends React.Component<MapSettingsProps, MapSe
     dialog.set(opts).show()
   }
 
-  render() {
-    const queryLimit = normalizeQueryLimit(this.state.mapSettings.querylimit)
-    const hasChangeAssetPermission = userCan('change_asset', this.props.asset)
+  const queryLimit = normalizeQueryLimit(mapSettings.querylimit)
+  const hasChangeAssetPermission = userCan('change_asset', asset)
 
-    const queryLimitOptions = QUERY_LIMIT_OPTIONS.map((value) => {
-      return { value: String(value), label: value.toLocaleString() }
-    })
+  const queryLimitOptions = QUERY_LIMIT_OPTIONS.map((value) => {
+    return { value: String(value), label: value.toLocaleString() }
+  })
 
-    const tabsToDisplay = buildMapSettingsTabsToDisplay({
-      hasMultipleGeopointQuestions: this.state.geoQuestions.length > 1,
-      hasLargeQueryCount: this.state.queryCount > QUERY_LIMIT_DEFAULT,
-      hasChangeAssetPermission,
-    })
+  const tabsToDisplay = buildMapSettingsTabsToDisplay({
+    hasMultipleGeopointQuestions: geoQuestions.length > 1,
+    hasLargeQueryCount: queryCount > QUERY_LIMIT_DEFAULT,
+    hasChangeAssetPermission,
+  })
 
-    const activeTab = tabsToDisplay.includes(this.state.activeModalTab) ? this.state.activeModalTab : tabsToDisplay[0]
+  const activeTab = tabsToDisplay.includes(activeModalTab) ? activeModalTab : tabsToDisplay[0]
 
-    return (
-      <ModalNew size='lg' opened onClose={this.props.toggleMapSettings} title={t('Map Settings')}>
-        <Stack>
-          <Tabs value={activeTab} onChange={(value) => this.switchTab(value as MapSettingsTabNames)}>
-            <Tabs.List>
-              {tabsToDisplay.map((tabId) => (
-                <Tabs.Tab key={tabId} value={tabId}>
-                  {TABS.get(tabId)?.label}
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
+  return (
+    <ModalNew size='lg' opened onClose={toggleMapSettings} title={t('Map Settings')}>
+      <Stack>
+        <Tabs value={activeTab} onChange={(value) => setActiveModalTab(value as MapSettingsTabNames)}>
+          <Tabs.List>
+            {tabsToDisplay.map((tabId) => (
+              <Tabs.Tab key={tabId} value={tabId}>
+                {TABS.get(tabId)?.label}
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
 
-            <div className='tabs-content map-settings'>
-              <Tabs.Panel value={MapSettingsTabNames.geoquestion} pt='lg'>
-                <Radio.Group
-                  label={t('Choose the Geopoint question you would like to display on the map:')}
-                  value={this.state.mapSettings.selectedQuestion}
-                  onChange={this.onGeoPointQuestionChange.bind(this)}
-                >
-                  <Stack>
-                    {this.state.geoQuestions.map((question) => (
-                      <Radio key={question.value} value={question.value} label={question.label} />
+          <div className='tabs-content map-settings'>
+            <Tabs.Panel value={MapSettingsTabNames.geoquestion} pt='lg'>
+              <Radio.Group
+                label={t('Choose the Geopoint question you would like to display on the map:')}
+                value={mapSettings.selectedQuestion}
+                onChange={onGeoPointQuestionChange}
+              >
+                <Stack>
+                  {geoQuestions.map((question) => (
+                    <Radio key={question.value} value={question.value} label={question.label} />
+                  ))}
+                </Stack>
+              </Radio.Group>
+            </Tabs.Panel>
+            <Tabs.Panel value={MapSettingsTabNames.overlays} pt='lg'>
+              <div>
+                {files.length > 0 && (
+                  <div className={'list-files'}>
+                    <Text>{t('Uploaded layers')}</Text>
+                    {files.map((file, i) => (
+                      <div className='list-file-row' key={i}>
+                        <span className='file-type'>{file.metadata.type}</span>
+                        <span className='file-layer-name'>{file.description}</span>
+                        <span className='file-delete' onClick={() => deleteFile(file.uid)} data-tip={t('Delete layer')}>
+                          <i className='k-icon k-icon-trash' />
+                        </span>
+                      </div>
                     ))}
-                  </Stack>
-                </Radio.Group>
-              </Tabs.Panel>
-              <Tabs.Panel value={MapSettingsTabNames.overlays} pt='lg'>
-                <div>
-                  {this.state.files.length > 0 && (
-                    <div className={'list-files'}>
-                      <Text>{t('Uploaded layers')}</Text>
-                      {this.state.files.map((file, i) => (
-                        <div className='list-file-row' key={i}>
-                          <span className='file-type'>{file.metadata.type}</span>
-                          <span className='file-layer-name'>{file.description}</span>
-                          <span
-                            className='file-delete'
-                            onClick={() => this.deleteFile(file.uid)}
-                            data-tip={t('Delete layer')}
-                          >
-                            <i className='k-icon k-icon-trash' />
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <div className='layer-upload'>
-                    <TextInput
-                      type='text'
-                      label={t(
-                        'Use the form below to upload files with map data in one of these formats: CSV, KML, KMZ or GEOJSON. The data will be made available as layers for display on the map.',
-                      )}
-                      id='name'
-                      placeholder={t('Layer name')}
-                      value={this.state.layerName}
-                      onChange={this.onLayerNameChange.bind(this)}
-                    />
-                    <DropzoneNew
-                      onDrop={this.dropFiles.bind(this)}
-                      onReject={this.onFilesRejected.bind(this)}
-                      multiple={false}
-                      accept={MAP_LAYER_DROPZONE_ACCEPT}
-                      p={0}
-                      className='dropzone'
-                    >
-                      <ButtonNew>{t('Upload')}</ButtonNew>
-                    </DropzoneNew>
                   </div>
-                </div>
-              </Tabs.Panel>
-              <Tabs.Panel value={MapSettingsTabNames.colors} pt='lg'>
-                <div className='map-settings__colors'>
-                  {t('Choose the color set for the disaggregated map markers.')}
-                  <MapColorPicker onChange={this.onColorChange.bind(this)} mapSettings={this.state.mapSettings} />
-                </div>
-              </Tabs.Panel>
-              <Tabs.Panel value={MapSettingsTabNames.querylimit} pt='lg'>
-                <div>
+                )}
+                <Text pb='md'>
                   {t(
-                    'By default the map is limited to the ##QUERY_LIMIT_DEFAULT## most recent submissions. You can increase this limit to a different value.',
-                  ).replace('##QUERY_LIMIT_DEFAULT##', QUERY_LIMIT_DEFAULT.toLocaleString())}
-                  <Alert type='warning' iconName='warning' className='change-limit-warning'>
-                    {t('Warning: Displaying a large number of points can take a long time to load')}
-                  </Alert>
-                  <Select
-                    size='md'
-                    label={t('Maximum number of submissions')}
-                    searchable={false}
-                    clearable={false}
-                    allowDeselect={false}
-                    data={queryLimitOptions}
-                    value={String(queryLimit)}
-                    onChange={this.onQueryLimitChange.bind(this)}
+                    'Use the form below to upload files with map data in one of these formats: CSV, KML, KMZ or GEOJSON. The data will be made available as layers for display on the map.',
+                  )}
+                </Text>
+                {pendingFile ? (
+                  <TextInput
+                    type='text'
+                    label={t('Layer name')}
+                    disabled={isFileUploading}
+                    placeholder={t('Layer name')}
+                    value={layerName}
+                    onChange={onLayerNameChange}
                   />
-                </div>
-              </Tabs.Panel>
-            </div>
-          </Tabs>
+                ) : (
+                  <DropzoneNew
+                    onDrop={([file]) => {
+                      if (file) {
+                        setPendingFile(file)
+                        setLayerName(file.name)
+                      }
+                    }}
+                    onReject={onFilesRejected}
+                    multiple={false}
+                    accept={MAP_LAYER_DROPZONE_ACCEPT}
+                  >
+                    <Stack gap='xs' align='center' style={{ pointerEvents: 'none' }}>
+                      <KoboIcon icon={IconFileTypography} size={52} />
+                      <Text ta='center' fw={500}>
+                        {t('Drag and drop the map data file here or click to browse')}
+                      </Text>
+                    </Stack>
+                  </DropzoneNew>
+                )}
+                <Group pt='md' justify='flex-end'>
+                  {pendingFile && (
+                    <ButtonNew disabled={isFileUploading} variant='light' onClick={() => setPendingFile(null)}>
+                      {t('Back')}
+                    </ButtonNew>
+                  )}
+                  <ButtonNew
+                    loading={isFileUploading}
+                    disabled={!pendingFile || !layerName}
+                    onClick={() => uploadFile(pendingFile!)}
+                  >
+                    {t('Save')}
+                  </ButtonNew>
+                </Group>
+              </div>
+            </Tabs.Panel>
+            <Tabs.Panel value={MapSettingsTabNames.colors} pt='lg'>
+              <div className='map-settings__colors'>
+                {t('Choose the color set for the disaggregated map markers.')}
+                <MapColorPicker onChange={onColorChange} mapSettings={mapSettings} />
+              </div>
+            </Tabs.Panel>
+            <Tabs.Panel value={MapSettingsTabNames.querylimit} pt='lg'>
+              <div>
+                {t(
+                  'By default the map is limited to the ##QUERY_LIMIT_DEFAULT## most recent submissions. You can increase this limit to a different value.',
+                ).replace('##QUERY_LIMIT_DEFAULT##', QUERY_LIMIT_DEFAULT.toLocaleString())}
+                <Alert type='warning' iconName='warning' className='change-limit-warning'>
+                  {t('Warning: Displaying a large number of points can take a long time to load')}
+                </Alert>
+                <Select
+                  size='md'
+                  label={t('Maximum number of submissions')}
+                  searchable={false}
+                  clearable={false}
+                  allowDeselect={false}
+                  data={queryLimitOptions}
+                  value={String(queryLimit)}
+                  onChange={onQueryLimitChange}
+                />
+              </div>
+            </Tabs.Panel>
+          </div>
+        </Tabs>
 
-          {[MapSettingsTabNames.geoquestion, MapSettingsTabNames.colors, MapSettingsTabNames.querylimit].includes(
-            activeTab,
-          ) && (
-            <Group justify='flex-end'>
-              <ButtonNew onClick={this.onSave.bind(this)}>{t('Save')}</ButtonNew>
-            </Group>
-          )}
-        </Stack>
-      </ModalNew>
-    )
-  }
+        {[MapSettingsTabNames.geoquestion, MapSettingsTabNames.colors, MapSettingsTabNames.querylimit].includes(
+          activeTab,
+        ) && (
+          <Group justify='flex-end'>
+            <ButtonNew onClick={() => saveMapSettings(mapSettings)}>{t('Save')}</ButtonNew>
+          </Group>
+        )}
+      </Stack>
+    </ModalNew>
+  )
 }
+
+export default MapSettings

@@ -1,9 +1,7 @@
 import { Anchor, Text } from '@mantine/core'
 import Markdown from 'react-markdown'
 import Alert from '#/components/common/alert'
-import envStore from '#/envStore'
-
-const RECORDING_SUPPORT_URL = 'recording-interviews.html#recording-interviews-with-background-audio-recordings'
+import { getSupportUrl } from '#/supportUrls'
 
 interface FormbuilderBackgroundAudioWarningProps {
   onDismiss: () => void
@@ -14,8 +12,9 @@ export default function FormbuilderBackgroundAudioWarning(props: FormbuilderBack
     'This form will automatically [record audio in the background](##SUPPORT_LINK##). Consider adding with a meaningful consent question to inform respondents or data collectors that they will be recorded while completing this survey.',
   )
 
-  if (envStore.isReady && envStore.data.support_url) {
-    bannerText = bannerText.replace('##SUPPORT_LINK##', envStore.data.support_url + RECORDING_SUPPORT_URL)
+  const supportUrl = getSupportUrl('backgroundAudioRecording')
+  if (supportUrl) {
+    bannerText = bannerText.replace('##SUPPORT_LINK##', supportUrl)
   } else {
     // Replaces the link for the text only if link is not available
     bannerText = bannerText.replace(/\[(.+)]\(##SUPPORT_LINK##\)/, '$1')
@@ -43,7 +42,7 @@ export default function FormbuilderBackgroundAudioWarning(props: FormbuilderBack
           ),
           // Custom paragraph component to use mantine Text instead of <p>
           p: (paragraphProps) => (
-            <Text c='blue.4' mr='lg'>
+            <Text c='blue.7' mr='lg'>
               {paragraphProps.children}
             </Text>
           ),

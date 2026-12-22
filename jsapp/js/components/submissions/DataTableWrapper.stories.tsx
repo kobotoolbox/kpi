@@ -8,7 +8,7 @@
 import { Box } from '@mantine/core'
 import type { Decorator } from '@storybook/react'
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
-import { http } from 'msw'
+import { http, HttpResponse } from 'msw'
 import React, { useEffect } from 'react'
 import { reactRouterParameters, withRouter } from 'storybook-addon-remix-react-router'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -18,11 +18,19 @@ import { endpoints } from '#/api.endpoints'
 import { ActionIdEnum } from '#/api/models/actionIdEnum'
 import { BulkActionResponseStatusEnum } from '#/api/models/bulkActionResponseStatusEnum'
 import { BulkActionSubmissionStatusResponseStatusEnum } from '#/api/models/bulkActionSubmissionStatusResponseStatusEnum'
+import type { UserAssetSettingsSettings } from '#/api/models/userAssetSettingsSettings'
 import {
   getAssetsRetrieveMockHandler,
   getAssetsRetrieveResponseMock,
 } from '#/api/react-query/manage-projects-and-library-content/msw'
 import { getAssetsAdvancedFeaturesBulkActionsRetrieveResponseMock } from '#/api/react-query/survey-data/msw'
+import { getMeAssetSettingsRetrieveUrl } from '#/api/react-query/user-team-organization-usage'
+import {
+  getMeAssetSettingsRetrieveMockHandler,
+  getMeAssetSettingsRetrieveResponseMock,
+  getMeAssetSettingsUpdateMockHandler,
+  getMeAssetSettingsUpdateResponseMock,
+} from '#/api/react-query/user-team-organization-usage/msw'
 import { QuestionTypeName } from '#/constants'
 import assetDataFactory from '#/endpoints/assetData.factory'
 import assetDataMock from '#/endpoints/assetData.mocks'
@@ -37,7 +45,7 @@ import { queryClientDecorator } from '#/query/queryClient.mocks'
 import { ROUTES } from '#/router/routerConstants'
 import { withBulkProcessingBannerSessionReset } from './BulkProcessingBannerStoriesUtils'
 import DataTableWrapper from './DataTableWrapper'
-import tableStore, { TABLE_SETTINGS_STORAGE_KEY_PREFIX } from './tableStore'
+import { DATA_TABLE_DISPLAY_TYPE } from './tableStore'
 
 // Orval-generated Asset and legacy AssetResponse have minor structural differences.
 // Remaining differences are intentional (backward compatibility in legacy type):
@@ -151,6 +159,18 @@ const getRouterParams = (assetUid: string) =>
     },
     routing: { path: ROUTES.FORM_TABLE },
   })
+
+let savedTableSettings: UserAssetSettingsSettings = {}
+
+/** Serves back what the story saved last, as the table refetches settings after each save. */
+const tableSettingsMocks = [
+  getMeAssetSettingsRetrieveMockHandler(() => getMeAssetSettingsRetrieveResponseMock({ settings: savedTableSettings })),
+  getMeAssetSettingsUpdateMockHandler(async ({ request }) => {
+    const body = await request.json()
+    savedTableSettings = body.settings
+    return getMeAssetSettingsUpdateResponseMock(body)
+  }),
+]
 
 // Minimal asset and submissions for simple stories
 
@@ -385,14 +405,13 @@ const meta: Meta<typeof DataTableWrapper> = {
         organizationServiceUsageMock(),
         subscriptionMock(),
         bulkActionsMock(minimalAsset.uid, { results: [] }),
+        ...tableSettingsMocks,
       ],
     },
   },
   decorators: [withRouter, queryClientDecorator, fixedHeightDecorator, setAssetHashDecorator],
-  // Every story: settings live in `localStorage`, and a page reload skips the teardown
   beforeEach: () => {
-    resetTableSettings()
-    return resetTableSettings
+    savedTableSettings = {}
   },
   // No global loaders - use per-story loader for asset isolation. With global loader stories stop working and I already
   // spent too much time debugging this.
@@ -417,26 +436,18 @@ export const Default: Story = {
         organizationServiceUsageMock(),
         subscriptionMock(),
         bulkActionsMock(minimalAsset.uid, { results: [] }),
+        ...tableSettingsMocks,
       ],
     },
   },
   loaders: [loadAssetForStory],
 }
 
-/** Records the `sort` of each submissions request, then falls through to `assetDataMock`. */
+/** Records the params of each submissions request, then falls through to `assetDataMock`. */
 const onSubmissionsRequest = fn()
 const submissionsRequestSpy = http.get(endpoints.ASSET_DATA_URL, ({ request }) => {
-  onSubmissionsRequest(new URL(request.url).searchParams.get('sort'))
+  onSubmissionsRequest(Object.fromEntries(new URL(request.url).searchParams))
 })
-
-/** `tableStore` outlives a story, so we drop the settings other runs saved. */
-function resetTableSettings() {
-  Object.keys(localStorage)
-    .filter((key) => key.startsWith(TABLE_SETTINGS_STORAGE_KEY_PREFIX))
-    .forEach((key) => localStorage.removeItem(key))
-  // An empty key loads nothing, and the wrapper's real key reloads afterwards.
-  tableStore.setStorageKey('')
-}
 
 /** Rebuilding the columns replaces the header cells, so we need to query again each time it happens */
 function getHeaderCell(canvasElement: HTMLElement, columnLabel: string, className = 'rt-th') {
@@ -446,11 +457,26 @@ function getHeaderCell(canvasElement: HTMLElement, columnLabel: string, classNam
   return headerCell!
 }
 
+/** The table rebuilds its columns while it fetches, so we only touch the headers once it has finished loading. */
+async function waitForTableLoaded(canvasElement: HTMLElement) {
+  await waitFor(() => {
+    expect(canvasElement.querySelector('.form-view__group--table-loaded')).toBeInTheDocument()
+  })
+}
+
+/** A column rebuild remounts the header cells and closes an open menu, so we reopen it until the item shows. */
 async function clickColumnMenuItem(canvasElement: HTMLElement, columnLabel: string, itemName: string) {
-  const headerCell = await waitFor(() => getHeaderCell(canvasElement, columnLabel))
-  await userEvent.click(headerCell.querySelector('.table-column-sort-dropdown-trigger-button')!)
-  // Mantine renders the menu in a portal, outside of the canvas.
-  await userEvent.click(await within(document.body).findByRole('menuitem', { name: itemName }))
+  await waitForTableLoaded(canvasElement)
+  await waitFor(async () => {
+    const trigger = getHeaderCell(canvasElement, columnLabel).querySelector<HTMLElement>(
+      '.table-column-sort-dropdown-trigger-button',
+    )!
+    if (trigger.getAttribute('aria-expanded') !== 'true') {
+      await userEvent.click(trigger)
+    }
+    // The menu is in a portal, outside the canvas. A synchronous find and click leaves no gap for a rebuild.
+    within(document.body).getByRole('menuitem', { name: itemName }).click()
+  })
 }
 
 /** Sorting fetches sorted submissions, while freezing only rebuilds the columns. */
@@ -468,12 +494,29 @@ export const SettingsChanges: Story = {
     // The previous story's table may still send a request, so we don't count the ones before the freeze.
     await clickColumnMenuItem(canvasElement, column, 'Sort A→Z')
     await waitFor(() => getHeaderCell(canvasElement, column, 'is-sorted'))
-    expect(onSubmissionsRequest).toHaveBeenCalledWith(expect.stringContaining('"Record_a_sound":1'))
+    expect(onSubmissionsRequest).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: expect.stringContaining('"Record_a_sound":1') }),
+    )
 
     onSubmissionsRequest.mockClear()
     await clickColumnMenuItem(canvasElement, column, 'Freeze field')
     await waitFor(() => getHeaderCell(canvasElement, column, 'is-frozen'))
     expect(onSubmissionsRequest).not.toHaveBeenCalled()
+  },
+}
+
+/** Symbols in a search reach the API as typed, URL and regex ones alike. */
+export const SearchWithSymbols: Story = {
+  ...SettingsChanges,
+  play: async ({ canvasElement }) => {
+    const [versionSearch] = await within(canvasElement).findAllByPlaceholderText('Search')
+    await userEvent.type(versionSearch, '#&*')
+
+    await waitFor(() =>
+      expect(JSON.parse(onSubmissionsRequest.mock.lastCall?.[0].query)).toEqual({
+        __version__: { $regex: '#&\\*', $options: 'i' },
+      }),
+    )
   },
 }
 
@@ -484,6 +527,28 @@ export const HideColumn: Story = {
     await clickColumnMenuItem(canvasElement, 'Record a sound', 'Hide field')
     await waitFor(() => expect(within(canvasElement).queryByText('Record a sound')).not.toBeInTheDocument())
     expect(getHeaderCell(canvasElement, 'Validation')).toBeInTheDocument()
+  },
+}
+
+/** Settings fail to load, so an error shows instead of the table. */
+export const TableSettingsLoadError: Story = {
+  ...Default,
+  parameters: {
+    ...Default.parameters,
+    msw: {
+      handlers: [
+        http.get(
+          `*${getMeAssetSettingsRetrieveUrl(minimalAsset.uid, DATA_TABLE_DISPLAY_TYPE)}`,
+          () => new HttpResponse('Server Error (500)', { status: 500 }),
+        ),
+        ...Default.parameters!.msw.handlers,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('Error: could not load data.')
+    expect(canvas.queryByText('Record a sound')).not.toBeInTheDocument()
   },
 }
 
@@ -540,6 +605,7 @@ export const ProcessingColumnAndBanner: Story = {
         organizationServiceUsageMock(),
         subscriptionMock(),
         bulkActionsMock(processingAsset.uid, { results: [processingBulkAction, processingBulkAction2] }),
+        ...tableSettingsMocks,
       ],
     },
   },
@@ -564,6 +630,7 @@ export const ProcessingAndLimitsBannersTogether: Story = {
         organizationServiceUsageMock(undefined, organizationServiceUsageFactory.submissionExceeded()),
         subscriptionMock(),
         bulkActionsMock(processingAsset.uid, { results: [processingBulkAction, processingBulkAction2] }),
+        ...tableSettingsMocks,
       ],
     },
   },
@@ -587,6 +654,7 @@ export const StorageLimitWarningBanner: Story = {
         organizationMock(),
         organizationServiceUsageMock(undefined, organizationServiceUsageFactory.storageWarning()),
         bulkActionsMock(minimalAsset.uid, { results: [] }),
+        ...tableSettingsMocks,
       ],
     },
   },
@@ -609,6 +677,7 @@ export const StorageExceededBanner: Story = {
         organizationMock(),
         organizationServiceUsageMock(undefined, organizationServiceUsageFactory.storageExceeded()),
         bulkActionsMock(minimalAsset.uid, { results: [] }),
+        ...tableSettingsMocks,
       ],
     },
   },
@@ -631,6 +700,7 @@ export const SubmissionExceededBanner: Story = {
         organizationMock(),
         organizationServiceUsageMock(undefined, organizationServiceUsageFactory.submissionExceeded()),
         bulkActionsMock(minimalAsset.uid, { results: [] }),
+        ...tableSettingsMocks,
       ],
     },
   },
@@ -653,6 +723,7 @@ export const StorageAndSubmissionExceededBanner: Story = {
         organizationMock(),
         organizationServiceUsageMock(undefined, organizationServiceUsageFactory.bothExceeded()),
         bulkActionsMock(minimalAsset.uid, { results: [] }),
+        ...tableSettingsMocks,
       ],
     },
   },

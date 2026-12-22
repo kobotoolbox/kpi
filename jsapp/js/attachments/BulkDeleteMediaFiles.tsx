@@ -59,7 +59,7 @@ export default function BulkDeleteMediaFiles(props: BulkDeleteMediaFilesProps) {
 
   return (
     <Box>
-      <Anchor onClick={open} underline='always' fw={'bold'} c={'blue.4'}>
+      <Anchor onClick={open} underline='always' fw={'bold'} c={'blue.7'}>
         {t('Delete media files only')}
       </Anchor>
 

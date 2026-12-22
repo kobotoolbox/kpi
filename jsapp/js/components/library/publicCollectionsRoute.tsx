@@ -26,6 +26,7 @@ export default class PublicCollectionsRoute extends React.Component<{}, PublicCo
       filterValue: publicCollectionsStore.data.filterValue,
       currentPage: publicCollectionsStore.data.currentPage,
       totalPages: publicCollectionsStore.data.totalPages,
+      hasNextPage: publicCollectionsStore.data.hasNextPage,
     }
   }
 
@@ -77,6 +78,7 @@ export default class PublicCollectionsRoute extends React.Component<{}, PublicCo
             onFilterChange={this.onAssetsTableFilterChange.bind(this)}
             currentPage={this.state.currentPage}
             totalPages={typeof this.state.totalPages === 'number' ? this.state.totalPages : undefined}
+            hasNextPage={typeof this.state.hasNextPage === 'boolean' ? this.state.hasNextPage : undefined}
             onSwitchPage={this.onAssetsTableSwitchPage.bind(this)}
           />
         </div>

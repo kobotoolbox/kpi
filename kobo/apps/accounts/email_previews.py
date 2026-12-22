@@ -1,5 +1,5 @@
 """
-Browser previews of the account confirmation emails
+Browser previews of the account emails
 
 Storybook has no Django renderer, so this is the nearest equivalent: every
 variant worth a look, rendered through the same adapter that sends the real
@@ -33,6 +33,13 @@ SIGNUP = 'account/email/email_confirmation_signup'
 RESEND = 'account/email/email_confirmation_resend'
 EMAIL_CHANGE = 'account/email/email_confirmation'
 
+# Sent by allauth's `send_password_reset_mail()`
+PASSWORD_RESET = 'account/email/password_reset_key'
+PASSWORD_RESET_URL = (
+    'https://kf.example.org/#/auth/password/reset/key/'
+    '2n-cz8f3k-9b3e6f1a0c7d42e58f6a1b9c3d7e0f24'
+)
+
 
 @dataclass(frozen=True)
 class EmailPreview:
@@ -53,6 +60,7 @@ PREVIEWS = (
     EmailPreview('signup', 'Activate account', SIGNUP),
     EmailPreview('resend', 'Activate account (resent)', RESEND),
     EmailPreview('email-change', 'Verify email address', EMAIL_CHANGE),
+    EmailPreview('password-reset', 'Reset password', PASSWORD_RESET),
     EmailPreview(
         'signup-named',
         'Activate account (user has a first name)',
@@ -79,7 +87,12 @@ PREVIEWS = (
 
 
 def render_email(template_prefix, user, activate_url=ACTIVATE_URL):
-    """Build the message allauth would send, with its own rendering"""
+    """
+    Build the message allauth would send, with its own rendering
+
+    One context for every email; each template reads only its own keys.
+    """
+
     adapter = get_adapter()
     return adapter.render_mail(
         template_prefix,
@@ -89,6 +102,8 @@ def render_email(template_prefix, user, activate_url=ACTIVATE_URL):
             'activate_url': activate_url,
             'key': 'TOKEN',
             'expire_hours': adapter.get_confirmation_expire_hours(),
+            'password_reset_url': PASSWORD_RESET_URL,
+            'username': user.username,
         },
     )
 
@@ -142,13 +157,14 @@ def _get_preview(slug):
 
 def dev_email_preview(request, slug=PREVIEWS[0].slug):
     """
-    List the confirmation emails and show one of them
+    List the account emails and show one of them
 
     Django reloads templates per request while `DEBUG` is on, so edit a template
     and refresh. Narrow widths and dark mode have no toggles: resize the window
     and use the browser's appearance setting, as the email reacts to both on its
     own.
     """
+
     preview = _get_preview(slug)
     return TemplateResponse(
         request,

@@ -30,10 +30,14 @@ const meta: Meta<typeof LanguageSelector> = {
       description: 'List of languages that will be hidden. Must be in the format of a LanguageCode array.',
       control: { type: 'object' },
     },
-    automaticServiceType: {
-      description: 'Marks languages that support this automatic service with an icon',
+    serviceType: {
+      description: 'The service the language is being picked for; chooses the help article',
       control: { type: 'select' },
       options: [undefined, 'transcript', 'translation'],
+    },
+    highlightAutomatic: {
+      description: 'Marks languages that support `serviceType` automatically with an icon',
+      control: { type: 'boolean' },
     },
   },
   parameters: {
@@ -162,7 +166,8 @@ export const AutomaticServiceHighlight: Story = {
   args: {
     onLanguageChange: fn(),
     titleOverride: SELECT_LABEL,
-    automaticServiceType: 'transcript',
+    serviceType: 'transcript',
+    highlightAutomatic: true,
     value: 'en',
   },
   // Controlled like in the app, where the input icon follows `value`

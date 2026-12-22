@@ -66,6 +66,7 @@ export default class CollectionAssetsTable extends React.Component<CollectionAss
         onFilterChange={this.onAssetsTableFilterChange.bind(this)}
         currentPage={singleCollectionStore.data.currentPage}
         totalPages={singleCollectionStore.data.totalPages}
+        hasNextPage={singleCollectionStore.data.hasNextPage}
         onSwitchPage={this.onAssetsTableSwitchPage.bind(this)}
       />
     )

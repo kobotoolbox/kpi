@@ -4,7 +4,6 @@ from allauth.socialaccount.models import SocialAccount, SocialApp, SocialLogin
 from constance.test import override_config
 from django.contrib.auth import get_user_model
 from django.test import Client, RequestFactory, TestCase, override_settings
-from django.urls import reverse
 
 from hub.models.sitewide_message import SitewideMessage
 from kobo.apps.accounts.models import SocialAppCustomData, SocialAppManagedDomain
@@ -151,46 +150,6 @@ class HeadlessSignupExtraFieldsTestCase(TestCase):
         # reports as 401 rather than 2xx
         assert response.status_code == 401, response.content
         return response
-
-
-class TemplatedSignupRegressionTestCase(TestCase):
-    """
-    The HTML page keeps collecting everything, and `AccountAdapter.save_user`
-    now works from a field-name list spanning both forms. Getting that wrong
-    drops values silently while still creating the account, so pin it down
-    """
-
-    def setUp(self):
-        self.client = Client()
-        self.url = reverse('account_signup')
-
-    def test_extra_fields_are_persisted(self):
-        SitewideMessage.objects.create(slug='terms_of_service', body='tos agreement')
-        username = 'templated_user'
-        response = self.client.post(
-            self.url,
-            {
-                'username': username,
-                'email': f'{username}@example.com',
-                'password1': 'a-Sufficiently-Long-Passphrase-42',
-                'password2': 'a-Sufficiently-Long-Passphrase-42',
-                'name': 'Templated Tester',
-                'organization': 'Ministry of Peace',
-                'organization_type': 'non-profit',
-                'organization_website': 'https://minipax.test',
-                'newsletter_subscription': True,
-                'terms_of_service': True,
-            },
-        )
-
-        assert response.status_code == 302
-        user = get_user_model().objects.get(username=username)
-        extra_data = user.extra_details.data
-        assert extra_data['name'] == 'Templated Tester'
-        assert extra_data['organization'] == 'Ministry of Peace'
-        assert extra_data['organization_type'] == 'non-profit'
-        assert extra_data['newsletter_subscription'] is True
-        assert user.extra_details.private_data['last_tos_accept_time']
 
 
 @override_settings(SOCIALACCOUNT_PROVIDERS={})

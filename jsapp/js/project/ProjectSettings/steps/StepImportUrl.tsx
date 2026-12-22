@@ -3,12 +3,10 @@ import React from 'react'
 import Button from '#/components/common/ButtonNew'
 import TextInput from '#/components/common/TextInput'
 import Alert from '#/components/common/alert'
-import envStore from '#/envStore'
+import { getSupportUrl } from '#/supportUrls'
 import styles from '../ProjectSettings.module.scss'
 import BackButton from '../components/BackButton'
 import type { StepName } from '../constants'
-
-const VIA_URL_SUPPORT_URL = 'xlsform_with_kobotoolbox.html#importing-an-xlsform-via-url'
 
 interface StepImportUrlProps {
   importUrl: string
@@ -41,8 +39,8 @@ export default function StepImportUrl({
         {t('Enter a valid XLSForm URL in the field below.')}
         <br />
 
-        {envStore.isReady && envStore.data.support_url && (
-          <a href={envStore.data.support_url + VIA_URL_SUPPORT_URL} target='_blank'>
+        {getSupportUrl('importXlsformViaUrl') && (
+          <a href={getSupportUrl('importXlsformViaUrl')} target='_blank'>
             {t('Having issues? See this help article.')}
           </a>
         )}

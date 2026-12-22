@@ -14,10 +14,8 @@ import {
   EXPORT_FORMATS,
   type ExportTypeName,
 } from '#/components/projectDownloads/exportsConstants'
-import envStore from '#/envStore'
+import { getSupportUrl } from '#/supportUrls'
 import { copyToClipboard, formatDate, getLangAsObject, notify } from '#/utils'
-
-const SYNCHRONOUS_EXPORT_SUPPORT_URL = 'pulling_data_into_powerbi.html'
 
 interface SynchronousExportsTableProps {
   assetUid: string
@@ -72,23 +70,18 @@ export default function SynchronousExportsTable(props: SynchronousExportsTablePr
             {t('Synchronous exports')}
           </Text>
           <ActionIcon
+            icon={IconHelpCircleFilled}
             size='sm'
             variant='transparent'
+            c='gray.5'
             tooltip={t(
               'Synchronous exports provide a link to current project data as a CSV or XLSX file that updates as new data is submitted.',
             )}
             aria-label={t('About synchronous exports')}
-          >
-            <KoboIcon icon={IconHelpCircleFilled} color='var(--mantine-color-gray-2)' size='sm' />
-          </ActionIcon>
+          />
         </Group>
-        {envStore.isReady && envStore.data.support_url && (
-          <Anchor
-            href={envStore.data.support_url + SYNCHRONOUS_EXPORT_SUPPORT_URL}
-            target='_blank'
-            rel='noreferrer'
-            underline='hover'
-          >
+        {getSupportUrl('synchronousExports') && (
+          <Anchor href={getSupportUrl('synchronousExports')} target='_blank' rel='noreferrer' underline='hover'>
             <Group component='span' gap={4}>
               {t('Learn more about synchronous export links')}
               <KoboIcon icon={IconArrowUpRight} size='xs' aria-hidden />
@@ -139,11 +132,11 @@ export default function SynchronousExportsTable(props: SynchronousExportsTablePr
                         icon={IconLink}
                         size='md'
                         variant='light'
-                        color='blue.4'
+                        color='blue.7'
                         aria-hidden
                         tabIndex={-1}
                       />
-                      <KoboIcon icon={IconChevronDown} size='xs' color='var(--mantine-color-blue-4)' aria-hidden />
+                      <KoboIcon icon={IconChevronDown} size='xs' color='var(--mantine-color-blue-7)' aria-hidden />
                     </Group>
                   </UnstyledButton>
                 </Menu.Target>

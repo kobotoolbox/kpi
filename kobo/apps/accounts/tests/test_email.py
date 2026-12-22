@@ -124,7 +124,8 @@ class AccountsEmailTestCase(APITestCase):
 @ddt
 class EmailUpdateRestrictionTestCase(APITestCase):
     """
-    Test that only organization owners and admins can update their email.
+    Test that every organization role can update their email, unless it comes
+    from SSO.
     """
     def setUp(self):
         self.owner = baker.make(settings.AUTH_USER_MODEL)
@@ -171,18 +172,16 @@ class EmailUpdateRestrictionTestCase(APITestCase):
             self.admin.emailaddress_set.filter(email=data['email']).count(), 1
         )
 
-    def test_that_mmo_member_cannot_update_email(self):
+    def test_that_mmo_member_can_update_email(self):
         """
-        Test that the member of the organization cannot update their email
+        Test that the member of the organization can update their email
         """
         data = {'email': 'member@example.com'}
         self.client.force_login(self.member)
         record_authentication(self.client)
         res = self.client.post(self.url_list, data, format='json')
-        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(
-            self.member.emailaddress_set.filter(email=data['email']).count(), 0
-        )
+        assert res.status_code == status.HTTP_201_CREATED
+        assert self.member.emailaddress_set.filter(email=data['email']).count() == 1
 
     def test_that_non_mmo_user_can_update_email(self):
         """

@@ -1,7 +1,7 @@
-import React, { useMemo } from 'react'
+import React, { useEffect } from 'react'
 
 import type { UseQueryResult } from '@tanstack/react-query'
-import { type LimitedCount, getPageCount } from '#/api/limitedCount'
+import { type LimitedCount, getKnownPageCount, isExactCount } from '#/api/limitedCount'
 import type { ErrorDetail } from '#/api/models/errorDetail'
 import UniversalTableCore from './UniversalTableCore'
 import type { UniversalTableColumn } from './UniversalTableCore'
@@ -115,13 +115,28 @@ export default function UniversalTable<Datum, TError = Error>({
   bottomContent,
   spinnerVisibility = 'fetching',
 }: UniversalTableProps<Datum, TError>) {
-  const availablePages = useMemo(() => {
-    const count = queryResult.data?.status === 200 ? queryResult.data?.data?.count : undefined
-    // Capped counts have no page count, so pagination stays hidden for now
-    return getPageCount(count, pagination.limit) ?? 0
-  }, [pagination.limit, queryResult.data?.status, (queryResult.data?.data as PaginatedListResponseData<Datum>)?.count])
+  const responseData = queryResult.data?.status === 200 ? queryResult.data.data : undefined
+  const currentPageIndex = Math.ceil(pagination.start / pagination.limit)
+  const pageCount = getKnownPageCount(
+    responseData?.count,
+    pagination.limit,
+    currentPageIndex,
+    Boolean(responseData?.next),
+  )
 
-  const currentPageIndex = useMemo(() => Math.ceil(pagination.start / pagination.limit), [pagination])
+  const isOnEmptyLaterPage =
+    responseData !== undefined &&
+    responseData.results.length === 0 &&
+    pagination.start > 0 &&
+    !queryResult.isFetching &&
+    !queryResult.isPlaceholderData
+
+  // The list shrank under the current page (rows deleted or filtered elsewhere), so step back until there is data
+  useEffect(() => {
+    if (isOnEmptyLaterPage) {
+      setPagination({ ...pagination, start: Math.max(0, pagination.start - pagination.limit) })
+    }
+  }, [isOnEmptyLaterPage])
 
   const isSpinnerVisible = spinnerVisibility === 'loading' ? queryResult.isLoading : queryResult.isFetching
 
@@ -136,7 +151,8 @@ export default function UniversalTable<Datum, TError = Error>({
       emptyMessage={emptyMessage}
       bottomContent={bottomContent}
       pageIndex={currentPageIndex}
-      pageCount={availablePages}
+      pageCount={pageCount}
+      isPageCountExact={isExactCount(responseData?.count)}
       pageSize={pagination.limit}
       pageSizeOptions={PAGE_SIZES}
       onRequestPaginationChange={(newPageInfo, oldPageInfo) => {
