@@ -6,6 +6,7 @@ import assetsMock from '#/endpoints/assets.mocks'
 import organizationMock from '#/endpoints/organization.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import { RequireOrg } from '#/router/RequireOrg'
+import { ROUTES } from '#/router/routerConstants'
 import DeleteAccountBanner from './DeleteAccountBanner'
 
 const meta: Meta<typeof DeleteAccountBanner> = {
@@ -112,6 +113,7 @@ export const UserHasOnlyLibraryItems: Story = {
     await waitFor(() => expect(canvas.queryByText('…')).not.toBeInTheDocument())
 
     expect(canvas.getByText(/projects and library items/i)).toBeInTheDocument()
+    expect(canvas.getByRole('link', { name: /go to my library/i })).toHaveAttribute('href', ROUTES.MY_LIBRARY)
     expect(canvas.getByRole('button', { name: /delete account/i })).toBeDisabled()
   },
 }

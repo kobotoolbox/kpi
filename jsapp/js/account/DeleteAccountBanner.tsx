@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAssetsList } from '#/api/react-query/manage-projects-and-library-content'
 import { useOrganizationAssumed } from '#/api/useOrganizationAssumed'
 import Button from '#/components/common/ButtonNew'
-import { PROJECTS_ROUTES } from '#/router/routerConstants'
+import { PROJECTS_ROUTES, ROUTES } from '#/router/routerConstants'
 import { useProfile } from '#/stores/useProfile'
 import styles from './DeleteAccountBanner.module.scss'
 import DeleteAccountModal from './DeleteAccountModal'
@@ -51,16 +51,22 @@ export default function DeleteAccountBanner() {
           )}
         </Text>
 
-        <Button
-          p='0'
-          size='sm'
-          rightIcon='arrow-right'
-          variant='transparent'
-          component={Link}
-          to={PROJECTS_ROUTES.MY_PROJECTS}
-        >
-          {t('Go to project list')}
-        </Button>
+        <Group gap='md'>
+          <Button
+            p='0'
+            size='sm'
+            rightIcon='arrow-right'
+            variant='transparent'
+            component={Link}
+            to={PROJECTS_ROUTES.MY_PROJECTS}
+          >
+            {t('Go to project list')}
+          </Button>
+
+          <Button p='0' size='sm' rightIcon='arrow-right' variant='transparent' component={Link} to={ROUTES.MY_LIBRARY}>
+            {t('Go to My Library')}
+          </Button>
+        </Group>
       </Group>
     )
   }
