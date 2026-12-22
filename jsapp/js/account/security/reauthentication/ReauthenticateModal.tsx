@@ -5,7 +5,7 @@ import MfaCodeInput from '#/auth/MfaCodeInput'
 import { getGenericAllauthErrorMessage } from '#/auth/allauthErrors'
 import { validatePassword, validateRequiredField } from '#/auth/authValidation'
 import ButtonNew from '#/components/common/ButtonNew'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import PasswordInput from '#/components/common/PasswordInput'
 import Alert from '#/components/common/alert'
 import { CredentialRejection, useReauthenticate } from './reauthentication.api'
@@ -71,7 +71,7 @@ export default function ReauthenticateModal({
   }
 
   return (
-    <ModalNew opened onClose={onClose} title={t("Confirm it's you")} size='md'>
+    <Modal opened onClose={onClose} title={t("Confirm it's you")} size='md'>
       <Stack>
         <Text>{description}</Text>
 
@@ -112,6 +112,6 @@ export default function ReauthenticateModal({
           </Stack>
         </form>
       </Stack>
-    </ModalNew>
+    </Modal>
   )
 }

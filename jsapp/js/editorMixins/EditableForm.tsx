@@ -8,7 +8,7 @@ import type { AssetSnapshotResponse } from '#/api/models/assetSnapshotResponse'
 import { invalidateItem } from '#/api/mutation-defaults/common'
 import { getAssetsRetrieveQueryKey, useAssetsRetrieve } from '#/api/react-query/manage-projects-and-library-content'
 import assetUtils from '#/assetUtils'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import {
   type KoboMatrixParserParams,
@@ -762,17 +762,17 @@ export default function EditableForm(props: EditableFormProps) {
           </Box>
 
           {state.enketopreviewOverlay && (
-            <ModalNew opened size='min(80vw, 1240px)' onClose={hidePreview} title={t('Form Preview')}>
+            <Modal opened size='min(80vw, 1240px)' onClose={hidePreview} title={t('Form Preview')}>
               <Box component='iframe' h='73vh' w='100%' src={state.enketopreviewOverlay} title={t('Form Preview')} />
-            </ModalNew>
+            </Modal>
           )}
 
           {!state.enketopreviewOverlay && state.enketopreviewError && (
-            <ModalNew opened onClose={clearPreviewError} title={t('Error generating preview')}>
+            <Modal opened onClose={clearPreviewError} title={t('Error generating preview')}>
               <ScrollArea.Autosize mah={300} type='auto' offsetScrollbars>
                 <Text>{state.enketopreviewError}</Text>
               </ScrollArea.Autosize>
-            </ModalNew>
+            </Modal>
           )}
         </div>
       </>
