@@ -454,7 +454,7 @@ export const isImageQuestionType = (questionType: AnyRowTypeName | undefined): b
 export const isNlpSupported = (questionType: AnyRowTypeName | undefined): boolean =>
   isAudioQuestionType(questionType) || isTextQuestionType(questionType) || isImageQuestionType(questionType)
 
-/** The label of an action that opens Processing for a question: images can only be analyzed. */
+/** The label of an action that opens Processing for a question. */
 export const getProcessingActionLabel = (questionType: AnyRowTypeName | undefined): string => {
   if (isImageQuestionType(questionType)) {
     return t('Process image')
