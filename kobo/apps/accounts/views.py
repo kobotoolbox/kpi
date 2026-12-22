@@ -500,8 +500,7 @@ class HeadlessManageRecoveryCodesView(BaseHeadlessManageRecoveryCodesView):
 
 class HeadlessMfaAuthenticateView(BaseHeadlessMfaAuthenticateView):
     """
-    The 2FA step of the login, accepting legacy recovery codes like the
-    templated page does
+    The 2FA step of the login, also accepting legacy recovery codes
     """
 
     input_class = MfaAuthenticateInput
@@ -509,8 +508,7 @@ class HeadlessMfaAuthenticateView(BaseHeadlessMfaAuthenticateView):
 
 class HeadlessMfaReauthenticateView(BaseHeadlessMfaReauthenticateView):
     """
-    Re-authentication with a 2FA code, accepting legacy recovery codes like the
-    templated page does
+    Re-authentication with a 2FA code, also accepting legacy recovery codes
     """
 
     input_class = MfaReauthenticateInput

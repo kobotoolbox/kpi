@@ -11,10 +11,6 @@ from django.http import HttpRequest
 from kobo.apps.openrosa.apps.main.models import UserProfile
 from kpi.deployment_backends.kc_access.utils import kc_transaction_atomic
 
-# KPI supports a single MFA method, a TOTP app, exposed by the legacy endpoints
-# as `/api/v2/auth/app/...`
-MFA_METHOD_NAME = 'app'
-
 
 def get_totp_authenticator(user) -> Authenticator | None:
     return Authenticator.objects.filter(

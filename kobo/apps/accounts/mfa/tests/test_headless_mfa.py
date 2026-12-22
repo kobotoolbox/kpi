@@ -1,17 +1,22 @@
 import base64
+from contextlib import suppress
+from unittest.mock import patch
 
 import pyotp
 from allauth.account.models import EmailAddress
+from allauth.core import context
 from allauth.mfa.adapter import get_adapter
 from allauth.mfa.models import Authenticator
+from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
 from constance.test import override_config
-from django.test import override_settings
-from django.urls import reverse
+from django.db import transaction
+from django.test import RequestFactory, override_settings
 from rest_framework import status
 
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.main.models import UserProfile
 from kpi.tests.kpi_test_case import BaseTestCase
+from ...reauthentication import is_valid_mfa_code
 from ..utils import get_totp_authenticator, sync_mfa_profiles, user_has_active_mfa
 from .utils import activate_mfa_for_user, get_mfa_code_for_user
 
@@ -23,8 +28,7 @@ HEADLESS_URL = '/api/v2/allauth/browser/v1'
 class HeadlessMfaTestCase(BaseTestCase):
     """
     MFA turned on or off through allauth's headless endpoints (used by the
-    redesigned frontend) must be honoured everywhere in KPI, exactly like MFA
-    turned on or off through KPI's `/api/v2/auth/app/...` endpoints
+    frontend) must be honoured everywhere in KPI
     """
 
     fixtures = ['test_data']
@@ -102,8 +106,6 @@ class HeadlessMfaTestCase(BaseTestCase):
 
         assert get_adapter().is_mfa_enabled(self.someuser)
         assert UserProfile.objects.get(user=self.someuser).is_mfa_active
-        response = self.client.get(reverse('mfa_list_user_methods'))
-        assert response.json()[0]['is_active'] is True
 
         # The next login asks for a code
         self.client.logout()
@@ -125,7 +127,6 @@ class HeadlessMfaTestCase(BaseTestCase):
         assert not user_has_active_mfa(self.someuser)
         assert not Authenticator.objects.filter(user=self.someuser).exists()
         assert not UserProfile.objects.get(user=self.someuser).is_mfa_active
-        assert self.client.get(reverse('mfa_list_user_methods')).json() == []
 
         self._assert_basic_auth_status(status.HTTP_200_OK)
 
@@ -142,10 +143,8 @@ class HeadlessMfaTestCase(BaseTestCase):
         recovery_code = response.json()['data']['unused_codes'][0]
 
         # KPI's code validation finds the new recovery codes
-        response = self.client.post(
-            reverse('mfa-regenerate', args=('app',)), data={'code': recovery_code}
-        )
-        assert response.status_code == status.HTTP_200_OK
+        with context.request_context(RequestFactory().post('/')):
+            assert is_valid_mfa_code(self.someuser, recovery_code)
 
     @override_config(SUPERUSER_AUTH_ENFORCEMENT=True)
     def test_superuser_cannot_deactivate_with_headless_when_enforced(self):
@@ -180,6 +179,24 @@ class HeadlessMfaTestCase(BaseTestCase):
         assert not UserProfile.objects.get(user=self.someuser).is_mfa_active
         assert sync_mfa_profiles() == (1, 0)
         assert UserProfile.objects.get(user=self.someuser).is_mfa_active
+
+    def test_rolled_back_activation_does_not_sync_user_profile(self):
+        """
+        In production the profile lives in KoboCAT's database, which would keep
+        the flag of a TOTP authenticator whose creation was rolled back
+        """
+
+        with (
+            patch.object(UserProfile, 'set_mfa_status') as set_mfa_status,
+            self.captureOnCommitCallbacks(execute=True),
+            suppress(RuntimeError),
+            transaction.atomic(),
+        ):
+            TOTP.activate(self.someuser, generate_totp_secret())
+            raise RuntimeError
+
+        assert get_totp_authenticator(self.someuser) is None
+        set_mfa_status.assert_not_called()
 
     def test_deleting_user_with_mfa(self):
         """

@@ -1,12 +1,15 @@
+from http import HTTPStatus
+
 import pyotp
 from allauth.mfa.adapter import get_adapter
 from allauth.mfa.models import Authenticator
-from allauth.mfa.totp.internal.auth import SECRET_SESSION_KEY
 from django.contrib.auth.hashers import make_password
 from django.test import TestCase
-from django.urls import reverse
 
+from ...tests.utils import record_authentication
 from ..utils import get_totp_authenticator
+
+TOTP_URL = '/api/v2/allauth/browser/v1/account/authenticators/totp'
 
 
 def get_mfa_code_for_user(user):
@@ -18,25 +21,22 @@ def get_mfa_code_for_user(user):
     return pyotp.TOTP(secret).now()
 
 
-def get_pending_mfa_code(client):
-    """
-    Return a valid TOTP code for the secret that the activation endpoint stored
-    in `client`'s session, before it is confirmed
-    """
-    secret = client.session[SECRET_SESSION_KEY]
-    return pyotp.TOTP(secret).now()
-
-
 def activate_mfa_for_user(client, user):
+    """
+    Turn MFA on for `user` as the security screen does, through allauth's
+    headless endpoints, then log `client` out
+    """
     client.force_login(user)
-    client.post(reverse('mfa-activate', kwargs={'method': 'app'}))
-    code = get_pending_mfa_code(client)
+    record_authentication(client)
+    secret = client.get(TOTP_URL).json()['meta']['secret']
     # Run the on-commit profile sync, which `TestCase` would otherwise skip
     with TestCase.captureOnCommitCallbacks(execute=True):
-        client.post(
-            reverse('mfa-confirm', kwargs={'method': 'app'}),
-            data={'code': str(code)},
+        response = client.post(
+            TOTP_URL,
+            data={'code': pyotp.TOTP(secret).now()},
+            content_type='application/json',
         )
+    assert response.status_code == HTTPStatus.OK, response.content
     client.logout()
 
 

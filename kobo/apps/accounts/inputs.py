@@ -24,10 +24,7 @@ class SsoManagedResetKeyMixin:
 
 
 class RequestPasswordResetInput(ResetPasswordForm, BaseRequestPasswordResetInput):
-    """
-    allauth's headless input with the checks of KPI's `ResetPasswordForm`,
-    which allauth's headless views do not take from `ACCOUNT_FORMS`
-    """
+    pass
 
 
 class ResetPasswordInput(SsoManagedResetKeyMixin, BaseResetPasswordInput):
