@@ -353,28 +353,28 @@ module.exports = do ->
     <div class="card__settings__fields__field">
       <label>#{t('Mandatory response')}:</label>
       <span class="settings__input">
-        <div class="radio">
-          <label class="radio__row mandatory-setting__row mandatory-setting__row--true">
+        <div class="fb-radio">
+          <label class="fb-radio__row mandatory-setting__row mandatory-setting__row--true">
             <input
-              class="radio__input js-mandatory-setting-radio"
+              class="fb-radio__input js-mandatory-setting-radio"
               type="radio"
               name="#{uniqueName}"
               value="true" #{if modifier is 'true' then 'checked' else ''}
             >
-            <span class="radio__label">#{t('Yes')}</span>
+            <span class="fb-radio__label">#{t('Yes')}</span>
           </label>
-          <label class="radio__row mandatory-setting__row mandatory-setting__row--false">
+          <label class="fb-radio__row mandatory-setting__row mandatory-setting__row--false">
             <input
-              class="radio__input js-mandatory-setting-radio"
+              class="fb-radio__input js-mandatory-setting-radio"
               type="radio"
               name="#{uniqueName}"
               value="false" #{if modifier is 'false' then 'checked' else ''}
             >
-            <span class="radio__label">#{t('No')}</span>
+            <span class="fb-radio__label">#{t('No')}</span>
           </label>
-          <label class="radio__row mandatory-setting__row mandatory-setting__row--custom">
+          <label class="fb-radio__row mandatory-setting__row mandatory-setting__row--custom">
             <input
-              class="radio__input js-mandatory-setting-radio"
+              class="fb-radio__input js-mandatory-setting-radio"
               type="radio"
               name="#{uniqueName}"
               value="custom" #{if modifier is 'custom' then 'checked' else ''}
