@@ -13,7 +13,7 @@ import TextInput from '#/components/common/TextInput'
 import Alert from '#/components/common/alert'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import { ASSET_FILE_TYPES, MAX_DISPLAYED_STRING_LENGTH } from '#/constants'
-import envStore from '#/envStore'
+import { getSupportUrl } from '#/supportUrls'
 import { notify, truncateString, truncateUrl } from '#/utils'
 
 // Distinct mutation key so useIsMutating can count only file uploads, not URL uploads.
@@ -24,7 +24,6 @@ import { notify, truncateString, truncateUrl } from '#/utils'
 const FILE_UPLOAD_MUTATION_KEY = ['assetsFilesCreate', 'form-media-file'] as const
 
 const DEFAULT_MEDIA_DESCRIPTION = 'default'
-const MEDIA_SUPPORT_URL = 'upload_media.html'
 
 interface FormMediaAsset {
   uid: string
@@ -218,11 +217,11 @@ export default function FormMedia(props: FormMediaProps) {
         <Group className='form-media__title' wrap='nowrap' gap='xs'>
           <Text className='form-media__label'>{t('Attach files')}</Text>
 
-          {envStore.isReady && envStore.data.support_url && (
+          {getSupportUrl('formMedia') && (
             <Anchor
               className='title-help'
               target='_blank'
-              href={envStore.data.support_url + MEDIA_SUPPORT_URL}
+              href={getSupportUrl('formMedia')}
               rel='noreferrer'
               data-tip={t('Learn more about form media')}
             >

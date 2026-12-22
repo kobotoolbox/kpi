@@ -78,6 +78,16 @@ export const Primary: Story = {
   },
 }
 
+/** Capped counts (`'many'` or `'unknown'`) have no total, so the last-page button is disabled. */
+export const CappedCount: Story = {
+  args: {
+    ...Primary.args,
+    pageIndex: 2,
+    pageCount: 4,
+    isPageCountExact: false,
+  },
+}
+
 /**
  * The meta-level `render` builds its rows from `mockData`, so `data: []` in args would be ignored. The empty-state
  * stories therefore render the table themselves, with a short set of columns for legibility.

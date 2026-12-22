@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react'
+import { getSupportUrl } from '#/supportUrls'
 
 import { Anchor, Group, LoadingOverlay } from '@mantine/core'
 import { when } from 'mobx'
@@ -21,8 +22,6 @@ import {
   type OrganizationsServiceUsageSummary,
   useOrganizationsServiceUsageSummary,
 } from './useOrganizationsServiceUsageSummary'
-
-const USAGE_LIMITS_SUPPORT_URL = 'account_usage_limits.html'
 
 interface LimitState {
   storageByteRemainingLimit: LimitAmount
@@ -164,13 +163,8 @@ export default function Usage() {
       <LimitNotifications accountPage />
       <header className={styles.header}>
         <h2 className={styles.headerText}>{t('Your usage')}</h2>
-        {envStore.data.support_url && (
-          <Anchor
-            href={envStore.data.support_url + USAGE_LIMITS_SUPPORT_URL}
-            target='_blank'
-            rel='noreferrer'
-            size='sm'
-          >
+        {getSupportUrl('accountUsageLimits') && (
+          <Anchor href={getSupportUrl('accountUsageLimits')} target='_blank' rel='noreferrer' size='sm'>
             {t('Learn more about account usage')}
           </Anchor>
         )}

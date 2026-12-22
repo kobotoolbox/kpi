@@ -1262,9 +1262,13 @@ class OrganizationOwnershipTransferViewSet(
         if not organization_id:
             return OrgOwnershipTransferInvite.objects.none()
 
-        queryset = OrgOwnershipTransferInvite.objects.filter(
-            metadata__organization_id=str(organization_id)
-        ).select_related('sender__extra_details', 'recipient')
+        queryset = (
+            OrgOwnershipTransferInvite.objects.filter(
+                metadata__organization_id=str(organization_id)
+            )
+            .select_related('sender__extra_details', 'recipient')
+            .order_by('-date_created', '-id')
+        )
 
         if self.action == 'list':
             queryset = queryset.filter(Q(sender=user) | Q(recipient=user))

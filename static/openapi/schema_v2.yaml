@@ -12230,7 +12230,7 @@ paths:
         {
             "ready": true,
             "expired": false,
-            "redirect_url": "/",
+            "redirect_url": "https://kf.kobotoolbox.org/#/auth/provider/signup",
             "verification_email": null
         }
         ```
@@ -12240,7 +12240,7 @@ paths:
         {
             "ready": true,
             "expired": false,
-            "redirect_url": "/accounts/confirm-email/",
+            "redirect_url": "https://kf.kobotoolbox.org/#/auth/provider/signup",
             "verification_email": "user@example.com"
         }
         ```
@@ -16637,11 +16637,18 @@ components:
           type: string
           description: Rendered HTML displayed alongside the account creation form,
             localized for the request language. Empty when unset
+        signup_closed_message:
+          type:
+          - string
+          - 'null'
+          description: Rendered HTML shown instead of the default notice when registration
+            is closed, localized for the request language, or `null` when unset
       required:
       - background_image_url
       - logo_url
       - server_tag
       - show_kobotoolbox_logo
+      - signup_closed_message
       - supporting_image_url
       - supporting_text
       - theme

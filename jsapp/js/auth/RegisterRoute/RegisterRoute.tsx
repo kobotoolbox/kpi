@@ -4,13 +4,24 @@ import DocumentTitle from 'react-document-title'
 import AuthAside, { shouldRenderAuthAside } from '#/auth/AuthContainer/AuthAside'
 import AuthCard from '#/auth/AuthContainer/AuthCard'
 import AuthServerBrand from '#/auth/AuthContainer/AuthServerBrand'
+import InjectedHtml from '#/auth/AuthContainer/InjectedHtml'
 import { useAuthEnvironment } from '#/auth/AuthContainer/useAuthEnvironment'
 import CheckInboxPanel from '#/auth/CheckInboxPanel'
 import ButtonNew from '#/components/common/ButtonNew'
 import { ROOT_URL } from '#/constants'
 import RegisterForm from './RegisterForm'
 
-function SignupClosedPanel() {
+interface SignupClosedPanelProps {
+  /** `auth_configuration.signup_closed_message` */
+  message: string | null | undefined
+}
+
+function SignupClosedPanel({ message }: SignupClosedPanelProps) {
+  // Replaces the heading too: admins write the message as the whole notice.
+  if (message) {
+    return <InjectedHtml hasCardTitle html={message} />
+  }
+
   return (
     <Stack gap='md'>
       <Title order={1} size='h3' ta='center'>
@@ -93,7 +104,7 @@ export default function RegisterRoute() {
     if (isRegistrationClosed) {
       return (
         <AuthCard>
-          <SignupClosedPanel />
+          <SignupClosedPanel message={data?.authConfiguration.signup_closed_message} />
         </AuthCard>
       )
     }

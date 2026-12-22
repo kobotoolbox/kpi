@@ -1,10 +1,10 @@
 import './accessDenied.scss'
+import { getSupportUrl } from '#/supportUrls'
 
 import React from 'react'
 
 import { observer } from 'mobx-react'
 import bem, { makeBem } from '#/bem'
-import envStore from '#/envStore'
 import profileStore from '#/stores/profile'
 import { replaceBracketsWithLink } from '#/textUtils'
 
@@ -57,7 +57,7 @@ const AccessDenied = (props: AccessDeniedProps) => {
     }
   }
 
-  const messageHtml = replaceBracketsWithLink(messageText, envStore.data.support_url)
+  const messageHtml = replaceBracketsWithLink(messageText, getSupportUrl())
 
   return (
     <bem.AccessDenied>

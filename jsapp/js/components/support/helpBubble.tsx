@@ -1,4 +1,5 @@
 import './helpBubble.scss'
+import { getSupportUrl } from '#/supportUrls'
 
 import React from 'react'
 
@@ -150,13 +151,8 @@ class HelpBubble extends React.Component<HelpBubbleProps, HelpBubbleState> {
         <bem.HelpBubble__popupContent>
           <bem.HelpBubble__row m='header'>{t('Help Resources')}</bem.HelpBubble__row>
 
-          {envStore.isReady && envStore.data.support_url && (
-            <bem.HelpBubble__rowAnchor
-              m='link'
-              target='_blank'
-              href={envStore.data.support_url}
-              onClick={this.close.bind(this)}
-            >
+          {getSupportUrl() && (
+            <bem.HelpBubble__rowAnchor m='link' target='_blank' href={getSupportUrl()} onClick={this.close.bind(this)}>
               <i className='k-icon k-icon-help-articles' />
               <header>{t('Help Center')}</header>
               <p>{t('Find answers in our extensive library of user support articles and tutorials.')}</p>

@@ -471,17 +471,37 @@ export const ConfigurationError: Story = {
   },
 }
 
+const REGISTRATION_CLOSED = { ...LEGAL_AGREEMENT, registration_open: false }
+
 /** `registration_open` off: there is nothing to fill in. */
 export const RegistrationClosed: Story = {
+  parameters: { msw: { handlers: storyHandlers({ environment: makeEnvironmentMock(REGISTRATION_CLOSED) }) } },
+  play: async ({ canvasElement }) => {
+    // `findBy`, not `getBy`: the form shows first and swaps once `/environment` lands.
+    await within(canvasElement).findByRole('heading', { level: 1, name: 'Sign up closed' })
+  },
+}
+
+/** Closed, with an admin's `signup_closed_message` instead of the default notice. */
+export const RegistrationClosedCustomMessage: Story = {
   parameters: {
     msw: {
       handlers: storyHandlers({
-        environment: makeEnvironmentMock({ ...LEGAL_AGREEMENT, registration_open: false }),
+        environment: makeAuthConfigurationMock(
+          {
+            signup_closed_message:
+              '<h1>Accounts are by invitation</h1>\n<p>Staff sign in with <a href="https://kbtdev.org/sso">Example Organization SSO</a>.</p>',
+          },
+          REGISTRATION_CLOSED,
+        ),
       }),
     },
   },
   play: async ({ canvasElement }) => {
-    // `findBy`, not `getBy`: the form shows first and swaps once `/environment` lands.
-    await within(canvasElement).findByRole('heading', { level: 1, name: 'Sign up closed' })
+    const canvas = within(canvasElement)
+
+    await canvas.findByRole('heading', { level: 1, name: 'Accounts are by invitation' })
+    expect(canvas.getByRole('link', { name: 'Example Organization SSO' })).toBeInTheDocument()
+    expect(canvas.queryByRole('heading', { name: 'Sign up closed' })).not.toBeInTheDocument()
   },
 }

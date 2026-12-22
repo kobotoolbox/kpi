@@ -1,4 +1,5 @@
 import React from 'react'
+import { getSupportUrl } from '#/supportUrls'
 
 import { Text } from '@mantine/core'
 import { Group } from '@mantine/core'
@@ -13,8 +14,8 @@ import TextInput from '#/components/common/TextInput'
 import Textarea from '#/components/common/Textarea'
 import Button from '#/components/common/button'
 import { FUSE_OPTIONS, QuestionTypeName } from '#/constants'
-import envStore from '#/envStore'
 import { recordKeys } from '#/utils'
+import styles from './bulkEditSubmissionsForm.module.scss'
 
 // we need a text to display when we need to say "this question has no answer"
 const EMPTY_VALUE_LABEL = t('n/d')
@@ -22,7 +23,6 @@ const EMPTY_VALUE_LABEL = t('n/d')
 // different than "no override answer" (de facto `undefined`)
 const EMPTY_VALUE = null
 const MULTIPLE_VALUES_LABEL = t('Multiple responses')
-const HELP_ARTICLE_URL = 'editing_deleting_data.html'
 
 /** These types are not compatible with bulk editing. */
 const EXCLUDED_TYPES = [
@@ -184,9 +184,10 @@ class BulkEditSubmissionsForm extends React.Component {
   }
 
   renderSupportUrlLink() {
-    if (envStore.isReady && envStore.data.support_url) {
+    const supportUrl = getSupportUrl('editingDeletingData')
+    if (supportUrl) {
       return (
-        <a href={envStore.data.support_url + HELP_ARTICLE_URL} target='_blank'>
+        <a href={supportUrl} target='_blank'>
           {t('help article')}
         </a>
       )
@@ -393,7 +394,7 @@ class BulkEditSubmissionsForm extends React.Component {
           />
         </bem.FormModal__item>
 
-        <bem.Modal__footer>
+        <bem.Modal__footer className={styles.footer}>
           <Button
             type='secondary'
             size='l'

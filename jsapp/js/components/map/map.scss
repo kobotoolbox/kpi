@@ -1,7 +1,6 @@
 @use 'scss/colors';
 @use 'scss/breakpoints';
 @use 'scss/libs/_mdl';
-@use 'scss/_variables';
 @use 'scss/mixins';
 @use 'scss/z-indexes';
 
@@ -173,13 +172,6 @@ body .leaflet-control-layers,
 }
 
 .map-settings {
-  .layer-upload label[for='name'] {
-    display: block;
-    padding: 10px 0 20px;
-    position: relative;
-    font-size: variables.$base-font-size;
-  }
-
   .list-files {
     border: 1px solid colors.$kobo-gray-300;
     padding: 10px;
@@ -214,24 +206,6 @@ body .leaflet-control-layers,
           color: colors.$kobo-red;
         }
       }
-    }
-  }
-
-  .layer-upload {
-    position: relative;
-
-    input {
-      width: calc(100% - 140px);
-    }
-
-    .dropzone {
-      // !important used because strangely, in some browsers, there is in an inline position: relative on the element
-      position: absolute !important;
-      right: 0;
-      bottom: 0;
-      min-height: 30px;
-      background-color: transparent;
-      border: none;
     }
   }
 }

@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { getApiErrorMessage } from '#/api/onErrorDefaultHandler'
+import CenteredMessage from '#/components/common/centeredMessage.component'
 import LoadingSpinner from '#/components/common/loadingSpinner'
-import tableStore, { TABLE_SETTINGS_STORAGE_KEY_PREFIX, useTableSettings } from '#/components/submissions/tableStore'
+import tableStore, { useTableSettingsQuery } from '#/components/submissions/tableStore'
 import type { AssetResponse } from '#/dataInterface'
-import { useSafeUsernameStorageKey } from '#/hooks/useSafeUsernameStorageKey'
 import { DataTable } from './table'
 import { useDataTableBulkActions } from './useDataTableBulkActions'
 
@@ -19,24 +21,22 @@ export default function DataTableWrapper(props: DataTableWrapperProps) {
     props.asset.uid,
   )
 
-  // `tableStore` is used by class components, so we derive its key here.
-  const storageKey = useSafeUsernameStorageKey(
-    currentUsername ? TABLE_SETTINGS_STORAGE_KEY_PREFIX : undefined,
-    currentUsername || '',
-  )
-  const [loadedStorageKey, setLoadedStorageKey] = useState<string>()
-  useEffect(() => {
-    if (storageKey) {
-      tableStore.setStorageKey(storageKey)
-      setLoadedStorageKey(storageKey)
-    }
-  }, [storageKey])
-  const tableSettings = useTableSettings()
+  // `tableStore` is used by class components, so we hand it our client here.
+  const queryClient = useQueryClient()
+  useEffect(() => tableStore.setQueryClient(queryClient), [queryClient])
+  const tableSettingsQuery = useTableSettingsQuery(props.asset.uid)
 
   // Wait for stored settings, so the table doesn't load with defaults first
   // and then fetch submissions again with the stored sorting.
-  if (!loadedStorageKey) {
+  if (tableSettingsQuery.isPending) {
     return <LoadingSpinner />
+  }
+
+  // Not `isError`, as after a failed refetch there are still settings to show.
+  if (tableSettingsQuery.isLoadingError) {
+    return (
+      <CenteredMessage message={getApiErrorMessage(tableSettingsQuery.error) || t('Error: could not load data.')} />
+    )
   }
 
   return (
@@ -45,7 +45,7 @@ export default function DataTableWrapper(props: DataTableWrapperProps) {
       activeBulkActions={activeBulkActions}
       hasActiveBulkActionsCreatedByCurrentUser={hasActiveBulkActionsCreatedByCurrentUser}
       currentUsername={currentUsername}
-      tableSettings={tableSettings}
+      tableSettings={tableSettingsQuery.data}
     />
   )
 }

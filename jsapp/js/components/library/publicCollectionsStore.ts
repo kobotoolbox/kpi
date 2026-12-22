@@ -2,6 +2,7 @@ import { reaction } from 'mobx'
 import type { RouterState } from 'react-router'
 import Reflux from 'reflux'
 import { actions } from '#/actions'
+import { type LimitedCount, getPageCount } from '#/api/limitedCount'
 import assetUtils from '#/assetUtils'
 import { ASSETS_TABLE_COLUMNS, ORDER_DIRECTIONS } from '#/components/assetsTable/assetsTableConstants'
 import type { AssetsTableColumn } from '#/components/assetsTable/assetsTableConstants'
@@ -24,7 +25,8 @@ export interface PublicCollectionsStoreData {
   isFetchingData: boolean
   currentPage: number
   totalPages: number | null
-  totalSearchAssets: number | null
+  hasNextPage: boolean | null
+  totalSearchAssets: LimitedCount | null
   assets: AssetResponse[]
   metadata: MetadataResponse
   orderColumnId: string
@@ -53,6 +55,7 @@ class PublicCollectionsStore extends Reflux.Store {
     isFetchingData: false,
     currentPage: 0,
     totalPages: null,
+    hasNextPage: null,
     totalSearchAssets: null,
     assets: [],
     metadata: {
@@ -180,6 +183,7 @@ class PublicCollectionsStore extends Reflux.Store {
       // reset to first page when search changes
       this.data.currentPage = 0
       this.data.totalPages = null
+      this.data.hasNextPage = null
       this.data.totalSearchAssets = null
       this.fetchData(true)
     }
@@ -193,7 +197,14 @@ class PublicCollectionsStore extends Reflux.Store {
 
   onSearchCompleted(response: AssetsResponse) {
     delete this.abortFetchData
-    this.data.totalPages = Math.ceil(response.count / this.PAGE_SIZE)
+    // The list shrank since the last fetch (e.g. assets were deleted), so the current page is past its end
+    if (response.results.length === 0 && this.data.currentPage > 0) {
+      this.data.currentPage--
+      this.fetchData(true)
+      return
+    }
+    this.data.totalPages = getPageCount(response.count, this.PAGE_SIZE) ?? null
+    this.data.hasNextPage = response.next !== null
     this.data.assets = response.results
     // if we didn't fetch metadata, we assume it didn't change so leave current one
     if (response.metadata) {

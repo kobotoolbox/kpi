@@ -4,7 +4,6 @@ from allauth.socialaccount.models import SocialApp, SocialLogin
 from constance.test import override_config
 from ddt import data, ddt, unpack
 from django.test import RequestFactory, TestCase, override_settings
-from django.urls import reverse
 from django.utils.translation import gettext as t
 
 from kobo.apps.accounts.models import SocialAppCustomData, SocialAppManagedDomain
@@ -222,7 +221,7 @@ class RegistrationTestCase(TestCase):
         self, managed, matching_email, expect_success
     ):
         email = 'uSeR@eXaMpLe.com' if matching_email else 'user@other.com'
-        request = RequestFactory().get(reverse('account_login'))
+        request = RequestFactory().get('/')
 
         provider = MockProvider(request=request)
         social_app = SocialApp.objects.create(
@@ -248,7 +247,7 @@ class RegistrationTestCase(TestCase):
         # edge case: user tries to register with a different SSO than the
         # one that manages their domain
         email = 'uSeR@eXaMpLe.com'
-        request = RequestFactory().get(reverse('account_login'))
+        request = RequestFactory().get('/')
         provider = MockProvider(request=request)
 
         # unrelated social app, used for login (matched by provider)
@@ -319,7 +318,7 @@ class RegistrationTestCase(TestCase):
 
     @override_config(REGISTRATION_OPEN=False)
     def test_no_custom_data_keeps_unlisted_domain_closed(self):
-        request = RequestFactory().get(reverse('account_login'))
+        request = RequestFactory().get('/')
         provider = MockProvider(request=request)
         social_app = SocialApp.objects.create(
             client_id='test.service.id',
@@ -426,7 +425,7 @@ class RegistrationTestCase(TestCase):
         )
 
     def _social_login_for(self, custom_data_kwargs, email):
-        request = RequestFactory().get(reverse('account_login'))
+        request = RequestFactory().get('/')
         provider = MockProvider(request=request)
         social_app = SocialApp.objects.create(
             client_id='test.service.id',

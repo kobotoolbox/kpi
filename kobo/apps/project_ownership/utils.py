@@ -90,14 +90,7 @@ def move_attachments(transfer: 'project_ownership.Transfer'):
             '`_userform_id` has not been updated successfully'
         )
 
-    submissions = transfer.asset.deployment.get_submissions(
-        transfer.asset.owner, fields=['_id']
-    )
-
-    submission_ids = [
-        s['_id']
-        for s in submissions
-    ]
+    submission_ids = transfer.asset.deployment.get_submission_ids(transfer.asset.owner)
 
     if not submission_ids:
         _mark_task_as_successful(transfer, async_task_type)

@@ -1,20 +1,16 @@
-import json
 from urllib.parse import unquote
 
-import responses
 from allauth.account.forms import default_token_generator
 from allauth.account.models import EmailAddress, EmailConfirmationHMAC
 from allauth.account.utils import user_pk_to_url_str
-from allauth.socialaccount.models import SocialApp
 from ddt import data, ddt, unpack
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
-from django.urls import resolve, reverse
+from django.test import Client, TestCase, override_settings
+from django.urls import resolve, set_script_prefix
 from rest_framework import status
 
-from kobo.urls import ALLAUTH_PAGE_REDIRECTS
-from .constants import APP_PROVIDER_ID
+from .constants import APP_PROVIDER_ID, SOCIALACCOUNT_PROVIDERS
 
 HEADLESS_URL = '/api/v2/allauth/browser/v1'
 PASSWORD = 'a-Sufficiently-Long-Passphrase-42'
@@ -23,11 +19,12 @@ PASSWORD = 'a-Sufficiently-Long-Passphrase-42'
 @ddt
 class LegacyPageRedirectTestCase(TestCase):
     """
-    allauth's templated pages redirect to the frontend's screens, while their
-    routes keep the names that allauth and KPI reverse
+    The addresses of allauth's templated pages redirect to the frontend's
+    screens
     """
 
     @data(
+        ('/accounts/', '/#/auth/login'),
         ('/accounts/login/', '/#/auth/login'),
         ('/accounts/logout/', '/#/auth/login'),
         ('/accounts/inactive/', '/#/auth/login'),
@@ -73,6 +70,26 @@ class LegacyPageRedirectTestCase(TestCase):
         assert response.status_code == status.HTTP_302_FOUND
         assert response['Location'] == location
 
+    @data(
+        ('/accounts/login/', '/kpi/#/auth/login'),
+        (
+            '/accounts/password/reset/key/2s-cbx3-4a1b2c3d4e5f/',
+            '/kpi/#/auth/password/reset/key/2s-cbx3-4a1b2c3d4e5f',
+        ),
+        ('/accounts/register/', '/kpi/#/auth/signup'),
+        ('/accounts/social/provisioning/', '/kpi/#/auth/provider/provisioning'),
+    )
+    @unpack
+    def test_page_redirects_under_kpi_prefix(self, url, location):
+        # As uWSGI's mount at `KPI_PREFIX` does; the test client doesn't set it
+        set_script_prefix('/kpi/')
+        self.addCleanup(set_script_prefix, '/')
+
+        response = self.client.get(url)
+
+        assert response.status_code == status.HTTP_302_FOUND
+        assert response['Location'] == location
+
     def test_query_string_is_carried_over(self):
         response = self.client.get(
             '/accounts/login/', {'next': '/#/projects/home', 'process': 'login'}
@@ -82,63 +99,42 @@ class LegacyPageRedirectTestCase(TestCase):
             '/#/auth/login?next=%2F%23%2Fprojects%2Fhome&process=login'
         )
 
-    def test_every_redirected_page_is_named_after_its_route(self):
-        # allauth reverses these names itself, e.g. in its headless flows
-        for name in ALLAUTH_PAGE_REDIRECTS:
-            if name == 'account_confirm_email':
-                url = reverse(name, args=['key'])
-            elif name == 'account_reset_password_from_key':
-                url = reverse(name, kwargs={'uidb36': 'uid', 'key': 'key'})
-            elif name == 'openid_connect_login':
-                url = reverse(name, kwargs={'provider_id': 'my-idp'})
-            else:
-                url = reverse(name)
-            assert resolve(url).url_name == name
+    def test_login_url_leads_to_the_login_screen(self):
+        response = self.client.get(settings.LOGIN_URL)
 
-    def test_login_and_logout_settings_lead_to_the_login_screen(self):
-        assert settings.LOGIN_URL == reverse('account_login')
-        assert reverse(settings.LOGOUT_REDIRECT_URL) == reverse('account_login')
+        assert response['Location'] == '/#/auth/login'
 
-    def test_logout_still_logs_out_on_post(self):
-        # The frontend logs out by posting here
+    @data(
+        ('/accounts/logout/', '/#/auth/login'),
+        ('/accounts/microsoft/login/', '/#/auth/provider/microsoft/login'),
+        ('/accounts/oidc/my-idp/login/', '/#/auth/provider/my-idp/login'),
+    )
+    @unpack
+    def test_post_does_nothing_but_redirect(self, url, location):
+        # Logging out goes through `/logout/`, and a single sign-on starts from
+        # the frontend's screen, through allauth's headless `provider/redirect`
         user = get_user_model().objects.create_user(username='user', password=PASSWORD)
         self.client.force_login(user)
 
-        response = self.client.post('/accounts/logout/')
+        response = self.client.post(url)
 
         assert response.status_code == status.HTTP_302_FOUND
-        assert response['Location'] == reverse('account_login')
-        assert '_auth_user_id' not in self.client.session
+        assert response['Location'] == location
+        assert '_auth_user_id' in self.client.session
 
-    @responses.activate
-    def test_provider_login_still_starts_single_sign_on_on_post(self):
-        SocialApp.objects.create(
-            client_id='test.service.id',
-            secret='test.service.secret',
-            name='Test App',
-            provider='openid_connect',
-            provider_id=APP_PROVIDER_ID,
-            settings={
-                'server_url': 'http://testserver/oauth/.well-known/openid-configuration'
-            },
+    @override_settings(SOCIALACCOUNT_PROVIDERS=SOCIALACCOUNT_PROVIDERS)
+    def test_single_sign_on_without_its_state_fails_on_the_frontend(self):
+        # e.g. a callback opened again, or after the session expired
+        response = self.client.get(
+            f'/accounts/oidc/{APP_PROVIDER_ID}/login/callback/',
+            {'state': 'unknown', 'code': 'code'},
         )
-        responses.add(
-            responses.GET,
-            'http://testserver/oauth/.well-known/openid-configuration',
-            content_type='application/json',
-            body=json.dumps(
-                {
-                    'token_endpoint': 'http://testserver/oauth/token',
-                    'authorization_endpoint': 'http://testserver/oauth/authorize',
-                    'userinfo_endpoint': 'http://testserver/oauth/userinfo',
-                }
-            ),
-        )
-
-        response = self.client.post(f'/accounts/oidc/{APP_PROVIDER_ID}/login/')
 
         assert response.status_code == status.HTTP_302_FOUND
-        assert response['Location'].startswith('http://testserver/oauth/authorize?')
+        assert response['Location'] == (
+            'http://testserver/?error=unknown&error_process=login'
+            '#/auth/provider/signup'
+        )
 
     @data(
         ('/accounts/oidc/my-idp/login/callback/', 'openid_connect_callback'),
@@ -171,7 +167,7 @@ class LegacyEmailLinkTestCase(TestCase):
     def test_email_confirmation_link(self):
         key = EmailConfirmationHMAC(self.email_address).key
 
-        response = self.client.get(reverse('account_confirm_email', args=[key]))
+        response = self.client.get(f'/accounts/confirm-email/{key}/')
         response = self.client.post(
             f'{HEADLESS_URL}/auth/email/verify',
             data={'key': self._key_from_screen(response, '/#/auth/confirm-email/')},
@@ -186,15 +182,10 @@ class LegacyEmailLinkTestCase(TestCase):
     def test_password_reset_link(self):
         self.email_address.verified = True
         self.email_address.save()
-        url = reverse(
-            'account_reset_password_from_key',
-            kwargs={
-                'uidb36': user_pk_to_url_str(self.user),
-                'key': default_token_generator.make_token(self.user),
-            },
-        )
+        uidb36 = user_pk_to_url_str(self.user)
+        key = default_token_generator.make_token(self.user)
 
-        response = self.client.get(url)
+        response = self.client.get(f'/accounts/password/reset/key/{uidb36}-{key}/')
         response = self.client.post(
             f'{HEADLESS_URL}/auth/password/reset',
             data={

@@ -13,7 +13,6 @@ import Button from '#/components/common/button'
 import CenteredMessage from '#/components/common/centeredMessage.component'
 import InlineMessage from '#/components/common/inlineMessage'
 import LoadingSpinner from '#/components/common/loadingSpinner'
-import Modal from '#/components/common/modal'
 import { userCan } from '#/components/permissions/utils'
 import { dataInterface } from '#/dataInterface'
 import type { AssetResponse, FailResponse, SurveyRow } from '#/dataInterface'
@@ -478,14 +477,6 @@ export default function Reports(props: ReportsProps) {
     }
   }
 
-  function renderQuestionSettings() {
-    return (
-      <bem.GraphSettings>
-        <Modal.Body />
-      </bem.GraphSettings>
-    )
-  }
-
   function closeQuestionSettings() {
     setState((currentState) => ({
       ...currentState,
@@ -627,9 +618,7 @@ export default function Reports(props: ReportsProps) {
           )}
 
           {state.showReportGraphSettings && (
-            <Modal open onClose={closeReportGraphSettings} title={t('Edit Report Style')}>
-              <ReportStyleSettings parentState={state} />
-            </Modal>
+            <ReportStyleSettings onClose={closeReportGraphSettings} parentState={state} />
           )}
 
           <CustomReportModal
@@ -641,9 +630,11 @@ export default function Reports(props: ReportsProps) {
           />
 
           {state.currentQuestionGraph && (
-            <Modal open onClose={closeQuestionSettings} title={t('Question Style')}>
-              <ReportStyleSettingsSingleQuestion question={state.currentQuestionGraph} parentState={state} />
-            </Modal>
+            <ReportStyleSettingsSingleQuestion
+              question={state.currentQuestionGraph}
+              parentState={state}
+              onClose={closeQuestionSettings}
+            />
           )}
         </bem.ReportView>
       </bem.FormView>

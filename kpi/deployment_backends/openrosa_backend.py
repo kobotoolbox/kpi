@@ -789,28 +789,37 @@ class OpenRosaDeploymentBackend(BaseDeploymentBackend):
         least.
         Otherwise, if `self.xform` does not exist (anymore), return None
         """
-        all_submissions = self.get_submissions(
-            user=self.asset.owner,
-            fields=['_id'],
-            skip_count=True,
-        )
-
-        if settings.TESTING:
-            # `all_submissions` is a list in testing environment,
-            # but a generator on production.
-            all_submissions = iter(all_submissions)
-
-        try:
-            next(all_submissions)
-        except StopIteration:
-            pass
-        else:
+        if self.get_submission_ids(self.asset.owner, limit=1):
             return False
 
         try:
             return Instance.objects.filter(xform_id=self.xform_id)
         except (InvalidXFormException, MissingXFormException):
             return None
+
+    def get_submission_ids(
+        self,
+        user: settings.AUTH_USER_MODEL,
+        submission_ids: Optional[list] = None,
+        **mongo_query_params,
+    ) -> list[int]:
+        """
+        Retrieve the ids of the submissions that `user` is allowed to access.
+
+        Takes the same filters as `get_submissions()`. Only `_id` is read, so
+        that MongoDB answers from its index alone when no filter needs the
+        documents.
+        """
+
+        mongo_query_params['submission_ids'] = submission_ids or []
+        params = self.validate_submission_list_params(user, **mongo_query_params)
+        params.pop('fields')
+        params['skip_count'] = True
+        # Apply a default sort of _id to prevent unpredictable natural sort
+        if not params.get('sort'):
+            params['sort'] = {'_id': 1}
+        ids, _ = MongoHelper.get_instance_ids(self.mongo_userform_id, **params)
+        return ids
 
     def get_submissions(
         self,

@@ -92,14 +92,14 @@ export default function BillingReviewStep({ orgId, onClose }: BillingReviewStepP
       {planQuery.data && <PlanSummary subscription={planQuery.data} />}
       {planQuery.isLoadingError && <Alert type='error'>{t("We couldn't load the team's plan.")}</Alert>}
 
-      <Stack gap='sm'>
+      <Stack gap='md'>
         <Text size='sm' fw={500} tt='uppercase'>
-          {t('Billing and shipping information')}
+          {t('Billing information')}
         </Text>
         {customer.name && <DetailRow label={t('Name')}>{customer.name}</DetailRow>}
         {customer.email && <DetailRow label={t('Email')}>{customer.email}</DetailRow>}
         {addressLines.length > 0 && (
-          <DetailRow label={t('Billing address')}>
+          <DetailRow label={t('Address')}>
             {addressLines.map((line) => (
               <div key={line}>{line}</div>
             ))}
@@ -150,7 +150,7 @@ function PlanSummary({ subscription }: { subscription: Subscription }) {
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <Group justify='space-between' align='flex-start' wrap='nowrap'>
-      <Text c='gray.2'>{label}</Text>
+      <Text c='var(--kobo-color-text-body-secondary)'>{label}</Text>
       <Text ta='right' component='div'>
         {children}
       </Text>

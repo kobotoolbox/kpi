@@ -32,16 +32,18 @@ class MockProvider(Provider):
     name = 'Mock Provider'
 
 
-def get_emailed_key(message, route):
+def get_emailed_key(message, route, root='/'):
     """
-    Return the key carried by the link to `route` in an email's text body
+    Return the key carried by the link to `route`, under the app's `root` on
+    the test server, in an email's text body
 
     Unquoted, as the frontend router decodes the path before reading the key,
     so the result is what the screen sends to allauth.
     """
 
-    match = re.search(rf'{re.escape(route)}([^\s"\'<>?]+)', message.body)
-    assert match, f'No link to {route} in the email: {message.body}'
+    link = f'http://testserver{root.removesuffix("/")}{route}'
+    match = re.search(rf'{re.escape(link)}([^\s"\'<>?]+)', message.body)
+    assert match, f'No link to {link} in the email: {message.body}'
     return unquote(match.group(1))
 
 

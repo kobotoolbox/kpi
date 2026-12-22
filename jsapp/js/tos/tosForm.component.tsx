@@ -12,7 +12,6 @@ import Alert from '#/components/common/alert'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import type { FailResponse } from '#/dataInterface'
 import { currentLang } from '#/utils'
-import styles from './tosForm.module.scss'
 
 /** A slug for the `sitewide_messages` endpoint */
 const TOS_SLUG = 'terms_of_service'
@@ -93,7 +92,7 @@ export default function TOSForm() {
     <form onSubmit={submitForm}>
       <Stack gap='xl'>
         {announcementMessage ? (
-          <InjectedHtml className={styles.message} html={announcementMessage} />
+          <InjectedHtml hasCardTitle html={announcementMessage} />
         ) : (
           terms.isPending && <LoadingSpinner message={false} />
         )}

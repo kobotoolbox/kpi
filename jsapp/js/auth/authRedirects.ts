@@ -20,6 +20,17 @@ function announcesItsOwnSignIn(routePath: string): boolean {
   return SELF_ANNOUNCED_SIGN_IN_ROUTES.some((pattern) => matchPath(pattern, routePath) !== null)
 }
 
+/**
+ * Screens that leave for `next` by themselves, so redirecting too would load the page twice. Login does it after its
+ * own sign-in, provider signup after any, as it watches the session.
+ */
+function leavesOnItsOwn(routePath: string, isReadingFromOwnCall: boolean): boolean {
+  if (matchPath(AUTH_ROUTES.PROVIDER_SIGNUP, routePath)) {
+    return true
+  }
+  return isReadingFromOwnCall && matchPath(AUTH_ROUTES.LOGIN, routePath) !== null
+}
+
 /** What moved, as `AuthChangeRedirector` read it. */
 export interface AuthChange {
   event: AuthChangeEvent
@@ -56,6 +67,9 @@ export function redirectForAuthChange(change: AuthChange, context: RedirectConte
       // The screen is mid-sentence about the session it just created, so let it finish. A sign-in in another tab
       // leaves nothing worth reading here, and a signup form left open only earns a 409 on submit.
       if (isReadingFromOwnCall && announcesItsOwnSignIn(routePath)) {
+        return
+      }
+      if (leavesOnItsOwn(routePath, isReadingFromOwnCall)) {
         return
       }
       // The one move that cannot be a soft navigation - see `getUrlForNextRoute`. With nowhere named and not on an

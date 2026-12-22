@@ -594,7 +594,7 @@ export interface TableSortBySetting {
 }
 
 /**
- * Data Table settings, kept per user in `localStorage` (see `tableStore`).
+ * Data Table settings, kept per user and per asset in `/me/asset-settings/` (see `tableStore`).
  *
  * None of these are actually stored as `null`s, but we use this interface for
  * a new settings draft too and it's simpler that way.
@@ -835,7 +835,9 @@ export interface ProjectViewAsset {
   deployment_status: 'archived' | 'deployed' | 'draft' | '-'
 }
 
-export interface AssetsResponse extends PaginatedResponse<AssetResponse> {
+/** Asset lists cap their count */
+export interface AssetsResponse extends Omit<PaginatedResponse<AssetResponse>, 'count'> {
+  count: LimitedCount
   metadata?: MetadataResponse
 }
 
@@ -1192,27 +1194,6 @@ export const dataInterface: DataInterface = {
     $ajax({
       url: userUrl,
     }),
-
-  logout: (): JQuery.Promise<AccountResponse | UserNotLoggedInResponse> => {
-    const d = $.Deferred()
-    $ajax({ url: `${ROOT_URL}/accounts/logout/`, method: 'POST' })
-      .done(d.resolve)
-      .fail((/*resp, etype, emessage*/) => {
-        // logout request wasn't successful, but may have logged the user out
-        // querying '${endpoints.ME}' can confirm if we have logged out.
-        dataInterface
-          .selfProfile()
-          .done((data: { message?: string }) => {
-            if (data.message === 'user is not logged in') {
-              d.resolve(data)
-            } else {
-              d.reject(data)
-            }
-          })
-          .fail(d.fail)
-      })
-    return d.promise()
-  },
 
   patchProfile(data: AccountRequest): JQuery.jqXHR<AccountResponse> {
     return $ajax({

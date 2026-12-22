@@ -1,4 +1,5 @@
 import React from 'react'
+import { getSupportUrl } from '#/supportUrls'
 
 import { Anchor, Badge, Box, Group, Paper, Stack, Text } from '@mantine/core'
 import { IconPencilFilled, IconTrashFilled, IconWorldCog, IconWorldStar } from '@tabler/icons-react'
@@ -8,11 +9,8 @@ import InlineMessage from '#/components/common/inlineMessage'
 import { LockingRestrictionName } from '#/components/locking/lockingConstants'
 import { hasAssetRestriction } from '#/components/locking/lockingUtils'
 import type { AssetResponse } from '#/dataInterface'
-import envStore from '#/envStore'
 import type { LangObject } from '#/utils'
 import LanguageForm from './LanguageForm'
-
-const LANGUAGE_SUPPORT_URL = 'language_dashboard.html'
 
 interface LanguagesEditorProps {
   asset: AssetResponse
@@ -55,8 +53,8 @@ export default function LanguagesEditor(props: LanguagesEditorProps) {
                 {' ' + t('official language code') + ' '}
               </Anchor>
               {t('(e.g. "English (en)" or "Rohingya (rhg)").')}
-              {envStore.isReady && envStore.data.support_url && (
-                <Anchor target='_blank' href={envStore.data.support_url + LANGUAGE_SUPPORT_URL}>
+              {getSupportUrl('languageDashboard') && (
+                <Anchor target='_blank' href={getSupportUrl('languageDashboard')}>
                   {' ' + t('Read more.')}
                 </Anchor>
               )}

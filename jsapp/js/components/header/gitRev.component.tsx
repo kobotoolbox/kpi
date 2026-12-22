@@ -2,6 +2,7 @@ import React from 'react'
 
 import bem, { makeBem } from '#/bem'
 import profileStore from '#/stores/profile'
+import styles from './gitRev.module.scss'
 
 bem.GitRev = makeBem(null, 'git-rev')
 bem.GitRev__item = makeBem(bem.GitRev, 'item', 'div')
@@ -18,7 +19,7 @@ export default function GitRev() {
     profileStore.currentAccount.git_rev.short
   ) {
     return (
-      <bem.GitRev>
+      <bem.GitRev className={styles.root}>
         <bem.GitRev__item>branch: {profileStore.currentAccount.git_rev.branch}</bem.GitRev__item>
         <bem.GitRev__item>commit: {profileStore.currentAccount.git_rev.short}</bem.GitRev__item>
       </bem.GitRev>

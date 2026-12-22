@@ -16,8 +16,17 @@ jest.mock('./transxAutomaticButton', () => ({
 }))
 jest.mock('#/components/languages/LanguageSelector', () => ({
   __esModule: true,
-  default: (props: { titleOverride: string; value: string | null; automaticServiceType?: string }) => (
-    <output aria-label={props.titleOverride} data-automatic={props.automaticServiceType ?? ''}>
+  default: (props: {
+    titleOverride: string
+    value: string | null
+    serviceType?: string
+    highlightAutomatic?: boolean
+  }) => (
+    <output
+      aria-label={props.titleOverride}
+      data-automatic={props.highlightAutomatic ? (props.serviceType ?? '') : ''}
+      data-service={props.serviceType ?? ''}
+    >
       {props.value ?? ''}
     </output>
   ),
@@ -86,6 +95,7 @@ beforeEach(() => {
 
 const isManualButtonDisabled = () => (getManualButton() as HTMLButtonElement).disabled
 const getTargetHighlight = () => screen.getByLabelText(TARGET_TITLE).getAttribute('data-automatic')
+const getTargetServiceType = () => screen.getByLabelText(TARGET_TITLE).getAttribute('data-service')
 
 describe('StepSelectLanguage', () => {
   describe('for a transcript', () => {
@@ -143,6 +153,11 @@ describe('StepSelectLanguage', () => {
     it('stops highlighting target languages when the source language has no MT', () => {
       renderStep({ sourceLanguage: 'idb' })
       chai.expect(getTargetHighlight()).to.equal('')
+    })
+
+    it('keeps translation as the service type when highlighting is off, so help opens the translation article', () => {
+      renderStep({ sourceLanguage: 'idb' })
+      chai.expect(getTargetServiceType()).to.equal('translation')
     })
 
     it('clears only the target language on "back", keeping the source language', () => {

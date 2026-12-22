@@ -3,9 +3,7 @@ from allauth.headless import urls as headless_urls
 from django.conf import settings
 from django.contrib import admin
 from django.http import HttpRequest, HttpResponse
-from django.urls import include, path, re_path, reverse_lazy
-from django.utils.text import format_lazy
-from django.views.generic.base import RedirectView
+from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView
 from markdownx.views import MarkdownifyView
 from rest_framework import status
@@ -28,62 +26,65 @@ from kpi.utils.urls import (
     exclude_routes,
     is_request_for_html,
     redirect_routes,
+    redirect_view,
     replace_route_views,
 )
 from kpi.views.error_pages import render_500_page, render_error_page
 from kpi.views.v1_api_gone import v1_api_gone_view
 from kpi.views.v2.swagger_ui import ExtendedSwaggerUIView
 
-# allauth's templated pages, by name, and the frontend screens replacing them.
-# Each route keeps its path and name, which allauth and KPI still reverse, so
-# links already sent by email keep working. A page redirects whatever the
-# method unless listed below: posting to the email, password change or TOTP
-# deactivation page would otherwise bypass KPI's rules for changing the email
-# address (`/me/emails/`), the password (`PATCH /me/`) or turning 2FA off
-# (allauth's headless TOTP endpoint)
-ALLAUTH_PAGE_REDIRECTS = {
-    'account_login': '/#/auth/login',
-    'account_logout': '/#/auth/login',
-    'account_inactive': '/#/auth/login',
-    'account_signup': '/#/auth/signup',
-    'account_reauthenticate': '/#/account/security',
-    'account_email': '/#/account/settings',
-    'account_email_verification_sent': '/#/auth/login',
-    'account_confirm_email': '/#/auth/confirm-email/{key}',
-    'account_change_password': '/#/account/security',
-    'account_set_password': '/#/account/security',
-    'account_reset_password': '/#/auth/password/reset',
-    'account_reset_password_done': '/#/auth/password/reset',
-    'account_reset_password_from_key': '/#/auth/password/reset/key/{uidb36}-{key}',
-    'account_reset_password_from_key_done': '/#/auth/login',
-    'account_confirm_login_code': '/#/auth/login',
-    'mfa_index': '/#/account/security',
-    'mfa_authenticate': '/#/auth/login',
-    'mfa_reauthenticate': '/#/account/security',
-    'mfa_activate_totp': '/#/account/security',
-    'mfa_deactivate_totp': '/#/account/security',
-    'mfa_view_recovery_codes': '/#/account/security',
-    'mfa_generate_recovery_codes': '/#/account/security',
-    'mfa_download_recovery_codes': '/#/account/security',
-    'socialaccount_connections': '/#/account/security',
-    'socialaccount_signup': '/#/auth/provider/signup',
-    'socialaccount_login_error': '/#/auth/login',
-    'socialaccount_login_cancelled': '/#/auth/login',
+# The addresses of allauth's templated pages, which `HEADLESS_ONLY` stops
+# serving, and the frontend screens replacing them. Links already sent by email
+# and old bookmarks keep working. Whatever the method, they only redirect
+LEGACY_PAGE_URLPATTERNS = [
+    path('', redirect_view('/#/auth/login')),
+    path('login/', redirect_view('/#/auth/login')),
+    path('logout/', redirect_view('/#/auth/login')),
+    path('inactive/', redirect_view('/#/auth/login')),
+    path('signup/', redirect_view('/#/auth/signup')),
+    path('reauthenticate/', redirect_view('/#/account/security')),
+    path('email/', redirect_view('/#/account/settings')),
+    path('confirm-email/', redirect_view('/#/auth/login')),
+    re_path(
+        r'^confirm-email/(?P<key>[-:\w]+)/$',
+        redirect_view('/#/auth/confirm-email/{key}'),
+    ),
+    path('login/code/confirm/', redirect_view('/#/auth/login')),
+    path('password/change/', redirect_view('/#/account/security')),
+    path('password/set/', redirect_view('/#/account/security')),
+    path('password/reset/', redirect_view('/#/auth/password/reset')),
+    path('password/reset/done/', redirect_view('/#/auth/password/reset')),
+    path('password/reset/key/done/', redirect_view('/#/auth/login')),
+    re_path(
+        r'^password/reset/key/(?P<uidb36>[0-9A-Za-z]+)-(?P<key>.+)/$',
+        redirect_view('/#/auth/password/reset/key/{uidb36}-{key}'),
+    ),
+    path('2fa/', redirect_view('/#/account/security')),
+    path('2fa/authenticate/', redirect_view('/#/auth/login')),
+    path('2fa/reauthenticate/', redirect_view('/#/account/security')),
+    path('2fa/totp/activate/', redirect_view('/#/account/security')),
+    path('2fa/totp/deactivate/', redirect_view('/#/account/security')),
+    path('2fa/recovery-codes/', redirect_view('/#/account/security')),
+    path('2fa/recovery-codes/generate/', redirect_view('/#/account/security')),
+    path('2fa/recovery-codes/download/', redirect_view('/#/account/security')),
+    path('3rdparty/', redirect_view('/#/account/security')),
+    path('3rdparty/signup/', redirect_view('/#/auth/provider/signup')),
+    path('3rdparty/login/error/', redirect_view('/#/auth/login')),
+    path('3rdparty/login/cancelled/', redirect_view('/#/auth/login')),
+    path('sessions/', redirect_view('/#/account/security')),
+]
+
+# allauth's provider login pages, by name, and the frontend screens starting
+# the single sign-on instead. Their callbacks are left alone, as each identity
+# provider has them registered
+PROVIDER_LOGIN_REDIRECTS = {
     'microsoft_login': '/#/auth/provider/microsoft/login',
     'openid_connect_login': '/#/auth/provider/{provider_id}/login',
-    'usersessions_list': '/#/account/security',
 }
 
-# Pages whose POST does the work: the frontend logs out through
-# `/accounts/logout/`, and posting to a provider's login page starts the
-# single sign-on. Their callbacks are left alone, as each identity provider
-# has them registered
-ALLAUTH_PAGES_REDIRECTED_ON_GET_ONLY = frozenset(
-    {'account_logout', 'microsoft_login', 'openid_connect_login'}
-)
-
-# allauth's headless routes, without the ones bypassing the rules above, and
-# with KPI's views where KPI adds rules of its own
+# allauth's headless routes, without the ones bypassing KPI's rules for changing
+# the email address (`/me/emails/`) or the password (`PATCH /me/`), and with
+# KPI's views where KPI adds rules of its own
 HEADLESS_URLPATTERNS = replace_route_views(
     exclude_routes(
         headless_urls.urlpatterns,
@@ -138,6 +139,7 @@ REMOVED_V1_API_PREFIXES = [
     'upload',
 ]
 
+
 urlpatterns = [
     # Must stay first: main.urls has a catch-all path('<str:username>/')
     # that would intercept single-segment paths before these can match.
@@ -187,31 +189,22 @@ urlpatterns = [
     path('admin/', include('loginas.urls')),
     # Disable admin login form
     re_path(r'^admin/', admin.site.urls),
-    path('', include('kobo.apps.accounts.mfa.urls')),
     path(
         'accounts/social/provisioning/',
-        # Lazy, so the app root is resolved per request and keeps `KPI_PREFIX`
-        RedirectView.as_view(
-            url=format_lazy('{}#/auth/provider/provisioning', reverse_lazy('kpi-root')),
-            permanent=False,
-        ),
+        redirect_view('/#/auth/provider/provisioning'),
         name='socialaccount_provisioning',
     ),
     path(
         'accounts/',
         include(
-            redirect_routes(
-                allauth_urls.urlpatterns,
-                ALLAUTH_PAGE_REDIRECTS,
-                ALLAUTH_PAGES_REDIRECTED_ON_GET_ONLY,
-            )
+            [
+                *LEGACY_PAGE_URLPATTERNS,
+                *redirect_routes(allauth_urls.urlpatterns, PROVIDER_LOGIN_REDIRECTS),
+            ]
         ),
     ),
     path('api/v2/allauth/', include((HEADLESS_URLPATTERNS, 'headless'))),
-    re_path(
-        r'^accounts/register/?',
-        RedirectView.as_view(url='/#/auth/signup', permanent=False),
-    ),
+    re_path(r'^accounts/register/?', redirect_view('/#/auth/signup')),
     path('', include('kpi.urls')),
     path('', include('kobo.apps.openrosa.apps.main.urls')),
     path(
