@@ -121,13 +121,31 @@ export default meta
 
 type Story = StoryObj<typeof StepCreateAutomated>
 
-/** Waits for the service and the region, then starts the transcription. */
-async function clickCreate(canvasElement: HTMLElement) {
-  const canvas = within(canvasElement)
-  const button = canvas.getByRole('button', { name: 'create transcript' })
+// The step renders nothing once the transcript is requested, so there is nothing to snapshot
+const REQUESTS_TRANSCRIPT = { chromatic: { disableSnapshot: true } }
+
+/** Waits for the service and the region, so the transcription can start. */
+async function waitUntilReady(canvasElement: HTMLElement) {
+  const button = within(canvasElement).getByRole('button', { name: 'create transcript' })
   await waitFor(() => expect(button).toBeEnabled())
-  await userEvent.click(button)
+  return button
+}
+
+/** Starts the transcription once the step is ready. */
+async function clickCreate(canvasElement: HTMLElement) {
+  await userEvent.click(await waitUntilReady(canvasElement))
   await waitFor(() => expect(createTranscript).toHaveBeenCalledTimes(1))
+}
+
+/** Service and region picked: the step as it looks right before the transcript is requested. */
+export const Ready: Story = {
+  parameters: {
+    a11y: { disable: true },
+    msw: { handlers: [languagesList([GEMINI, GOOGLE]), languageDetail] },
+  },
+  play: async ({ canvasElement }) => {
+    await waitUntilReady(canvasElement)
+  },
 }
 
 /**
@@ -136,7 +154,10 @@ async function clickCreate(canvasElement: HTMLElement) {
  */
 export const FirstServiceOfTheLanguage: Story = {
   args: { advancedFeatures: [advancedFeature(ActionEnum.automatic_google_transcription, ['fr'])] },
-  parameters: { msw: { handlers: [languagesList([GEMINI, GOOGLE]), languageDetail, ...mutationHandlers] } },
+  parameters: {
+    ...REQUESTS_TRANSCRIPT,
+    msw: { handlers: [languagesList([GEMINI, GOOGLE]), languageDetail, ...mutationHandlers] },
+  },
   play: async ({ canvasElement }) => {
     await clickCreate(canvasElement)
 
@@ -155,7 +176,10 @@ export const FirstServiceOfTheLanguage: Story = {
 
 /** Only Google transcribes French: same as before services were picked per language. */
 export const GoogleOnly: Story = {
-  parameters: { msw: { handlers: [languagesList([GOOGLE]), languageDetail, ...mutationHandlers] } },
+  parameters: {
+    ...REQUESTS_TRANSCRIPT,
+    msw: { handlers: [languagesList([GOOGLE]), languageDetail, ...mutationHandlers] },
+  },
   play: async ({ canvasElement }) => {
     await clickCreate(canvasElement)
 
@@ -174,7 +198,10 @@ export const GoogleOnly: Story = {
 /** The question has a Gemini feature for English, so French is added to it rather than a new one created. */
 export const AddsLanguageToTheFeatureOfTheService: Story = {
   args: { advancedFeatures: [advancedFeature(ActionEnum.automatic_gemini_transcription, ['en'])] },
-  parameters: { msw: { handlers: [languagesList([GEMINI, GOOGLE]), languageDetail, ...mutationHandlers] } },
+  parameters: {
+    ...REQUESTS_TRANSCRIPT,
+    msw: { handlers: [languagesList([GEMINI, GOOGLE]), languageDetail, ...mutationHandlers] },
+  },
   play: async ({ canvasElement }) => {
     await clickCreate(canvasElement)
 
@@ -230,6 +257,7 @@ export const ServiceLoadFailed: Story = {
     isListFailing = true
   },
   parameters: {
+    ...REQUESTS_TRANSCRIPT,
     msw: {
       handlers: [
         http.get(LANGUAGES_LIST_URL, () => (isListFailing ? new HttpResponse(null, { status: 500 }) : undefined)),

@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
-import { http, HttpResponse } from 'msw'
 import { withRouter } from 'storybook-addon-remix-react-router'
 import { expect, waitFor, within } from 'storybook/test'
-import { endpoints } from '#/api.endpoints'
+import { getAssetsListMockHandler } from '#/api/react-query/manage-projects-and-library-content/msw'
 import assetsMock from '#/endpoints/assets.mocks'
 import organizationMock from '#/endpoints/organization.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import { RequireOrg } from '#/router/RequireOrg'
+import { ROUTES } from '#/router/routerConstants'
 import DeleteAccountBanner from './DeleteAccountBanner'
 
 const meta: Meta<typeof DeleteAccountBanner> = {
@@ -91,30 +91,18 @@ export const UserOwnsMMO: Story = {
   },
 }
 
-export const UserHasOnlyNonProjectAssets: Story = {
+export const UserHasOnlyLibraryItems: Story = {
   parameters: {
     msw: {
       handlers: [
         organizationMock(),
-        http.get(endpoints.ASSETS_URL, (info) => {
-          const query = new URL(info.request.url).searchParams.get('q')
-
-          if (query?.includes('asset_type:survey')) {
-            return HttpResponse.json({
-              count: 0,
-              next: null,
-              previous: null,
-              results: [],
-            })
-          }
-
-          return HttpResponse.json({
-            count: 2,
-            next: null,
-            previous: null,
-            results: [],
-          })
-        }),
+        // A projects-only lookup finds nothing; any broader one finds the library items.
+        getAssetsListMockHandler(({ request }) => ({
+          count: new URL(request.url).searchParams.get('q')?.includes('asset_type:survey') ? 0 : 2,
+          next: null,
+          previous: null,
+          results: [],
+        })),
       ],
     },
   },
@@ -124,7 +112,8 @@ export const UserHasOnlyNonProjectAssets: Story = {
     await canvas.findByRole('button', { name: /delete account/i })
     await waitFor(() => expect(canvas.queryByText('…')).not.toBeInTheDocument())
 
-    expect(canvas.getByText(/delete your account and all your account data/i)).toBeInTheDocument()
-    expect(canvas.getByRole('button', { name: /delete account/i })).toBeEnabled()
+    expect(canvas.getByText(/projects and library items/i)).toBeInTheDocument()
+    expect(canvas.getByRole('link', { name: /go to my library/i })).toHaveAttribute('href', ROUTES.MY_LIBRARY)
+    expect(canvas.getByRole('button', { name: /delete account/i })).toBeDisabled()
   },
 }

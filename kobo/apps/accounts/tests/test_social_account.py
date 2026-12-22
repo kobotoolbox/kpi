@@ -31,6 +31,9 @@ from ..models import SocialAppCustomData, SocialAppManagedDomain
 from ..utils import SOCIAL_APP_IDENTIFIER
 from .constants import APP_PROVIDER_ID
 
+# Where the frontend's security screen asks to come back after connecting
+CONNECT_NEXT_URL = '/#/account/security'
+
 
 class AccountsEmailTestCase(APITestCase):
     def setUp(self):
@@ -93,13 +96,8 @@ class SingleSocialAccountTestCase(TestCase):
         with self.assertRaises(ImmediateHttpResponse) as cm:
             self.adapter.pre_social_login(request, sociallogin)
 
-        # The user is told why, rather than being bounced silently
         response = cm.exception.response
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-        self.assertIn(
-            'You can only link one SSO account at a time',
-            response.content.decode(),
-        )
         # No second account was created
         self.assertEqual(SocialAccount.objects.filter(user=self.user).count(), 1)
 
@@ -165,11 +163,10 @@ class SingleSocialAccountTestCase(TestCase):
 class SingleSocialAccountConnectFlowTestCase(TestCase):
     """
     This test exercises the same guard through the real OAuth2 callback
-    URL, instead of calling the adapter directly. This is the path that was
-    actually exploitable in production: hidden SSO providers keep a working
-    `/accounts/oidc/<provider_id>/login/?process=connect` URL even when no
+    URL, instead of calling the adapter directly. Hidden SSO providers can be
+    connected through allauth's headless `provider/redirect` even when no
     button is rendered for them, so a restriction enforced only on the
-    frontend was trivial to bypass by visiting the URL directly
+    frontend would be trivial to bypass
     """
 
     def setUp(self):
@@ -191,9 +188,14 @@ class SingleSocialAccountConnectFlowTestCase(TestCase):
                 'server_url': 'http://testserver/oauth/.well-known/openid-configuration'
             },
         )
+        # What the headless `provider/redirect` endpoint stores in the state
         patcher = patch(
             'allauth.socialaccount.providers.oauth2.views.statekit.unstash_state',
-            return_value={'process': 'connect'},
+            return_value={
+                'process': 'connect',
+                'headless': True,
+                'next': CONNECT_NEXT_URL,
+            },
         )
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -259,10 +261,10 @@ class SingleSocialAccountConnectFlowTestCase(TestCase):
 
         response = self._simulate_connect_callback()
 
-        self.assertContains(
-            response,
-            'You can only link one SSO account at a time',
-            status_code=status.HTTP_401_UNAUTHORIZED,
+        assert response.status_code == status.HTTP_302_FOUND
+        assert response['Location'] == (
+            '/?error=multiple_sso_not_allowed&error_process=connect'
+            '#/account/security'
         )
         # The second account was never created, and the first is untouched
         accounts = SocialAccount.objects.filter(user=self.user)
@@ -276,6 +278,7 @@ class SingleSocialAccountConnectFlowTestCase(TestCase):
 
         # The guard must not get in the way of the legitimate first link
         self.assertEqual(response.status_code, status.HTTP_302_FOUND)
+        assert response['Location'] == CONNECT_NEXT_URL
         account = SocialAccount.objects.get(user=self.user)
         self.assertEqual(account.provider, APP_PROVIDER_ID)
         self.assertEqual(account.uid, 'incoming-uid')

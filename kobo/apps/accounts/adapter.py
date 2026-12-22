@@ -25,7 +25,6 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import resolve_url
 from django.urls import get_script_prefix
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as t
 
 from kobo.apps.kobo_scim.models import IdentityProvider
 from kpi.utils.log import logging
@@ -34,7 +33,7 @@ from .models import (
     SocialAppManagedDomain,
     get_normalized_domain,
 )
-from .signup_fields import SIGNUP_EXTRA_FIELD_NAMES
+from .signup_fields import SignupExtraFieldsForm
 
 
 class AccountAdapter(DefaultAccountAdapter):
@@ -48,13 +47,10 @@ class AccountAdapter(DefaultAccountAdapter):
         super().login(request, user)
 
     def save_user(self, request, user, form, commit=True):
-        # Which extra fields a form carries depends on the flow: the API form has
-        # only newsletter/ToS, the HTML and SSO ones add profile metadata, and
-        # `USER_METADATA_FIELDS` may drop some per server. So take the full list
-        # and keep whatever was actually submitted
+        # A server may drop either field, so keep whatever was actually submitted
         extra_fields = [
             field_name
-            for field_name in SIGNUP_EXTRA_FIELD_NAMES
+            for field_name in SignupExtraFieldsForm.base_fields
             if field_name in form.cleaned_data
         ]
         with transaction.atomic():
@@ -95,8 +91,7 @@ class AccountAdapter(DefaultAccountAdapter):
         allauth consults this only on its implicit send: a login, or a signup,
         with an unverified address. The SPA asks for another link explicitly
         through `/api/v2/email-confirmations/` instead. Signup still sends the
-        first activation email, and the templated pages keep the old behaviour
-        until they are retired.
+        first activation email.
         """
         if is_headless_request(request) and not signup:
             return False
@@ -416,13 +411,7 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
                                 request,
                                 sociallogin.account.provider,
                                 error='email_taken',
-                                extra_context={
-                                    'state': sociallogin.state,
-                                    'error_message': (
-                                        self.error_messages['email_taken']
-                                        % sociallogin.provider.name
-                                    ),
-                                },
+                                extra_context={'state': sociallogin.state},
                             )
                         )
                 if not sociallogin.is_existing:
@@ -459,28 +448,14 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
         if not blocking_accounts.exists():
             return
 
-        # Reuse allauth's own error-rendering helper instead of a bespoke
-        # response. Passing `state` through makes this forward-compatible:
-        # once headless mode is enabled it'll redirect SPA callers with
-        # `?error=...` instead of rendering HTML, with no change needed here
+        # With `state`, allauth sends the SPA back to its own `next` URL, with
+        # `?error=...`
         raise ImmediateHttpResponse(
             render_authentication_error(
                 request,
                 incoming.provider,
                 error='multiple_sso_not_allowed',
-                extra_context={
-                    'state': sociallogin.state,
-                    'error_title': t('SSO account already linked'),
-                    'error_message': t(
-                        'You can only link one SSO account at a time. '
-                        'Disconnect your existing SSO account before linking '
-                        'a new one.'
-                    ),
-                    # Already validated against ALLOWED_HOSTS by allauth when
-                    # it stashed the `next` parameter into the session state
-                    'back_url': sociallogin.get_redirect_url(request)
-                    or resolve_url(settings.LOGIN_REDIRECT_URL),
-                },
+                extra_context={'state': sociallogin.state},
             )
         )
 

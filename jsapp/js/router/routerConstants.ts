@@ -1,8 +1,3 @@
-// List of server routes
-export const PATHS = Object.freeze({
-  MS_SSO: '/accounts/microsoft/login/',
-})
-
 // List of React app routes (the # ones)
 export const ROUTES = Object.freeze({
   ROOT: '',
