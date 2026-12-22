@@ -9,8 +9,9 @@ import { openBulkArchiveModal } from './bulkActions/openBulkArchiveModal'
 import { openBulkDeleteModal } from './bulkActions/openBulkDeleteModal'
 import { openBulkUnarchiveModal } from './bulkActions/openBulkUnarchiveModal'
 import actionsStyles from './projectActions.module.scss'
+import { getBulkArchiveState } from './projectBulkActions.utils'
 
-interface ProjectBulkActionsProps {
+export interface ProjectBulkActionsProps {
   /** A list of selected assets for bulk operations. */
   assets: Array<AssetResponse | ProjectViewAsset>
 }
@@ -21,16 +22,8 @@ interface ProjectBulkActionsProps {
  */
 export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) {
   const [organization] = useOrganizationAssumed()
-
-  const isChangingPossible = assets.every((asset) => userCan('change_asset', asset))
   const isAdmin = organization.request_user_role === MemberRoleEnum.admin
   const isMmoMember = organization.is_mmo && organization.request_user_role === MemberRoleEnum.member
-
-  const isAllDeployed = assets.every((asset) => asset.has_deployment)
-  const isAllArchived = assets.every((asset) => asset.deployment_status === 'archived')
-  const isAllDeployedStatus = assets.every((asset) => asset.deployment_status === 'deployed')
-  const isMixedStatus = !isAllArchived && !isAllDeployedStatus
-  const includesDraftStatus = assets.filter((asset) => asset.deployment_status === 'draft')
 
   // Button is enabled for anyone who may see either the confirm or blocker modal.
   // Non-MMO: all selected assets must be deletable
@@ -44,54 +37,30 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
     ? t('Delete ##count## projects').replace('##count##', String(assets.length))
     : t('Delete projects')
 
+  const isChangingPossible = assets.every((asset) => userCan('change_asset', asset))
+
+  const { action, tooltip } = getBulkArchiveState(assets)
+
+  const handleArchiveClick = () => {
+    if (action === 'archive') {
+      openBulkArchiveModal(assets)
+    } else if (action === 'unarchive') {
+      openBulkUnarchiveModal(assets)
+    }
+  }
+
   return (
     <div className={actionsStyles.root}>
-      {/* Archive */}
-      {isAllDeployedStatus && (
-        <Button
-          isDisabled={!isChangingPossible || !isAllDeployed}
-          type='secondary'
-          size='s'
-          startIcon='archived'
-          tooltip={t('Archive')}
-          tooltipPosition='right'
-          onClick={() => openBulkArchiveModal(assets)}
-        />
-      )}
-      {/* Unarchive */}
-      {isAllArchived && (
-        <Button
-          isDisabled={!isChangingPossible || !isAllDeployed}
-          type='secondary'
-          size='s'
-          startIcon='archived'
-          tooltip={t('Unarchive')}
-          tooltipPosition='right'
-          onClick={() => openBulkUnarchiveModal(assets)}
-        />
-      )}
-      {/* Show tooltip, since drafts can't be archived/unarchived */}
-      {includesDraftStatus.length > 0 && (
-        <Button
-          isDisabled
-          type='secondary'
-          size='s'
-          startIcon='archived'
-          tooltip={includesDraftStatus.length === 1 ? t('Draft project selected') : t('Draft projects selected')}
-          tooltipPosition='right'
-        />
-      )}
-      {/* Show tooltip, since only one status state should be selected */}
-      {isMixedStatus && includesDraftStatus.length === 0 && (
-        <Button
-          isDisabled
-          type='secondary'
-          size='s'
-          startIcon='archived'
-          tooltip={t('Multiple statuses selected')}
-          tooltipPosition='right'
-        />
-      )}
+      {/* Archive/Unarchive */}
+      <Button
+        isDisabled={!action || !isChangingPossible}
+        type='secondary'
+        size='s'
+        startIcon='archived'
+        tooltip={tooltip}
+        tooltipPosition='right'
+        onClick={handleArchiveClick}
+      />
       {/* Share - Bulk action not supported yet */}
       <Button
         isDisabled
