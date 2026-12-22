@@ -47,7 +47,8 @@ interface ProjectExportsCreatorProps {
   asset: AssetResponse
   selectedExportType: ExportTypeDefinition
   setSelectedExportType: (newType: ExportTypeDefinition) => void
-  shouldPreselectLastSettings: boolean
+  shouldKeepExportType: boolean
+  onLastSettingsApplied: () => void
 }
 
 interface ProjectExportsCreatorState {
@@ -95,9 +96,8 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
   const createExportSettingMutation = useAssetsExportSettingsCreate()
   const updateExportSettingMutation = useAssetsExportSettingsPartialUpdate()
   // This guard lets us auto-apply the latest saved settings once, without
-  // overriding user edits on every background refetch. It also takes into
-  // account switching between legacy and non-legacy exports.
-  const shouldPreselectLastSettingsRef = useRef(props.shouldPreselectLastSettings)
+  // overriding user edits on every background refetch.
+  const shouldPreselectLastSettingsRef = useRef(true)
 
   function getAllSelectableRows() {
     let allRows: Set<string> = new Set()
@@ -194,7 +194,7 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
     })
   }
 
-  function applyExportSettingToState(data: ExportSetting) {
+  function applyExportSettingToState(data: ExportSetting, options: { shouldKeepExportType?: boolean } = {}) {
     const exportTypeName = data.export_settings.type
 
     const exportType = EXPORT_TYPES[exportTypeName]
@@ -220,8 +220,12 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
 
     const newSelectedRows = new Set(data.export_settings.fields)
 
+    // When remounting (e.g. after a legacy export type detour), keep the type
+    // the user picked. A saved setting for another type can't be selected then.
+    const isKeepingOtherType =
+      Boolean(options.shouldKeepExportType) && exportType.value !== props.selectedExportType.value
+
     const newStateObj: Partial<ProjectExportsCreatorState> = {
-      selectedExportType: exportType,
       selectedExportFormat,
       groupSeparator: data.export_settings.group_sep,
       selectedExportMultiple: EXPORT_MULTIPLE_OPTIONS[data.export_settings.multiple_select],
@@ -241,13 +245,15 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
       newStateObj.selectedRows = new Set(getAllSelectableRows())
     }
 
-    stateRef.current.definedExports.forEach((definedExport) => {
-      if (definedExport.data.name === data.name) {
-        newStateObj.selectedDefinedExport = definedExport
-      }
-    })
-
-    props.setSelectedExportType(exportType)
+    if (!isKeepingOtherType) {
+      newStateObj.selectedExportType = exportType
+      stateRef.current.definedExports.forEach((definedExport) => {
+        if (definedExport.data.name === data.name) {
+          newStateObj.selectedDefinedExport = definedExport
+        }
+      })
+      props.setSelectedExportType(exportType)
+    }
 
     mergeState(newStateObj)
   }
@@ -706,9 +712,9 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
     })
 
     if (response.results.length > 0 && shouldPreselectLastSettingsRef.current) {
-      applyExportSettingToState(response.results[0] as never)
+      applyExportSettingToState(response.results[0] as never, { shouldKeepExportType: props.shouldKeepExportType })
+      props.onLastSettingsApplied()
     }
-
     shouldPreselectLastSettingsRef.current = false
 
     if (!stateRef.current.isComponentReady) {

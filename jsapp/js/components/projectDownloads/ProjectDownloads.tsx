@@ -25,16 +25,14 @@ export default function ProjectDownloads(props: ProjectDownloadsProps) {
   const [selectedExportType, setSelectedExportType] = useState<ExportTypeDefinition>(
     DEFAULT_EXPORT_SETTINGS.EXPORT_TYPE,
   )
-  const [shouldPreselectLastSettings, setShouldPreselectLastSettings] = useState<boolean>(true)
+  const [hasAppliedLastSettings, setHasAppliedLastSettings] = useState(false)
 
   useEffect(() => {
+    setHasAppliedLastSettings(false)
     setSelectedExportType(DEFAULT_EXPORT_SETTINGS.EXPORT_TYPE)
   }, [props.asset.uid])
 
   function onSetSelectedExportType(newType: ExportTypeDefinition) {
-    if (selectedExportType.isLegacy) {
-      setShouldPreselectLastSettings(false)
-    }
     setSelectedExportType(newType)
   }
 
@@ -53,9 +51,10 @@ export default function ProjectDownloads(props: ProjectDownloadsProps) {
       <React.Fragment>
         <ProjectExportsCreator
           asset={props.asset}
+          onLastSettingsApplied={() => setHasAppliedLastSettings(true)}
           selectedExportType={selectedExportType}
           setSelectedExportType={onSetSelectedExportType}
-          shouldPreselectLastSettings={shouldPreselectLastSettings}
+          shouldKeepExportType={hasAppliedLastSettings}
         />
         <ProjectExportsList asset={props.asset} selectedExportType={selectedExportType} />
         <SynchronousExportsTable assetUid={props.asset.uid} />
