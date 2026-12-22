@@ -24,8 +24,6 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
   const [organization] = useOrganizationAssumed()
 
   const isChangingPossible = assets.every((asset) => userCan('change_asset', asset))
-  const isManagingPossible =
-    assets.every((asset) => userCan('manage_asset', asset)) || organization.request_user_role === MemberRoleEnum.admin
   const isAdmin = organization.request_user_role === MemberRoleEnum.admin
   const isMmoMember = organization.is_mmo && organization.request_user_role === MemberRoleEnum.member
 
@@ -53,7 +51,7 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
       {/* Archive */}
       {isAllDeployedStatus && (
         <Button
-          isDisabled={!isChangingPossible || !isAllSurveys || !isAllDeployed || !isManagingPossible}
+          isDisabled={!isChangingPossible || !isAllSurveys || !isAllDeployed}
           type='secondary'
           size='s'
           startIcon='archived'
@@ -65,7 +63,7 @@ export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) 
       {/* Unarchive */}
       {isAllArchived && (
         <Button
-          isDisabled={!isChangingPossible || !isAllSurveys || !isAllDeployed || !isManagingPossible}
+          isDisabled={!isChangingPossible || !isAllSurveys || !isAllDeployed}
           type='secondary'
           size='s'
           startIcon='archived'
