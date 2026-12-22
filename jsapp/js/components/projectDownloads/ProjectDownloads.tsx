@@ -25,13 +25,18 @@ export default function ProjectDownloads(props: ProjectDownloadsProps) {
   const [selectedExportType, setSelectedExportType] = useState<ExportTypeDefinition>(
     DEFAULT_EXPORT_SETTINGS.EXPORT_TYPE,
   )
+  // True once the type was chosen by the user or by saved settings, so a later
+  // settings load must not override it
+  const [shouldKeepExportType, setShouldKeepExportType] = useState(false)
 
   useEffect(() => {
+    setShouldKeepExportType(false)
     setSelectedExportType(DEFAULT_EXPORT_SETTINGS.EXPORT_TYPE)
   }, [props.asset.uid])
 
   function onSetSelectedExportType(newType: ExportTypeDefinition) {
     setSelectedExportType(newType)
+    setShouldKeepExportType(true)
   }
 
   function renderLoggedInExports() {
@@ -49,8 +54,10 @@ export default function ProjectDownloads(props: ProjectDownloadsProps) {
       <React.Fragment>
         <ProjectExportsCreator
           asset={props.asset}
+          onLastSettingsApplied={() => setShouldKeepExportType(true)}
           selectedExportType={selectedExportType}
           setSelectedExportType={onSetSelectedExportType}
+          shouldKeepExportType={shouldKeepExportType}
         />
         <ProjectExportsList asset={props.asset} selectedExportType={selectedExportType} />
         <SynchronousExportsTable assetUid={props.asset.uid} />
