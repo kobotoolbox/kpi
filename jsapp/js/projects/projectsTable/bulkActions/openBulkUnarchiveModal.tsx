@@ -6,12 +6,9 @@ import { BulkActionModal } from './BulkActionModal'
 /** Opens the bulk unarchive confirmation modal for the selected projects. */
 export function openBulkUnarchiveModal(assets: Array<AssetResponse | ProjectViewAsset>) {
   const assetUids = assets.map((asset) => asset.uid)
-  const isSingle = assets.length === 1
   const modalId = `bulk-unarchive-${generateUuid()}`
 
-  const title = isSingle
-    ? t('Unarchive 1 project')
-    : t('Unarchive ##count## projects').replace('##count##', String(assetUids.length))
+  const title = t('Unarchive ##count## projects').replace('##count##', String(assetUids.length))
 
   const count = String(assetUids.length)
 

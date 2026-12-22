@@ -6,12 +6,9 @@ import { BulkActionModal } from './BulkActionModal'
 /** Opens the bulk archive confirmation modal for the selected projects. */
 export function openBulkArchiveModal(assets: Array<AssetResponse | ProjectViewAsset>) {
   const assetUids = assets.map((asset) => asset.uid)
-  const isSingle = assets.length === 1
   const modalId = `bulk-archive-${generateUuid()}`
 
-  const title = isSingle
-    ? t('Archive 1 project')
-    : t('Archive ##count## projects').replace('##count##', String(assetUids.length))
+  const title = t('Archive ##count## projects').replace('##count##', String(assetUids.length))
 
   const count = String(assetUids.length)
 
