@@ -177,7 +177,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
   }, [steps.current, context, onSetModalTitle])
 
   // Listeners subscribe once, so they go through a ref to reach the latest handlers
-  const handlers = { onLoadAssetCompleted, onUpdateAssetCompleted, onUpdateAssetFailed, onSetDeploymentActiveCompleted }
+  const handlers = { onLoadAssetCompleted, onUpdateAssetCompleted, onSetDeploymentActiveCompleted }
   const listeners = useRef(handlers)
   useLayoutEffect(() => {
     listeners.current = handlers
@@ -191,7 +191,6 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
       actions.resources.updateAsset.completed.listen((response: AssetResponse) =>
         listeners.current.onUpdateAssetCompleted(response),
       ),
-      actions.resources.updateAsset.failed.listen(() => listeners.current.onUpdateAssetFailed()),
       actions.resources.setDeploymentActive.failed.listen(() => {
         awaitingDeploymentChange.current = null
       }),
@@ -436,13 +435,6 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
     }
   }
 
-  function onUpdateAssetFailed() {
-    setIsSubmitPending(false)
-    if (isModal) {
-      resetApplyTemplateButton()
-    }
-  }
-
   function getOrCreateFormAsset() {
     return new Promise<AssetResponse>((resolve, reject) => {
       if (formAsset) {
@@ -485,7 +477,14 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
         name: fields.name,
         settings: getSettingsForEndpoint(fields),
       },
-      context === PROJECT_SETTINGS_CONTEXTS.NEW ? { successMessage: t('successfully uploaded') } : {},
+
+      {
+        onFailed: () => {
+          setIsSubmitPending(false)
+          notify.error(t('Error: asset could not be updated.'))
+        },
+        ...(context === PROJECT_SETTINGS_CONTEXTS.NEW && { successMessage: t('successfully uploaded') }),
+      },
     )
   }
 
@@ -533,10 +532,19 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
     if (context === PROJECT_SETTINGS_CONTEXTS.REPLACE) {
       setIsApplyTemplatePending(true)
       setApplyTemplateButton(t('Please wait…'))
-      actions.resources.updateAsset(formAsset!.uid, {
-        clone_from: chosenTemplateUid!,
-        name: formAsset!.name,
-      })
+      actions.resources.updateAsset(
+        formAsset!.uid,
+        {
+          clone_from: chosenTemplateUid!,
+          name: formAsset!.name,
+        },
+        {
+          onFailed: () => {
+            resetApplyTemplateButton()
+            notify.error(t('Error: asset could not be updated.'))
+          },
+        },
+      )
     } else {
       cloneTemplateAsSurvey(chosenTemplateUid!)
     }
