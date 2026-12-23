@@ -7,7 +7,7 @@ import { assetsList, getAssetsListQueryKey } from '#/api/react-query/manage-proj
 import InfiniteScrollTrigger from '#/components/common/InfiniteScrollTrigger'
 import Modal from '#/components/common/Modal'
 import Select from '#/components/common/Select'
-import { COMMON_QUERIES } from '#/constants'
+import { COMMON_QUERIES, DEBOUNCE_DELAY } from '#/constants'
 import type { AssetResponse } from '#/dataInterface'
 import { KOBO_NESTED_MODAL_PROPS } from '#/theme/kobo/Modal'
 import { notify } from '#/utils'
@@ -29,7 +29,7 @@ export default function CopyTeamPermissions({ asset }: CopyTeamPermissionsProps)
   const [sourceUid, setSourceUid] = useState<string | null>(null)
   const [sourceName, setSourceName] = useState<string | null>(null)
   const [searchValue, setSearchValue] = useState('')
-  const [debouncedSearch] = useDebouncedValue(searchValue, 300)
+  const [debouncedSearch] = useDebouncedValue(searchValue, DEBOUNCE_DELAY)
 
   // Clear things when closing
   useEffect(() => {

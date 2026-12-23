@@ -21,6 +21,7 @@ import FormLockedMessage from '#/components/locking/formLockedMessage'
 import {
   ASSET_TYPES,
   AssetTypeName,
+  DEBOUNCE_DELAY,
   type FormStyleName,
   QuestionTypeName,
   type UpdateStatesValue,
@@ -120,7 +121,7 @@ export default function EditableForm(props: EditableFormProps) {
   const formWrapRef = useRef<HTMLDivElement>(null)
   const appRef = useRef<SurveyApp | undefined>(undefined)
 
-  const onSurveyChangeDebounced = debounce(onSurveyChange, 200)
+  const onSurveyChangeDebounced = debounce(onSurveyChange, DEBOUNCE_DELAY)
 
   const [app, setApp] = useState<SurveyApp | undefined>(undefined)
 

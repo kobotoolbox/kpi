@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
 import React from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import { DEBOUNCE_DELAY } from '#/constants'
 import DebouncedTextInput from './DebouncedTextInput'
 import type { DebouncedTextInputProps } from './DebouncedTextInput'
 
@@ -70,9 +71,9 @@ export const Default: Story = {
 
 export const CustomTimeout: Story = {
   args: {
-    label: 'Fast debounce (200 ms)',
+    label: 'Fast debounce (300 ms)',
     placeholder: 'Type to search…',
-    debounceTimeout: 200,
+    debounceTimeout: DEBOUNCE_DELAY,
   },
   render: (args) => <WithCommittedValue {...args} />,
 }
@@ -103,7 +104,7 @@ export const TestDebounceDelay: Story = {
   args: {
     label: 'Debounce delay test',
     placeholder: 'Type to search…',
-    debounceTimeout: 200,
+    debounceTimeout: DEBOUNCE_DELAY,
     onChange: fn(),
   },
   play: async ({ args, canvasElement }) => {

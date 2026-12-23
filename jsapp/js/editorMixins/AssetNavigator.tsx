@@ -10,7 +10,7 @@ import MultiSelect from '#/components/common/MultiSelect'
 import Select from '#/components/common/Select'
 import TextInput from '#/components/common/TextInput'
 import Icon from '#/components/common/icon'
-import { COMMON_QUERIES } from '#/constants'
+import { COMMON_QUERIES, DEBOUNCE_DELAY } from '#/constants'
 import type { LabelValuePair } from '#/dataInterface'
 import AssetNavigatorCard from './AssetNavigatorCard'
 import { formatTagValue } from './assetNavigatorUtils'
@@ -48,7 +48,7 @@ function getAssetsFoundLabel(count: PaginatedAssetListCount) {
 
 export default function AssetNavigator() {
   const [searchQuery, setSearchQuery] = useState('')
-  const [debouncedSearch] = useDebouncedValue(searchQuery, 500)
+  const [debouncedSearch] = useDebouncedValue(searchQuery, DEBOUNCE_DELAY)
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [selectedCollection, setSelectedCollection] = useState<string | null>(null)
   const [isExpanded, setIsExpanded] = useState(false)
