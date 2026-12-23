@@ -19,6 +19,7 @@ from rest_framework.reverse import reverse
 from hub.models import ExtraUserDetail
 from kobo.apps.accounts.reauthentication import is_valid_mfa_code
 from kobo.apps.accounts.serializers import SocialAccountSerializer
+from kobo.apps.accounts.throttling import rate_limit_login_failed
 from kobo.apps.accounts.utils import user_is_managed_by_sso
 from kobo.apps.kobo_auth.shortcuts import User
 from kpi.fields import WritableJSONField
@@ -205,16 +206,20 @@ class CurrentUserSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         if not self.instance:
             return attrs
-
+        request = self.context.get('request')
         current_password = attrs.pop('current_password', False)
         new_password = attrs.get('new_password', False)
         mfa_code = attrs.pop('mfa_code', None)
 
         if all((current_password, new_password)):
-            if not self.instance.check_password(current_password):
-                raise serializers.ValidationError(
-                    {'current_password': t('Incorrect current password.')}
-                )
+            with rate_limit_login_failed(
+                request=request, username=self.instance.username
+            ) as rollback_history:
+                if not self.instance.check_password(current_password):
+                    raise serializers.ValidationError(
+                        {'current_password': t('Incorrect current password.')}
+                    )
+                rollback_history()
             try:
                 validate_password(new_password, self.instance)
             except DjangoValidationError as e:

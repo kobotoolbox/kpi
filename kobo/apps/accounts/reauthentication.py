@@ -13,7 +13,13 @@ from rest_framework import serializers, status
 from rest_framework.authentication import (
     SessionAuthentication as DRFSessionAuthentication,
 )
+from rest_framework.exceptions import Throttled
 from rest_framework.response import Response
+
+from kobo.apps.accounts.throttling import (
+    get_login_failed_retry_after,
+    rate_limit_login_failed,
+)
 
 # Values recorded by allauth in the session under `account_authentication_methods`;
 # see `allauth.account.internal.flows.login.record_authentication()`
@@ -134,8 +140,13 @@ def validate_stateless_reauthentication(request) -> None:
                 'This field is required to change the email address when'
                 ' authenticating without a browser session.'
             )
-        elif not user.check_password(current_password):
-            errors['current_password'] = t('Incorrect current password.')
+        else:
+            with rate_limit_login_failed(request, user.username) as rollback_history:
+                correct_password = user.check_password(current_password)
+                if correct_password:
+                    rollback_history()
+                else:
+                    errors['current_password'] = t('Incorrect current password.')
 
     if is_mfa_enabled(user):
         mfa_code = request.data.get('mfa_code')
@@ -167,7 +178,7 @@ def is_valid_mfa_code(user, code) -> bool:
     try:
         clear_rate_limit = check_rate_limit(user)
     except DjangoValidationError:
-        return False
+        raise Throttled(wait=get_login_failed_retry_after())
     if not validate_mfa_code(user, code):
         return False
     clear_rate_limit()

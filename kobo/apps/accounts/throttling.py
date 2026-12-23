@@ -1,7 +1,15 @@
 import hashlib
+from contextlib import contextmanager
 
 import constance
-from rest_framework.exceptions import APIException
+from allauth.account.adapter import get_adapter
+from allauth.core.internal import ratelimit
+from allauth.core.internal.ratelimit import (
+    get_rates,
+)
+from django.http import JsonResponse
+from rest_framework import status
+from rest_framework.exceptions import APIException, Throttled
 from rest_framework.throttling import SimpleRateThrottle
 
 
@@ -89,3 +97,40 @@ class EmailConfirmationRequestEmailThrottle(SimpleRateThrottle):
         # The cache key format is inherited from `SimpleRateThrottle.cache_format`
         # and follows the pattern: 'throttle_<scope>_<ident>'
         return self.cache_format % {'scope': self.scope, 'ident': ident}
+
+
+def create_429_response(exc):
+    # imitate drf handling of throttled exception for non-drf endpoints
+    headers = {}
+    if getattr(exc, 'auth_header', None):
+        headers['WWW-Authenticate'] = exc.auth_header
+    if getattr(exc, 'wait', None):
+        headers['Retry-After'] = '%d' % exc.wait
+
+    if isinstance(exc.detail, (list, dict)):
+        data = exc.detail
+    else:
+        data = {'detail': exc.detail}
+    return JsonResponse(data, status=status.HTTP_429_TOO_MANY_REQUESTS, headers=headers)
+
+
+def get_login_failed_retry_after():
+    rates = get_rates(app='allauth.account', action='login_failed')
+    if not rates:
+        return None
+    return max([rate.duration for rate in rates])
+
+
+@contextmanager
+def rate_limit_login_failed(request, username):
+    cache_key = get_adapter()._get_login_attempts_cache_key(request, username=username)
+    login_failed_history_manager = ratelimit.consume(
+        request=request,
+        app='allauth.account',
+        action='login_failed',
+        key=cache_key,
+        limit_get=True,
+    )
+    if not login_failed_history_manager:
+        raise Throttled(wait=get_login_failed_retry_after())
+    yield login_failed_history_manager.rollback
