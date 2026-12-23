@@ -8,13 +8,13 @@ import autoBind from 'react-autobind'
 import { actions } from '#/actions'
 import { getFlatQuestionsList, getSurveyFlatPaths, renderQuestionTypeIcon } from '#/assetUtils'
 import bem from '#/bem'
+import ButtonNew from '#/components/common/ButtonNew'
 import SimpleTable from '#/components/common/SimpleTable'
 import TextInput from '#/components/common/TextInput'
 import Textarea from '#/components/common/Textarea'
 import Button from '#/components/common/button'
 import { FUSE_OPTIONS, QuestionTypeName } from '#/constants'
 import { recordKeys } from '#/utils'
-import ButtonNew from '../common/ButtonNew'
 
 // we need a text to display when we need to say "this question has no answer"
 const EMPTY_VALUE_LABEL = t('n/d')
