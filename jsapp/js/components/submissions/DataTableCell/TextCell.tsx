@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import ActionIcon from '#/components/common/ActionIcon'
 import ProcessingPromptModal from '#/components/common/ProcessingPromptModal'
 import Icon from '#/components/common/icon'
+import { getProcessingActionLabel } from '#/components/processing/common/utils'
 import { goToProcessing } from '#/components/processing/routes.utils'
 import type { SubmissionResponse } from '#/dataInterface'
 import { getSubmissionRootUuid } from '#/utils'
@@ -66,7 +67,7 @@ export default function TextCell(props: TextCellProps) {
         {canOpenProcessing && (
           <ActionIcon
             variant='transparent'
-            tooltip={t('Open')}
+            tooltip={getProcessingActionLabel(undefined)}
             icon={IconPencilStar}
             size='sm'
             onClick={openProcessing}
@@ -75,6 +76,7 @@ export default function TextCell(props: TextCellProps) {
       </Group>
 
       <ProcessingPromptModal
+        label={getProcessingActionLabel(undefined)}
         opened={isDetailsDialogOpen}
         onClose={() => setIsDetailsDialogOpen(false)}
         title={
