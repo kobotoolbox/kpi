@@ -12,7 +12,7 @@ import {
 import { useAuthStatus } from '#/auth/useAuthStatus'
 import { useLogoutAndReload } from '#/auth/useLogout'
 import ButtonNew from '#/components/common/ButtonNew'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import Alert from '#/components/common/alert'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import envStore from '#/envStore'
@@ -248,7 +248,7 @@ export default function AcceptOwnershipTransferModal({
   }
 
   return (
-    <ModalNew
+    <Modal
       size='lg'
       opened={opened && content !== null}
       onClose={onClose}
@@ -265,7 +265,7 @@ export default function AcceptOwnershipTransferModal({
     >
       <FocusTrap.InitialFocus />
       {content}
-    </ModalNew>
+    </Modal>
   )
 }
 

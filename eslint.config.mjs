@@ -220,7 +220,7 @@ const tsConfig = {
           {
             name: '@mantine/core',
             importNames: ['Modal'],
-            message: "Use ModalNew from 'jsapp/js/components/common' instead.",
+            message: "Use Modal from 'jsapp/js/components/common' instead.",
           },
           {
             name: '@mantine/core',

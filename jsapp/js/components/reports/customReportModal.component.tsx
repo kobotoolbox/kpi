@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import type { CustomReportSettings, ReportsResponse } from '#/components/reports/reportsConstants'
 import type { AssetResponse } from '#/dataInterface'
 import CustomReportEditor from './customReportEditor.component'
@@ -17,7 +17,7 @@ export default function CustomReportModal(props: CustomReportModalProps) {
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
 
   return (
-    <ModalNew
+    <Modal
       opened={props.opened}
       onClose={props.onClose}
       title={t('Custom Report')}
@@ -36,6 +36,6 @@ export default function CustomReportModal(props: CustomReportModalProps) {
           onDeleteConfirmChange={setIsDeleteConfirmOpen}
         />
       )}
-    </ModalNew>
+    </Modal>
   )
 }
