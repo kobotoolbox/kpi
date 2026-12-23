@@ -12,6 +12,7 @@ import {
 } from '#/api/react-query/survey-data'
 import { getFlatQuestionsList, getSurveyFlatPaths, injectSupplementalRowsIntoListOfRows } from '#/assetUtils'
 import bem from '#/bem'
+import DateRangeInputs from '#/components/common/DateRangeInputs'
 import Select from '#/components/common/Select'
 import TextInput from '#/components/common/TextInput'
 import Button from '#/components/common/button'
@@ -641,28 +642,13 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
             />
 
             <div className='project-downloads__date-wrapper'>
-              <label>
-                {t('Between')}
-                <input
-                  type='date'
-                  className='project-downloads__date-selector'
-                  disabled={!state.isDateEnabled}
-                  onChange={(e) => {
-                    mergeState({ startDate: e.currentTarget.value })
-                  }}
-                />
-              </label>
-              <label>
-                {t('and')}
-                <input
-                  type='date'
-                  className='project-downloads__date-selector'
-                  disabled={!state.isDateEnabled}
-                  onChange={(e) => {
-                    mergeState({ endDate: e.currentTarget.value })
-                  }}
-                />
-              </label>
+              <DateRangeInputs
+                startDate={state.startDate}
+                endDate={state.endDate}
+                disabled={!state.isDateEnabled}
+                onStartDateChange={(startDate) => mergeState({ startDate })}
+                onEndDateChange={(endDate) => mergeState({ endDate })}
+              />
             </div>
           </bem.ProjectDownloads__columnRow>
         </bem.ProjectDownloads__column>

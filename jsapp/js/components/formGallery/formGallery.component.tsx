@@ -7,6 +7,7 @@ import { getFlatQuestionsList } from '#/assetUtils'
 import DeletedAttachment from '#/attachments/deletedAttachment.component'
 import bem, { makeBem } from '#/bem'
 import ActionIcon from '#/components/common/ActionIcon'
+import DateRangeInputs from '#/components/common/DateRangeInputs'
 import Select from '#/components/common/Select'
 import Button from '#/components/common/button'
 import type { AssetResponse, PaginatedResponse, SubmissionResponse } from '#/dataInterface'
@@ -20,7 +21,6 @@ bem.Gallery__header = makeBem(bem.Gallery, 'header')
 bem.Gallery__headerIcons = makeBem(bem.Gallery, 'header-icons')
 bem.GalleryFilters = makeBem(bem.Gallery, 'filters')
 bem.GalleryFiltersSelect = makeBem(bem.Gallery, 'filters-select')
-bem.GalleryFiltersDates = makeBem(bem.Gallery, 'filters-dates')
 bem.GalleryGrid = makeBem(bem.Gallery, 'grid')
 bem.GalleryFooter = makeBem(bem.Gallery, 'footer')
 
@@ -173,16 +173,12 @@ export default function FormGallery(props: FormGalleryProps) {
               clearable={false}
             />
           </bem.GalleryFiltersSelect>
-          <bem.GalleryFiltersDates>
-            <label>
-              {t('Between')}
-              <input type='date' onChange={(e) => dispatch({ type: 'setStartDate', value: e.target.value })} />
-            </label>
-            <label>
-              {t('and')}
-              <input type='date' onChange={(e) => dispatch({ type: 'setEndDate', value: e.target.value })} />
-            </label>
-          </bem.GalleryFiltersDates>
+          <DateRangeInputs
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={(value) => dispatch({ type: 'setStartDate', value })}
+            onEndDateChange={(value) => dispatch({ type: 'setEndDate', value })}
+          />
         </bem.GalleryFilters>
         <bem.GalleryGrid>
           {attachments.map((attachment, index) =>
