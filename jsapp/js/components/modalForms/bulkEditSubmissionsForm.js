@@ -159,11 +159,7 @@ class BulkEditSubmissionsForm extends React.Component {
 
     questions = questions.filter((question) => {
       // let's hide rows that don't carry any submission data
-      if (
-        question.type === QuestionTypeName.calculate ||
-        question.type === QuestionTypeName.note ||
-        question.type === QuestionTypeName.hidden
-      ) {
+      if (question.type === QuestionTypeName.note || question.type === QuestionTypeName.hidden) {
         return false
       }
 
