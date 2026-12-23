@@ -437,6 +437,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
   }
 
   function onUpdateAssetFailed() {
+    setIsSubmitPending(false)
     if (isModal) {
       resetApplyTemplateButton()
     }
@@ -473,6 +474,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
       })
       .fail((r: JQuery.jqXHR) => {
         notify.error(t('Error: new project could not be created.') + ` (code: ${r.statusText})`)
+        setIsSubmitPending(false)
       })
   }
 
