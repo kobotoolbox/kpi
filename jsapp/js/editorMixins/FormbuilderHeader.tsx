@@ -1,7 +1,7 @@
 import { Anchor, Box, Group, Text, Textarea } from '@mantine/core'
 import cx from 'classnames'
 import { useState } from 'react'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import Button from '#/components/common/button'
 import { LOCKING_UI_CLASSNAMES, LockingRestrictionName } from '#/components/locking/lockingConstants'
 import { hasAssetRestriction, isAssetLockable } from '#/components/locking/lockingUtils'
@@ -242,7 +242,7 @@ export default function FormbuilderHeader(props: FormbuilderHeaderProps) {
         </Group>
       </Box>
 
-      <ModalNew
+      <Modal
         centered={false}
         opened={showCascadePopup}
         onClose={cancelCascade}
@@ -285,7 +285,7 @@ export default function FormbuilderHeader(props: FormbuilderHeaderProps) {
             />
           </Group>
         </Box>
-      </ModalNew>
+      </Modal>
     </>
   )
 }

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { actions } from '#/actions'
 import { handleApiFail } from '#/api'
 import ButtonNew from '#/components/common/ButtonNew'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import TextInput from '#/components/common/TextInput'
 import MultiCheckbox, { type MultiCheckboxItem } from '#/components/common/multiCheckbox'
 import type { CustomReportSettings, ReportsResponse } from '#/components/reports/reportsConstants'
@@ -106,7 +106,7 @@ export default function CustomReportEditor(props: CustomReportEditorProps) {
       </Group>
 
       {/* Declarative, so it opens above this modal (`openKoboConfirmModal` would open below it) */}
-      <ModalNew opened={isDeleteConfirmOpen} onClose={deleteConfirm.close} title={t('Delete report?')}>
+      <Modal opened={isDeleteConfirmOpen} onClose={deleteConfirm.close} title={t('Delete report?')}>
         <Stack>
           <Text>{t('Are you sure you want to delete this report?')}</Text>
 
@@ -126,7 +126,7 @@ export default function CustomReportEditor(props: CustomReportEditorProps) {
             </ButtonNew>
           </Group>
         </Stack>
-      </ModalNew>
+      </Modal>
     </Stack>
   )
 }

@@ -5,7 +5,7 @@ import { actions } from '#/actions'
 import assetStore from '#/assetStore'
 import ActionIcon from '#/components/common/ActionIcon'
 import ButtonNew from '#/components/common/ButtonNew'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import Avatar from '#/components/common/avatar'
 import type { AssetResponse, PermissionBase, PermissionResponse } from '#/dataInterface'
 import { router } from '#/router/legacy'
@@ -132,7 +132,7 @@ export default class UserPermissionRow extends React.Component<UserPermissionRow
     )
 
     return (
-      <ModalNew
+      <Modal
         opened={this.state.isRemovePermissionsPromptVisible}
         onClose={this.hideRemovePermissionsPrompt.bind(this)}
         title={t('Remove permissions?')}
@@ -159,7 +159,7 @@ export default class UserPermissionRow extends React.Component<UserPermissionRow
             </ButtonNew>
           </Group>
         </Stack>
-      </ModalNew>
+      </Modal>
     )
   }
 

@@ -1,7 +1,7 @@
 import { FocusTrap, Group, Stack, Switch, Text } from '@mantine/core'
 import { useDisclosure, useId } from '@mantine/hooks'
 import ButtonNew from '#/components/common/ButtonNew'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import TextInput from '#/components/common/TextInput'
 import { ROOT_URL } from '#/constants'
 import type { PermissionResponse } from '#/dataInterface'
@@ -79,7 +79,7 @@ export default function PublicShareSettings({
 
       {anonCanView && <TextInput label={t('Shareable link')} readOnly value={`${rootUrl}/#/forms/${assetUid}`} />}
 
-      <ModalNew
+      <Modal
         opened={isConfirmOpened}
         onClose={closeConfirm}
         title={t('Make submission data public?')}
@@ -106,7 +106,7 @@ export default function PublicShareSettings({
             </ButtonNew>
           </Group>
         </Stack>
-      </ModalNew>
+      </Modal>
     </Stack>
   )
 }

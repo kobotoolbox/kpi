@@ -5,7 +5,7 @@ import React, { useState, useMemo, useEffect } from 'react'
 import { INFINITE_QUERY_KEY_MARKER } from '#/api/mutation-defaults/common'
 import { assetsList, getAssetsListQueryKey } from '#/api/react-query/manage-projects-and-library-content'
 import InfiniteScrollTrigger from '#/components/common/InfiniteScrollTrigger'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import Select from '#/components/common/Select'
 import { COMMON_QUERIES } from '#/constants'
 import type { AssetResponse } from '#/dataInterface'
@@ -129,7 +129,7 @@ export default function CopyTeamPermissions({ asset }: CopyTeamPermissionsProps)
     ).split(/(##source|##target)/)
 
     return (
-      <ModalNew
+      <Modal
         opened={isConfirmPromptOpened}
         onClose={closeConfirmPrompt}
         title={t('Are you sure you want to copy permissions?')}
@@ -162,7 +162,7 @@ export default function CopyTeamPermissions({ asset }: CopyTeamPermissionsProps)
             </ButtonNew>
           </Group>
         </Stack>
-      </ModalNew>
+      </Modal>
     )
   }
 

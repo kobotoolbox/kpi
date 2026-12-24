@@ -1,9 +1,11 @@
 from django.shortcuts import get_object_or_404
+from oauth2_provider.views import TokenView as OPOTokenView
 from rest_framework import exceptions, status
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from kobo.apps.accounts.throttling import create_429_response
 from kobo.apps.kobo_auth.shortcuts import User
 
 
@@ -56,3 +58,11 @@ class TokenView(APIView):
         # actually exists!
         token.delete()
         return Response({}, status=status.HTTP_204_NO_CONTENT)
+
+
+class OauthTokenView(OPOTokenView):
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        except exceptions.Throttled as exc:
+            return create_429_response(exc)
