@@ -71,9 +71,9 @@ export const Default: Story = {
 
 export const CustomTimeout: Story = {
   args: {
-    label: 'Fast debounce (300 ms)',
+    label: 'Fast debounce (200 ms)',
     placeholder: 'Type to search…',
-    debounceTimeout: DEBOUNCE_DELAY,
+    debounceTimeout: 200,
   },
   render: (args) => <WithCommittedValue {...args} />,
 }
