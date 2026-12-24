@@ -29,8 +29,25 @@ jobs:
       pull-requests: read  # gh pr view
     outputs:
       zulip_topic: ${{ steps.set_variables.outputs.zulip_topic }}
+      zulip_link: ${{ steps.zulip_link.outputs.target }}
 
     steps:
+      - name: Prepare Zulip link
+        id: zulip_link
+        env:
+          INPUT_TYPE: ${{ github.event.inputs.input_type }}
+          INPUT_VALUE: ${{ github.event.inputs.input_value }}
+        run: |
+          # URL-encode for the link destination (keep "/" so branch paths stay readable),
+          # but show the raw value as the link text. e.g. feature/#123 -> tree/feature/%23123
+          ENCODED=$(printf '%s' "$INPUT_VALUE" | jq -sRr '@uri' | sed 's|%2F|/|g')
+          if [ "$INPUT_TYPE" = "PR" ]; then
+            TARGET="[PR $INPUT_VALUE](https://github.com/kobotoolbox/kpi/pull/$ENCODED)"
+          else
+            TARGET="[branch $INPUT_VALUE](https://github.com/kobotoolbox/kpi/tree/$ENCODED)"
+          fi
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+
       - name: Get PR info
         if: ${{ github.event.inputs.input_type == 'PR' }}
         id: get_pr_info
@@ -139,4 +156,4 @@ jobs:
     with:
       stream: "PR Preview Environments"
       topic: "${{ needs.build.outputs.zulip_topic }}"
-      content: "❌ Failed to deploy ephemeral environment for ${{ github.event.inputs.input_type }} ${{ github.event.inputs.input_value }} [run #${{github.run_number}}](${{github.server_url}}/${{github.repository}}/actions/runs/${{github.run_id}})"
+      content: "❌ Failed to deploy ephemeral environment for ${{ needs.build.outputs.zulip_link }} [run #${{github.run_number}}](${{github.server_url}}/${{github.repository}}/actions/runs/${{github.run_id}})"
