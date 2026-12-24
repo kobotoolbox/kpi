@@ -125,8 +125,7 @@ export default function MultiCheckbox(props: MultiCheckboxProps) {
                 checked={item.checked}
                 disabled={props.disabled || item.disabled}
                 onChange={(evt) => onChange(itemIndex, evt.currentTarget.checked)}
-                // When there's a hint displayed, the label needs to be more prominent
-                label={item.hint ? <strong>{item.label}</strong> : item.label}
+                label={item.label}
                 // Mantine doesn't set `aria-describedby` for `description`
                 description={item.hint && <span id={hintId}>{item.hint}</span>}
                 aria-describedby={item.hint ? hintId : undefined}
