@@ -1,4 +1,5 @@
 import React from 'react'
+import { useParams } from 'react-router-dom'
 import { type WithRouterProps, withRouter } from '#/router/legacy'
 import { ROUTES } from '#/router/routerConstants'
 import EditableForm from '../editorMixins/EditableForm'
@@ -7,17 +8,8 @@ import EditableForm from '../editorMixins/EditableForm'
  * These are the components that are used for Form Builder routes.
  */
 
-export class FormPage extends React.Component<WithRouterProps & { params: { uid?: string } }> {
-  render() {
-    return (
-      <EditableForm
-        router={this.props.router}
-        isNewAsset={false}
-        assetUid={this.props.params.uid}
-        backRoute={ROUTES.FORMS}
-      />
-    )
-  }
+export function FormPage() {
+  return <EditableForm isNewAsset={false} assetUid={useParams().uid} backRoute={ROUTES.FORMS} />
 }
 
 class LibraryAssetEditorComponent extends React.Component<WithRouterProps & { params: { uid?: string } }> {
@@ -41,7 +33,6 @@ class LibraryAssetEditorComponent extends React.Component<WithRouterProps & { pa
 
     return (
       <EditableForm
-        router={this.props.router}
         isNewAsset={isNewAsset}
         assetUid={this.props.params.uid}
         backRoute={backRoute}

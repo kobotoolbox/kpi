@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
+import moment from 'moment'
 import { http, HttpResponse, delay } from 'msw'
 import { reactRouterParameters, withRouter } from 'storybook-addon-remix-react-router'
 import { expect, within } from 'storybook/test'
@@ -19,6 +20,8 @@ import FormSummary from './index'
 
 const ASSET_UID = 'aFormSummaryStory'
 const EDITOR_USERNAME = 'jane_editor'
+// "Today" for the submissions graph date range
+const FIXED_NOW = '2026-11-20T12:00:00Z'
 
 function buildPermission(username: string) {
   return {
@@ -92,9 +95,15 @@ const meta: Meta<typeof FormSummary> = {
   // It's a page, docs view adds nothing
   tags: ['!autodocs'],
   decorators: [withRouter, queryClientDecorator],
-  // `userCan` needs it for anyone but the owner
   beforeEach: () => {
+    // `userCan` needs it for anyone but the owner
     permConfig.setPermissions(endpoints.permissions.results)
+    // Only moment's clock, a frozen `Date` would stall react-query and msw
+    const originalNow = moment.now
+    moment.now = () => Date.parse(FIXED_NOW)
+    return () => {
+      moment.now = originalNow
+    }
   },
   parameters: {
     layout: 'fullscreen',

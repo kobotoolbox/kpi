@@ -348,7 +348,7 @@ class TestXFormSubmissionApi(TestAbstractViewSet):
                 s + '.xml',
             )
             with patch(
-                'kobo.apps.openrosa.libs.utils.logger_tools.ServiceUsageCalculator.get_usage_balances'  # noqa
+                'kobo.apps.openrosa.libs.utils.logger_tools.ServiceUsageCalculator.get_usage_balances'  # noqa: E501
             ) as patched_balances:
                 with open(submission_path) as sf:
                     data = {'xml_submission_file': sf, 'media_file': f}
@@ -972,7 +972,8 @@ class TestXFormSubmissionApi(TestAbstractViewSet):
                             response, 'Successful submission.', status_code=201
                         )
 
-    def test_submission_data_collector(self):
+    @patch('kobo.apps.data_collectors.signals.set_data_collector_enketo_links')
+    def test_submission_data_collector(self, _):
         dcg = DataCollectorGroup.objects.create(name='DCG')
         dcg.assets.add(self.xform.asset)
         dc = DataCollector.objects.create(name='DC', group=dcg)

@@ -1,13 +1,13 @@
 import { Anchor, Box, Group, Text, Textarea } from '@mantine/core'
 import cx from 'classnames'
 import { useState } from 'react'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import Button from '#/components/common/button'
 import { LOCKING_UI_CLASSNAMES, LockingRestrictionName } from '#/components/locking/lockingConstants'
 import { hasAssetRestriction, isAssetLockable } from '#/components/locking/lockingUtils'
 import { type AssetTypeName, NAME_MAX_LENGTH, type UpdateStatesValue, update_states } from '#/constants'
 import type { AssetResponse } from '#/dataInterface'
-import envStore from '#/envStore'
+import { getSupportUrl } from '#/supportUrls'
 import dkobo_xlform from '../../xlform/src/_xlform.init'
 import type { Survey } from '../../xlform/src/model.survey'
 import FormbuilderAssetLabel from './FormbuilderAssetLabel'
@@ -46,8 +46,6 @@ interface FormbuilderHeaderProps {
   onGetCascadeInsertIndex: () => number
   onInsertCascade: (survey: Survey, rowIndex: number | undefined) => void
 }
-
-const CHOICE_LIST_SUPPORT_URL = 'cascading_select.html'
 
 export default function FormbuilderHeader(props: FormbuilderHeaderProps) {
   // If survey has no questions preview is disabled
@@ -244,7 +242,7 @@ export default function FormbuilderHeader(props: FormbuilderHeaderProps) {
         </Group>
       </Box>
 
-      <ModalNew
+      <Modal
         centered={false}
         opened={showCascadePopup}
         onClose={cancelCascade}
@@ -252,18 +250,18 @@ export default function FormbuilderHeader(props: FormbuilderHeaderProps) {
       >
         <Box>
           {cascadeMessage ? (
-            <Text c={cascadeMessage.msgType === 'warning' ? 'red' : 'teal.3'}>
+            <Text c={cascadeMessage.msgType === 'warning' ? 'red' : 'teal.6'}>
               {cascadeMessage.addCascadeMessage ?? cascadeMessage.message}
             </Text>
           ) : (
             <Text>{t('Paste your formatted table from excel in the box below.')}</Text>
           )}
-          {cascadeReady && <Text c='teal.3'>{t('OK')}</Text>}
+          {cascadeReady && <Text c='teal.6'>{t('OK')}</Text>}
           <Textarea onChange={cascadePopupChange} value={cascadeTextareaValue} mt='md' mb='md' rows={8} />
-          {envStore.isReady && envStore.data.support_url && (
+          {getSupportUrl('cascadingSelect') && (
             <Group justify='flex-end'>
               <Anchor
-                href={envStore.data.support_url + CHOICE_LIST_SUPPORT_URL}
+                href={getSupportUrl('cascadingSelect')}
                 target='_blank'
                 data-tip={t('Learn more about importing cascading lists from Excel')}
                 className='right-tooltip'
@@ -287,7 +285,7 @@ export default function FormbuilderHeader(props: FormbuilderHeaderProps) {
             />
           </Group>
         </Box>
-      </ModalNew>
+      </Modal>
     </>
   )
 }

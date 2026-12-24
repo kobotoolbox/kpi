@@ -1,4 +1,3 @@
-# coding: utf-8
 import jsonfield.fields
 import taggit.managers
 from django.conf import settings

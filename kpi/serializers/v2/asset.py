@@ -18,7 +18,6 @@ from rest_framework.reverse import reverse
 
 from hub.models.extra_user_detail import ExtraUserDetail
 from kobo.apps.openrosa.apps.logger.models import XForm
-from kobo.apps.organizations.constants import ORG_ADMIN_ROLE
 from kobo.apps.organizations.utils import get_real_owner
 from kobo.apps.reports.report_data import build_formpack
 from kobo.apps.subsequences.utils.supplement_data import get_analysis_form_json
@@ -92,6 +91,7 @@ from ...schema_extensions.v2.assets.fields import (
     XFormLinkField,
     XLSLinkField,
 )
+from ...schema_extensions.v2.assets.schema import PROJECT_OWNERSHIP_SCHEMA
 from ...utils.permissions import is_user_anonymous
 from .asset_export_settings import AssetExportSettingsSerializer
 from .asset_file import AssetFileSerializer
@@ -235,7 +235,7 @@ class AssetBulkActionsSerializer(serializers.Serializer):
             return
 
         user_filter = [self.__user]
-        if self.__user.organization.is_admin(self.__user):
+        if self.__user.organization.is_admin_only(self.__user):
             user_filter.append(self.__user.organization.owner_user_object)
 
         if not delete_request:
@@ -543,7 +543,13 @@ class AssetSerializer(serializers.HyperlinkedModelSerializer):
             'last_modified_by',
             'created_by',
         )
-        read_only_fields = ('last_modified_by', 'created_by', 'uid')
+        read_only_fields = (
+            'last_modified_by',
+            'created_by',
+            'uid',
+            'date_created',
+            'date_modified',
+        )
         extra_kwargs = {
             'parent': {
                 'lookup_field': 'uid',
@@ -901,6 +907,7 @@ class AssetSerializer(serializers.HyperlinkedModelSerializer):
             filtered, many=True, context=context
         ).data
 
+    @extend_schema_field(PROJECT_OWNERSHIP_SCHEMA)
     def get_project_ownership(self, asset) -> Optional[dict]:
         if not (transfer := asset.transfers.order_by('-date_created').first()):
             return
@@ -1019,7 +1026,7 @@ class AssetSerializer(serializers.HyperlinkedModelSerializer):
                 'organization', asset.owner.organization
             )
 
-        if organization.get_user_role(request.user) == ORG_ADMIN_ROLE:
+        if organization.is_admin_only(get_database_user(request.user)):
             access_types.extend(['shared', 'org-admin'])
             access_types = list(set(access_types))
 

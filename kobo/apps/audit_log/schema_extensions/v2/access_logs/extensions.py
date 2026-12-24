@@ -10,7 +10,7 @@ from kpi.schema_extensions.v2.generic.schema import (
 # This drf-extension made for the metadata field of AccessLog targets the external class
 # and tells it what it should return when generating the schema.
 class AccessLogMetadataFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kobo.apps.audit_log.schema_extensions.v2.access_logs.fields.AccessLogMetadataField'  # noqa
+    target_class = 'kobo.apps.audit_log.schema_extensions.v2.access_logs.fields.AccessLogMetadataField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return build_object_type(
@@ -26,7 +26,7 @@ class AccessLogMetadataFieldExtension(OpenApiSerializerFieldExtension):
 
 
 class AccessLogUserFieldExtension(OpenApiSerializerFieldExtension):
-    target_class = 'kobo.apps.audit_log.schema_extensions.v2.access_logs.fields.AccessLogUserURLField'  # noqa
+    target_class = 'kobo.apps.audit_log.schema_extensions.v2.access_logs.fields.AccessLogUserURLField'  # noqa: E501
 
     def map_serializer_field(self, auto_schema, direction):
         return USER_URL_SCHEMA

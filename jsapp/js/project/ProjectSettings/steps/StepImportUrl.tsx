@@ -1,12 +1,12 @@
+import { Stack } from '@mantine/core'
 import React from 'react'
+import Button from '#/components/common/ButtonNew'
 import TextInput from '#/components/common/TextInput'
-import Button from '#/components/common/button'
-import envStore from '#/envStore'
+import Alert from '#/components/common/alert'
+import { getSupportUrl } from '#/supportUrls'
 import styles from '../ProjectSettings.module.scss'
 import BackButton from '../components/BackButton'
 import type { StepName } from '../constants'
-
-const VIA_URL_SUPPORT_URL = 'xlsform_with_kobotoolbox.html#importing-an-xlsform-via-url'
 
 interface StepImportUrlProps {
   importUrl: string
@@ -18,6 +18,7 @@ interface StepImportUrlProps {
   onBack: () => void
   isBackDisabled: boolean
   modalStyle: string | null
+  importError: React.ReactNode
 }
 
 export default function StepImportUrl({
@@ -30,6 +31,7 @@ export default function StepImportUrl({
   onBack,
   isBackDisabled,
   modalStyle,
+  importError,
 }: StepImportUrlProps) {
   return (
     <form className={modalStyle || undefined}>
@@ -37,34 +39,37 @@ export default function StepImportUrl({
         {t('Enter a valid XLSForm URL in the field below.')}
         <br />
 
-        {envStore.isReady && envStore.data.support_url && (
-          <a href={envStore.data.support_url + VIA_URL_SUPPORT_URL} target='_blank'>
+        {getSupportUrl('importXlsformViaUrl') && (
+          <a href={getSupportUrl('importXlsformViaUrl')} target='_blank'>
             {t('Having issues? See this help article.')}
           </a>
         )}
       </div>
 
-      <div className={styles.input}>
-        <TextInput
-          type='url'
-          label={t('URL')}
-          placeholder='https://'
-          value={importUrl}
-          onChange={(evt) => onImportUrlChange(evt.currentTarget.value)}
-        />
-      </div>
+      <Stack gap='md'>
+        {importError && (
+          <Alert iconName='alert' type='error'>
+            {importError}
+          </Alert>
+        )}
+
+        <div className={styles.input}>
+          <TextInput
+            type='url'
+            label={t('URL')}
+            placeholder='https://'
+            value={importUrl}
+            onChange={(evt) => onImportUrlChange(evt.currentTarget.value)}
+          />
+        </div>
+      </Stack>
 
       <footer className={styles.modalFooter}>
         <BackButton previousStep={previousStep} isDisabled={isBackDisabled} onClick={onBack} />
 
-        <Button
-          type='primary'
-          size='l'
-          isSubmit
-          onClick={onImportFromURL}
-          isDisabled={!importUrlButtonEnabled}
-          label={importUrlButton}
-        />
+        <Button type='submit' size='lg' onClick={onImportFromURL} disabled={!importUrlButtonEnabled}>
+          {importUrlButton}
+        </Button>
       </footer>
     </form>
   )

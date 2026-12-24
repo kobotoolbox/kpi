@@ -8,6 +8,12 @@
   list-style: decimal;
 }
 
+// Same size as `AuthTitle`.
+.cardTitle :global h1 {
+  font-size: var(--mantine-h3-font-size);
+  line-height: var(--mantine-h3-line-height);
+}
+
 // Spacing around the block is the parent's job.
 .root > :last-child {
   margin-bottom: 0;

@@ -1,6 +1,7 @@
 import { Box, Divider, Paper } from '@mantine/core'
 import cx from 'classnames'
 import styles from './AuthCard.module.scss'
+import { AuthCardHasAsideContext } from './useAuthCardHasAside'
 
 export interface AuthCardProps {
   children: React.ReactNode
@@ -29,7 +30,7 @@ export default function AuthCard({ children, aside, brand }: AuthCardProps) {
       <Paper component='section' radius={20} p={0} bd='none' className={styles.card}>
         <Box className={styles.column}>
           {!aside && brand}
-          {children}
+          <AuthCardHasAsideContext.Provider value={Boolean(aside)}>{children}</AuthCardHasAsideContext.Provider>
         </Box>
 
         {aside && (

@@ -39,6 +39,7 @@ export const getEnvironmentRetrieveResponseMock = (
   usage_limit_enforcement: faker.datatype.boolean(),
   allow_self_account_deletion: faker.datatype.boolean(),
   project_history_log_lifespan: faker.number.int(),
+  audit_log_lifespan: faker.number.int(),
   sector_choices: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -74,6 +75,7 @@ export const getEnvironmentRetrieveResponseMock = (
     logo_url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     supporting_image_url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     supporting_text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    signup_closed_message: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   },
   project_metadata_fields: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),

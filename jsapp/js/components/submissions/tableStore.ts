@@ -1,91 +1,55 @@
-import { cloneDeep } from 'lodash-es'
-import { useSyncExternalStore } from 'react'
+import { MutationObserver, type QueryClient, useQueryClient } from '@tanstack/react-query'
+import { countPendingAssetSettingsSaves } from '#/api/countPendingAssetSettingsSaves'
 import type { BulkActionResponse } from '#/api/models/bulkActionResponse'
+import type { OrvalFetchError } from '#/api/onErrorDefaultHandler'
+import { queryClient as appQueryClient } from '#/api/queryClient'
 import {
-  DATA_TABLE_SETTINGS,
-  SUBMISSION_ACTIONS_ID,
-  VALIDATION_STATUS_ID_PROP,
-} from '#/components/submissions/tableConstants'
+  getMeAssetSettingsRetrieveQueryKey,
+  getMeAssetSettingsUpdateMutationOptions,
+  type meAssetSettingsRetrieveResponse,
+  useMeAssetSettingsRetrieve,
+} from '#/api/react-query/user-team-organization-usage'
+import { retryNetworkErrors } from '#/api/retryNetworkErrors'
+import { DATA_TABLE_SETTINGS, VALIDATION_STATUS_ID_PROP } from '#/components/submissions/tableConstants'
 import type { SortValues } from '#/components/submissions/tableConstants'
+import { getFrozenColumns, getHiddenColumns, getSortBy } from '#/components/submissions/tableSettingsUtils'
 import { getAllDataColumns } from '#/components/submissions/tableUtils'
-import type { AssetResponse, AssetTableSettings, SubmissionResponse, TableSortBySetting } from '#/dataInterface'
+import type { AssetResponse, AssetTableSettings, SubmissionResponse } from '#/dataInterface'
 import { getRouteAssetUid } from '#/router/routerUtils'
 import { recordEntries } from '#/utils'
 
-/** Prefix for the per-user `localStorage` key, see `useSafeUsernameStorageKey`. */
-export const TABLE_SETTINGS_STORAGE_KEY_PREFIX = 'kpiDataTableSettings'
+/** Data Table's `display_type` in `/me/asset-settings/`. */
+export const DATA_TABLE_DISPLAY_TYPE = 'data-table'
 
-/** One key per user holds the settings of every asset they've opened. */
-type TableSettingsByAsset = Record<string, AssetTableSettings>
-
-/** Same object every time, so `useSyncExternalStore` doesn't loop. */
-const EMPTY_SETTINGS: Readonly<AssetTableSettings> = Object.freeze({})
-
-function readStoredSettings(storageKey: string): TableSettingsByAsset {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(storageKey) || '{}')
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return parsed
-    }
-  } catch {
-    // Malformed JSON or storage being unavailable, so we start fresh.
-  }
-  return {}
+function selectTableSettings(response: meAssetSettingsRetrieveResponse | undefined): Readonly<AssetTableSettings> {
+  return response?.status === 200 || response?.status === 201 ? (response.data.settings as AssetTableSettings) : {}
 }
 
 /**
- * Keeps Data Table settings (sorting, hidden and frozen columns, etc.) in
- * `localStorage`, per user and per asset.
+ * Saves Data Table settings (sorting, hidden and frozen columns, etc.) per user and per asset, through
+ * `/me/asset-settings/`.
  *
  * NOTE: we assume this is used only on the table route, i.e. assetUid comes
  * from url.
  *
- * NOTE: nothing is persisted until `setStorageKey` is called (see
- * `DataTableWrapper`), only kept in memory.
- *
- * NOTE: React components should read settings with `useTableSettings`.
+ * NOTE: React components should read settings with `useTableSettingsQuery`.
  */
 class TableStore {
-  private storageKey: string | null = null
-  private settingsByAsset: TableSettingsByAsset = {}
-  /** Assets with changes that failed to persist, kept in memory only. */
-  private unsavedAssetUids = new Set<string>()
-  private listeners = new Set<() => void>()
+  private queryClient: QueryClient = appQueryClient
 
-  /** Returns a function that unsubscribes. */
-  subscribe = (listener: () => void) => {
-    this.listeners.add(listener)
-    return () => {
-      this.listeners.delete(listener)
-    }
+  /** Class components can't reach the provider's client, so `DataTableWrapper` passes it here. */
+  setQueryClient(queryClient: QueryClient) {
+    this.queryClient = queryClient
   }
 
-  private emit() {
-    this.listeners.forEach((listener) => listener())
-  }
-
-  /** Loads the settings stored under given key and persists future changes there. */
-  setStorageKey(storageKey: string) {
-    if (storageKey === this.storageKey) {
-      return
-    }
-    this.storageKey = storageKey
-    this.settingsByAsset = readStoredSettings(storageKey)
-    this.unsavedAssetUids.clear()
-    this.emit()
-  }
-
-  /** Like `getTableSettings`, but not a clone: same object until settings change. Don't mutate it. */
-  getTableSettingsSnapshot = (): Readonly<AssetTableSettings> => {
+  /** Settings of the asset from the current route. Don't mutate them. */
+  getTableSettings(): Readonly<AssetTableSettings> {
     const assetUid = getRouteAssetUid()
-    return (assetUid && this.settingsByAsset[assetUid]) || EMPTY_SETTINGS
-  }
-
-  /** Returns settings or empty object if no settings exist */
-  getTableSettings(): AssetTableSettings {
-    // Clone, as consumers mutate these arrays/objects in place (e.g. `table.tsx`
-    // prepends the frozen columns to the selected columns).
-    return cloneDeep(this.getTableSettingsSnapshot())
+    return selectTableSettings(
+      assetUid
+        ? this.queryClient.getQueryData(getMeAssetSettingsRetrieveQueryKey(assetUid, DATA_TABLE_DISPLAY_TYPE))
+        : undefined,
+    )
   }
 
   /**
@@ -99,32 +63,19 @@ class TableStore {
       return
     }
 
-    // Other tabs may have saved other assets since we loaded, so pick these up
-    // to avoid overwriting them. Unsaved changes still win.
-    if (this.storageKey) {
-      const unsavedSettings = Object.fromEntries(
-        [...this.unsavedAssetUids].map((uid) => [uid, this.settingsByAsset[uid]]),
-      )
-      this.settingsByAsset = { ...this.settingsByAsset, ...readStoredSettings(this.storageKey), ...unsavedSettings }
-    }
-
-    const mergedSettings = { ...this.settingsByAsset[assetUid], ...newTableSettings }
+    const mergedSettings = { ...this.getTableSettings(), ...newTableSettings }
     // `null` and `[]` mean "use default", so there's no point storing them.
-    this.settingsByAsset[assetUid] = Object.fromEntries(
+    const settings = Object.fromEntries(
       recordEntries(mergedSettings).filter(([, value]) => value !== null && !(Array.isArray(value) && !value.length)),
-    ) as AssetTableSettings
+    )
 
-    if (this.storageKey) {
-      try {
-        localStorage.setItem(this.storageKey, JSON.stringify(this.settingsByAsset))
-        this.unsavedAssetUids.clear()
-      } catch {
-        // Storage is full or disabled. Settings still work until page reload.
-        this.unsavedAssetUids.add(assetUid)
-      }
-    }
-
-    this.emit()
+    const mutation = new MutationObserver(this.queryClient, getMeAssetSettingsUpdateMutationOptions())
+    mutation
+      .mutate({ uidAsset: assetUid, displayType: DATA_TABLE_DISPLAY_TYPE, data: { settings } })
+      // `onErrorDefaultHandler` already told the user.
+      .catch(() => {})
+      // Nothing unsubscribes from it, so this lets the cache drop the mutation.
+      .finally(() => mutation.reset())
   }
 
   /** Returns a list of columns that user can hide */
@@ -137,94 +88,21 @@ class TableStore {
     return columns
   }
 
-  /** No copy, as Data Table checks it for every column. Don't mutate it. */
-  private readHiddenColumns(): readonly string[] {
-    const hiddenColumns = this.getTableSettingsSnapshot()[DATA_TABLE_SETTINGS.HIDDEN_COLUMNS]
-    return Array.isArray(hiddenColumns) ? hiddenColumns : []
-  }
-
-  /** No copy, as Data Table checks it for every column. Don't mutate it. */
-  private readFrozenColumns(): readonly string[] {
-    const frozenColumns = this.getTableSettingsSnapshot()[DATA_TABLE_SETTINGS.FROZEN_COLUMN]
-    // Old settings keep a single column id as a string.
-    if (typeof frozenColumns === 'string') {
-      return [frozenColumns]
-    }
-    return Array.isArray(frozenColumns) ? frozenColumns : []
-  }
-
-  /** We store hidden columns, not visible ones, so new form questions show up by default. */
+  /** A copy, so callers can edit it. */
   getHiddenColumns(): string[] {
-    return [...this.readHiddenColumns()]
-  }
-
-  /** Returns ids of frozen columns, in the order they were frozen. */
-  getFrozenColumns(): string[] {
-    return [...this.readFrozenColumns()]
-  }
-
-  isFieldVisible(fieldId: string) {
-    // frozen column is never hidden
-    if (this.isFieldFrozen(fieldId)) {
-      return true
-    }
-
-    // submission actions is never hidden
-    if (fieldId === SUBMISSION_ACTIONS_ID) {
-      return true
-    }
-
-    return !this.readHiddenColumns().includes(fieldId)
-  }
-
-  isFieldFrozen(fieldId: string) {
-    return this.readFrozenColumns().includes(fieldId)
+    return [...getHiddenColumns(this.getTableSettings())]
   }
 
   /** Freezes or unfreezes given column, leaving other frozen columns as they are. */
   setFrozenColumn(fieldId: string, isFrozen: boolean) {
-    const otherColumns = this.getFrozenColumns().filter((id) => id !== fieldId)
+    const otherColumns = getFrozenColumns(this.getTableSettings()).filter((id) => id !== fieldId)
     const newFrozenColumns = isFrozen ? [...otherColumns, fieldId] : otherColumns
     this.saveTableSettings({ [DATA_TABLE_SETTINGS.FROZEN_COLUMN]: newFrozenColumns })
   }
 
-  /**
-   * Returns `null` for no option, or one of SortValues
-   */
-  getFieldSortValue(fieldId: string): SortValues | null {
-    const sortBy = this.getSortBy()
-    if (sortBy === null) {
-      return null
-    }
-
-    if (sortBy?.fieldId === fieldId) {
-      return sortBy.value
-    }
-
-    return null
-  }
-
   setSortBy(fieldId: string, sortValue: SortValues | null) {
-    let newSortBy = null
-    if (sortValue !== null) {
-      newSortBy = {
-        fieldId: fieldId,
-        value: sortValue,
-      }
-    }
-
-    const settingsObj: AssetTableSettings = {}
-    settingsObj[DATA_TABLE_SETTINGS.SORT_BY] = newSortBy
-    this.saveTableSettings(settingsObj)
-  }
-
-  getSortBy(): TableSortBySetting | null {
-    let sortBy = null
-    const tableSettings = this.getTableSettings()
-    if (typeof tableSettings[DATA_TABLE_SETTINGS.SORT_BY] !== 'undefined') {
-      sortBy = tableSettings[DATA_TABLE_SETTINGS.SORT_BY]
-    }
-    return sortBy || null
+    const newSortBy = sortValue === null ? null : { fieldId, value: sortValue }
+    this.saveTableSettings({ [DATA_TABLE_SETTINGS.SORT_BY]: newSortBy })
   }
 
   showAllFields() {
@@ -236,50 +114,20 @@ class TableStore {
   }
 
   setHiddenColumns(hiddenColumns: string[]) {
+    const tableSettings = this.getTableSettings()
     const settingsObj: AssetTableSettings = {
       [DATA_TABLE_SETTINGS.HIDDEN_COLUMNS]: hiddenColumns,
       // Hidden columns can't stay frozen, so we unfreeze them.
-      [DATA_TABLE_SETTINGS.FROZEN_COLUMN]: this.getFrozenColumns().filter((id) => !hiddenColumns.includes(id)),
+      [DATA_TABLE_SETTINGS.FROZEN_COLUMN]: getFrozenColumns(tableSettings).filter((id) => !hiddenColumns.includes(id)),
     }
 
     // Data can't stay sorted by a hidden column.
-    const sortBy = this.getSortBy()
+    const sortBy = getSortBy(tableSettings)
     if (sortBy && hiddenColumns.includes(sortBy.fieldId)) {
       settingsObj[DATA_TABLE_SETTINGS.SORT_BY] = null
     }
 
     this.saveTableSettings(settingsObj)
-  }
-
-  getShowGroupName() {
-    let showGroupName
-    const tableSettings = this.getTableSettings()
-    if (typeof tableSettings[DATA_TABLE_SETTINGS.SHOW_GROUP] !== 'undefined') {
-      showGroupName = tableSettings[DATA_TABLE_SETTINGS.SHOW_GROUP]
-    } else {
-      showGroupName = true
-    }
-    return showGroupName
-  }
-
-  getTranslationIndex() {
-    let translationIndex = 0
-    const tableSettings = this.getTableSettings()
-    if (typeof tableSettings[DATA_TABLE_SETTINGS.TRANSLATION] !== 'undefined') {
-      translationIndex = tableSettings[DATA_TABLE_SETTINGS.TRANSLATION] || 0
-    }
-    return translationIndex
-  }
-
-  getShowHXLTags() {
-    let showHXLTags
-    const tableSettings = this.getTableSettings()
-    if (typeof tableSettings[DATA_TABLE_SETTINGS.SHOW_HXL] !== 'undefined') {
-      showHXLTags = tableSettings[DATA_TABLE_SETTINGS.SHOW_HXL]
-    } else {
-      showHXLTags = false
-    }
-    return showHXLTags
   }
 }
 
@@ -287,7 +135,20 @@ const tableStore = new TableStore()
 
 export default tableStore
 
-/** Settings of the asset from the current route, re-rendering on every change. */
-export function useTableSettings() {
-  return useSyncExternalStore(tableStore.subscribe, tableStore.getTableSettingsSnapshot)
+/** Settings of given asset, re-rendering on every change. */
+export function useTableSettingsQuery(assetUid: string) {
+  const queryClient = useQueryClient()
+  return useMeAssetSettingsRetrieve<Readonly<AssetTableSettings>, OrvalFetchError>(assetUid, DATA_TABLE_DISPLAY_TYPE, {
+    query: {
+      queryKey: getMeAssetSettingsRetrieveQueryKey(assetUid, DATA_TABLE_DISPLAY_TYPE),
+      select: selectTableSettings,
+      // A refetch during a save can bring back old settings for the next save to send. The last save refetches anyway.
+      staleTime: () =>
+        countPendingAssetSettingsSaves(queryClient, assetUid, DATA_TABLE_DISPLAY_TYPE) ? Number.POSITIVE_INFINITY : 0,
+      // So a server error shows right away, not after all the retries.
+      retry: retryNetworkErrors,
+      // `DataTableWrapper` shows the error instead of the table.
+      throwOnError: () => false,
+    },
+  })
 }

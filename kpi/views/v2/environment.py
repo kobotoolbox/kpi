@@ -65,7 +65,7 @@ class EnvironmentView(APIView):
     ]
 
     OTHER_CONFIGS = [
-        'PROJECT_HISTORY_LOG_LIFESPAN',
+        'AUDIT_LOG_LIFESPAN',
     ]
 
     versioning_class = APIV2Versioning
@@ -99,6 +99,7 @@ class EnvironmentView(APIView):
         data.update(self.process_auth_configs(request))
         data.update(self.process_other_configs(request))
         data.update(self.static_configs(request))
+        data.update(self.process_deprecated_configs())
         return Response(data)
 
     @classmethod
@@ -123,6 +124,10 @@ class EnvironmentView(APIView):
         data['country_choices'] = COUNTRIES
         data['interface_languages'] = settings.LANGUAGES
         return data
+
+    @staticmethod
+    def process_deprecated_configs():
+        return {'project_history_log_lifespan': settings.AUDIT_LOG_LIFESPAN}
 
     @staticmethod
     def process_extra_project_metadata_configs(request):
@@ -259,6 +264,9 @@ class EnvironmentView(APIView):
         # Localized for the request language, falling back to the untranslated
         # message; `None` when no administrator has written one
         supporting_text = I18nUtils.get_sitewide_message()
+        signup_closed_message = I18nUtils.get_sitewide_message(
+            slug='signup_closed_message'
+        )
 
         return {
             'auth_configuration': {
@@ -277,6 +285,11 @@ class EnvironmentView(APIView):
                 ),
                 'supporting_text': (
                     markdownify(supporting_text) if supporting_text else ''
+                ),
+                'signup_closed_message': (
+                    markdownify(signup_closed_message)
+                    if signup_closed_message
+                    else None
                 ),
             }
         }

@@ -11,7 +11,7 @@ export const TableThemeKobo = Table.extend({
   vars: (theme) => {
     return {
       table: {
-        '--table-border-color': theme.colors.gray[7],
+        '--table-border-color': theme.colors.gray[1],
       },
     }
   },

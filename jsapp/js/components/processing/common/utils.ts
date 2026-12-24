@@ -14,6 +14,8 @@ import { ProcessingTab } from '#/components/processing/routes.utils'
 import { findAttachmentByQuestionXpath } from '#/components/submissions/submissionMediaUtils'
 import { QUESTION_TYPES } from '#/constants'
 import type { AnyRowTypeName } from '#/constants'
+import type { AssetResponse } from '#/dataInterface'
+import { getLangAsObject } from '#/utils'
 import type {
   DisplaysList,
   QualVersionItem,
@@ -48,6 +50,16 @@ export const isSupplementVersionAutomatic = (
   return 'status' in SupplementVersion._data
 }
 
+/** Every automatic transcription action ID the API knows (one per service, e.g. Google, Gemini). */
+export type AutomaticTranscriptionAction = Extract<ActionEnum, `automatic_${string}_transcription`>
+
+/**
+ * Checks if given action ID belongs to an automatic transcription service, whichever one it is.
+ */
+export const isAutomaticTranscriptionAction = (actionId: string): actionId is AutomaticTranscriptionAction => {
+  return /^automatic_.+_transcription$/.test(actionId)
+}
+
 /**
  * Sort function for TransxVersionItem objects by date created (newest first).
  *
@@ -63,10 +75,9 @@ export const TransxVersionSortFunction = (a: TransxVersionItem, b: TransxVersion
  * Returns all transcript versions (both manual and automatic) for given question
  */
 export const getAllTranscriptVersions = (supplementData: DataSupplementResponse, xpath: string) => {
-  return [
-    ...(supplementData[xpath]?.manual_transcription?._versions || []),
-    ...(supplementData[xpath]?.automatic_google_transcription?._versions || []),
-  ]
+  return getAllTranscriptsFromSupplementData(supplementData, xpath).flatMap<TranscriptVersionItem>(
+    (transcript) => transcript._versions,
+  )
 }
 
 /**
@@ -153,10 +164,26 @@ export const getManualTranscriptsFromSupplementData = (
 export const getAutomaticTranscriptsFromSupplementData = (
   supplementData: DataSupplementResponse,
   xpath: string,
-): Array<[string, SupplementalDataAutomaticTranscription]> => {
+): Array<[AutomaticTranscriptionAction, SupplementalDataAutomaticTranscription]> => {
   return Object.entries(supplementData[xpath] || {}).filter(([key, _value]) =>
-    key.match(/^automatic_.+_transcription$/),
-  ) as Array<[string, SupplementalDataAutomaticTranscription]>
+    isAutomaticTranscriptionAction(key),
+  ) as Array<[AutomaticTranscriptionAction, SupplementalDataAutomaticTranscription]>
+}
+
+/**
+ * Finds which automatic transcription service made given version. Accepting or deleting an automatic transcript has to
+ * be sent to that same service's action.
+ *
+ * @returns The action ID, or undefined if the version is not an automatic transcript of this field
+ */
+export const getAutomaticTranscriptionActionForVersion = (
+  supplementData: DataSupplementResponse,
+  xpath: string,
+  transcriptVersion: TranscriptVersionItem,
+): AutomaticTranscriptionAction | undefined => {
+  return getAutomaticTranscriptsFromSupplementData(supplementData, xpath).find(([, transcript]) =>
+    transcript._versions.some((version) => version._uuid === transcriptVersion._uuid),
+  )?.[0]
 }
 
 /**
@@ -353,6 +380,60 @@ export const getAllTranslationsFromSupplementData = (
   })
 
   return latestVersions
+}
+
+/**
+ * The `source_language` property of a translation request. The back end requires it to translate a text response and
+ * rejects it for any other question, so it's left out when there's no source language (i.e. for a transcript).
+ */
+export const getTranslationSourcePayload = (
+  sourceLanguage: LanguageCode | null | undefined,
+): { source_language?: LanguageCode } => (sourceLanguage ? { source_language: sourceLanguage } : {})
+
+/**
+ * The source language of the most recent translation that has one, i.e. one of a text response. The latest wins, so a
+ * source corrected on a later translation replaces the earlier one.
+ */
+export const getSavedSourceLanguage = (
+  translationVersions: Array<{ _dateCreated: string; _data: { source_language?: LanguageCode } }>,
+): LanguageCode | undefined =>
+  // These are ISO-8601 strings, so comparing them as strings gives chronological order
+  [...translationVersions]
+    .sort((a, b) => (a._dateCreated < b._dateCreated ? 1 : -1))
+    .find((version) => version._data.source_language)?._data.source_language
+
+/** The source language for a text response's translation when none was picked and the form's language is unknown. */
+const DEFAULT_TEXT_SOURCE_LANGUAGE: LanguageCode = 'en'
+
+/**
+ * The code of the form's default language: the `default_language` setting, or else the first of the form's languages,
+ * which is the default one. A text response is usually written in it, so it's a good first guess for its source
+ * language. Only names with a code, e.g. "English (en)", can be mapped; a code with a region, e.g. "es-MX", gives its
+ * base language. An unnamed default language gives nothing, rather than one of the form's other languages.
+ */
+export const getFormLanguageCode = (asset: AssetResponse): LanguageCode | undefined => {
+  const formLanguage = asset.content?.settings?.default_language || asset.summary?.languages?.[0]
+  return formLanguage ? getLangAsObject(formLanguage)?.code.split('-')[0] : undefined
+}
+
+/**
+ * The source language to save an edit of a text response's translation with. The back end requires one, but
+ * translations made before it was asked have none, so they get the best guess: the source of the response's other
+ * translations, the form's language, or else English. A guess that is the translation's own language is skipped, since
+ * the back end rejects it; `null` when every guess is.
+ */
+export const getEditSourceLanguage = (
+  translationVersion: TranslationVersionItem,
+  translationVersions: Parameters<typeof getSavedSourceLanguage>[0],
+  asset: AssetResponse,
+): LanguageCode | null => {
+  const guesses = [
+    translationVersion._data.source_language,
+    getSavedSourceLanguage(translationVersions),
+    getFormLanguageCode(asset),
+    DEFAULT_TEXT_SOURCE_LANGUAGE,
+  ]
+  return guesses.find((code) => code && code !== translationVersion._data.language) ?? null
 }
 
 // Question type support

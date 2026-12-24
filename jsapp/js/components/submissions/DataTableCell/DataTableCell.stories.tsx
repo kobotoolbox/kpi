@@ -2,10 +2,16 @@ import { Box } from '@mantine/core'
 import { ModalsProvider } from '@mantine/modals'
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+import {
+  getAssetsAttachmentsAudioDurationCreateMockHandler,
+  getAssetsAttachmentsDestroyMockHandler,
+} from '#/api/react-query/survey-data/msw'
 import { QuestionTypeName, SUPPLEMENTAL_DETAILS_PROP } from '#/constants'
-import type { SubmissionAttachment, SubmissionResponse, SurveyChoice, SurveyRow } from '#/dataInterface'
+import type { AssetResponse, SubmissionAttachment, SubmissionResponse, SurveyChoice, SurveyRow } from '#/dataInterface'
 import assetDataFactory from '#/endpoints/assetData.factory'
 import { KOBO_MODAL_SHARED_PROPS } from '#/theme/kobo/Modal'
+import { AudioDurationsProvider } from '../AudioDurationsContext'
 import {
   simpleSurvey,
   simpleSurveyAsset,
@@ -131,6 +137,11 @@ const audioSubmission = buildMediaSubmission(
   TINY_AUDIO_DATA_URI,
   'attachment-audio-1',
 )
+
+const audioDurationMockHandler = getAssetsAttachmentsAudioDurationCreateMockHandler({
+  attachments: [{ uid: 'attachment-audio-1', seconds: 232 }],
+  total: 232,
+})
 
 const videoSubmission = buildMediaSubmission(
   'Video_question',
@@ -323,6 +334,55 @@ export const AudioAttachment: Story = {
     showGroupName: false,
     translationIndex: 0,
     submissionCount: 2,
+  },
+  // The table wraps cells in this provider, which is where the length comes from.
+  decorators: [
+    (Story) => (
+      <AudioDurationsProvider
+        assetUid={simpleSurveyAsset.uid}
+        submissions={[audioSubmission]}
+        visibleAudioXpaths={{ audioQuestion: ['Audio_question'], noQuestion: [] }}
+      >
+        <Story />
+      </AudioDurationsProvider>
+    ),
+  ],
+  parameters: {
+    msw: {
+      handlers: [audioDurationMockHandler],
+    },
+  },
+  // The length shows before anything is played.
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText('00:03:52')).toBeInTheDocument()
+  },
+}
+
+// The mock's permissions are random, so this grants delete. The audio row makes the confirmation say "audio recording".
+const audioAssetUserCanEdit = {
+  ...simpleSurveyAsset,
+  effective_permissions: [{ codename: 'change_submissions' }],
+  content: { ...simpleSurveyAsset.content, survey: [...simpleSurvey, audioQuestion] },
+} as AssetResponse
+
+export const AudioAttachmentDetails: Story = {
+  ...AudioAttachment,
+  args: { ...AudioAttachment.args, asset: audioAssetUserCanEdit },
+  parameters: {
+    msw: { handlers: [audioDurationMockHandler, getAssetsAttachmentsDestroyMockHandler()] },
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(document.body)
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'View details' }))
+    const details = await page.findByRole('dialog', { name: 'Audio question' })
+
+    await expect(within(details).getByRole('link', { name: 'Download' })).toHaveAttribute('href', TINY_AUDIO_DATA_URI)
+
+    await userEvent.click(within(details).getByRole('button', { name: 'Delete' }))
+    const confirm = await page.findByRole('dialog', { name: 'Delete audio recording' })
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() => expect(page.queryByRole('dialog')).not.toBeInTheDocument())
   },
 }
 

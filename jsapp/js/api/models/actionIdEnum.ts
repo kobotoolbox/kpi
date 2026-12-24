@@ -12,11 +12,13 @@
 
 /**
  * * `automatic_google_transcription` - automatic_google_transcription
+ * * `automatic_gemini_transcription` - automatic_gemini_transcription
  * * `automatic_google_translation` - automatic_google_translation
  */
 export type ActionIdEnum = (typeof ActionIdEnum)[keyof typeof ActionIdEnum]
 
 export const ActionIdEnum = {
   automatic_google_transcription: 'automatic_google_transcription',
+  automatic_gemini_transcription: 'automatic_gemini_transcription',
   automatic_google_translation: 'automatic_google_translation',
 } as const

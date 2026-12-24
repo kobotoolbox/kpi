@@ -6,76 +6,14 @@ from django.utils.translation import gettext_lazy as t
 
 from kobo.static_lists import USER_METADATA_DEFAULT_LABELS
 
-# Only these fields can be controlled by constance.config.USER_METADATA_FIELDS
-CONFIGURABLE_METADATA_FIELDS = (
-    'name',
-    'organization',
-    'organization_type',
-    'organization_website',
-    'gender',
-    'sector',
-    'country',
-    'newsletter_subscription',
-)
 
-# Everything a signup form can ask for beyond username, email and password.
-# The HTML and SSO forms can ask for all of them, but the headless API
-# form only asks for newsletter_subscription and terms_of_service
-SIGNUP_EXTRA_FIELD_NAMES = CONFIGURABLE_METADATA_FIELDS + ('terms_of_service',)
-
-
-def apply_user_metadata_config(form, field_names):
-    """
-    Remove or require `field_names` according to `USER_METADATA_FIELDS`, so each
-    server gets the signup fields its administrator asked for
-    """
-    from hub.utils.i18n import I18nUtils
-
-    desired_metadata_fields = {
-        field['name']: field for field in I18nUtils.get_metadata_fields('user')
-    }
-    for field_name in field_names:
-        if field_name not in form.fields:
-            continue
-
-        try:
-            desired_field = desired_metadata_fields[field_name]
-        except KeyError:
-            # This field is unwanted
-            form.fields.pop(field_name)
-            continue
-
-        field = form.fields[field_name]
-        # Part of 'skip logic' for organization fields
-        #     The 'Organization Type' dropdown hides 'Organization' and
-        # 'Organization Website' inputs if the user has selected
-        # 'I am not associated with an organization'. In that case the
-        # back end accepts omitted or blank values for organization and
-        # organization_website, even if they're 'required'.
-        #     Adding errors is easier than removing errors we don't want.
-        # So make these fields 'not required', remember we did, and add
-        # 'required' errors in the clean() function.
-        if (
-            desired_metadata_fields.get('organization_type')
-            and desired_field.get('required')
-            and field_name in ['organization', 'organization_website']
-        ):
-            # Potentially 'skippable' organization-related field
-            field.required = False
-            # Add a [data-required] attribute, used by
-            #   1. JS to replicate the 'required' appearance, and
-            #   2. clean() to remember these are conditionally required
-            field.widget.attrs.update({'data-required': True})
-        else:
-            # Any other field, require based on metadata
-            field.required = desired_field.get('required', False)
-        field.label = desired_field['label']
-
-
-def validate_email_domain(email, allow_managed_domains=False):
+def validate_email_domain(email, allow_managed_domains=False, allow_any_domain=False):
     """
     Apply KoboToolbox's email domain rules, raising ValidationError on rejection.
-    Shared so the HTML form and the API enforce the same policy.
+
+    `allow_any_domain` is for SSO providers with `open_signup`: it waives the
+    global allowed-domain list, which would otherwise require listing every
+    partner domain. The blacklist and SSO ownership rules still apply.
     """
     from .models import SocialAppManagedDomain
 
@@ -101,6 +39,9 @@ def validate_email_domain(email, allow_managed_domains=False):
         raise forms.ValidationError(
             constance.config.REGISTRATION_BLACKLIST_ERROR_MESSAGE
         )
+
+    if allow_any_domain:
+        return email
 
     allowed_domains = constance.config.REGISTRATION_ALLOWED_EMAIL_DOMAINS.strip()
     allowed_domain_list = [d.lower() for d in allowed_domains.split('\n')]
@@ -153,15 +94,23 @@ def provider_manages_email_domain(sociallogin, email):
     ).exists()
 
 
+def provider_allows_open_signup(sociallogin):
+    """Whether the SSO provider opted into signup for any email domain."""
+    app = getattr(getattr(sociallogin, 'provider', None), 'app', None)
+    if app is None:
+        return False
+    custom_data = getattr(app, 'custom_data', None)
+    return bool(custom_data and custom_data.open_signup)
+
+
 class SignupExtraFieldsForm(forms.Form):
     """
     The signup fields that must be collected while the account is created
 
-    allauth injects this as a base class of every signup form - the HTML page,
-    the SSO page and the headless API - via `ACCOUNT_SIGNUP_FORM_CLASS`, and
-    reads it when publishing the OpenAPI schema. The rest of the profile
-    metadata is gathered after login through `PATCH /me/`, so it lives on
-    `KoboSignupMixin` instead.
+    allauth injects this as a base class of both headless signup forms, the
+    password one and the SSO one, via `ACCOUNT_SIGNUP_FORM_CLASS`, and reads it
+    when publishing the OpenAPI schema. The rest of the profile metadata is
+    gathered after login through `PATCH /me/`.
 
     It sits in its own module because allauth resolves
     `ACCOUNT_SIGNUP_FORM_CLASS` while `allauth.account.forms` is still being
@@ -172,7 +121,7 @@ class SignupExtraFieldsForm(forms.Form):
     #       are saved to ExtraUserDetail, via django-allauth internals
     # SEE:
     #     - AccountAdapter (save_user) in kobo/apps/accounts/adapter.py
-    #     - https://docs.allauth.org/en/latest/account/advanced.html#creating-and-populating-user-instances    # noqa
+    #     - https://docs.allauth.org/en/latest/account/advanced.html#creating-and-populating-user-instances  # noqa: E501
     newsletter_subscription = forms.BooleanField(
         label=USER_METADATA_DEFAULT_LABELS['newsletter_subscription'],
         required=False,
@@ -194,6 +143,7 @@ class SignupExtraFieldsForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         from hub.models.sitewide_message import SitewideMessage
+        from hub.utils.i18n import I18nUtils
 
         super().__init__(*args, **kwargs)
 
@@ -218,7 +168,22 @@ class SignupExtraFieldsForm(forms.Form):
             .replace('##privacy_policy##', privacy_policy_link)
         )
 
-        apply_user_metadata_config(self, ['newsletter_subscription'])
+        # Each server asks for the newsletter only if `USER_METADATA_FIELDS` lists it
+        newsletter_config = next(
+            (
+                field
+                for field in I18nUtils.get_metadata_fields('user')
+                if field['name'] == 'newsletter_subscription'
+            ),
+            None,
+        )
+        if newsletter_config is None:
+            self.fields.pop('newsletter_subscription')
+        else:
+            self.fields['newsletter_subscription'].required = newsletter_config.get(
+                'required', False
+            )
+            self.fields['newsletter_subscription'].label = newsletter_config['label']
 
         if SitewideMessage.objects.filter(slug='terms_of_service').exists():
             self.fields['terms_of_service'].required = True
@@ -226,12 +191,6 @@ class SignupExtraFieldsForm(forms.Form):
             self.fields.pop('terms_of_service')
 
     def clean(self):
-        """
-        Only runs on the headless API, for both the password signup and the SSO
-        one. `KoboSignupMixin.clean()` sits above allauth's classes on the HTML
-        and SSO pages and skips this method, so these checks cannot run twice
-        there
-        """
         from allauth.account.adapter import get_adapter
         from django.contrib.auth import get_user_model
 
@@ -245,8 +204,7 @@ class SignupExtraFieldsForm(forms.Form):
                 self.add_error('email', e)
 
         # allauth validates the password without a user, so attribute-similarity
-        # rules never fire. Repeat the check with a stand-in user, as
-        # `SignupForm.clean()` does for the HTML page.
+        # rules never fire. Repeat the check with a stand-in user.
         password = self.cleaned_data.get('password')
         if password:
             dummy_user = get_user_model()()
@@ -280,6 +238,7 @@ class SignupExtraFieldsForm(forms.Form):
                 sociallogin is not None
                 and provider_manages_email_domain(sociallogin, email)
             ),
+            allow_any_domain=provider_allows_open_signup(sociallogin),
         )
 
         if not sociallogin:
@@ -287,8 +246,7 @@ class SignupExtraFieldsForm(forms.Form):
 
         # The address is only an initial value, so a caller can post anything:
         # without this, somebody could claim a colleague's address on the same
-        # domain. `SocialSignupForm` does the same for the HTML page. An empty
-        # initial means the provider gave no address to match
+        # domain. An empty initial means the provider gave no address to match
         sso_email = self.initial.get('email')
         if sso_email and email.lower() != sso_email.lower():
             raise forms.ValidationError(t('Email must match SSO server email'))

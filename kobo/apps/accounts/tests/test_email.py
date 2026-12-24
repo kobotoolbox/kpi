@@ -12,10 +12,15 @@ from model_bakery import baker
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
-from rest_framework.throttling import ScopedRateThrottle
 
 from kpi.tests.utils.fuzzy_int import FuzzyInt
-from .utils import clear_email_change_throttle, record_authentication
+from .utils import (
+    CONFIRM_EMAIL_ROUTE,
+    HEADLESS_VERIFY_EMAIL_URL,
+    clear_email_change_throttle,
+    get_emailed_key,
+    record_authentication,
+)
 
 
 @override_settings(ACCOUNT_RATE_LIMITS=False)
@@ -93,14 +98,13 @@ class AccountsEmailTestCase(APITestCase):
         )
         data = {'email': 'new@example.com'}
         res = self.client.post(self.url_list, data, format='json')
-        # Locate confirm URL in email with HMAC value
-        for line in mail.outbox[0].body.splitlines():
-            if 'confirm-email' in line:
-                confirm_url = line.split('testserver')[1].rsplit('/', 1)[0]
+        key = get_emailed_key(mail.outbox[0], CONFIRM_EMAIL_ROUTE)
         queries = FuzzyInt(15, 20)
         with self.assertNumQueries(queries):
-            res = self.client.post(confirm_url + '/')
-        self.assertEqual(res.status_code, 302)
+            res = self.client.post(
+                HEADLESS_VERIFY_EMAIL_URL, {'key': key}, format='json'
+            )
+        assert res.status_code == status.HTTP_200_OK
         self.assertTrue(
             self.user.emailaddress_set.filter(
                 email=data['email'], verified=True
@@ -119,7 +123,8 @@ class AccountsEmailTestCase(APITestCase):
 @ddt
 class EmailUpdateRestrictionTestCase(APITestCase):
     """
-    Test that only organization owners and admins can update their email.
+    Test that every organization role can update their email, unless it comes
+    from SSO.
     """
     def setUp(self):
         self.owner = baker.make(settings.AUTH_USER_MODEL)
@@ -166,18 +171,16 @@ class EmailUpdateRestrictionTestCase(APITestCase):
             self.admin.emailaddress_set.filter(email=data['email']).count(), 1
         )
 
-    def test_that_mmo_member_cannot_update_email(self):
+    def test_that_mmo_member_can_update_email(self):
         """
-        Test that the member of the organization cannot update their email
+        Test that the member of the organization can update their email
         """
         data = {'email': 'member@example.com'}
         self.client.force_login(self.member)
         record_authentication(self.client)
         res = self.client.post(self.url_list, data, format='json')
-        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(
-            self.member.emailaddress_set.filter(email=data['email']).count(), 0
-        )
+        assert res.status_code == status.HTTP_201_CREATED
+        assert self.member.emailaddress_set.filter(email=data['email']).count() == 1
 
     def test_that_non_mmo_user_can_update_email(self):
         """
@@ -425,24 +428,6 @@ class EmailChangeReauthenticationTestCase(APITestCase):
         self._use_token_auth()
         res = self._post()
         assert res.status_code != status.HTTP_400_BAD_REQUEST
-
-    def test_email_change_is_throttled(self):
-        """
-        `current_password` would otherwise be an unthrottled guessing oracle:
-        `ACCOUNT_RATE_LIMITS` is off and DRF sets no global default
-
-        The configured rate is patched rather than exercised, so the test does
-        not have to issue a hundred requests to prove the wiring works.
-        """
-        self._use_token_auth()
-        with patch.object(
-            ScopedRateThrottle, 'THROTTLE_RATES', {'email_change': '3/hour'}
-        ):
-            codes = [
-                self._post_with(current_password='wrong').status_code for _ in range(5)
-            ]
-        assert codes[:3] == [status.HTTP_400_BAD_REQUEST] * 3, codes
-        assert codes[3:] == [status.HTTP_429_TOO_MANY_REQUESTS] * 2, codes
 
     def test_invalid_password_or_email_does_not_burn_code(self):
         """

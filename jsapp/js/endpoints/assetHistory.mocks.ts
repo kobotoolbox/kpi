@@ -37,8 +37,8 @@ const createHistoryLog = (overrides: AssetHistoryLogOverrides = {}): ActivityLog
     user_uid: 'umBqhq3XSkkeNEzrFpCfTZ',
     username: 'john',
     action: AuditActions['update-content'],
+    // Not `baseLog.metadata`: it's random, and its `username` wins over `permissions.username`
     metadata: {
-      ...baseLog.metadata,
       source: 'Firefox (Mac OS X)',
       asset_uid: mockAssetUid,
       ip_address: '192.168.107.1',

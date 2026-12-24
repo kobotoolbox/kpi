@@ -8,27 +8,8 @@
  */
 
 import envStore from '#/envStore'
-import { PATHS, PROJECTS_ROUTES, ROUTES } from '#/router/routerConstants'
+import { PROJECTS_ROUTES, ROUTES } from '#/router/routerConstants'
 import profileStore from '#/stores/profile'
-
-/**
- * Returns login url with a `next` parameter - after logging in, the  app will
- * redirect to the next url.
- */
-export function getLoginUrl(): string {
-  let url = PATHS.LOGIN
-  const currentLoc = getCurrentPath()
-  if (currentLoc) {
-    const nextUrl = encodeURIComponent(`/#${currentLoc}`)
-    // add redirection after logging in to current page
-    url += `?next=${nextUrl}`
-  }
-  return url
-}
-
-export function redirectToLogin() {
-  window.location.replace(getLoginUrl())
-}
 
 /**
  * @deprecated `location.hash` is wonky during re-renders, it's safer to use router hooks
@@ -43,12 +24,6 @@ export function getCurrentPath(): string {
  * All functions in this section are deprecated — use React Router's `useLocation` hook
  * and compare `location.pathname` directly instead. See projectTopTabs for an example.
  */
-
-/** @deprecated Use React Router's `useLocation` hook instead; see projectTopTabs for the recommended pattern. */
-export function isRootRoute(): boolean {
-  // Cannot rely on `window.location.pathname` while hash router still in use
-  return getCurrentPath() === ROUTES.ROOT
-}
 
 /** @deprecated Use React Router's `useLocation` hook instead; see projectTopTabs for the recommended pattern. */
 export function isLibraryRoute(): boolean {

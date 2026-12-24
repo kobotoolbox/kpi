@@ -1,4 +1,4 @@
-import chai from 'chai'
+import * as chai from 'chai'
 import { type GateInput, getAnonymousGateDecision, getAuthGateDecision } from './authGate'
 import { ANONYMOUS_AUTH_STATUS, type AuthStatus, getAuthStatus } from './authStatus'
 
@@ -16,14 +16,12 @@ const gateInput = (overrides: Partial<GateInput> = {}): GateInput => ({
   authStatus: undefined,
   isAuthStatusLoading: false,
   isAuthStatusCheckFailed: false,
-  isLegacyLoggedIn: false,
   ...overrides,
 })
 
 describe('getAuthGateDecision', () => {
-  it('lets the session endpoint overrule `/me/`, which is the whole point of asking it', () => {
-    const input = gateInput({ authStatus: ANONYMOUS_AUTH_STATUS, isLegacyLoggedIn: true })
-    chai.expect(getAuthGateDecision(input)).to.equal('redirect')
+  it('turns a route down on the endpoint`s anonymous answer', () => {
+    chai.expect(getAuthGateDecision(gateInput({ authStatus: ANONYMOUS_AUTH_STATUS }))).to.equal('redirect')
   })
 
   it('allows a route on the endpoint`s word alone', () => {
@@ -35,22 +33,12 @@ describe('getAuthGateDecision', () => {
     chai.expect(getAuthGateDecision(gateInput({ authStatus: reauthenticationRequired }))).to.equal('allow')
   })
 
-  // The flag-off path, where the endpoint is never asked and `/me/` is the only answer there is.
-  it('allows a route on the legacy answer alone', () => {
-    chai.expect(getAuthGateDecision(gateInput({ isLegacyLoggedIn: true }))).to.equal('allow')
-  })
-
-  it('waits while the only source that might say yes has not answered', () => {
+  it('waits while the endpoint has not answered', () => {
     chai.expect(getAuthGateDecision(gateInput({ isAuthStatusLoading: true }))).to.equal('wait')
   })
 
   it('says the check failed rather than turning a route down over an unreachable endpoint', () => {
     chai.expect(getAuthGateDecision(gateInput({ isAuthStatusCheckFailed: true }))).to.equal('checkFailed')
-  })
-
-  it('allows a route on the legacy answer even when the endpoint could not be reached', () => {
-    const input = gateInput({ isAuthStatusCheckFailed: true, isLegacyLoggedIn: true })
-    chai.expect(getAuthGateDecision(input)).to.equal('allow')
   })
 
   it('turns a route down when nothing says there is a session and nothing is going to', () => {

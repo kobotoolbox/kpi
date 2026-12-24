@@ -1,3 +1,4 @@
+# flake8: noqa: E501
 from functools import partial
 from typing import Literal
 
@@ -122,22 +123,22 @@ class Organization(AbstractOrganization):
         return (
             Organization.objects.prefetch_related('djstripe_customers')
             .filter(
-                djstripe_customers__subscriptions__status__in=ACTIVE_STRIPE_STATUSES,
+                djstripe_customers__subscriptions__stripe_data__status__in=ACTIVE_STRIPE_STATUSES,  # noqa: E501
                 djstripe_customers__subscriber=self.id,
             )
-            .order_by('-djstripe_customers__subscriptions__start_date')
+            .order_by('-djstripe_customers__subscriptions__stripe_data__start_date')
             .values(
                 billing_cycle_anchor=F(
-                    'djstripe_customers__subscriptions__billing_cycle_anchor'
+                    'djstripe_customers__subscriptions__stripe_data__billing_cycle_anchor'  # noqa: E501
                 ),
                 current_period_start=F(
-                    'djstripe_customers__subscriptions__current_period_start'
+                    'djstripe_customers__subscriptions__stripe_data__current_period_start'  # noqa: E501
                 ),
                 current_period_end=F(
-                    'djstripe_customers__subscriptions__current_period_end'
+                    'djstripe_customers__subscriptions__stripe_data__current_period_end'
                 ),
                 recurring_interval=F(
-                    'djstripe_customers__subscriptions__items__price__recurring__interval'  # noqa: E501
+                    'djstripe_customers__subscriptions__items__price__stripe_data__recurring__interval'  # noqa: E501
                 ),
                 product_metadata=F(
                     'djstripe_customers__subscriptions__items__price__product__metadata'
@@ -253,9 +254,9 @@ class Organization(AbstractOrganization):
         return (
             Organization.objects.prefetch_related('djstripe_customers')
             .filter(
-                djstripe_customers__subscriptions__status__in=ACTIVE_STRIPE_STATUSES,
-                djstripe_customers__subscriptions__items__price__product__metadata__product_type='plan',  # noqa
-                djstripe_customers__subscriptions__items__price__product__metadata__mmo_enabled='true',  # noqa
+                djstripe_customers__subscriptions__stripe_data__status__in=ACTIVE_STRIPE_STATUSES,  # noqa: E501
+                djstripe_customers__subscriptions__items__price__product__metadata__product_type='plan',  # noqa: E501
+                djstripe_customers__subscriptions__items__price__product__metadata__mmo_enabled='true',  # noqa: E501
                 djstripe_customers__subscriber=self.id,
             )
             .exists()
@@ -263,9 +264,15 @@ class Organization(AbstractOrganization):
 
     @cache_for_request
     def is_admin_only(self, user: 'User') -> bool:
+        """
+        Not a pure role check: tells whether `user` holds the implicit org-admin
+        rights over org-owned assets, which exist only while the organization is
+        MMO. When the plan lapses, admins keep their role but lose this access
+        (DEV-3169).
+        """
 
         # Be aware: Owners are also Admins
-        return super().is_admin(user) and not self.is_owner(user)
+        return super().is_admin(user) and not self.is_owner(user) and self.is_mmo
 
     @cache_for_request
     def is_owner(self, user: 'User') -> bool:
@@ -298,7 +305,7 @@ class Organization(AbstractOrganization):
         )
         return OrgOwnershipTransferInvite.objects.filter(
             metadata__organization_id=str(self.id),
-            status=OrgOwnershipTransferInvite.Status.PENDING,
+            status__in=OrgOwnershipTransferInvite.ACTIVE_STATUSES,
         ).exists()
 
 
@@ -338,12 +345,13 @@ class OrganizationUser(AbstractOrganizationUser):
             customer = Customer.objects.get(subscriber=self.organization.id)
             subscriptions = Subscription.objects.filter(
                 customer=customer,
-                status__in=ACTIVE_STRIPE_STATUSES,
-            )
+                stripe_data__status__in=ACTIVE_STRIPE_STATUSES,
+            ).prefetch_related('items__price__product')
 
             unique_plans = set()
             for subscription in subscriptions:
-                unique_plans.add(str(subscription.plan))
+                for item in subscription.items.all():
+                    unique_plans.add(str(item.price))
 
             return list(unique_plans)
         except (Customer.DoesNotExist, Subscription.DoesNotExist):

@@ -10,4 +10,10 @@
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
 
-export type AssetFilesItemMetadata = { [key: string]: unknown }
+export type AssetFilesItemMetadata = {
+  hash?: string
+  filename?: string
+  mimetype?: string
+  redirect_url?: string
+  [key: string]: unknown
+}

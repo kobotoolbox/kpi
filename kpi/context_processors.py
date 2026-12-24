@@ -1,19 +1,7 @@
-# coding: utf-8
 import constance
-import markdown
 from django.conf import settings
-from django.urls import reverse
 
 from hub.models import ConfigurationFile
-from hub.utils.i18n import I18nUtils
-from kpi.utils.markdown import markdownify
-
-
-def custom_password_guidance_text(request):
-    if constance.config.ENABLE_CUSTOM_PASSWORD_GUIDANCE_TEXT:
-        help_text = I18nUtils.get_custom_password_help_text()
-        return {'custom_guidance_text': help_text}
-    return {}
 
 
 def external_service_tokens(request):
@@ -25,56 +13,10 @@ def external_service_tokens(request):
     return out
 
 
-def email(request):
-    out = {}
-    # 'kpi_protocol' used in the activation_email.txt template
-    out['kpi_protocol'] = request.META.get('wsgi.url_scheme', 'http')
-    return out
-
-
 def kobocat(request):
     return {
         'koboform_url': settings.KOBOFORM_URL,
     }
-
-def mfa(request):
-    def get_mfa_help_text():
-        return markdown.markdown(I18nUtils.get_mfa_help_text())
-
-    def get_mfa_enabled():
-        return ('true' if constance.config.MFA_ENABLED else 'false',)
-
-    return {
-        # Use (the strings) 'true' or 'false' to generate a true boolean if
-        # used in Javascript
-        'mfa_enabled': get_mfa_enabled,
-        # Allow markdown to emphasize part of the text and/or activate hyperlink
-        'mfa_help_text': get_mfa_help_text,
-    }
-
-
-def django_settings(request):
-    return {'stripe_enabled': settings.STRIPE_ENABLED}
-
-
-def sitewide_messages(request):
-    """
-    required in the context for any pages that need to display
-    custom text in django templates
-    """
-    if request.path_info == reverse('account_signup'):
-        context = {}
-        welcome_message = I18nUtils.get_sitewide_message()
-        if welcome_message is not None:
-            context['welcome_message'] = markdownify(welcome_message)
-        signup_closed_message = I18nUtils.get_sitewide_message(
-            slug='signup_closed_message'
-        )
-        if signup_closed_message is not None:
-            context['signup_closed_message'] = markdownify(signup_closed_message)
-        return context
-
-    return {}
 
 
 class CombinedConfig:

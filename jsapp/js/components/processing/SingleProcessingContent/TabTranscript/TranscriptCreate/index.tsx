@@ -6,6 +6,7 @@ import type { BulkActionResponse } from '#/api/models/bulkActionResponse'
 import type { DataResponse } from '#/api/models/dataResponse'
 import type { DataSupplementResponse } from '#/api/models/dataSupplementResponse'
 import type { LanguageCode } from '#/components/languages/languagesStore'
+import { userCan } from '#/components/permissions/utils'
 import { isConflictingOngoingJobForSubmission } from '#/components/processing/common/conflictingOngoingJob'
 import { getProcessingQuestionType } from '#/components/processing/common/questionType'
 import { CreateSteps } from '#/components/processing/common/types'
@@ -63,7 +64,15 @@ export default function TranscriptCreate({
     submissionUuid: getSubmissionRootUuid(submission),
   })
 
-  const attachment = getAttachmentForProcessing(questionXpath, submission)
+  // A string instead of an attachment means there is no file to process.
+  const attachmentOrError = getAttachmentForProcessing(questionXpath, submission)
+  const attachment = typeof attachmentOrError === 'string' ? undefined : attachmentOrError
+
+  const canStartAutomatic =
+    envStore.data.asr_mt_features_enabled &&
+    !!attachment &&
+    !attachment.is_deleted &&
+    userCan('change_submissions', asset)
 
   function goBackToLanguageStep() {
     // Clear the selected language when returning to the language selection step
@@ -87,15 +96,14 @@ export default function TranscriptCreate({
           onNext={(selectedStep: CreateSteps.Manual | CreateSteps.Automatic) => setStep(selectedStep)}
           onLimitExceeded={() => setIsLimitBlockModalOpen(true)}
           usageType={UsageLimitTypes.TRANSCRIPTION}
+          automaticServiceType='transcript'
           languageCode={languageCode}
           setLanguageCode={setLanguageCode}
           suggestedLanguages={getSuggestedLanguages(advancedFeatures)}
           titleOverride={languageSelectorTitle}
           singleManualButtonLabel={t('transcribe')}
           disableManual={hasConflictingOngoingJob}
-          disableAutomatic={
-            !envStore.data.asr_mt_features_enabled || typeof attachment === 'string' || !!attachment.is_deleted
-          }
+          disableAutomatic={!canStartAutomatic}
           showConflictingOngoingJobAlert={hasConflictingOngoingJob}
         />
       )}

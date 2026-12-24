@@ -84,24 +84,9 @@ bem.ReportView__headingMeta = makeBem(bem.ReportView, 'headingMeta')
 bem.ReportView__itemContent = makeBem(bem.ReportView, 'itemContent')
 bem.ReportView__chart = makeBem(bem.ReportView, 'chart')
 
-bem.GraphSettings = makeBem(null, 'graph-settings')
-bem.GraphSettings__colors = makeBem(bem.GraphSettings, 'colors')
-bem.GraphSettings__radio = makeBem(bem.GraphSettings, 'radio')
-
 bem.FormModal = makeBem(null, 'form-modal')
 bem.FormModal__form = makeBem(bem.FormModal, 'form', 'form')
 bem.FormModal__item = makeBem(bem.FormModal, 'item')
-
-bem.Modal = makeBem(null, 'modal')
-bem.Modal__backdrop = makeBem(bem.Modal, 'backdrop')
-bem.Modal__body = makeBem(bem.Modal, 'body')
-bem.Modal__content = makeBem(bem.Modal, 'content')
-bem.Modal__header = makeBem(bem.Modal, 'header', 'header')
-bem.Modal__title = makeBem(bem.Modal, 'title', 'h4')
-bem.Modal__subheader = makeBem(bem.Modal, 'subheader', 'header')
-bem.Modal__footer = makeBem(bem.Modal, 'footer', 'footer')
-bem.Modal__tabs = makeBem(bem.Modal, 'tabs')
-bem.Modal__hr = makeBem(bem.Modal, 'hr', 'hr')
 
 bem.LoginBox = makeBem(null, 'login-box')
 

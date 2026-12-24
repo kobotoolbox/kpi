@@ -1,19 +1,19 @@
 import React from 'react'
+import { getSupportUrl } from '#/supportUrls'
 
-import { Text } from '@mantine/core'
-import { Group } from '@mantine/core'
+import { Group, Text } from '@mantine/core'
 import Fuse from 'fuse.js'
 import { cloneDeep } from 'lodash-es'
 import autoBind from 'react-autobind'
 import { actions } from '#/actions'
 import { getFlatQuestionsList, getSurveyFlatPaths, renderQuestionTypeIcon } from '#/assetUtils'
 import bem from '#/bem'
+import ButtonNew from '#/components/common/ButtonNew'
 import SimpleTable from '#/components/common/SimpleTable'
 import TextInput from '#/components/common/TextInput'
 import Textarea from '#/components/common/Textarea'
 import Button from '#/components/common/button'
 import { FUSE_OPTIONS, QuestionTypeName } from '#/constants'
-import envStore from '#/envStore'
 import { recordKeys } from '#/utils'
 
 // we need a text to display when we need to say "this question has no answer"
@@ -22,7 +22,6 @@ const EMPTY_VALUE_LABEL = t('n/d')
 // different than "no override answer" (de facto `undefined`)
 const EMPTY_VALUE = null
 const MULTIPLE_VALUES_LABEL = t('Multiple responses')
-const HELP_ARTICLE_URL = 'editing_deleting_data.html'
 
 /** These types are not compatible with bulk editing. */
 const EXCLUDED_TYPES = [
@@ -38,7 +37,6 @@ const EXCLUDED_TYPES = [
  *
  * @prop {object} asset
  * @prop {object[]} data - submissions data (all user responses)
- * @prop {number} totalSubmissions - number of all submissions
  * @prop {string|number[]} selectedSubmissions - list of ids of submissions selected for bulk editing
  * @prop {function} onSelectedQuestionChange - called with the label of the question being edited, or `null` when
  * back on the questions list; the modal wrapper uses it to keep the title in sync with the displayed step
@@ -160,11 +158,7 @@ class BulkEditSubmissionsForm extends React.Component {
 
     questions = questions.filter((question) => {
       // let's hide rows that don't carry any submission data
-      if (
-        question.type === QuestionTypeName.calculate ||
-        question.type === QuestionTypeName.note ||
-        question.type === QuestionTypeName.hidden
-      ) {
+      if (question.type === QuestionTypeName.note || question.type === QuestionTypeName.hidden) {
         return false
       }
 
@@ -185,9 +179,10 @@ class BulkEditSubmissionsForm extends React.Component {
   }
 
   renderSupportUrlLink() {
-    if (envStore.isReady && envStore.data.support_url) {
+    const supportUrl = getSupportUrl('editingDeletingData')
+    if (supportUrl) {
       return (
-        <a href={envStore.data.support_url + HELP_ARTICLE_URL} target='_blank'>
+        <a href={supportUrl} target='_blank'>
           {t('help article')}
         </a>
       )
@@ -394,17 +389,12 @@ class BulkEditSubmissionsForm extends React.Component {
           />
         </bem.FormModal__item>
 
-        <bem.Modal__footer>
-          <Button
-            type='secondary'
-            size='l'
-            onClick={this.goBackToList.bind(this)}
-            label={t('Back')}
-            className='footer-back-button'
-          />
-
-          <Button type='primary' size='l' onClick={this.saveOverride.bind(this)} label={t('Save')} />
-        </bem.Modal__footer>
+        <Group justify='space-between'>
+          <ButtonNew variant='light' onClick={this.goBackToList.bind(this)}>
+            {t('Back')}
+          </ButtonNew>
+          <ButtonNew onClick={this.saveOverride.bind(this)}>{t('Save')}</ButtonNew>
+        </Group>
       </React.Fragment>
     )
   }

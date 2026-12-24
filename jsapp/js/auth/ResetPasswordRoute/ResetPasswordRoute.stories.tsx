@@ -5,7 +5,12 @@ import { reactRouterOutlet, reactRouterParameters, withRouter } from 'storybook-
 import { expect, userEvent, within } from 'storybook/test'
 import AuthContainer from '#/auth/AuthContainer/AuthContainer'
 import { type Canvas, field } from '#/auth/authStoryHelpers'
-import { PASSWORD_REQUEST_URL, passwordRequestErrorsMock } from '#/endpoints/allauth.mocks'
+import { getLoginRouteWithNext } from '#/auth/nextUrl'
+import {
+  PASSWORD_REQUEST_URL,
+  passwordRequestErrorsMock,
+  passwordRequestThrottledMock,
+} from '#/endpoints/allauth.mocks'
 import { makeEnvironmentMock } from '#/endpoints/environment.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import { AUTH_ROUTES, ROUTES } from '#/router/routerConstants'
@@ -61,7 +66,35 @@ type Story = StoryObj<typeof AuthContainer>
 
 const submit = (canvas: Canvas) => userEvent.click(canvas.getByRole('button', { name: 'Reset password' }))
 
-export const Default: Story = {}
+/** The form, with a way back to the login screen */
+export const Default: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    expect(await canvas.findByRole('link', { name: 'Go back' })).toHaveAttribute('href', AUTH_ROUTES.LOGIN)
+  },
+}
+
+/** Reached from a login that had somewhere to go: "Go back" keeps it. */
+export const GoBackKeepsNext: Story = {
+  parameters: {
+    reactRouter: reactRouterParameters({
+      location: { path: AUTH_ROUTES.RESET_PASSWORD, searchParams: { next: '/#/forms/aXyZ/summary' } },
+      routing: reactRouterOutlet(
+        { path: ROUTES.AUTH_ROOT },
+        { path: 'password/reset', element: <ResetPasswordRoute /> },
+      ),
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    expect(await canvas.findByRole('link', { name: 'Go back' })).toHaveAttribute(
+      'href',
+      getLoginRouteWithNext('/forms/aXyZ/summary'),
+    )
+  },
+}
 
 /** A taken request. The panel never names the address, so this form cannot be used to find who has an account. */
 export const EmailSent: Story = {
@@ -103,14 +136,13 @@ export const ClientValidation: Story = {
   },
 }
 
-/** Both kinds of rejection at once: one under the input, one in the banner above the form. */
+/** An error allauth ties to the email field, shown under the input. */
 export const ServerErrors: Story = {
   parameters: {
     msw: {
       handlers: storyHandlers({
         request: passwordRequestErrorsMock([
           { code: 'invalid', param: 'email', message: 'Enter a valid email address.' },
-          { code: 'throttled', message: 'Too many requests. Try again later.' },
         ]),
       }),
     },
@@ -122,8 +154,21 @@ export const ServerErrors: Story = {
     await submit(canvas)
 
     await canvas.findByText('Enter a valid email address.')
-    await canvas.findByText('Too many requests. Try again later.')
     // What was typed stays put, so a second attempt costs nothing.
+    expect(field(canvas, 'Email')).toHaveValue(EMAIL)
+  },
+}
+
+/** Rate limited. allauth's 429 has no message, so the banner shows our own copy. */
+export const Throttled: Story = {
+  parameters: { msw: { handlers: storyHandlers({ request: passwordRequestThrottledMock() }) } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await userEvent.type(field(canvas, 'Email'), EMAIL)
+    await submit(canvas)
+
+    await canvas.findByText('Too many attempts. Please wait a few minutes and try again.')
     expect(field(canvas, 'Email')).toHaveValue(EMAIL)
   },
 }

@@ -2,6 +2,13 @@ from http import HTTPStatus
 
 from allauth.account.models import EmailAddress
 from allauth.core.exceptions import ReauthenticationRequired
+from allauth.headless.account import response as headless_account_response
+from allauth.headless.account.views import (
+    RequestPasswordResetView as BaseHeadlessRequestPasswordResetView,
+)
+from allauth.headless.account.views import (
+    ResetPasswordView as BaseHeadlessResetPasswordView,
+)
 from allauth.headless.internal.restkit.response import ErrorResponse
 from allauth.headless.mfa.response import (
     RecoveryCodesNotFoundResponse,
@@ -32,7 +39,6 @@ from drf_spectacular.utils import (
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from kpi.permissions import IsAuthenticated
@@ -55,6 +61,11 @@ from .extend_schemas.api.v2.email.serializers import (
     EmailConfirmationRequestResponse,
     EmailReauthenticationRequiredResponse,
     EmailRequestPayload,
+)
+from .inputs import (
+    RequestPasswordResetInput,
+    ResetPasswordInput,
+    ResetPasswordKeyInput,
 )
 from .mfa.inputs import MfaAuthenticateInput, MfaReauthenticateInput
 from .mfa.utils import has_hashed_migrated_codes
@@ -169,18 +180,9 @@ class EmailAddressViewSet(
     serializer_class = EmailAddressSerializer
     permission_classes = (IsAuthenticated,)
     versioning_class = APIV2Versioning
-    throttle_scope = 'email_change'
 
     def get_queryset(self):
         return super().get_queryset().filter(user=self.request.user)
-
-    def get_throttles(self):
-        # The create action accepts `current_password`, so it must be throttled
-        # to prevent unbounded password-guessing attempts when account-level
-        # rate limiting is disabled and DRF has no global throttle configured
-        if self.action == 'create':
-            return [ScopedRateThrottle()]
-        return super().get_throttles()
 
     def create(self, request, *args, **kwargs):
         # Validate the email before re-authenticating: verifying a 2FA code spends
@@ -488,8 +490,7 @@ class HeadlessManageRecoveryCodesView(BaseHeadlessManageRecoveryCodesView):
 
 class HeadlessMfaAuthenticateView(BaseHeadlessMfaAuthenticateView):
     """
-    The 2FA step of the login, accepting legacy recovery codes like the
-    templated page does
+    The 2FA step of the login, also accepting legacy recovery codes
     """
 
     input_class = MfaAuthenticateInput
@@ -497,8 +498,27 @@ class HeadlessMfaAuthenticateView(BaseHeadlessMfaAuthenticateView):
 
 class HeadlessMfaReauthenticateView(BaseHeadlessMfaReauthenticateView):
     """
-    Re-authentication with a 2FA code, accepting legacy recovery codes like the
-    templated page does
+    Re-authentication with a 2FA code, also accepting legacy recovery codes
     """
 
     input_class = MfaReauthenticateInput
+
+
+class HeadlessRequestPasswordResetView(BaseHeadlessRequestPasswordResetView):
+    input_class = RequestPasswordResetInput
+
+
+class HeadlessResetPasswordView(BaseHeadlessResetPasswordView):
+    input_class = ResetPasswordInput
+
+    def get(self, request, *args, **kwargs):
+        if self.process:
+            return super().get(request, *args, **kwargs)
+        # allauth's `get()` checks a reset link with its own input class
+        key = request.headers.get('X-Password-Reset-Key', '')
+        key_input = ResetPasswordKeyInput({'key': key})
+        if not key_input.is_valid():
+            return ErrorResponse(request, input=key_input)
+        return headless_account_response.PasswordResetKeyResponse(
+            request, key_input.user
+        )

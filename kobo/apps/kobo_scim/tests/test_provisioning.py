@@ -5,7 +5,7 @@ from django.contrib.auth.models import AnonymousUser
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.test import RequestFactory, TestCase
-from django.test.utils import override_settings
+from django.test.utils import override_script_prefix, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -13,6 +13,9 @@ from rest_framework import status
 from kobo.apps.accounts.adapter import SocialAccountAdapter
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.kobo_scim.models import IdentityProvider
+
+# Where the sign-in screen asks allauth to come back after the provider
+CALLBACK_URL = 'http://testserver/#/auth/provider/signup'
 
 
 class ScimProvisioningTestCase(TestCase):
@@ -33,26 +36,7 @@ class ScimProvisioningTestCase(TestCase):
             is_active=True,
         )
         self.provisioning_url = reverse('api_v2:social-account-provisioning')
-        self.provisioning_html_url = reverse('socialaccount_provisioning')
-
-    def _build_login(
-        self, provider='keycloak', uid='incoming-uid', email='user@example.com'
-    ):
-        account = SocialAccount(provider=provider, uid=uid)
-        user = User(email=email, username='testuser')
-        provider_instance = self.adapter.get_provider(None, provider=provider)
-        sociallogin = SocialLogin(
-            user=user, account=account, provider=provider_instance
-        )
-        sociallogin.state['process'] = AuthProcess.LOGIN
-        return sociallogin
-
-    def _build_request(self):
-        request = RequestFactory().get('/')
-        request.user = AnonymousUser()
-        SessionMiddleware(lambda r: None).process_request(request)
-        request._messages = FallbackStorage(request)
-        return request
+        self.provisioning_page_url = reverse('socialaccount_provisioning')
 
     def test_first_time_login_with_scim_provider_redirects_to_provisioning(self):
         sociallogin = self._build_login()
@@ -63,11 +47,11 @@ class ScimProvisioningTestCase(TestCase):
 
         response = cm.exception.response
         self.assertEqual(response.status_code, status.HTTP_302_FOUND)
-        self.assertEqual(response.url, self.provisioning_html_url)
+        self.assertEqual(response.url, self.provisioning_page_url)
         self.assertIn('scim_pending_sociallogin', request.session)
         self.assertIn('scim_provisioning_start', request.session)
 
-    def test_first_time_login_with_existing_email_renders_error(self):
+    def test_first_time_login_with_existing_email_fails_on_the_frontend(self):
         User.objects.create_user(username='existing', email='user@example.com')
         sociallogin = self._build_login(email='user@example.com')
         request = self._build_request()
@@ -76,10 +60,11 @@ class ScimProvisioningTestCase(TestCase):
             self.adapter.pre_social_login(request, sociallogin)
 
         response = cm.exception.response
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-        self.assertIn(
-            'An account already exists with this email address.',
-            response.content.decode(),
+        assert response.status_code == status.HTTP_302_FOUND
+        # allauth adds the error as a real query string, ahead of the hash route
+        assert response.url == (
+            'http://testserver/?error=email_taken&error_process=login'
+            '#/auth/provider/signup'
         )
         self.assertNotIn('scim_pending_sociallogin', request.session)
         self.assertNotIn('scim_provisioning_start', request.session)
@@ -119,23 +104,16 @@ class ScimProvisioningTestCase(TestCase):
         request = self._build_request()
         self.assertFalse(self.adapter.is_open_for_signup(request, sociallogin))
 
-    def test_provisioning_html_view_renders_template_when_session_present(self):
-        sociallogin = self._build_login()
-        session = self.client.session
-        session['scim_pending_sociallogin'] = sociallogin.serialize()
-        session['scim_provisioning_start'] = timezone.now().timestamp()
-        session.save()
+    def test_provisioning_page_redirects_to_frontend(self):
+        response = self.client.get(self.provisioning_page_url)
+        assert response.status_code == status.HTTP_302_FOUND
+        assert response.url == '/#/auth/provider/provisioning'
 
-        response = self.client.get(self.provisioning_html_url)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertTemplateUsed(response, 'socialaccount/provisioning.html')
-        self.assertContains(response, 'js/socialaccount_provisioning.js')
-        self.assertContains(response, f'data-poll-url="{self.provisioning_url}"')
-
-    def test_provisioning_html_view_redirects_to_login_when_no_session(self):
-        response = self.client.get(self.provisioning_html_url)
-        self.assertEqual(response.status_code, status.HTTP_302_FOUND)
-        self.assertIn('/accounts/login/', response.url)
+    @override_script_prefix('/kpi/')
+    def test_provisioning_page_redirect_keeps_kpi_prefix(self):
+        response = self.client.get(self.provisioning_page_url)
+        assert response.status_code == status.HTTP_302_FOUND
+        assert response.url == '/kpi/#/auth/provider/provisioning'
 
     def test_provisioning_view_without_session_returns_expired(self):
         response = self.client.post(self.provisioning_url)
@@ -175,7 +153,8 @@ class ScimProvisioningTestCase(TestCase):
         data = response.json()
         self.assertTrue(data['ready'])
         self.assertFalse(data['expired'])
-        self.assertEqual(data['redirect_url'], '/')
+        assert data['redirect_url'] == CALLBACK_URL
+        assert data['verification_email'] is None
 
         # User is logged in to the session
         self.assertEqual(int(self.client.session['_auth_user_id']), cleo.pk)
@@ -185,9 +164,8 @@ class ScimProvisioningTestCase(TestCase):
         self.assertNotIn('scim_provisioning_start', self.client.session)
 
     @override_settings(SOCIALACCOUNT_EMAIL_VERIFICATION='mandatory')
-    def test_provisioning_w_mandatory_email_verification_goes_to_confirmation(self):
+    def test_provisioning_headless_w_mandatory_email_verification_returns_email(self):
         sociallogin = self._build_login(uid='cleo-uid', email='cleo@example.com')
-        # Simulate SCIM user creation (email unconfirmed)
         cleo = User.objects.create_user(username='cleo', email='cleo@example.com')
         SocialAccount.objects.create(user=cleo, provider='keycloak', uid='cleo-uid')
 
@@ -197,20 +175,13 @@ class ScimProvisioningTestCase(TestCase):
         session.save()
 
         response = self.client.post(self.provisioning_url)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        assert response.status_code == status.HTTP_200_OK
         data = response.json()
-        self.assertTrue(data['ready'])
-        self.assertFalse(data['expired'])
-        self.assertEqual(
-            data['redirect_url'], reverse('account_email_verification_sent')
-        )
-
-        # User is not logged in yet due to mandatory email verification
-        self.assertNotIn('_auth_user_id', self.client.session)
-
-        # Pending session is cleared
-        self.assertNotIn('scim_pending_sociallogin', self.client.session)
-        self.assertNotIn('scim_provisioning_start', self.client.session)
+        assert data['ready']
+        # Headless logins go back to the callback, even with verification pending
+        assert data['redirect_url'] == CALLBACK_URL
+        assert data['verification_email'] == 'cleo@example.com'
+        assert '_auth_user_id' not in self.client.session
 
     def test_provisioning_view_expired_clears_session(self):
         sociallogin = self._build_login()
@@ -230,3 +201,25 @@ class ScimProvisioningTestCase(TestCase):
         # Session data was cleared
         self.assertNotIn('scim_pending_sociallogin', self.client.session)
         self.assertNotIn('scim_provisioning_start', self.client.session)
+
+    def _build_login(
+        self, provider='keycloak', uid='incoming-uid', email='user@example.com'
+    ):
+        account = SocialAccount(provider=provider, uid=uid)
+        user = User(email=email, username='testuser')
+        provider_instance = self.adapter.get_provider(None, provider=provider)
+        sociallogin = SocialLogin(
+            user=user, account=account, provider=provider_instance
+        )
+        # What the sign-in screen's provider redirect leaves in the state
+        sociallogin.state.update(
+            {'process': AuthProcess.LOGIN, 'headless': True, 'next': CALLBACK_URL}
+        )
+        return sociallogin
+
+    def _build_request(self):
+        request = RequestFactory().get('/')
+        request.user = AnonymousUser()
+        SessionMiddleware(lambda r: None).process_request(request)
+        request._messages = FallbackStorage(request)
+        return request

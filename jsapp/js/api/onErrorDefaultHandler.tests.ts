@@ -6,7 +6,7 @@ jest.mock('#/utils', () => {
   return { notify: mockedNotify }
 })
 
-import chai from 'chai'
+import * as chai from 'chai'
 import { ServerError } from './ServerError'
 import { getFieldErrors, onErrorDefaultHandler } from './onErrorDefaultHandler'
 
@@ -38,6 +38,7 @@ describe('onErrorDefaultHandler', () => {
     chai.expect(mockedNotify.mock.calls.length).to.equal(1)
     chai.expect(mockedNotify.mock.calls[0][0]).to.equal('Invitation cannot be resent')
     chai.expect(mockedNotify.mock.calls[0][1]).to.equal('error')
+    chai.expect(mockedNotify.mock.calls[0][2]).to.deep.equal({ id: 'Invitation cannot be resent' })
   })
 
   // Regression guard for DEV-1218: stringifying a field-keyed body surfaced a bare "400 Bad Request". It used to fall
@@ -47,6 +48,7 @@ describe('onErrorDefaultHandler', () => {
 
     chai.expect(mockedNotify.mock.calls[0][0]).to.equal('status: Invitation cannot be resent')
     chai.expect(mockedNotify.mock.calls[0][0]).to.not.contain('400')
+    chai.expect(mockedNotify.mock.calls[0][2]).to.deep.equal({ id: 'status: Invitation cannot be resent' })
   })
 
   // Backend owns error content, and some endpoints answer a 5xx with copy meant for the user - `export_task.py` returns
@@ -80,6 +82,7 @@ describe('onErrorDefaultHandler', () => {
 
     chai.expect(mockedNotify.mock.calls[0][0]).to.equal('An error occurred')
     chai.expect(mockedNotify.mock.calls[0][0]).to.not.contain('500')
+    chai.expect(mockedNotify.mock.calls[0][2]).to.deep.equal({ id: 'An error occurred' })
     chai.expect(mockedNotify.mock.calls[0][3]).to.contain('500 Internal Server Error')
   })
 
@@ -87,6 +90,38 @@ describe('onErrorDefaultHandler', () => {
     handleAsMutation(new DOMException('The user aborted a request.', 'AbortError'))
 
     chai.expect(mockedNotify.mock.calls.length).to.equal(0)
+  })
+
+  it('same message gives the same id', () => {
+    handleAsMutation(makeServerError(500, 'Internal Server Error', { detail: 'An unexpected error occurred' }))
+    handleAsMutation(makeServerError(500, 'Internal Server Error', { detail: 'An unexpected error occurred' }))
+
+    const [first, second] = mockedNotify.mock.calls.map((call) => call[2]?.id)
+
+    chai.expect(first).to.be.a('string')
+    chai.expect(second).to.equal(first)
+  })
+
+  it('different messages give different ids', () => {
+    handleAsMutation(makeServerError(500, 'Internal Server Error', { detail: 'An unexpected error occurred' }))
+    handleAsMutation(
+      makeServerError(500, 'Internal Server Error', { detail: 'The server was unable to complete your request.' }),
+    )
+
+    const [first, second] = mockedNotify.mock.calls.map((call) => call[2]?.id)
+
+    chai.expect(first).to.be.a('string')
+    chai.expect(second).to.not.equal(first)
+  })
+
+  it.each([
+    ['a network failure', new TypeError('Failed to fetch'), 'Failed to fetch'],
+    ['a blocked permission', new DOMException('Denied', 'NotAllowedError'), 'Denied'],
+    ['an unrecognised DOMException', new DOMException('Blocked', 'SecurityError'), 'Blocked'],
+  ])('passes the message as id for %s', (_label, error, message) => {
+    handleAsMutation(error)
+
+    chai.expect(mockedNotify.mock.calls[0][2]).to.deep.equal({ id: message })
   })
 })
 

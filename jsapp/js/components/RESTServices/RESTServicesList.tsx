@@ -10,13 +10,11 @@ import KoboIcon from '#/components/common/KoboIcon'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import { openKoboConfirmModal } from '#/components/common/openKoboConfirmModal'
 import type { ExternalServiceHookResponse, PaginatedResponse } from '#/dataInterface'
-import envStore from '#/envStore'
 import { ROUTES } from '#/router/routerConstants'
+import { getSupportUrl } from '#/supportUrls'
 import { notify } from '#/utils'
 import { actions } from '../../actions'
 import { openRESTServicesModal } from './openRESTServicesModal'
-
-const REST_SERVICES_SUPPORT_URL = 'rest_services.html'
 
 interface RESTServicesListProps {
   assetUid: string
@@ -89,18 +87,11 @@ export default function RESTServicesList({ assetUid }: RESTServicesListProps) {
     })
   }
 
-  const getSupportUrl = () => {
-    if (envStore.isReady && envStore.data.support_url) {
-      return envStore.data.support_url + REST_SERVICES_SUPPORT_URL
-    }
-    return undefined
-  }
-
   if (isLoadingHooks) {
     return <LoadingSpinner />
   }
 
-  const supportUrl = getSupportUrl()
+  const supportUrl = getSupportUrl('restServices')
 
   const columns: Array<UniversalTableColumn<ExternalServiceHookResponse>> = [
     {
@@ -111,7 +102,7 @@ export default function RESTServicesList({ assetUid }: RESTServicesListProps) {
         <Anchor
           component={Link}
           to={ROUTES.FORM_REST_HOOK.replace(':uid', assetUid).replace(':hookUid', hook.uid)}
-          c={hook.active ? 'gray.2' : 'gray.4'}
+          c={hook.active ? 'gray.7' : 'gray.4'}
           underline='not-hover'
         >
           {hook.name}

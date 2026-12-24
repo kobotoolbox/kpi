@@ -2901,6 +2901,50 @@ paths:
         curl https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={"_submission_time": {"$gt": "2019-09-01T01:02:03"}}
         ```
 
+        ### Detect modified submissions
+        Each submission has a `_date_modified` timestamp, in the same format as
+        `_submission_time` (UTC, to the second, e.g. `2026-07-16T08:26:30+00:00`).
+        `_submission_time` is set when the submission is created and never changes.
+        `_date_modified` starts with the same value and is refreshed every time:
+
+        * the submission is edited (one at a time or in bulk);
+        * its validation status is changed or removed (one at a time or in bulk);
+        * an attachment is added to it or deleted from it.
+
+        Use it in `query` to retrieve only the submissions created or modified since a
+        previous request, instead of downloading all of them again:
+
+        ```shell
+        curl -X GET https://kf.kobotoolbox.org/api/v2/assets/{uid}/data/?query={"_date_modified": {"$gte": "2026-07-16T08:26:30%2B00:00"}}
+        ```
+
+        `_date_modified` tells that a submission has changed. It is not an exact
+        cursor: several changes can happen within the same second, and a change can
+        become visible shortly after its timestamp. To keep an external copy of the
+        data up to date:
+
+        1. Download all the submissions once, without `_date_modified` in `query`, and
+           keep the highest `_date_modified` received.
+        2. On each later run, request the submissions whose `_date_modified` is greater
+           than **or equal to** (`$gte`) that value minus a few minutes.
+        3. Insert or replace the submissions received using their `_id`, since some of
+           them were already received in the previous run. Keep the highest
+           `_date_modified` for the next run.
+
+        Please note that:
+
+        * Values are compared as text. Pass a value in `query` the way it is returned,
+          in UTC, not converted to another time zone. In a URL, its `+` must be encoded
+          as `%2B`, otherwise it is read as a space.
+        * Submissions which have not been modified since `_date_modified` was
+          introduced return their `_submission_time` as `_date_modified`, and are not
+          matched by a `query` on `_date_modified` until their next modification. This
+          is why the first download must not filter on it.
+        * Deleted submissions are not reported. To detect them, compare the `_id`s of
+          the external copy with the ones returned with `fields=["_id"]`.
+        * Changes to `_supplementalDetails` (e.g. transcripts and translations) do not
+          refresh `_date_modified`.
+
         ### About the GeoJSON format
         Requesting the `geojson` format returns a `FeatureCollection` where each
         submission is a `Feature`. If your form has multiple geographic questions,
@@ -4024,6 +4068,12 @@ paths:
         * Qualitative analysis (manual and automatic)
 
         The PATCH payload follows the same per-question structure as the GET response.
+
+        To translate a text question, also send the language the response is written
+        in with `source_language` (required), e.g.
+        `{"language": "en", "source_language": "es"}`. It must differ from `language`.
+        Other questions are translated from their accepted transcript, so this property
+        is rejected for them.
 
         To delete a submission supplement, you need to PATCH the submission supplement
         with the appropriate null or empty value.
@@ -8692,6 +8742,8 @@ paths:
         ```
 
         Results are order by `featured` first (descending order), then by their name.
+
+        The services of a language are ordered by `priority` (lower values first), then by name.
       parameters:
       - name: limit
         required: false
@@ -8747,6 +8799,8 @@ paths:
         ## Retrieve one language
 
         * `code` - is the unique identifier of a specific language
+
+        The services of a language are ordered by `priority` (lower values first), then by name.
       parameters:
       - in: path
         name: code
@@ -12176,7 +12230,18 @@ paths:
         {
             "ready": true,
             "expired": false,
-            "redirect_url": "/"
+            "redirect_url": "https://kf.kobotoolbox.org/#/auth/provider/signup",
+            "verification_email": null
+        }
+        ```
+
+        > Response 200 (Account Provisioned, Waiting on Email Verification)
+        ```json
+        {
+            "ready": true,
+            "expired": false,
+            "redirect_url": "https://kf.kobotoolbox.org/#/auth/provider/signup",
+            "verification_email": "user@example.com"
         }
         ```
 
@@ -13107,7 +13172,48 @@ paths:
         Active subscriptions
 
         `?q=subscriptions[]__status:active`
+
+        ## Ordering
+
+        `?ordering=<field>`, or `?ordering=-<field>` for descending order. Default: `username`.
+
+        - username
+        - email
+        - date_joined
+        - last_login
+        - service_usage__total_storage_bytes
+        - service_usage__total_submission_count__current_period
+        - service_usage__total_submission_count__cumulative
+        - service_usage__total_nlp_usage__asr_seconds_all_time
+        - service_usage__total_nlp_usage__mt_characters_all_time
+        - asset_count
+        - active_project_count
+
+        ## Pagination
+
+        **Cursor (default)**
+
+        Use the cursor to export every row: each page costs the same, however deep it is, and a refresh of the data in the middle of an export does not duplicate or skip rows.
+
+        1. Request the first page: `?limit=<page size>`
+        2. Follow the `next` URL of each response until it is `null`.
+
+        Rows come in `username` order. `cursor` cannot be used with `ordering`, `start`, `offset`, `page` or `page_size`: the response is then `400 Bad Request`. An invalid `cursor` returns `404 Not Found`. Filters (`q`) still apply.
+
+        **Offset**
+
+        `?start=<index>&limit=<page size>`
+
+        Any of `ordering`, `start`, `offset`, `page` or `page_size` switches to offset pagination. A deep `start` gets slower, since every row before it is read again.
       parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: 'Position of the page in cursor pagination, the default mode,
+          in `username` order: follow `next` instead of setting it. Cannot be used
+          with `ordering`, `start`, `offset`, `page` or `page_size`.'
+        schema:
+          type: string
       - name: limit
         required: false
         in: query
@@ -13155,6 +13261,17 @@ paths:
                   value:
                     detail: You do not have permission to perform this action.
                   summary: Access Denied
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotFound:
+                  value:
+                    detail: Not found.
+                  summary: Not Found
           description: ''
         '400':
           content:
@@ -13266,6 +13383,26 @@ paths:
                   value:
                     detail: Not found.
                   summary: Not Found
+          description: ''
+  /logout/:
+    post:
+      operationId: logout_create
+      description: |
+        ## Log out current user session
+
+        Log out the current user session and return a redirect URL if any was configured for the IdP used to log in.
+      tags:
+      - User / team / organization / usage
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
           description: ''
   /me/:
     get:
@@ -13399,6 +13536,153 @@ paths:
                     field_name:
                     - Error message
                   summary: Bad request
+          description: ''
+  /me/asset-settings/{uid_asset}/{display_type}/:
+    get:
+      operationId: me_asset_settings_retrieve
+      description: |
+        ## Retrieve frontend settings for current user. Create if none present.
+      parameters:
+      - in: path
+        name: display_type
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: uid_asset
+        schema:
+          type: string
+        required: true
+      tags:
+      - User / team / organization / usage
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAssetSettings'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotAuthenticated:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: Not authenticated
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotFound:
+                  value:
+                    detail: Not found.
+                  summary: Not Found
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAssetSettings'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidation'
+              examples:
+                BadRequest:
+                  value:
+                    field_name:
+                    - Error message
+                  summary: Bad request
+          description: ''
+    put:
+      operationId: me_asset_settings_update
+      description: |
+        ## Update frontend settings for current user. Create if none present.
+      parameters:
+      - in: path
+        name: display_type
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: uid_asset
+        schema:
+          type: string
+        required: true
+      tags:
+      - User / team / organization / usage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserAssetSettingsCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UserAssetSettingsCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UserAssetSettingsCreateRequest'
+        required: true
+      security:
+      - BasicAuth: []
+      - TokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAssetSettings'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotAuthenticated:
+                  value:
+                    detail: Authentication credentials were not provided.
+                  summary: Not authenticated
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                NotFound:
+                  value:
+                    detail: Not found.
+                  summary: Not Found
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidation'
+              examples:
+                BadRequest:
+                  value:
+                    field_name:
+                    - Error message
+                  summary: Bad request
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAssetSettings'
           description: ''
   /me/emails/:
     get:
@@ -13781,40 +14065,6 @@ paths:
                     detail: Not found.
                   summary: Not Found
           description: ''
-  /api/v2/allauth/browser/v1/config:
-    get:
-      summary: Get configuration
-      tags:
-      - Authentication (Allauth Headless)
-      description: |
-        There are many configuration options that alter the functionality
-        and behavior of django-allauth, some of which can also impact the
-        frontend. Therefore, relevant configuration options are exposed via
-        this endpoint. The data returned is not user/authentication
-        dependent. Hence, it suffices to only fetch this data once at boot
-        time of your application.
-      parameters: []
-      responses:
-        '200':
-          $ref: '#/components/responses/Configuration'
-      operationId: api_v2_allauth_browser_v1_config_get
-  /api/v2/allauth/app/v1/config:
-    get:
-      summary: Get configuration
-      tags:
-      - Authentication (Allauth Headless)
-      description: |
-        There are many configuration options that alter the functionality
-        and behavior of django-allauth, some of which can also impact the
-        frontend. Therefore, relevant configuration options are exposed via
-        this endpoint. The data returned is not user/authentication
-        dependent. Hence, it suffices to only fetch this data once at boot
-        time of your application.
-      parameters: []
-      responses:
-        '200':
-          $ref: '#/components/responses/Configuration'
-      operationId: api_v2_allauth_app_v1_config_get
   /api/v2/allauth/browser/v1/auth/login:
     post:
       tags:
@@ -13822,7 +14072,6 @@ paths:
       summary: Login
       description: |
         Login using a username-password or email-password combination.
-      parameters: []
       requestBody:
         $ref: '#/components/requestBodies/Login'
       responses:
@@ -13859,50 +14108,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConflictResponse'
       operationId: api_v2_allauth_browser_v1_auth_login_post
-  /api/v2/allauth/app/v1/auth/login:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Login
-      description: |
-        Login using a username-password or email-password combination.
-      parameters: []
-      requestBody:
-        $ref: '#/components/requestBodies/Login'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPassword'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmail'
-                password_mismatch:
-                  $ref: '#/components/examples/PasswordMismatch'
-        '401':
-          description: |
-            Not authenticated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                pending_email:
-                  $ref: '#/components/examples/UnauthenticatedPendingEmailVerification'
-                pending_2fa:
-                  $ref: '#/components/examples/UnauthenticatedPending2FA'
-        '409':
-          description: |
-            Conflict. For example, when logging in when a user is already logged in.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_login_post
   /api/v2/allauth/browser/v1/auth/signup:
     post:
       tags:
@@ -13913,7 +14118,6 @@ paths:
         required depends on the configuration of django-allauth. Additionally,
         if a custom signup form is used there may be other custom properties
         required.
-      parameters: []
       requestBody:
         $ref: '#/components/requestBodies/Signup'
       responses:
@@ -13954,57 +14158,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConflictResponse'
       operationId: api_v2_allauth_browser_v1_auth_signup_post
-  /api/v2/allauth/app/v1/auth/signup:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Signup
-      description: |
-        Whether or not `username`, `email`, `phone` or combination of those are
-        required depends on the configuration of django-allauth. Additionally,
-        if a custom signup form is used there may be other custom properties
-        required.
-      parameters: []
-      requestBody:
-        $ref: '#/components/requestBodies/Signup'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPassword'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmail'
-        '401':
-          description: |
-            Not authenticated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                pending_email:
-                  $ref: '#/components/examples/UnauthenticatedPendingEmailVerification'
-        '403':
-          description: |
-            Forbidden. For example, when signup is closed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForbiddenResponse'
-        '409':
-          description: |
-            Conflict. For example, when signing up while user is logged in.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_signup_post
   /api/v2/allauth/browser/v1/auth/email/verify:
     get:
       tags:
@@ -14078,237 +14231,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConflictResponse'
       operationId: api_v2_allauth_browser_v1_auth_email_verify_post
-  /api/v2/allauth/app/v1/auth/email/verify:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Get email verification information
-      description: |
-        Obtain email verification information, given the token that was sent to
-        the user by email.
-      parameters:
-      - $ref: '#/components/parameters/EmailVerificationKey'
-      responses:
-        '200':
-          $ref: '#/components/responses/EmailVerificationInfo'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmailVerificationKey'
-        '409':
-          description: |
-            Conflict. The email verification (by code) flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_email_verify_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Verify an email
-      description: |
-        Complete the email verification process. Depending on the configuration,
-        email addresses are either verified by opening a link that is sent to
-        their email address, or, by inputting a code that is sent. On the API,
-        both cases are handled identically. Meaning, the required key is either
-        the one from the link, or, the code itself.
-
-        Note that a status code of 401 does not imply failure. It indicates that
-        the email verification was successful, yet, the user is still not signed
-        in. For example, in case `ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION` is set to
-        `False`, a 401 is returned when verifying as part of login/signup.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/VerifyEmail'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmailVerificationKey'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '409':
-          description: |
-            Conflict. The email verification (by code) flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_email_verify_post
-  /api/v2/allauth/browser/v1/auth/email/verify/resend:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Resend email verification code
-      description: |
-        Requests a new email verification code.
-        Requires `ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_RESEND = True`.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '409':
-          description: |
-            Conflict. The email verification (by code) flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-      operationId: api_v2_allauth_browser_v1_auth_email_verify_resend_post
-  /api/v2/allauth/app/v1/auth/email/verify/resend:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Resend email verification code
-      description: |
-        Requests a new email verification code.
-        Requires `ACCOUNT_EMAIL_VERIFICATION_SUPPORTS_RESEND = True`.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '409':
-          description: |
-            Conflict. The email verification (by code) flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-      operationId: api_v2_allauth_app_v1_auth_email_verify_resend_post
-  /api/v2/allauth/browser/v1/auth/phone/verify:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Verify a phone number
-      description: |
-        Complete the phone number verification process. Note that a status code
-        of 401 does not imply failure. It merely indicates that the phone number
-        verification was successful, yet, the user is still not signed in.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/VerifyPhone'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '409':
-          description: |
-            Conflict. The phone verification flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_browser_v1_auth_phone_verify_post
-  /api/v2/allauth/app/v1/auth/phone/verify:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Verify a phone number
-      description: |
-        Complete the phone number verification process. Note that a status code
-        of 401 does not imply failure. It merely indicates that the phone number
-        verification was successful, yet, the user is still not signed in.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/VerifyPhone'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '409':
-          description: |
-            Conflict. The phone verification flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_phone_verify_post
-  /api/v2/allauth/browser/v1/auth/phone/verify/resend:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Resend phone number verification code
-      description: |
-        Requests a new phone number verification code.
-        Requires `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_RESEND = True`.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '409':
-          description: |
-            Conflict. The phone verification flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-      operationId: api_v2_allauth_browser_v1_auth_phone_verify_resend_post
-  /api/v2/allauth/app/v1/auth/phone/verify/resend:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Resend phone number verification code
-      description: |
-        Requests a new phone number verification code.
-        Requires `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_RESEND = True`.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '409':
-          description: |
-            Conflict. The phone verification flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-      operationId: api_v2_allauth_app_v1_auth_phone_verify_resend_post
   /api/v2/allauth/browser/v1/auth/reauthenticate:
     post:
       tags:
@@ -14338,35 +14260,6 @@ paths:
                 invalid_email:
                   $ref: '#/components/examples/IncorrectPassword'
       operationId: api_v2_allauth_browser_v1_auth_reauthenticate_post
-  /api/v2/allauth/app/v1/auth/reauthenticate:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Reauthenticate
-      description: |
-        In order to safeguard the account, some actions require the user to be
-        recently authenticated.  If you try to perform such an action without
-        having been recently authenticated, a `401` status is returned, listing
-        flows that can be performed to reauthenticate. One such flow is the flow
-        with ID `reauthenticate`, which allows for the user to input the
-        password. This is the endpoint related towards that flow.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/Reauthenticate'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPassword'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/IncorrectPassword'
-      operationId: api_v2_allauth_app_v1_auth_reauthenticate_post
   /api/v2/allauth/browser/v1/auth/password/request:
     post:
       summary: Request password
@@ -14384,7 +14277,6 @@ paths:
         receive a 200 on a successful password reset request.
       tags:
       - Authentication (Allauth Headless)
-      parameters: []
       requestBody:
         $ref: '#/components/requestBodies/RequestPassword'
       responses:
@@ -14403,42 +14295,6 @@ paths:
         '401':
           $ref: '#/components/responses/Authentication'
       operationId: api_v2_allauth_browser_v1_auth_password_request_post
-  /api/v2/allauth/app/v1/auth/password/request:
-    post:
-      summary: Request password
-      description: |
-        Initiates the password reset procedure. Depending on whether or not
-        `ACCOUNT_PASSWORD_RESET_BY_CODE_ENABLED` is `True`, the procedure is
-        either stateless or stateful.
-
-        In case codes are used, it is stateful, and a new
-        `password_reset_by_code` flow is started. In this case, on a successful
-        password reset request, you will receive a 401 indicating the pending
-        status of this flow.
-
-        In case password reset is configured to use (stateless) links, you will
-        receive a 200 on a successful password reset request.
-      tags:
-      - Authentication (Allauth Headless)
-      parameters: []
-      requestBody:
-        $ref: '#/components/requestBodies/RequestPassword'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmail'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_app_v1_auth_password_request_post
   /api/v2/allauth/browser/v1/auth/password/reset:
     get:
       summary: Get password reset information
@@ -14485,7 +14341,6 @@ paths:
         401.
       tags:
       - Authentication (Allauth Headless)
-      parameters: []
       requestBody:
         $ref: '#/components/requestBodies/ResetPassword'
       responses:
@@ -14510,77 +14365,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConflictResponse'
       operationId: api_v2_allauth_browser_v1_auth_password_reset_post
-  /api/v2/allauth/app/v1/auth/password/reset:
-    get:
-      summary: Get password reset information
-      description: |
-        Used to obtain information on and validate a password reset key.  The
-        key passed is either the key encoded in the password reset URL that the
-        user has received per email, or, the password reset code in case of
-        `ACCOUNT_PASSWORD_RESET_BY_CODE_ENABLED`. Note that in case of a code,
-        the number of requests you can make is limited (by
-        `ACCOUNT_PASSWORD_RESET_BY_CODE_MAX_ATTEMPTS`).
-      tags:
-      - Authentication (Allauth Headless)
-      parameters:
-      - $ref: '#/components/parameters/PasswordResetKey'
-      responses:
-        '200':
-          $ref: '#/components/responses/PasswordResetInfo'
-        '400':
-          description: |
-            An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                password_reset_key_invalid:
-                  $ref: '#/components/examples/InvalidPasswordResetKey'
-        '409':
-          description: |
-            Conflict. There is no password reset (by code) flow pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_password_reset_get
-    post:
-      summary: Reset password
-      description: |
-        Perform the password reset, by handing over the password reset key and
-        the new password. After successfully completing the password reset, the
-        user is either logged in (in case `ACCOUNT_LOGIN_ON_PASSWORD_RESET` is
-        `True`), or, the user will need to proceed to the login page.  In case
-        of the former, a `200` status code is returned, in case of the latter a
-        401.
-      tags:
-      - Authentication (Allauth Headless)
-      parameters: []
-      requestBody:
-        $ref: '#/components/requestBodies/ResetPassword'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPassword'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmail'
-        '401':
-          $ref: '#/components/responses/Authentication'
-        '409':
-          description: |
-            Conflict. There is no password reset (by code) flow pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_password_reset_post
   /api/v2/allauth/browser/v1/auth/provider/redirect:
     post:
       tags:
@@ -14603,100 +14387,6 @@ paths:
                 type: string
               description: The redirect URL.
       operationId: api_v2_allauth_browser_v1_auth_provider_redirect_post
-  /api/v2/allauth/browser/v1/auth/provider/token:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Provider token
-      description: |
-        Authenticates with a third-party provider using provider tokens received
-        by other means. For example, in case of a mobile app, the authentication
-        flow runs completely on the device itself, without any interaction with
-        the API. Then, when the (device) authentication completes and the mobile
-        app receives an access and/or ID token, it can hand over these tokens
-        via this endpoint to authenticate on the server.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/ProviderToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_token:
-                  $ref: '#/components/examples/InvalidProviderToken'
-        '401':
-          description: Not authenticated, more steps are required to be completed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                unauthenticated_pending_2fa:
-                  $ref: '#/components/examples/UnauthenticatedPending2FA'
-                unauthenticated_pending_email_verification:
-                  $ref: '#/components/examples/UnauthenticatedPendingEmailVerification'
-        '403':
-          description: |
-            Forbidden. For example, when signup is closed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForbiddenResponse'
-      operationId: api_v2_allauth_browser_v1_auth_provider_token_post
-  /api/v2/allauth/app/v1/auth/provider/token:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Provider token
-      description: |
-        Authenticates with a third-party provider using provider tokens received
-        by other means. For example, in case of a mobile app, the authentication
-        flow runs completely on the device itself, without any interaction with
-        the API. Then, when the (device) authentication completes and the mobile
-        app receives an access and/or ID token, it can hand over these tokens
-        via this endpoint to authenticate on the server.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/ProviderToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_token:
-                  $ref: '#/components/examples/InvalidProviderToken'
-        '401':
-          description: Not authenticated, more steps are required to be completed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                unauthenticated_pending_2fa:
-                  $ref: '#/components/examples/UnauthenticatedPending2FA'
-                unauthenticated_pending_email_verification:
-                  $ref: '#/components/examples/UnauthenticatedPendingEmailVerification'
-        '403':
-          description: |
-            Forbidden. For example, when signup is closed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForbiddenResponse'
-      operationId: api_v2_allauth_app_v1_auth_provider_token_post
   /api/v2/allauth/browser/v1/auth/provider/signup:
     get:
       tags:
@@ -14709,7 +14399,6 @@ paths:
         the missing data before the user is fully signed up and authenticated.
         The information available so far, such as the pending provider account,
         can be retrieved via this endpoint.
-      parameters: []
       responses:
         '200':
           $ref: '#/components/responses/ProviderSignup'
@@ -14730,7 +14419,6 @@ paths:
         insufficient information received from the provider to automatically
         complete the signup process, an additional step is needed to complete
         the missing data before the user is fully signed up and authenticated.
-      parameters: []
       requestBody:
         $ref: '#/components/requestBodies/ProviderSignup'
       responses:
@@ -14769,78 +14457,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConflictResponse'
       operationId: api_v2_allauth_browser_v1_auth_provider_signup_post
-  /api/v2/allauth/app/v1/auth/provider/signup:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Provider signup information
-      description: |
-        If, while signing up using a third-party provider account, there is
-        insufficient information received from the provider to automatically
-        complete the signup process, an additional step is needed to complete
-        the missing data before the user is fully signed up and authenticated.
-        The information available so far, such as the pending provider account,
-        can be retrieved via this endpoint.
-      parameters: []
-      responses:
-        '200':
-          $ref: '#/components/responses/ProviderSignup'
-        '409':
-          description: |
-            Conflict. The provider signup flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_provider_signup_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Provider signup
-      description: |
-        If, while signing up using a third-party provider account, there is
-        insufficient information received from the provider to automatically
-        complete the signup process, an additional step is needed to complete
-        the missing data before the user is fully signed up and authenticated.
-      parameters: []
-      requestBody:
-        $ref: '#/components/requestBodies/ProviderSignup'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_email:
-                  $ref: '#/components/examples/InvalidEmail'
-        '401':
-          description: Not authenticated, more steps are required to be completed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                unauthenticated_pending_email_verification:
-                  $ref: '#/components/examples/UnauthenticatedPendingEmailVerification'
-        '403':
-          description: |
-            Forbidden. For example, when signup is closed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForbiddenResponse'
-        '409':
-          description: |
-            Conflict. The provider signup flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_provider_signup_post
   /api/v2/allauth/browser/v1/auth/2fa/authenticate:
     post:
       tags:
@@ -14869,34 +14485,6 @@ paths:
         '401':
           $ref: '#/components/responses/Authentication'
       operationId: api_v2_allauth_browser_v1_auth_2fa_authenticate_post
-  /api/v2/allauth/app/v1/auth/2fa/authenticate:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Two-factor authentication
-      description: |
-        If, during authentication,  a response with status 401 is encountered where one of the pending
-        flows has ID `mfa_authenticate`, that indicates that the Two-Factor Authentication stage needs to
-        be completed.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/MFAAuthenticate'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPasswordAnd2FA'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/InvalidAuthenticatorCode'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_app_v1_auth_2fa_authenticate_post
   /api/v2/allauth/browser/v1/auth/2fa/reauthenticate:
     post:
       tags:
@@ -14927,116 +14515,6 @@ paths:
                 invalid_code:
                   $ref: '#/components/examples/InvalidAuthenticatorCode'
       operationId: api_v2_allauth_browser_v1_auth_2fa_reauthenticate_post
-  /api/v2/allauth/app/v1/auth/2fa/reauthenticate:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Reauthenticate using 2FA
-      description: |
-        In order to safeguard the account, some actions require the user to be
-        recently authenticated.  If you try to perform such an action without
-        having been recently authenticated, a `401` status is returned, listing
-        flows that can be performed to reauthenticate. One such flow is the flow
-        with ID `mfa_reauthenticate`, which allows for the user to input an
-        authenticator code (e.g. TOTP or recovery code). This is the endpoint
-        related towards that flow.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/MFAAuthenticate'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByPasswordAnd2FA'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/InvalidAuthenticatorCode'
-      operationId: api_v2_allauth_app_v1_auth_2fa_reauthenticate_post
-  /api/v2/allauth/browser/v1/auth/code/confirm:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Confirm login code
-      description: |
-        Use this endpoint to pass along the received "special" login code.
-      parameters: []
-      requestBody:
-        $ref: '#/components/requestBodies/ConfirmLoginCode'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByCode'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/InvalidAuthenticatorCode'
-        '401':
-          description: |
-            Not authenticated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                unauthenticated_pending_2fa:
-                  $ref: '#/components/examples/UnauthenticatedPending2FA'
-        '409':
-          description: |
-            Conflict. The "login by code" flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_browser_v1_auth_code_confirm_post
-  /api/v2/allauth/app/v1/auth/code/confirm:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Confirm login code
-      description: |
-        Use this endpoint to pass along the received "special" login code.
-      parameters: []
-      requestBody:
-        $ref: '#/components/requestBodies/ConfirmLoginCode'
-      responses:
-        '200':
-          $ref: '#/components/responses/AuthenticatedByCode'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/InvalidAuthenticatorCode'
-        '401':
-          description: |
-            Not authenticated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticationResponse'
-              examples:
-                unauthenticated_pending_2fa:
-                  $ref: '#/components/examples/UnauthenticatedPending2FA'
-        '409':
-          description: |
-            Conflict. The "login by code" flow is not pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_auth_code_confirm_post
   /api/v2/allauth/browser/v1/account/providers:
     get:
       tags:
@@ -15077,164 +14555,6 @@ paths:
                 no_email:
                   $ref: '#/components/examples/DisconnectNotAllowedNoVerifiedEmail'
       operationId: api_v2_allauth_browser_v1_account_providers_delete
-  /api/v2/allauth/app/v1/account/providers:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: List the connected third-party provider accounts
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/ProviderAccounts'
-      operationId: api_v2_allauth_app_v1_account_providers_get
-    delete:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: |
-        Disconnect a third-party provider account
-      description: |
-        Disconnect a third-party provider account, returning the remaining
-        accounts that are still connected. The disconnect is not allowed if it
-        would leave the account unusable. For example, if no password was
-        set up yet.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/ProviderAccount'
-      responses:
-        '200':
-          $ref: '#/components/responses/ProviderAccounts'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                no_password:
-                  $ref: '#/components/examples/DisconnectNotAllowedNoPassword'
-                no_email:
-                  $ref: '#/components/examples/DisconnectNotAllowedNoVerifiedEmail'
-      operationId: api_v2_allauth_app_v1_account_providers_delete
-  /api/v2/allauth/browser/v1/account/phone:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Get the phone number
-      description: |
-        Retrieves the phone number of the account, if any. Note that while the
-        endpoint returns a list of phone numbers, at most one entry is returned.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/PhoneNumbers'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_browser_v1_account_phone_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: |
-        Change the phone number
-      description: |
-        The following functionality is available:
-
-        - Initiate the phone number change process for signed in users.
-        - Change to a new phone number during the phone number verification
-          process at signup for unauthenticated users. Note that this requires:
-          `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_CHANGE = True`.
-
-        In both cases, after posting a new phone number, proceed with the phone
-        verification endpoint to confirm the change of the phone number by
-        posting the verification code.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/Phone'
-      responses:
-        '202':
-          description: Phone number change process initiated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PhoneNumberChangeResponse'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/AuthenticationOrReauthentication'
-        '409':
-          description: |
-            Conflict. For example, when no user is authenticated and no phone verification flow is pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_browser_v1_account_phone_post
-  /api/v2/allauth/app/v1/account/phone:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Get the phone number
-      description: |
-        Retrieves the phone number of the account, if any. Note that while the
-        endpoint returns a list of phone numbers, at most one entry is returned.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/PhoneNumbers'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_app_v1_account_phone_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: |
-        Change the phone number
-      description: |
-        The following functionality is available:
-
-        - Initiate the phone number change process for signed in users.
-        - Change to a new phone number during the phone number verification
-          process at signup for unauthenticated users. Note that this requires:
-          `ACCOUNT_PHONE_VERIFICATION_SUPPORTS_CHANGE = True`.
-
-        In both cases, after posting a new phone number, proceed with the phone
-        verification endpoint to confirm the change of the phone number by
-        posting the verification code.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/Phone'
-      responses:
-        '202':
-          description: Phone number change process initiated.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PhoneNumberChangeResponse'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          $ref: '#/components/responses/AuthenticationOrReauthentication'
-        '409':
-          description: |
-            Conflict. For example, when no user is authenticated and no phone verification flow is pending.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConflictResponse'
-      operationId: api_v2_allauth_app_v1_account_phone_post
   /api/v2/allauth/browser/v1/account/authenticators:
     get:
       tags:
@@ -15250,21 +14570,6 @@ paths:
         '410':
           $ref: '#/components/responses/SessionGone'
       operationId: api_v2_allauth_browser_v1_account_authenticators_get
-  /api/v2/allauth/app/v1/account/authenticators:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: List authenticators
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticators'
-        '401':
-          $ref: '#/components/responses/Authentication'
-        '410':
-          $ref: '#/components/responses/SessionGone'
-      operationId: api_v2_allauth_app_v1_account_authenticators_get
   /api/v2/allauth/browser/v1/account/authenticators/totp:
     get:
       tags:
@@ -15326,67 +14631,6 @@ paths:
         '401':
           $ref: '#/components/responses/ReauthenticationRequired'
       operationId: api_v2_allauth_browser_v1_account_authenticators_totp_delete
-  /api/v2/allauth/app/v1/account/authenticators/totp:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: TOTP authenticator status
-      description: |
-        Retrieve the information about the current TOTP authenticator, if any.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '404':
-          $ref: '#/components/responses/TOTPAuthenticatorNotFound'
-        '200':
-          $ref: '#/components/responses/TOTPAuthenticator'
-        '409':
-          $ref: '#/components/responses/AddAuthenticatorConflict'
-      operationId: api_v2_allauth_app_v1_account_authenticators_totp_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Activate TOTP
-      description: |
-        The code should be provided from the consuming TOTP authenticator
-        application which was generated using the TOTP authenticator secret
-        retrieved from the TOTP authenticator status endpoint.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/SetupTOTP'
-      responses:
-        '200':
-          $ref: '#/components/responses/TOTPAuthenticator'
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/InvalidAuthenticatorCode'
-        '401':
-          $ref: '#/components/responses/ReauthenticationRequired'
-        '409':
-          $ref: '#/components/responses/AddAuthenticatorConflict'
-      operationId: api_v2_allauth_app_v1_account_authenticators_totp_post
-    delete:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Deactivate TOTP
-      description: |
-        Deactivates TOTP authentication. If the user authentication is not
-        sufficiently recent, a reauthentication flow (`401`) will is presented.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/StatusOK'
-        '401':
-          $ref: '#/components/responses/ReauthenticationRequired'
-      operationId: api_v2_allauth_app_v1_account_authenticators_totp_delete
   /api/v2/allauth/browser/v1/account/authenticators/recovery-codes:
     get:
       tags:
@@ -15423,42 +14667,6 @@ paths:
         '401':
           $ref: '#/components/responses/ReauthenticationRequired'
       operationId: api_v2_allauth_browser_v1_account_authenticators_recovery_codes_post
-  /api/v2/allauth/app/v1/account/authenticators/recovery-codes:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: List recovery codes
-      description: |
-        List recovery codes.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/RecoveryCodes'
-        '401':
-          $ref: '#/components/responses/ReauthenticationRequired'
-        '404':
-          $ref: '#/components/responses/NotFound'
-      operationId: api_v2_allauth_app_v1_account_authenticators_recovery_codes_get
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Regenerate recovery codes
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '400':
-          description: An input error occurred.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              examples:
-                invalid_code:
-                  $ref: '#/components/examples/CannotGenerateRecoveryCodes'
-        '401':
-          $ref: '#/components/responses/ReauthenticationRequired'
-      operationId: api_v2_allauth_app_v1_account_authenticators_recovery_codes_post
   /api/v2/allauth/browser/v1/auth/session:
     get:
       tags:
@@ -15490,108 +14698,6 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
       operationId: api_v2_allauth_browser_v1_auth_session_delete
-  /api/v2/allauth/app/v1/auth/session:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: |
-        Get authentication status
-      description: |
-        Retrieve information about the authentication status for the current
-        session.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Authenticated'
-        '401':
-          $ref: '#/components/responses/Authentication'
-        '410':
-          $ref: '#/components/responses/SessionGone'
-      operationId: api_v2_allauth_app_v1_auth_session_get
-    delete:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: Logout
-      description: |
-        Logs out the user from the current session.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-      operationId: api_v2_allauth_app_v1_auth_session_delete
-  /api/v2/allauth/app/v1/tokens/refresh:
-    post:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: |
-        Refresh the access token
-      description: |
-        Used to retrieve a new access token. Depending on `settings.HEADLESS_JWT_ROTATE_REFRESH_TOKEN`,
-        a new refresh token is returned as well.
-      requestBody:
-        $ref: '#/components/requestBodies/RefreshToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/RefreshToken'
-        '400':
-          description: The refresh token is invalid or expired.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-      operationId: api_v2_allauth_app_v1_tokens_refresh_post
-  /api/v2/allauth/browser/v1/auth/sessions:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: List sessions
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Sessions'
-      operationId: api_v2_allauth_browser_v1_auth_sessions_get
-    delete:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: End one or more sessions
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/EndSessions'
-      responses:
-        '200':
-          $ref: '#/components/responses/Sessions'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_browser_v1_auth_sessions_delete
-  /api/v2/allauth/app/v1/auth/sessions:
-    get:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: List sessions
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      responses:
-        '200':
-          $ref: '#/components/responses/Sessions'
-      operationId: api_v2_allauth_app_v1_auth_sessions_get
-    delete:
-      tags:
-      - Authentication (Allauth Headless)
-      summary: End one or more sessions
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
-      requestBody:
-        $ref: '#/components/requestBodies/EndSessions'
-      responses:
-        '200':
-          $ref: '#/components/responses/Sessions'
-        '401':
-          $ref: '#/components/responses/Authentication'
-      operationId: api_v2_allauth_app_v1_auth_sessions_delete
 components:
   schemas:
     AccessLogResponse:
@@ -15638,6 +14744,7 @@ components:
     ActionEnum:
       enum:
       - automatic_google_transcription
+      - automatic_gemini_transcription
       - automatic_google_translation
       - manual_transcription
       - manual_translation
@@ -15646,6 +14753,7 @@ components:
       type: string
       description: |-
         * `automatic_google_transcription` - automatic_google_transcription
+        * `automatic_gemini_transcription` - automatic_gemini_transcription
         * `automatic_google_translation` - automatic_google_translation
         * `manual_transcription` - manual_transcription
         * `manual_translation` - manual_translation
@@ -15654,10 +14762,12 @@ components:
     ActionIdEnum:
       enum:
       - automatic_google_transcription
+      - automatic_gemini_transcription
       - automatic_google_translation
       type: string
       description: |-
         * `automatic_google_transcription` - automatic_google_transcription
+        * `automatic_gemini_transcription` - automatic_gemini_transcription
         * `automatic_google_translation` - automatic_google_translation
     AdvancedFeatureCreateResponse:
       type: object
@@ -15757,16 +14867,22 @@ components:
                   type: string
               nullable: true
             country:
-              type:
-              - array
-              - 'null'
-              items:
-                type: object
+              oneOf:
+              - type: object
                 properties:
                   label:
                     type: string
                   value:
                     type: string
+              - type: array
+                items:
+                  type: object
+                  properties:
+                    label:
+                      type: string
+                    value:
+                      type: string
+              - type: 'null'
               nullable: true
             description:
               type: string
@@ -15822,10 +14938,32 @@ components:
                 type: string
               date_created:
                 type: string
+                format: date-time
               content:
                 type: string
               metadata:
                 type: object
+                properties:
+                  hash:
+                    type: string
+                  filename:
+                    type: string
+                  mimetype:
+                    type: string
+                  redirect_url:
+                    type: string
+                additionalProperties: true
+            required:
+            - asset
+            - content
+            - date_created
+            - description
+            - file_type
+            - metadata
+            - uid
+            - url
+            - user
+            - user__username
           readOnly: true
         summary:
           type: object
@@ -15902,9 +15040,11 @@ components:
         date_created:
           type: string
           format: date-time
+          readOnly: true
         date_modified:
           type: string
           format: date-time
+          readOnly: true
         date_deployed:
           type:
           - string
@@ -16052,6 +15192,54 @@ components:
               type: object
         report_custom:
           type: object
+          additionalProperties:
+            type: object
+            properties:
+              crid:
+                type: string
+              name:
+                type: string
+              questions:
+                type: array
+                items:
+                  type: string
+              reportStyle:
+                type: object
+                properties:
+                  groupDataBy:
+                    type: string
+                  report_type:
+                    type: string
+                  report_colors:
+                    type: array
+                    items:
+                      type: string
+                  translationIndex:
+                    type: integer
+                  graphWidth:
+                    type: integer
+              specified:
+                type: object
+                additionalProperties:
+                  type: object
+                  properties:
+                    groupDataBy:
+                      type: string
+                    report_type:
+                      type: string
+                    report_colors:
+                      type: array
+                      items:
+                        type: string
+                    translationIndex:
+                      type: integer
+                    graphWidth:
+                      type: integer
+            required:
+            - crid
+            - name
+            - questions
+            - reportStyle
         advanced_features:
           type: object
           properties:
@@ -16451,6 +15639,20 @@ components:
                       type: array
                       items:
                         type: object
+                        properties:
+                          _submitted_by:
+                            oneOf:
+                            - type: string
+                            - type: object
+                              properties:
+                                $in:
+                                  type: array
+                                  items:
+                                    type: string
+                        additionalProperties: true
+                  required:
+                  - filters
+                  - url
               label:
                 oneOf:
                 - type: string
@@ -16501,6 +15703,8 @@ components:
           properties:
             count:
               type: integer
+          required:
+          - count
           readOnly: true
         subscribers_count:
           type: integer
@@ -16535,7 +15739,29 @@ components:
           type:
           - object
           - 'null'
-          additionalProperties: {}
+          properties:
+            invite:
+              type: string
+            sender:
+              type: string
+            recipient:
+              type: string
+            status:
+              type: string
+              enum:
+              - accepted
+              - cancelled
+              - complete
+              - declined
+              - expired
+              - failed
+              - in_progress
+              - pending
+          required:
+          - invite
+          - recipient
+          - sender
+          - status
           readOnly: true
         owner_label:
           type: string
@@ -16558,6 +15784,8 @@ components:
       - children
       - created_by
       - data
+      - date_created
+      - date_modified
       - deployed_version_id
       - deployed_versions
       - deployment__active
@@ -16751,7 +15979,46 @@ components:
           readOnly: true
         export_settings:
           type: object
-          additionalProperties: {}
+          properties:
+            lang:
+              type: string
+            type:
+              type: string
+              enum:
+              - csv
+              - geojson
+              - kml
+              - spss_labels
+              - xls
+            fields:
+              type: array
+              items:
+                type: string
+            group_sep:
+              type: string
+            multiple_select:
+              type: string
+              enum:
+              - both
+              - details
+              - summary
+            include_media_url:
+              type: boolean
+            xls_types_as_text:
+              type: boolean
+            hierarchy_in_labels:
+              type: boolean
+            fields_from_all_versions:
+              type: boolean
+            query:
+              type: object
+              additionalProperties: {}
+            flatten:
+              type: boolean
+            submission_ids:
+              type: array
+              items:
+                type: integer
       required:
       - data_url_csv
       - data_url_xlsx
@@ -17370,11 +16637,18 @@ components:
           type: string
           description: Rendered HTML displayed alongside the account creation form,
             localized for the request language. Empty when unset
+        signup_closed_message:
+          type:
+          - string
+          - 'null'
+          description: Rendered HTML shown instead of the default notice when registration
+            is closed, localized for the request language, or `null` when unset
       required:
       - background_image_url
       - logo_url
       - server_tag
       - show_kobotoolbox_logo
+      - signup_closed_message
       - supporting_image_url
       - supporting_text
       - theme
@@ -17417,15 +16691,8 @@ components:
           type:
           - string
           - 'null'
-          description: A description of this object.
         type:
-          allOf:
-          - $ref: '#/components/schemas/StripeProductType'
-          description: |-
-            The type of the product. The product is either of type `good`, which is eligible for use with Orders and SKUs, or `service`, which is eligible for use with Subscriptions and Plans.
-
-            * `good` - Good
-            * `service` - Service
+          $ref: '#/components/schemas/StripeProductType'
         metadata:
           type: object
           additionalProperties:
@@ -18216,6 +17483,10 @@ components:
           type: string
           format: date-time
           title: ' submission time'
+        _date_modified:
+          type: string
+          format: date-time
+          title: ' date modified'
         _validation_status:
           oneOf:
           - $ref: '#/components/schemas/DataValidationStatus'
@@ -18255,6 +17526,15 @@ components:
               required:
               - automatic_google_transcription
           - type: object
+            description: Automatic transcription supplemental details
+            additionalProperties:
+              type: object
+              properties:
+                automatic_gemini_transcription:
+                  $ref: '#/components/schemas/SupplementalDataAutomaticTranscription'
+              required:
+              - automatic_gemini_transcription
+          - type: object
             description: Automatic translation supplemental details
             additionalProperties:
               type: object
@@ -18289,6 +17569,7 @@ components:
       required:
       - __version__
       - _attachments
+      - _date_modified
       - _geolocation
       - _id
       - _status
@@ -18778,6 +18059,8 @@ components:
           type: boolean
         project_history_log_lifespan:
           type: integer
+        audit_log_lifespan:
+          type: integer
         sector_choices:
           type: array
           items:
@@ -18873,6 +18156,7 @@ components:
       - academy_url
       - allow_self_account_deletion
       - asr_mt_features_enabled
+      - audit_log_lifespan
       - auth_configuration
       - community_url
       - country_choices
@@ -19970,6 +19254,14 @@ components:
       required:
       - code
       - name
+    LogoutResponse:
+      type: object
+      properties:
+        redirect_url:
+          type: string
+          description: URL to redirect to after logout
+      required:
+      - redirect_url
     LogsRetryResponse:
       type: object
       properties:
@@ -22313,11 +21605,29 @@ components:
             value:
               type: string
               nullable: true
+            source_language:
+              type: string
           additionalProperties: false
           required:
           - language
           - value
         automatic_google_transcription:
+          type: object
+          properties:
+            language:
+              type: string
+            locale:
+              type: string
+            accepted:
+              type: boolean
+            value:
+              enum:
+              - null
+              nullable: true
+          additionalProperties: false
+          required:
+          - language
+        automatic_gemini_transcription:
           type: object
           properties:
             language:
@@ -22346,6 +21656,8 @@ components:
               enum:
               - null
               nullable: true
+            source_language:
+              type: string
           additionalProperties: false
           required:
           - language
@@ -22369,6 +21681,8 @@ components:
         - manual_translation
       - required:
         - automatic_google_transcription
+      - required:
+        - automatic_gemini_transcription
       - required:
         - automatic_google_translation
       - required:
@@ -22771,13 +22085,7 @@ components:
           description: Three-letter ISO currency code
           maxLength: 3
         type:
-          allOf:
-          - $ref: '#/components/schemas/StripePriceType'
-          description: |-
-            Whether the price is for a one-time purchase or a recurring (subscription) purchase.
-
-            * `one_time` - One-time
-            * `recurring` - Recurring
+          $ref: '#/components/schemas/StripePriceType'
         recurring:
           oneOf:
           - $ref: '#/components/schemas/Recurring'
@@ -22789,8 +22097,6 @@ components:
           maximum: 9223372036854775807
           minimum: -9223372036854775808
           format: int64
-          description: The unit amount in cents to be charged, represented as a whole
-            integer if possible. Null if a sub-cent precision is required.
         human_readable_price:
           type: string
           readOnly: true
@@ -22811,8 +22117,6 @@ components:
           oneOf:
           - {}
           - type: 'null'
-          description: Apply a transformation to the reported usage or set quantity
-            before computing the amount billed. Cannot be combined with `tiers`.
       required:
       - active
       - currency
@@ -22836,13 +22140,7 @@ components:
           description: Three-letter ISO currency code
           maxLength: 3
         type:
-          allOf:
-          - $ref: '#/components/schemas/StripePriceType'
-          description: |-
-            Whether the price is for a one-time purchase or a recurring (subscription) purchase.
-
-            * `one_time` - One-time
-            * `recurring` - Recurring
+          $ref: '#/components/schemas/StripePriceType'
         recurring:
           oneOf:
           - $ref: '#/components/schemas/Recurring'
@@ -22854,8 +22152,6 @@ components:
           maximum: 9223372036854775807
           minimum: -9223372036854775808
           format: int64
-          description: The unit amount in cents to be charged, represented as a whole
-            integer if possible. Null if a sub-cent precision is required.
         human_readable_price:
           type: string
           readOnly: true
@@ -22875,8 +22171,6 @@ components:
           oneOf:
           - {}
           - type: 'null'
-          description: Apply a transformation to the reported usage or set quantity
-            before computing the amount billed. Cannot be combined with `tiers`.
       required:
       - active
       - currency
@@ -22900,15 +22194,8 @@ components:
           type:
           - string
           - 'null'
-          description: A description of this object.
         type:
-          allOf:
-          - $ref: '#/components/schemas/StripeProductType'
-          description: |-
-            The type of the product. The product is either of type `good`, which is eligible for use with Orders and SKUs, or `service`, which is eligible for use with Subscriptions and Plans.
-
-            * `good` - Good
-            * `service` - Service
+          $ref: '#/components/schemas/StripeProductType'
         prices:
           type: array
           items:
@@ -24093,6 +23380,13 @@ components:
           - string
           - 'null'
           description: Destination URL to redirect to once logged in.
+        verification_email:
+          type:
+          - string
+          - 'null'
+          format: email
+          description: Address the verification link was sent to, when the login is
+            waiting on email verification.
       required:
       - expired
       - ready
@@ -24184,7 +23478,9 @@ components:
           items:
             $ref: '#/components/schemas/SubscriptionItem'
         schedule:
-          $ref: '#/components/schemas/SubscriptionSchedule'
+          oneOf:
+          - $ref: '#/components/schemas/SubscriptionSchedule'
+          - type: 'null'
         application_fee_percent:
           type:
           - string
@@ -24227,119 +23523,68 @@ components:
           type:
           - string
           - 'null'
-          description: A description of this object.
         billing_cycle_anchor:
           type:
           - string
           - 'null'
           format: date-time
-          description: Determines the date of the first full invoice, and, for plans
-            with `month` or `year` intervals, the day of the month for subsequent
-            invoices.
         billing_thresholds:
           oneOf:
           - {}
           - type: 'null'
-          description: Define thresholds at which an invoice will be sent, and the
-            subscription advanced to a new billing period.
         cancel_at:
           type:
           - string
           - 'null'
           format: date-time
-          description: A date in the future at which the subscription will automatically
-            get canceled.
         cancel_at_period_end:
           type: boolean
-          description: If the subscription has been canceled with the ``at_period_end``
-            flag set to true, ``cancel_at_period_end`` on the subscription will be
-            true. You can use this attribute to determine whether a subscription that
-            has a status of active is scheduled to be canceled at the end of the current
-            period.
         canceled_at:
           type:
           - string
           - 'null'
           format: date-time
-          description: If the subscription has been canceled, the date of that cancellation.
-            If the subscription was canceled with ``cancel_at_period_end``, canceled_at
-            will still reflect the date of the initial cancellation request, not the
-            end of the subscription period when the subscription is automatically
-            moved to a canceled state.
         collection_method:
-          allOf:
-          - $ref: '#/components/schemas/CollectionMethodEnum'
-          description: |-
-            Either `charge_automatically`, or `send_invoice`. When charging automatically, Stripe will attempt to pay this subscription at the end of the cycle using the default source attached to the customer. When sending an invoice, Stripe will email your customer an invoice with payment instructions.
-
-            * `charge_automatically` - Charge automatically
-            * `send_invoice` - Send invoice
+          $ref: '#/components/schemas/CollectionMethodEnum'
         current_period_end:
           type: string
           format: date-time
-          description: End of the current period for which the subscription has been
-            invoiced. At the end of this period, a new invoice will be created.
         current_period_start:
           type: string
           format: date-time
-          description: Start of the current period for which the subscription has
-            been invoiced.
         days_until_due:
           type:
           - integer
           - 'null'
           maximum: 2147483647
           minimum: -2147483648
-          description: Number of days a customer has to pay invoices generated by
-            this subscription. This value will be `null` for subscriptions where `billing=charge_automatically`.
         discount:
           oneOf:
           - {}
           - type: 'null'
-          description: Describes the current discount applied to this subscription,
-            if there is one. When billing, a discount applied to a subscription overrides
-            a discount applied on a customer-wide basis.
         ended_at:
           type:
           - string
           - 'null'
           format: date-time
-          description: If the subscription has ended (either because it was canceled
-            or because the customer was switched to a subscription to a new plan),
-            the date the subscription ended.
         next_pending_invoice_item_invoice:
           type:
           - string
           - 'null'
           format: date-time
-          description: Specifies the approximate timestamp on which any pending invoice
-            items will be billed according to the schedule provided at pending_invoice_item_interval.
         pause_collection:
           oneOf:
           - {}
           - type: 'null'
-          description: If specified, payment collection for this subscription will
-            be paused.
         pending_invoice_item_interval:
           oneOf:
           - {}
           - type: 'null'
-          description: Specifies an interval for how often to bill for any pending
-            invoice items. It is analogous to calling Create an invoice for the given
-            subscription at the specified interval.
         pending_update:
           oneOf:
           - {}
           - type: 'null'
-          description: If specified, pending updates that will be applied to the subscription
-            once the latest_invoice has been paid.
         proration_behavior:
-          description: |-
-            Determines how to handle prorations when the billing cycle changes (e.g., when switching plans, resetting billing_cycle_anchor=now, or starting a trial), or if an item’s quantity changes
-
-            * `always_invoice` - Always invoice
-            * `create_prorations` - Create prorations
-            * `none` - None
           oneOf:
           - $ref: '#/components/schemas/ProrationBehaviorEnum'
           - $ref: '#/components/schemas/BlankEnum'
@@ -24348,52 +23593,29 @@ components:
           - string
           - 'null'
           format: date-time
-          description: If set, the proration will be calculated as though the subscription
-            was updated at the given time. This can be used to apply exactly the same
-            proration that was previewed with upcoming invoice endpoint. It can also
-            be used to implement custom proration logic, such as prorating by day
-            instead of by second, by providing the time that you wish to use for proration
-            calculations
         quantity:
           type:
           - integer
           - 'null'
           maximum: 2147483647
           minimum: -2147483648
-          description: The quantity applied to this subscription. This value will
-            be `null` for multi-plan subscriptions
         start_date:
           type:
           - string
           - 'null'
           format: date-time
-          description: Date when the subscription was first created. The date might
-            differ from the created date due to backdating.
         status:
-          allOf:
-          - $ref: '#/components/schemas/SubscriptionStatusEnum'
-          description: |-
-            The status of this subscription.
-
-            * `active` - Active
-            * `canceled` - Canceled
-            * `incomplete` - Incomplete
-            * `incomplete_expired` - Incomplete Expired
-            * `past_due` - Past due
-            * `trialing` - Trialing
-            * `unpaid` - Unpaid
+          $ref: '#/components/schemas/SubscriptionStatusEnum'
         trial_end:
           type:
           - string
           - 'null'
           format: date-time
-          description: If the subscription has a trial, the end of that trial.
         trial_start:
           type:
           - string
           - 'null'
           format: date-time
-          description: If the subscription has a trial, the beginning of that trial.
         djstripe_owner_account:
           type:
           - string
@@ -24406,43 +23628,28 @@ components:
           type:
           - string
           - 'null'
-          description: The default payment method for the subscription. It must belong
-            to the customer associated with the subscription. If not set, invoices
-            will use the default payment method in the customer's invoice settings.
         default_source:
           type:
           - string
           - 'null'
-          description: The default payment source for the subscription. It must belong
-            to the customer associated with the subscription and be in a chargeable
-            state. If not set, defaults to the customer's default source.
         latest_invoice:
           type:
           - string
           - 'null'
-          description: The most recent invoice this subscription has generated.
         pending_setup_intent:
           type:
           - string
           - 'null'
-          description: We can use this SetupIntent to collect user authentication
-            when creating a subscription without immediate payment or updating a subscription's
-            payment method, allowing you to optimize for off-session payments.
         plan:
           type:
           - integer
           - 'null'
           title: ID
-          description: The plan associated with this subscription. This value will
-            be `null` for multi-plan subscriptions
         default_tax_rates:
           type: array
           items:
             type: integer
             title: ID
-          description: The tax rates that will apply to any subscription item that
-            does not have tax_rates set. Invoices created will have their default_tax_rates
-            populated from the subscription.
       required:
       - application_fee_percent
       - collection_method
@@ -24469,7 +23676,6 @@ components:
           - 'null'
           maximum: 2147483647
           minimum: 0
-          description: The quantity of the plan to which the customer should be subscribed.
       required:
       - id
       - price
@@ -24477,8 +23683,29 @@ components:
       type: object
       properties:
         phases:
-          type: object
-          additionalProperties: {}
+          type:
+          - array
+          - 'null'
+          items:
+            type: object
+            properties:
+              start_date:
+                type: integer
+              end_date:
+                type: integer
+              items:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    price:
+                      type: string
+                  required:
+                  - price
+            required:
+            - end_date
+            - items
+            - start_date
           readOnly: true
         status:
           allOf:
@@ -24651,6 +23878,8 @@ components:
           type: string
         locale:
           type: string
+        source_language:
+          type: string
         status:
           type: string
           const: complete
@@ -24667,6 +23896,8 @@ components:
         language:
           type: string
         locale:
+          type: string
+        source_language:
           type: string
         status:
           type: string
@@ -24685,6 +23916,8 @@ components:
           type: string
         locale:
           type: string
+        source_language:
+          type: string
         status:
           type: string
           const: failed
@@ -24702,6 +23935,8 @@ components:
           type: string
         locale:
           type: string
+        source_language:
+          type: string
         status:
           type: string
           const: in_progress
@@ -24715,6 +23950,8 @@ components:
         language:
           type: string
         locale:
+          type: string
+        source_language:
           type: string
         value:
           type: string
@@ -24827,6 +24064,8 @@ components:
           $ref: '#/components/schemas/SupplementalDataManualTranslation'
         automatic_google_transcription:
           $ref: '#/components/schemas/SupplementalDataAutomaticTranscription'
+        automatic_gemini_transcription:
+          $ref: '#/components/schemas/SupplementalDataAutomaticTranscription'
         automatic_google_translation:
           $ref: '#/components/schemas/SupplementalDataAutomaticTranslation'
         manual_qual:
@@ -24841,6 +24080,8 @@ components:
         - manual_translation
       - required:
         - automatic_google_transcription
+      - required:
+        - automatic_gemini_transcription
       - required:
         - automatic_google_translation
       - required:
@@ -25090,6 +24331,44 @@ components:
       - action_id
       - code
       - name
+    UserAssetSettings:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        settings:
+          type: object
+          additionalProperties: {}
+        asset_uid:
+          type: string
+          readOnly: true
+        date_created:
+          type: string
+          format: date-time
+          readOnly: true
+        date_modified:
+          type: string
+          format: date-time
+          readOnly: true
+        display_type:
+          type: string
+          readOnly: true
+      required:
+      - asset_uid
+      - date_created
+      - date_modified
+      - display_type
+      - id
+      - settings
+    UserAssetSettingsCreateRequest:
+      type: object
+      properties:
+        settings:
+          type: object
+          additionalProperties: {}
+      required:
+      - settings
     UserListResponse:
       type: object
       properties:
@@ -27370,16 +26649,6 @@ components:
             required:
             - authenticators
   parameters:
-    Client:
-      name: client
-      in: path
-      description: The type of client accessing the API.
-      required: true
-      schema:
-        type: string
-        enum:
-        - app
-        - browser
     EmailVerificationKey:
       in: header
       name: X-Email-Verification-Key

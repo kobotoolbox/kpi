@@ -5,12 +5,11 @@ import React, { useState, useMemo, useEffect } from 'react'
 import { INFINITE_QUERY_KEY_MARKER } from '#/api/mutation-defaults/common'
 import { assetsList, getAssetsListQueryKey } from '#/api/react-query/manage-projects-and-library-content'
 import InfiniteScrollTrigger from '#/components/common/InfiniteScrollTrigger'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import Select from '#/components/common/Select'
 import { COMMON_QUERIES } from '#/constants'
 import type { AssetResponse } from '#/dataInterface'
-import { KOBO_MODAL_OVERLAY_PROPS } from '#/theme/kobo/Modal'
-import { KOBO_Z_INDEX } from '#/theme/kobo/zIndex'
+import { KOBO_NESTED_MODAL_PROPS } from '#/theme/kobo/Modal'
 import { notify } from '#/utils'
 import { actions } from '../../actions'
 import ButtonNew from '../common/ButtonNew'
@@ -130,16 +129,12 @@ export default function CopyTeamPermissions({ asset }: CopyTeamPermissionsProps)
     ).split(/(##source|##target)/)
 
     return (
-      <ModalNew
+      <Modal
         opened={isConfirmPromptOpened}
         onClose={closeConfirmPrompt}
         title={t('Are you sure you want to copy permissions?')}
         size='sm'
-        zIndex={KOBO_Z_INDEX.nestedModal}
-        overlayProps={{
-          ...KOBO_MODAL_OVERLAY_PROPS,
-          zIndex: KOBO_Z_INDEX.nestedModalOverlay,
-        }}
+        {...KOBO_NESTED_MODAL_PROPS}
       >
         {/* We don't want "x" button to get focus (see https://mantine.dev/core/modal/#initial-focus) */}
         <FocusTrap.InitialFocus />
@@ -167,7 +162,7 @@ export default function CopyTeamPermissions({ asset }: CopyTeamPermissionsProps)
             </ButtonNew>
           </Group>
         </Stack>
-      </ModalNew>
+      </Modal>
     )
   }
 
@@ -231,7 +226,7 @@ export default function CopyTeamPermissions({ asset }: CopyTeamPermissionsProps)
         <Stack gap='sm'>
           <Text>{t('This will overwrite any existing sharing settings defined in this project.')}</Text>
 
-          <Group p='md' bg='gray.7' bdrs='sm'>
+          <Group p='md' bg='gray.1' bdrs='sm'>
             <Select
               size='md'
               searchable

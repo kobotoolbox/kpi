@@ -6,7 +6,8 @@ from ..actions import (
 
 def test_transcription_action_ids_by_service_code():
     assert TRANSCRIPTION_ACTION_IDS_BY_SERVICE_CODE == {
-        'goog': 'automatic_google_transcription'
+        'gemini': 'automatic_gemini_transcription',
+        'goog': 'automatic_google_transcription',
     }
 
 

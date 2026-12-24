@@ -1,4 +1,3 @@
-# coding: utf-8
 from corsheaders.signals import check_request_enabled
 
 from .models import CorsModel

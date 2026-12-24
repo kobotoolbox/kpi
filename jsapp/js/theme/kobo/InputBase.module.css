@@ -14,11 +14,11 @@
 }
 
 .input {
-  border-color: var(--mantine-color-gray-6);
+  border-color: var(--mantine-color-gray-2);
 
-  --input-disabled-bg: var(--mantine-color-gray-7);
-  --input-disabled-color: var(--mantine-color-gray-3);
-  --input-placeholder-color: var(--mantine-color-gray-3);
+  --input-disabled-bg: var(--mantine-color-gray-1);
+  --input-disabled-color: var(--mantine-color-gray-5);
+  --input-placeholder-color: var(--mantine-color-gray-5);
 
   &::placeholder {
     color: var(--input-placeholder-color);
@@ -28,9 +28,9 @@
 
 .input[data-disabled] {
   /* Background, text and placeholder come from the variables. Border has none. */
-  border-color: var(--mantine-color-gray-3);
+  border-color: var(--mantine-color-gray-5);
 
-  --input-placeholder-color: var(--mantine-color-gray-2);
+  --input-placeholder-color: var(--mantine-color-gray-7);
 }
 
 /* Greyed out like disabled, but the text keeps its colour: read-only text still has to pass contrast checks.
@@ -40,38 +40,38 @@
 }
 
 .input[data-error] {
-  border-color: var(--mantine-color-red-7);
+  border-color: var(--mantine-color-error);
 }
 
 .control {
-  border-color: var(--mantine-color-gray-6);
+  border-color: var(--mantine-color-gray-2);
 }
 
 .control[data-disabled] {
-  background-color: var(--mantine-color-gray-7);
-  border-color: var(--mantine-color-gray-3);
-  color: var(--mantine-color-gray-3);
+  background-color: var(--mantine-color-gray-1);
+  border-color: var(--mantine-color-gray-5);
+  color: var(--mantine-color-gray-5);
 }
 
 .control[data-error] {
-  border-color: var(--mantine-color-red-7);
+  border-color: var(--mantine-color-error);
 }
 
 .control:hover {
-  background-color: var(--mantine-color-gray-6);
+  background-color: var(--mantine-color-gray-2);
 }
 
 .section {
-  color: var(--mantine-color-gray-2);
+  color: var(--mantine-color-gray-7);
 }
 
 .visibilityToggle {
-  color: var(--mantine-color-gray-2);
+  color: var(--mantine-color-gray-7);
   background-color: transparent;
 }
 
 .visibilityToggle:hover {
-  color: var(--mantine-color-gray-2);
+  color: var(--mantine-color-gray-7);
   background-color: transparent;
 }
 
@@ -80,6 +80,6 @@
      `InputWrapper.ts` for the scale. */
   /* Mantine ships labels at 500. Regular weight is what our designs ask for. */
   font-weight: 400;
-  color: var(--mantine-color-gray-1);
+  color: var(--mantine-color-gray-8);
   margin-bottom: 5px;
 }

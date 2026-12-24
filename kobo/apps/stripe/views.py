@@ -1,7 +1,9 @@
 import stripe
 from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
-from django.db.models import Max, Prefetch
+from django.db.models import IntegerField, Max, Prefetch
+from django.db.models.fields.json import KeyTextTransform
+from django.db.models.functions import Cast
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as t
 from django.views.decorators.cache import cache_page
@@ -16,6 +18,7 @@ from djstripe.models import (
     SubscriptionSchedule,
 )
 from djstripe.settings import djstripe_settings
+from djstripe.utils import convert_tstamp
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from organizations.utils import create_organization
 from rest_framework import mixins, status, viewsets
@@ -372,7 +375,7 @@ class CustomerPortalView(APIView):
             Customer.objects.filter(
                 subscriber_id=organization_id,
                 subscriber__owner__organization_user__user_id=user,
-                subscriptions__status__in=ACTIVE_STRIPE_STATUSES,
+                subscriptions__stripe_data__status__in=ACTIVE_STRIPE_STATUSES,
                 livemode=settings.STRIPE_LIVE_MODE,
             )
             .values(
@@ -571,10 +574,12 @@ class CustomerPortalView(APIView):
         ).prefetch_related('items__price__product')
 
         latest_subscription = (
-            plan_subscriptions.filter(status__in=ACTIVE_STRIPE_STATUSES)
-            .order_by('-start_date', '-created')
+            plan_subscriptions.filter(stripe_data__status__in=ACTIVE_STRIPE_STATUSES)
+            .order_by('-stripe_data__start_date', '-created')
             .first()
-            or plan_subscriptions.order_by('-start_date', '-created').first()
+            or plan_subscriptions.order_by(
+                '-stripe_data__start_date', '-created'
+            ).first()
         )
 
         billing_cycle_info = None
@@ -587,7 +592,9 @@ class CustomerPortalView(APIView):
                 interval = first_item.price.recurring.get('interval')
 
             billing_cycle_info = {
-                'billing_cycle_anchor': latest_subscription.billing_cycle_anchor,
+                'billing_cycle_anchor': convert_tstamp(
+                    latest_subscription.billing_cycle_anchor
+                ),
                 'current_period_start': latest_subscription.current_period_start,
                 'current_period_end': latest_subscription.current_period_end,
                 'interval': interval,
@@ -638,8 +645,6 @@ class SubscriptionViewSet(viewsets.ReadOnlyModelViewSet):
         return self.queryset.filter(
             livemode=settings.STRIPE_LIVE_MODE,
             customer__subscriber__users=self.request.user,
-        ).select_related(
-            'schedule'
         ).prefetch_related(
             Prefetch(
                 'items',
@@ -720,7 +725,14 @@ class ProductViewSet(viewsets.GenericViewSet, mixins.ListModelMixin):
         .prefetch_related(
             Prefetch('prices', queryset=Price.objects.filter(active=True))
         )
-        .annotate(highest_unit_amount=Max('prices__unit_amount'))
+        .annotate(
+            highest_unit_amount=Max(
+                Cast(
+                    KeyTextTransform('unit_amount', 'prices__stripe_data'),
+                    output_field=IntegerField(),
+                )
+            )
+        )
         .order_by('highest_unit_amount')
         .distinct()
     )

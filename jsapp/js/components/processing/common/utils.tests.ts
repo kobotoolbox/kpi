@@ -5,15 +5,24 @@ import type { SupplementalDataManualTranscription } from '#/api/models/supplemen
 import type { SupplementalDataVersionItemManual } from '#/api/models/supplementalDataVersionItemManual'
 import { submissionWithAttachmentsWithUnicode } from '#/components/submissions/submissionUtils.mocks'
 import { QUESTION_TYPES } from '#/constants'
+import type { AssetResponse } from '#/dataInterface'
 import { ProcessingTab } from '../routes.utils'
+import type { TranscriptVersionItem, TranslationVersionItem } from './types'
 import {
   StaticDisplays,
+  getAllTranscriptVersions,
+  getAutomaticTranscriptionActionForVersion,
   getAvailableTabsForQuestionType,
   getBlockedTargetLanguages,
   getDefaultDisplaysForTab,
+  getEditSourceLanguage,
+  getFormLanguageCode,
+  getSavedSourceLanguage,
   getSuggestedLanguages,
   getTranslationSourceLanguages,
+  getTranslationSourcePayload,
   hasAnalysisSource,
+  isAutomaticTranscriptionAction,
   isNlpSupported,
 } from './utils'
 
@@ -254,6 +263,98 @@ describe('getTranslationSourceLanguages', () => {
   })
 })
 
+describe('getTranslationSourcePayload', () => {
+  it('is empty without a source language, as for a transcript', () => {
+    chai.expect(getTranslationSourcePayload(null)).to.deep.equal({})
+    chai.expect(getTranslationSourcePayload(undefined)).to.deep.equal({})
+  })
+
+  it('has the source language', () => {
+    chai.expect(getTranslationSourcePayload('es')).to.deep.equal({ source_language: 'es' })
+  })
+})
+
+describe('getSavedSourceLanguage', () => {
+  it('returns nothing when no translation has a source language', () => {
+    chai.expect(getSavedSourceLanguage([])).to.equal(undefined)
+    chai.expect(getSavedSourceLanguage([{ _dateCreated: '2026-01-01T00:00:00Z', _data: {} }])).to.equal(undefined)
+  })
+
+  it('returns the source language of the most recent translation that has one', () => {
+    chai
+      .expect(
+        getSavedSourceLanguage([
+          { _dateCreated: '2026-01-01T00:00:00Z', _data: { source_language: 'en' } },
+          { _dateCreated: '2026-01-03T00:00:00Z', _data: {} },
+          { _dateCreated: '2026-01-02T00:00:00Z', _data: { source_language: 'es' } },
+        ]),
+      )
+      .to.equal('es')
+  })
+})
+
+describe('getEditSourceLanguage', () => {
+  const asset = {
+    content: { settings: { default_language: 'French (fr)' } },
+    summary: { languages: ['French (fr)'] },
+  } as unknown as AssetResponse
+  const assetWithoutLanguage = { content: { settings: {} }, summary: { languages: [] } } as unknown as AssetResponse
+  const buildVersion = (language: string, sourceLanguage?: string) =>
+    ({
+      _uuid: language,
+      _dateCreated: '2026-01-01T00:00:00Z',
+      _dateAccepted: '',
+      _data: { language, value: 'text', ...(sourceLanguage ? { source_language: sourceLanguage } : {}) },
+      _dependency: { _actionId: '', _uuid: '' },
+    }) as unknown as TranslationVersionItem
+
+  it("keeps the translation's own source language", () => {
+    const version = buildVersion('de', 'es')
+    chai.expect(getEditSourceLanguage(version, [version], asset)).to.equal('es')
+  })
+
+  it("falls back to the other translations' source language, then the form's language, then English", () => {
+    const version = buildVersion('de')
+    chai.expect(getEditSourceLanguage(version, [version, buildVersion('pt', 'es')], asset)).to.equal('es')
+    chai.expect(getEditSourceLanguage(version, [version], asset)).to.equal('fr')
+    chai.expect(getEditSourceLanguage(version, [version], assetWithoutLanguage)).to.equal('en')
+  })
+
+  it("skips a guess that is the translation's own language", () => {
+    const version = buildVersion('fr')
+    chai.expect(getEditSourceLanguage(version, [version], asset)).to.equal('en')
+    chai.expect(getEditSourceLanguage(buildVersion('en'), [], assetWithoutLanguage)).to.equal(null)
+  })
+})
+
+describe('getFormLanguageCode', () => {
+  const buildAsset = (defaultLanguage: string | null, languages: Array<string | null>) =>
+    ({
+      content: { settings: { default_language: defaultLanguage } },
+      summary: { languages },
+    }) as unknown as AssetResponse
+
+  it('prefers the default language setting', () => {
+    chai.expect(getFormLanguageCode(buildAsset('Spanish (es)', ['English (en)', 'Spanish (es)']))).to.equal('es')
+  })
+
+  it('falls back to the first translation', () => {
+    chai.expect(getFormLanguageCode(buildAsset(null, ['English (en)', 'Spanish (es)']))).to.equal('en')
+  })
+
+  it('gives the base language of a code with a region', () => {
+    chai.expect(getFormLanguageCode(buildAsset('Español (es-MX)', []))).to.equal('es')
+  })
+
+  it('returns nothing when the form language is unknown or has no code', () => {
+    chai.expect(getFormLanguageCode(buildAsset(null, []))).to.equal(undefined)
+    chai.expect(getFormLanguageCode(buildAsset(null, [null]))).to.equal(undefined)
+    // The responses are likely in the unnamed default language, not in the translation that has a name
+    chai.expect(getFormLanguageCode(buildAsset(null, [null, 'French (fr)']))).to.equal(undefined)
+    chai.expect(getFormLanguageCode(buildAsset('English', ['English']))).to.equal(undefined)
+  })
+})
+
 describe('hasAnalysisSource', () => {
   const TRANSCRIPT = buildTranscriptVersion({
     uuid: 'v1',
@@ -364,5 +465,70 @@ describe('getAvailableTabsForQuestionType', () => {
 
   it('only has Analysis for image questions', () => {
     chai.expect(getAvailableTabsForQuestionType(QUESTION_TYPES.image.id)).to.deep.equal([ProcessingTab.Analysis])
+  })
+})
+
+describe('automatic transcription services', () => {
+  const XPATH = 'audio_question'
+
+  function buildVersion(uuid: string) {
+    return {
+      _uuid: uuid,
+      _dateCreated: '2026-01-01T00:00:00Z',
+      _data: { language: 'en', value: 'hello', status: 'complete' },
+    }
+  }
+
+  const supplement = {
+    [XPATH]: {
+      manual_transcription: { _versions: [buildVersion('manual-1')] },
+      automatic_google_transcription: { _versions: [buildVersion('google-1')] },
+      automatic_gemini_transcription: { _versions: [buildVersion('gemini-1')] },
+      automatic_google_translation: { fr: { _versions: [buildVersion('translation-1')] } },
+    },
+  } as unknown as DataSupplementResponse
+
+  describe('isAutomaticTranscriptionAction', () => {
+    it('is true for every transcription service', () => {
+      chai.expect(isAutomaticTranscriptionAction('automatic_google_transcription')).to.equal(true)
+      chai.expect(isAutomaticTranscriptionAction('automatic_gemini_transcription')).to.equal(true)
+    })
+
+    it('is false for any other action', () => {
+      chai.expect(isAutomaticTranscriptionAction('manual_transcription')).to.equal(false)
+      chai.expect(isAutomaticTranscriptionAction('automatic_google_translation')).to.equal(false)
+      chai.expect(isAutomaticTranscriptionAction('automatic_bedrock_qual')).to.equal(false)
+    })
+  })
+
+  describe('getAllTranscriptVersions', () => {
+    it('returns manual transcripts and the ones of every service', () => {
+      const uuids = getAllTranscriptVersions(supplement, XPATH).map((version) => version._uuid)
+
+      chai.expect(uuids).to.have.members(['manual-1', 'google-1', 'gemini-1'])
+    })
+
+    it('returns nothing for a question without supplement', () => {
+      chai.expect(getAllTranscriptVersions(supplement, 'other_question')).to.deep.equal([])
+    })
+  })
+
+  describe('getAutomaticTranscriptionActionForVersion', () => {
+    function getAction(uuid: string) {
+      return getAutomaticTranscriptionActionForVersion(supplement, XPATH, buildVersion(uuid) as TranscriptVersionItem)
+    }
+
+    it('returns the service that made the transcript', () => {
+      chai.expect(getAction('google-1')).to.equal('automatic_google_transcription')
+      chai.expect(getAction('gemini-1')).to.equal('automatic_gemini_transcription')
+    })
+
+    it('returns undefined for a manual transcript', () => {
+      chai.expect(getAction('manual-1')).to.equal(undefined)
+    })
+
+    it('returns undefined for a version of another kind', () => {
+      chai.expect(getAction('translation-1')).to.equal(undefined)
+    })
   })
 })

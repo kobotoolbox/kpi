@@ -10,6 +10,7 @@
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
 import type { PatchedDataSupplementPayloadOneOfAutomaticBedrockQual } from './patchedDataSupplementPayloadOneOfAutomaticBedrockQual'
+import type { PatchedDataSupplementPayloadOneOfAutomaticGeminiTranscription } from './patchedDataSupplementPayloadOneOfAutomaticGeminiTranscription'
 import type { PatchedDataSupplementPayloadOneOfAutomaticGoogleTranscription } from './patchedDataSupplementPayloadOneOfAutomaticGoogleTranscription'
 import type { PatchedDataSupplementPayloadOneOfAutomaticGoogleTranslation } from './patchedDataSupplementPayloadOneOfAutomaticGoogleTranslation'
 import type { PatchedDataSupplementPayloadOneOfManualQual } from './patchedDataSupplementPayloadOneOfManualQual'
@@ -20,6 +21,7 @@ export type PatchedDataSupplementPayloadOneOf = unknown & {
   manual_transcription?: PatchedDataSupplementPayloadOneOfManualTranscription
   manual_translation?: PatchedDataSupplementPayloadOneOfManualTranslation
   automatic_google_transcription?: PatchedDataSupplementPayloadOneOfAutomaticGoogleTranscription
+  automatic_gemini_transcription?: PatchedDataSupplementPayloadOneOfAutomaticGeminiTranscription
   automatic_google_translation?: PatchedDataSupplementPayloadOneOfAutomaticGoogleTranslation
   manual_qual?: PatchedDataSupplementPayloadOneOfManualQual
   automatic_bedrock_qual?: PatchedDataSupplementPayloadOneOfAutomaticBedrockQual

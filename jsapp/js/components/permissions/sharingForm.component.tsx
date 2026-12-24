@@ -31,6 +31,8 @@ interface SharingFormProps {
   assetUid: string
   /** Closes the modal this form lives in. Called when user presses Escape. */
   onRequestClose?: () => void
+  /** Start of the shareable link, `ROOT_URL` by default. Stories pin it, as the Storybook host changes per build. */
+  rootUrl?: string
 }
 
 /**
@@ -184,10 +186,13 @@ export default class SharingForm extends React.Component<SharingFormProps, Shari
     return (
       <Stack
         gap='xxl'
-        // The parent modal has `closeOnEscape` disabled (see `openSharingModal`), so we handle Escape here. Nested
-        // confirmation modals render in their own portal, so their Escape presses never bubble up to this handler.
+        // The parent modal has `closeOnEscape` disabled (see `openSharingModal`), so we handle Escape here.
         onKeyDown={(evt: React.KeyboardEvent) => {
           if (evt.key !== 'Escape' || evt.isPropagationStopped()) {
+            return
+          }
+          // React bubbles events out of portals, so skip Escape from a nested modal. That one closes itself.
+          if (!evt.currentTarget.contains(evt.target as Node)) {
             return
           }
           // Same check Mantine does internally: elements like an open Select dropdown consume Escape themselves, and
@@ -237,7 +242,7 @@ export default class SharingForm extends React.Component<SharingFormProps, Shari
           )}
 
           {this.state.isAddUserEditorVisible && (
-            <Box p='md' bg='gray.7' bdrs='sm'>
+            <Box p='md' bg='gray.1' bdrs='sm'>
               <Group gap='xs' align='top'>
                 <Box flex={1}>
                   <UserAssetPermsEditor
@@ -273,6 +278,7 @@ export default class SharingForm extends React.Component<SharingFormProps, Shari
               publicPerms={this.state.publicPerms}
               assetUid={this.props.assetUid}
               userCanShare={isManagingPossible}
+              rootUrl={this.props.rootUrl}
             />
           </Stack>
         )}

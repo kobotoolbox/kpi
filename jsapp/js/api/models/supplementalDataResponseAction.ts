@@ -20,6 +20,7 @@ export type SupplementalDataResponseAction = unknown & {
   manual_transcription?: SupplementalDataManualTranscription
   manual_translation?: SupplementalDataManualTranslation
   automatic_google_transcription?: SupplementalDataAutomaticTranscription
+  automatic_gemini_transcription?: SupplementalDataAutomaticTranscription
   automatic_google_translation?: SupplementalDataAutomaticTranslation
   manual_qual?: SupplementalDataManualQual
   automatic_bedrock_qual?: SupplementalDataAutomaticQual

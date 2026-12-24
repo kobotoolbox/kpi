@@ -1,5 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query'
+import { countPendingAssetSettingsSaves } from '#/api/countPendingAssetSettingsSaves'
 import {
+  getMeAssetSettingsRetrieveQueryKey,
+  getMeAssetSettingsUpdateMutationKey,
+  getMeAssetSettingsUpdateMutationOptions,
   getMeEmailsCreateMutationOptions,
   getMeEmailsListQueryKey,
   getOrganizationsInvitesCreateMutationOptions,
@@ -12,8 +16,15 @@ import {
   getOrganizationsMembersListQueryKey,
   getOrganizationsMembersPartialUpdateMutationOptions,
   getOrganizationsMembersRetrieveQueryKey,
+  getOrganizationsOwnershipTransfersAcceptPartialUpdateMutationOptions,
+  getOrganizationsOwnershipTransfersCancelPartialUpdateMutationOptions,
+  getOrganizationsOwnershipTransfersCreateMutationOptions,
+  getOrganizationsOwnershipTransfersDeclinePartialUpdateMutationOptions,
+  getOrganizationsOwnershipTransfersListQueryKey,
+  getOrganizationsOwnershipTransfersRetrieveQueryKey,
   getOrganizationsPartialUpdateMutationOptions,
   getOrganizationsRetrieveQueryKey,
+  type meAssetSettingsRetrieveResponse,
   type organizationsInvitesRetrieveResponse,
   type organizationsMembersListResponse,
   type organizationsMembersRetrieveResponse,
@@ -70,6 +81,62 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
       },
     }),
   )
+
+  /**
+   * For starting or cancelling a transfer, which flips the organization's `has_pending_ownership_transfer`, and with it
+   * whether the owner can make another admin owner. `exact`, as other organization queries live under its key.
+   */
+  const invalidateOrganizationOnly = (uidOrganization: string) =>
+    client.invalidateQueries({ queryKey: getOrganizationsRetrieveQueryKey(uidOrganization), exact: true })
+
+  client.setMutationDefaults(
+    getOrganizationsOwnershipTransfersCreateMutationOptions().mutationKey!,
+    getOrganizationsOwnershipTransfersCreateMutationOptions({
+      mutation: {
+        onSuccess: (_data, { uidOrganization }) => {
+          invalidatePaginatedList(getOrganizationsMembersListQueryKey(uidOrganization), client)
+          invalidateOrganizationOnly(uidOrganization)
+        },
+      },
+    }),
+  )
+
+  /**
+   * Accepting, declining or cancelling changes the transfer status, and with it the recipient's row in the member list.
+   * Accepting also refreshes the organization, as it makes the recipient its owner. Cancelling does too, for the owner's
+   * members table. Declining changes nothing the recipient sees in it.
+   *
+   * Responses contain the whole updated transfer, so on success it goes straight into the item cache instead of
+   * being refetched. On error the item is invalidated, since a failure may mean the transfer changed in the meantime
+   * (e.g. it expired). The lists are invalidated either way.
+   */
+  for (const [getMutationOptions, isRefreshingOrganization] of [
+    [getOrganizationsOwnershipTransfersAcceptPartialUpdateMutationOptions, true],
+    [getOrganizationsOwnershipTransfersDeclinePartialUpdateMutationOptions, false],
+    [getOrganizationsOwnershipTransfersCancelPartialUpdateMutationOptions, true],
+  ] as const) {
+    client.setMutationDefaults(
+      getMutationOptions().mutationKey!,
+      getMutationOptions({
+        mutation: {
+          onSuccess: (response, { uidOrganization, uid }) => {
+            client.setQueryData(getOrganizationsOwnershipTransfersRetrieveQueryKey(uidOrganization, uid), response)
+          },
+          onSettled: (_data, error, { uidOrganization, uid }) => {
+            if (error) {
+              invalidateItem(getOrganizationsOwnershipTransfersRetrieveQueryKey(uidOrganization, uid), client)
+            }
+            invalidatePaginatedList(getOrganizationsOwnershipTransfersListQueryKey(uidOrganization), client)
+            invalidatePaginatedList(getOrganizationsMembersListQueryKey(uidOrganization), client)
+            if (isRefreshingOrganization) {
+              invalidateOrganizationOnly(uidOrganization)
+            }
+          },
+        },
+      }),
+    )
+  }
+
   client.setMutationDefaults(
     getOrganizationsInvitesDestroyMutationOptions().mutationKey!,
     getOrganizationsInvitesDestroyMutationOptions({
@@ -288,6 +355,33 @@ export function applyUserTeamOrganizationMutationDefaults(client: QueryClient): 
       mutation: {
         onSettled: () => {
           client.invalidateQueries({ queryKey: getMeEmailsListQueryKey() })
+        },
+      },
+    }),
+  )
+
+  client.setMutationDefaults(
+    getMeAssetSettingsUpdateMutationKey(),
+    getMeAssetSettingsUpdateMutationOptions({
+      mutation: {
+        // Each save sends all settings, so saves run one at a time and the last one wins.
+        scope: { id: 'meAssetSettingsUpdate' },
+        // Not `snapshots`, or the global rollback of a failed save would also undo the saves queued after it.
+        onMutate: async ({ uidAsset, displayType, data: { settings } }) => ({
+          snapshot: await optimisticallyUpdateItem<meAssetSettingsRetrieveResponse>(
+            getMeAssetSettingsRetrieveQueryKey(uidAsset, displayType),
+            (response) =>
+              response?.status === 200 || response?.status === 201
+                ? { ...response, data: { ...response.data, settings } }
+                : response,
+            client,
+          ),
+        }),
+        onSettled: (_data, error, { uidAsset, displayType }, context) => {
+          // Queued saves of the same settings send them again, so only the last one rolls back and refetches.
+          if (countPendingAssetSettingsSaves(client, uidAsset, displayType) !== 1) return
+          if (error && context) client.setQueryData(...context.snapshot)
+          client.invalidateQueries({ queryKey: getMeAssetSettingsRetrieveQueryKey(uidAsset, displayType) })
         },
       },
     }),

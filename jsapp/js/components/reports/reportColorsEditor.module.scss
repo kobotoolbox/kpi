@@ -1,0 +1,27 @@
+@use 'scss/colors';
+
+.root {
+  .card {
+    border: 2px solid transparent;
+
+    &[data-checked] {
+      border-color: colors.$kobo-blue;
+    }
+
+    &:not([data-checked]):hover{
+      border-color: colors.$kobo-gray-400;
+    }
+  }
+
+  .colors {
+    padding: 8px;
+    width: 380px;
+    margin: 0 auto;
+
+    > div {
+      display: inline-block;
+      width: 40px;
+      height: 40px;
+    }
+  }
+}

@@ -5,9 +5,16 @@ import defaultLogoUrl from '../../img/kobo-logo-gray.svg'
 import styles from './ErrorPage.module.scss'
 
 /** HTTP status codes these pages know how to render. */
-export type ErrorCode = 404 | 500
+export type ErrorCode = 403 | 404 | 500
 
 function getErrorContent(errorCode: ErrorCode) {
+  if (errorCode === 403) {
+    return {
+      title: t('Access denied (403)'),
+      message: t('You do not have permission to view this page.'),
+    }
+  }
+
   if (errorCode === 500) {
     return {
       title: t('Server error (500)'),

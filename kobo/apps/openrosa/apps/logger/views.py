@@ -1,4 +1,3 @@
-# coding: utf-8
 import json
 import os
 import tempfile
@@ -15,7 +14,9 @@ from django.http import (
 from django.shortcuts import get_object_or_404, render
 from django.utils.translation import gettext as t
 from django.views.decorators.http import require_POST
+from rest_framework.exceptions import Throttled
 
+from kobo.apps.accounts.throttling import create_429_response
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa import koboform
 from kobo.apps.openrosa.apps.logger.import_tools import import_instances_from_zip
@@ -129,8 +130,11 @@ def bulksubmission_form(request, username=None):
 
 
 def download_xlsform(request, username, id_string):
+    try:
+        helper_auth_helper(request)
+    except Throttled as e:
+        return create_429_response(e)
 
-    helper_auth_helper(request)
     if request.user.is_anonymous:
         return HttpResponseRedirect(koboform.login_url())
 
@@ -138,8 +142,7 @@ def download_xlsform(request, username, id_string):
         XForm, user__username__iexact=username, id_string__exact=id_string
     )
     owner = User.objects.get(username__iexact=username)
-
-    if not has_permission(xform, owner, request, xform.shared):
+    if not has_permission(xform, owner, request):
         return HttpResponseForbidden('Not shared.')
 
     file_path = xform.xls.name
@@ -162,7 +165,6 @@ def download_xlsform(request, username, id_string):
 
         if len(split_path) > 1:
             extension = split_path[len(split_path) - 1]
-
         response = response_with_mimetype_and_name(
             'vnd.ms-excel',
             id_string,
@@ -170,7 +172,6 @@ def download_xlsform(request, username, id_string):
             extension=extension,
             file_path=file_path,
         )
-
         return response
 
     else:
@@ -180,8 +181,10 @@ def download_xlsform(request, username, id_string):
 
 
 def download_jsonform(request, username, id_string):
-
-    helper_auth_helper(request)
+    try:
+        helper_auth_helper(request)
+    except Throttled as e:
+        return create_429_response(e)
 
     owner = get_object_or_404(User, username__iexact=username)
     xform = get_object_or_404(
@@ -191,8 +194,7 @@ def download_jsonform(request, username, id_string):
         response = HttpResponse()
         add_cors_headers(response)
         return response
-
-    if not has_permission(xform, owner, request, xform.shared):
+    if not has_permission(xform, owner, request):
         response = HttpResponseForbidden(t('Not shared.'))
         add_cors_headers(response)
         return response

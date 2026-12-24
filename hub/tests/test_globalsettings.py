@@ -1,4 +1,3 @@
-# coding: utf-8
 import constance
 from constance.test import override_config
 from django.test import TestCase

@@ -1,10 +1,3 @@
-// List of server routes
-export const PATHS = Object.freeze({
-  LOGIN: '/accounts/login',
-  RESET: '/accounts/password/reset/',
-  MS_SSO: '/accounts/microsoft/login/',
-})
-
 // List of React app routes (the # ones)
 export const ROUTES = Object.freeze({
   ROOT: '',
@@ -59,7 +52,6 @@ export const ROUTES = Object.freeze({
 
 /** The screens you reach without a session. Leaf paths keep allauth's own names, under our `/auth` prefix. */
 export const AUTH_ROUTES: { readonly [key: string]: string } = {
-  /** The redesigned sign-in screen. `PATHS.LOGIN` is the Django one it will eventually replace. */
   LOGIN: ROUTES.AUTH_ROOT + '/login',
   SIGNUP: ROUTES.AUTH_ROOT + '/signup',
   /**
@@ -78,6 +70,8 @@ export const AUTH_ROUTES: { readonly [key: string]: string } = {
   PROVIDER_LOGIN: ROUTES.AUTH_ROOT + '/provider/:providerId/login',
   /** Where an SSO sign-in lands when allauth still needs a username or an address */
   PROVIDER_SIGNUP: ROUTES.AUTH_ROOT + '/provider/signup',
+  /** Where a first SSO sign-in waits for the identity provider to create the account over SCIM */
+  PROVIDER_PROVISIONING: ROUTES.AUTH_ROOT + '/provider/provisioning',
 }
 
 export const PROJECTS_ROUTES: { readonly [key: string]: string } = {

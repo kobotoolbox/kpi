@@ -1,4 +1,3 @@
-# coding: utf-8
 from django.core.validators import URLValidator
 from django.core.validators import ValidationError as DjangoValidationError
 from django.http import Http404, HttpResponseRedirect
@@ -91,7 +90,7 @@ from kpi.utils.viewset_mixins import AssetNestedObjectViewsetMixin
     content=extend_schema(
         description=read_md('kpi', 'files/content.md'),
         responses=open_api_200_ok_response(
-            description='Will return a content type with the type of the attachment as well as the attachment itself.',  # noqa
+            description='Will return a content type with the type of the attachment as well as the attachment itself.',  # noqa: E501
             require_auth=False,
             raise_access_forbidden=False,
             validate_payload=False,

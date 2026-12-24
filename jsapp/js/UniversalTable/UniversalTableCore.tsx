@@ -10,7 +10,16 @@ import {
   useReactTable,
 } from '@tanstack/react-table'
 import cx from 'classnames'
-import { type CSSProperties, type default as React, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  Fragment,
+  type default as React,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import Select from '#/components/common/Select'
 import Button from '#/components/common/button'
 import LoadingSpinner from '#/components/common/loadingSpinner'
@@ -76,8 +85,10 @@ interface UniversalTableProps<DataItem> {
   // To see footer with pagination you need to pass all these below:
   /** Starts with `0` */
   pageIndex?: number
-  /** Total number of pages of data. */
+  /** Total number of pages of data, or the pages known so far when `isPageCountExact` is `false`. */
   pageCount?: number
+  /** `false` when the list's count is capped: the pager hides the total and disables the last-page button. */
+  isPageCountExact?: boolean
   /**
    * One of `pageSizeOptions`. It is de facto the `limit` from the `offset` and
    * `limit` pair used for paginating the endpoint.
@@ -259,8 +270,17 @@ export default function UniversalTableCore<DataItem>(props: UniversalTableProps<
   // Here we build the headless table that we would render below
   const table = useReactTable(options)
 
-  const currentPageString = String(table.getState().pagination.pageIndex + 1)
-  const totalPagesString = String(table.getPageCount())
+  const isPageCountExact = props.isPageCountExact ?? true
+  const pageNumbers: Record<string, React.ReactNode> = {
+    '##current_page##': <strong>{table.getState().pagination.pageIndex + 1}</strong>,
+    '##total_pages##': <strong>{table.getPageCount()}</strong>,
+  }
+  const paginationTemplate = isPageCountExact
+    ? t('Page ##current_page## of ##total_pages##')
+    : t('Page ##current_page##')
+  const paginationNumbering = paginationTemplate
+    .split(/(##current_page##|##total_pages##)/)
+    .map((part, index) => <Fragment key={index}>{pageNumbers[part] ?? part}</Fragment>)
 
   // Track container width with a ResizeObserver so flex columns react to
   // wrapping/modal/sidebar changes, not just viewport resizes.
@@ -420,14 +440,7 @@ export default function UniversalTableCore<DataItem>(props: UniversalTableProps<
               startIcon='angle-left'
             />
 
-            <div
-              className={styles.paginationNumbering}
-              dangerouslySetInnerHTML={{
-                __html: t('Page ##current_page## of ##total_pages##')
-                  .replace('##current_page##', `<strong>${currentPageString}</strong>`)
-                  .replace('##total_pages##', `<strong>${totalPagesString}</strong>`),
-              }}
-            />
+            <div className={styles.paginationNumbering}>{paginationNumbering}</div>
 
             <Button
               type='text'
@@ -441,7 +454,7 @@ export default function UniversalTableCore<DataItem>(props: UniversalTableProps<
               type='text'
               size='s'
               onClick={() => table.lastPage()}
-              isDisabled={!table.getCanNextPage()}
+              isDisabled={!isPageCountExact || !table.getCanNextPage()}
               startIcon='angle-bar-right'
             />
           </section>

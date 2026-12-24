@@ -1,4 +1,4 @@
-import chai from 'chai'
+import * as chai from 'chai'
 import { ActionIdEnum } from '#/api/models/actionIdEnum'
 import type { BulkActionResponse } from '#/api/models/bulkActionResponse'
 import { BulkActionResponseStatusEnum } from '#/api/models/bulkActionResponseStatusEnum'
@@ -53,6 +53,24 @@ describe('isConflictingOngoingJobForSubmission', () => {
       activeBulkActions: [
         buildBulkAction(submissionUuid, 'en', {
           action_id: ActionIdEnum.automatic_google_transcription,
+          question_xpath: fieldXpath,
+          status: BulkActionResponseStatusEnum.in_progress,
+        }),
+      ],
+      actionType: 'transcript',
+      fieldXpath,
+      submissionUuid,
+      selectedLanguage: 'en',
+    })
+
+    chai.expect(result).to.equal(true)
+  })
+
+  it('returns true for transcript when the ongoing transcription comes from another service', () => {
+    const result = isConflictingOngoingJobForSubmission({
+      activeBulkActions: [
+        buildBulkAction(submissionUuid, 'en', {
+          action_id: ActionIdEnum.automatic_gemini_transcription,
           question_xpath: fieldXpath,
           status: BulkActionResponseStatusEnum.in_progress,
         }),

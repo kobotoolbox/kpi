@@ -28,6 +28,7 @@ from kobo.apps.openrosa.apps.logger.xform_instance_parser import (
     remove_uuid_prefix,
 )
 from kobo.apps.openrosa.libs.utils.common_tags import (
+    DATE_MODIFIED,
     META_INSTANCE_ID,
     META_ROOT_UUID,
     SUBMISSION_TIME,
@@ -399,6 +400,21 @@ class BaseDeploymentBackend(abc.ABC):
         return None
 
     @abc.abstractmethod
+    def get_submission_ids(
+        self,
+        user: settings.AUTH_USER_MODEL,
+        submission_ids: Optional[list] = None,
+        **mongo_query_params,
+    ) -> list[int]:
+        """
+        Retrieve the ids of the submissions that `user` is allowed to access.
+
+        Takes the same filters as `get_submissions()`, but reads only the ids.
+        """
+
+        pass
+
+    @abc.abstractmethod
     def get_submissions(
         self,
         user: settings.AUTH_USER_MODEL,
@@ -631,13 +647,6 @@ class BaseDeploymentBackend(abc.ABC):
             )
 
         if validate_count is False and format_type == SUBMISSION_FORMAT_TYPE_XML:
-            if 'sort' in mongo_query_params:
-                # FIXME. Use Mongo to sort data and ask PostgreSQL to follow the order
-                # See. https://stackoverflow.com/a/867578
-                raise serializers.ValidationError({
-                    'sort': t('This param is not supported in `XML` format')
-                })
-
             if 'fields' in mongo_query_params:
                 raise serializers.ValidationError({
                     'fields': t('This is not supported in `XML` format')
@@ -758,13 +767,9 @@ class BaseDeploymentBackend(abc.ABC):
             # Thus, we need to fetch all the submissions the user is allowed to
             # see in order to compare the requested subset of submissions to
             # all
-            all_submissions = self.get_submissions(
-                user=user,
-                partial_perm=perm,
-                fields=['_id'],
-                skip_count=True,
+            allowed_submission_ids = self.get_submission_ids(
+                user=user, partial_perm=perm
             )
-            allowed_submission_ids = [r['_id'] for r in all_submissions]
 
             # User should see at least one submission to be allowed to do
             # something
@@ -776,18 +781,12 @@ class BaseDeploymentBackend(abc.ABC):
             if not query:
                 return allowed_submission_ids
 
-        submissions = self.get_submissions(
+        requested_submission_ids = self.get_submission_ids(
             user=user,
             partial_perm=perm,
-            fields=['_id'],
             submission_ids=submission_ids,
             query=query,
-            skip_count=True,
         )
-
-        requested_submission_ids = [
-            r['_id'] for r in submissions
-        ]
 
         if not requested_submission_ids:
             raise PermissionDenied
@@ -884,6 +883,7 @@ class BaseDeploymentBackend(abc.ABC):
         self,
         submission: dict,
         all_attachment_xpaths: list[str],
+        inject_date_modified: bool = True,
     ) -> dict:
         submission = self._rewrite_json_attachment_urls(
             submission, all_attachment_xpaths
@@ -905,8 +905,25 @@ class BaseDeploymentBackend(abc.ABC):
                 submission[SUBMISSION_TIME] = as_date.astimezone(
                     datetime.timezone.utc
                 ).isoformat()
+        # Must come after `_submission_time` is normalized above, it is the
+        # fallback value for `_date_modified`
+        if inject_date_modified:
+            submission = self._inject_date_modified(submission)
         submission.pop('_tags', None)
         submission.pop('_notes', None)
+        return submission
+
+    def _inject_date_modified(self, submission: dict) -> dict:
+
+        if submission.get(DATE_MODIFIED):
+            return submission
+
+        # Documents written before `_date_modified` was introduced do not
+        # carry the key; fall back to the creation time so consumers always
+        # see a value
+        if submission_time := submission.get(SUBMISSION_TIME):
+            submission[DATE_MODIFIED] = submission_time
+
         return submission
 
     def _inject_root_uuid(self, submission: dict) -> dict:
@@ -1032,7 +1049,7 @@ class BaseDeploymentBackend(abc.ABC):
 
         # Django uses a 7-character random string as a suffix when avoiding filename
         # collisions.
-        # See: https://github.com/django/django/blob/4.2/django/core/files/storage/base.py#L52-L58 # noqa
+        # See: https://github.com/django/django/blob/4.2/django/core/files/storage/base.py#L52-L58  # noqa: E501
         if len(suffix) != 7:
             return filename
 

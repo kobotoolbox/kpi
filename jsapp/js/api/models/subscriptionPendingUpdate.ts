@@ -10,7 +10,4 @@
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
 
-/**
- * If specified, pending updates that will be applied to the subscription once the latest_invoice has been paid.
- */
 export type SubscriptionPendingUpdate = unknown | null

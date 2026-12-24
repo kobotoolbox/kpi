@@ -1,6 +1,4 @@
-# coding: utf-8
 from django.conf import settings
-from django.urls import reverse
 
 
 def redirect_url(url_param):
@@ -10,7 +8,7 @@ def redirect_url(url_param):
 def login_url(next_kobocat_url=False, next_url=False):
     # use kpi login if configuration exists
 
-    url_ = redirect_url(reverse('account_login'))
+    url_ = redirect_url(settings.LOGIN_URL)
     if next_kobocat_url:
         next_url = f'/kobocat{next_kobocat_url}'
     if next_url:

@@ -77,26 +77,6 @@ export const BRIDGE_FAILURE_ROUTES: ReadonlyArray<BridgeFailureRoute> = [
     },
   },
   {
-    endpoint: 'POST /api/v2/assets/:uid/deployment/',
-    refluxAction: 'actions.resources.deployAsset.failed',
-    method: 'POST',
-    matches: ({ deploymentAssetUid }) => Boolean(deploymentAssetUid),
-    run: ({ legacyFailurePayload }) => {
-      actions.resources.deployAsset.failed(legacyFailurePayload, false)
-    },
-  },
-  {
-    // PATCH /deployment/ is overloaded: `version_id` means redeploy, otherwise it is set-active.
-    endpoint: 'PATCH /api/v2/assets/:uid/deployment/',
-    refluxAction: 'actions.resources.deployAsset.failed (redeployment)',
-    method: 'PATCH',
-    matches: ({ deploymentAssetUid, requestBody }) =>
-      Boolean(deploymentAssetUid && requestBody && 'version_id' in requestBody),
-    run: ({ legacyFailurePayload }) => {
-      actions.resources.deployAsset.failed(legacyFailurePayload, true)
-    },
-  },
-  {
     endpoint: 'PATCH /api/v2/assets/:uid/deployment/',
     refluxAction: 'actions.resources.setDeploymentActive.failed',
     method: 'PATCH',

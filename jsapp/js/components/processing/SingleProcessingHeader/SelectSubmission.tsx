@@ -1,6 +1,7 @@
 import { Loader } from '@mantine/core'
 import cx from 'classnames'
 import React from 'react'
+import { isExactCount } from '#/api/limitedCount'
 import type { DataResponse } from '#/api/models/dataResponse'
 import {
   type assetsDataListResponse,
@@ -78,7 +79,7 @@ export default function SelectSubmission({ assetUid, submission, xpath, hasUnsav
   // past the server's cap, in which case we can't tell the position.
   const prevCount = queryPrev.data?.count ?? 0
   const nextCount = queryNext.data?.count ?? 0
-  const hasExactCounts = typeof prevCount === 'number' && typeof nextCount === 'number'
+  const hasExactCounts = isExactCount(prevCount) && isExactCount(nextCount)
 
   const goPrev = () => {
     if (!queryPrev.data) return

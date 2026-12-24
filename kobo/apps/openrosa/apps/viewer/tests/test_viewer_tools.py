@@ -1,4 +1,3 @@
-# coding: utf-8
 from allauth.account.adapter import get_adapter
 from ddt import data, ddt, unpack
 from django.test.client import RequestFactory

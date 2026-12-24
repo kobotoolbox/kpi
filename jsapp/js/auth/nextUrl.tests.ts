@@ -1,9 +1,21 @@
-import chai from 'chai'
+import * as chai from 'chai'
 import { ACCOUNT_ROUTES } from '#/account/routes.constants'
 import { AUTH_ROUTES } from '#/router/routerConstants'
-import { getLoginRouteWithNext, getUrlForNextRoute, goToPage, readNextParam, resolveNextRoute } from './nextUrl'
+import {
+  getAuthRouteWithNext,
+  getLoginRouteWithNext,
+  getUrlForNextRoute,
+  goToPage,
+  readNextParam,
+  resolveNextRoute,
+} from './nextUrl'
 
 const origin = { origin: 'https://kf.kobotoolbox.org', pathname: '/' }
+const prefixedOrigin = { origin: 'https://kf.kobotoolbox.org', pathname: '/kpi/' }
+
+/** Where django-oauth-toolkit's login redirect points `next` */
+const OAUTH_CONSENT = '/o/authorize/?client_id=abc&response_type=code'
+const OAUTH_CONSENT_URL = `https://kf.kobotoolbox.org${OAUTH_CONSENT}`
 
 /** `ROOT_URL` on a plain instance, and behind `KPI_PREFIX`. */
 const UNPREFIXED_ROOT = 'https://kf.example.org'
@@ -24,7 +36,7 @@ describe('readNextParam', () => {
 
   it('answers nothing when neither has one', () => {
     chai.expect(readNextParam('', '')).to.equal(null)
-    chai.expect(readNextParam('?ff_authRedesignEnabled=true', '?foo=bar')).to.equal(null)
+    chai.expect(readNextParam('?foo=bar', '?baz=qux')).to.equal(null)
   })
 })
 
@@ -43,16 +55,32 @@ describe('resolveNextRoute', () => {
   })
 
   it('reads a hash route on a prefixed deployment', () => {
-    const prefixed = { origin: 'https://kf.kobotoolbox.org', pathname: '/kpi/' }
-    chai.expect(resolveNextRoute('/kpi/#/projects/home', prefixed)).to.equal('/projects/home')
+    chai.expect(resolveNextRoute('/kpi/#/projects/home', prefixedOrigin)).to.equal('/projects/home')
   })
 
-  // Django sends unauthenticated staff to the login page with `next=/admin/`, and the API browser does the same.
-  it('drops a same-origin path that is not a route of ours', () => {
-    chai.expect(resolveNextRoute('/admin/', origin)).to.equal(null)
-    chai.expect(resolveNextRoute('/api/v2/assets/?format=json', origin)).to.equal(null)
-    chai.expect(resolveNextRoute('https://kf.kobotoolbox.org/admin/', origin)).to.equal(null)
-    chai.expect(resolveNextRoute('/admin/auth/user/#/projects/home', origin)).to.equal(null)
+  it('reads any other page on this site as an absolute URL, keeping its query string', () => {
+    chai.expect(resolveNextRoute(OAUTH_CONSENT, origin)).to.equal(OAUTH_CONSENT_URL)
+    chai.expect(resolveNextRoute(OAUTH_CONSENT_URL, origin)).to.equal(OAUTH_CONSENT_URL)
+    chai
+      .expect(resolveNextRoute('/admin/login/?next=/admin/', origin))
+      .to.equal('https://kf.kobotoolbox.org/admin/login/?next=/admin/')
+  })
+
+  it('reads another page on a prefixed deployment, prefix and all', () => {
+    chai
+      .expect(resolveNextRoute(`/kpi${OAUTH_CONSENT}`, prefixedOrigin))
+      .to.equal(`https://kf.kobotoolbox.org/kpi${OAUTH_CONSENT}`)
+  })
+
+  it('reads a hash route under another page as that page, without the fragment', () => {
+    chai
+      .expect(resolveNextRoute('/admin/auth/user/#/projects/home', origin))
+      .to.equal('https://kf.kobotoolbox.org/admin/auth/user/')
+  })
+
+  it('answers nothing for the app root without a route, which is the fallback anyway', () => {
+    chai.expect(resolveNextRoute('/', origin)).to.equal(null)
+    chai.expect(resolveNextRoute('/?foo=bar', origin)).to.equal(null)
   })
 
   it('refuses a destination that is an authentication screen itself', () => {
@@ -107,6 +135,10 @@ describe('getUrlForNextRoute', () => {
       .to.equal('https://kf.example.org/kpi/#/projects/home')
     chai.expect(getUrlForNextRoute(null, PREFIXED_ROOT)).to.equal('https://kf.example.org/kpi/')
   })
+
+  it('leaves for any other page as it is', () => {
+    chai.expect(getUrlForNextRoute(OAUTH_CONSENT_URL, PREFIXED_ROOT)).to.equal(OAUTH_CONSENT_URL)
+  })
 })
 
 describe('goToPage', () => {
@@ -153,6 +185,26 @@ describe('goToPage', () => {
 
     chai.expect(browser.location.reload.mock.calls).to.deep.equal([[]])
     chai.expect(browser.location.assign.mock.calls).to.deep.equal([])
+  })
+})
+
+describe('getAuthRouteWithNext', () => {
+  it('carries `next` to any authentication screen, not just login', () => {
+    chai
+      .expect(getAuthRouteWithNext(AUTH_ROUTES.RESET_PASSWORD, '/projects/home'))
+      .to.equal(`${AUTH_ROUTES.RESET_PASSWORD}?next=%2F%23%2Fprojects%2Fhome`)
+  })
+
+  it('carries nothing when there is nowhere to come back to', () => {
+    chai.expect(getAuthRouteWithNext(AUTH_ROUTES.RESET_PASSWORD, null)).to.equal(AUTH_ROUTES.RESET_PASSWORD)
+  })
+
+  it('carries any other page outside the fragment', () => {
+    chai
+      .expect(getAuthRouteWithNext(AUTH_ROUTES.RESET_PASSWORD, OAUTH_CONSENT_URL))
+      .to.equal(
+        `${AUTH_ROUTES.RESET_PASSWORD}?next=https%3A%2F%2Fkf.kobotoolbox.org%2Fo%2Fauthorize%2F%3Fclient_id%3Dabc%26response_type%3Dcode`,
+      )
   })
 })
 

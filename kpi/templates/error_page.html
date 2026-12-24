@@ -1,5 +1,4 @@
 {# Shell for the standalone error pages app (`jsapp/js/errorApp/`). #}
-{# Extends `base_simple.html` on purpose: `base.html` pulls in the whole SPA bundle. #}
 {% extends 'base_simple.html' %}
 {% load i18n %}
 {% load render_bundle from webpack_loader %}
@@ -47,6 +46,9 @@
     {% if error_code == 500 %}
       <h1>{% trans 'Server error (500)' %}</h1>
       <p>{% trans 'Something went wrong when trying to process your request.' %}</p>
+    {% elif error_code == 403 %}
+      <h1>{% trans 'Access denied (403)' %}</h1>
+      <p>{% trans 'You do not have permission to view this page.' %}</p>
     {% else %}
       <h1>{% trans 'Page not found (404)' %}</h1>
       <p>{% trans 'This page does not exist on the server. Please check the URL or link that sent you here.' %}</p>

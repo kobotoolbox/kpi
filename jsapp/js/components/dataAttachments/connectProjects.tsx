@@ -1,4 +1,5 @@
 import './connect-projects.scss'
+import { getSupportUrl } from '#/supportUrls'
 
 import { type MouseEvent, useCallback, useEffect, useMemo, useState } from 'react'
 
@@ -19,7 +20,6 @@ import type { MultiCheckboxItem } from '#/components/common/multiCheckbox'
 import dataAttachmentsUtils, { type ColumnFilter } from '#/components/dataAttachments/dataAttachmentsUtils'
 import { MAX_DISPLAYED_STRING_LENGTH, ROOT_URL } from '#/constants'
 import type { AssetResponse } from '#/dataInterface'
-import envStore from '#/envStore'
 import { useProfile } from '#/stores/useProfile'
 import { replaceBracketsWithLink } from '#/textUtils'
 import { ANON_USERNAME } from '#/users/utils'
@@ -29,8 +29,6 @@ import ConnectProjectsExports from './connectProjectsExports'
 import ConnectProjectsImports from './connectProjectsImports'
 import ConnectProjectsSelect from './connectProjectsSelect'
 import openDataAttachmentColumnsModal from './openDataAttachmentColumnsModal'
-
-const DYNAMIC_DATA_ATTACHMENTS_SUPPORT_URL = 'dynamic_data_attachment_formbuilder.html'
 
 const SHARING_ENABLED_PROJECTS_PARAMS = { q: 'data_sharing__enabled:true' }
 
@@ -397,7 +395,7 @@ function ConnectProjects({ asset }: { asset: AssetResponse }) {
                 t(
                   "Allow other forms to use this project's data as a dynamic data attachment. Learn more about dynamic data attachments [here]",
                 ),
-                envStore.data.support_url + DYNAMIC_DATA_ATTACHMENTS_SUPPORT_URL,
+                getSupportUrl('dynamicDataAttachments'),
               ),
             }}
           />
@@ -427,7 +425,7 @@ function ConnectProjects({ asset }: { asset: AssetResponse }) {
                 t(
                   'Select one or more projects to use their data as dynamic data attachments in this project. Learn more about dynamic data attachments [here]',
                 ),
-                envStore.data.support_url + DYNAMIC_DATA_ATTACHMENTS_SUPPORT_URL,
+                getSupportUrl('dynamicDataAttachments'),
               ),
             }}
           />

@@ -1,4 +1,3 @@
-# coding: utf-8
 import re
 
 from rest_framework.request import Request as DRFRequest

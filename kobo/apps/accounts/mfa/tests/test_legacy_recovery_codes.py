@@ -11,7 +11,7 @@ from ddt import data, ddt
 from django.contrib.auth.hashers import check_password
 from django.core.cache import cache
 from django.test import RequestFactory, SimpleTestCase, override_settings
-from django.urls import Resolver404, resolve, reverse
+from django.urls import Resolver404, resolve
 from rest_framework import status
 
 from kobo.apps.accounts.views import (
@@ -22,8 +22,7 @@ from kobo.apps.accounts.views import (
 )
 from kobo.apps.kobo_auth.shortcuts import User
 from kpi.tests.kpi_test_case import BaseTestCase
-from ..serializers import MfaCodeSerializer
-from ..utils import MFA_METHOD_NAME
+from ...reauthentication import is_valid_mfa_code
 from .utils import (
     activate_mfa_for_user,
     get_mfa_code_for_user,
@@ -31,7 +30,6 @@ from .utils import (
 )
 
 HEADLESS_URL = '/api/v2/allauth/browser/v1'
-HEADLESS_APP_URL = '/api/v2/allauth/app/v1'
 LEGACY_CODES = ['legacy-code-1', 'legacy-code-2']
 
 
@@ -42,7 +40,7 @@ class HeadlessLegacyRecoveryCodesTestCase(BaseTestCase):
     """
     Recovery codes migrated from the former 2FA system are stored hashed, which
     allauth's own code check cannot compare. The headless 2FA screens must
-    accept them like the templated pages do
+    accept them anyway
     """
 
     fixtures = ['test_data']
@@ -200,20 +198,6 @@ class HeadlessLegacyRecoveryCodesTestCase(BaseTestCase):
 
         assert response.json()['data']['unused_codes'] == codes
 
-    def test_old_login_page_accepts_legacy_recovery_code(self):
-        # The headless screens must behave like this page
-        self.client.post(
-            reverse('kobo_login'), data={'login': 'someuser', 'password': 'someuser'}
-        )
-
-        response = self.client.post(
-            reverse('mfa_authenticate'), data={'code': LEGACY_CODES[0]}
-        )
-
-        assert response.status_code == status.HTTP_302_FOUND
-        assert response['Location'] != reverse('mfa_authenticate')
-        assert self._unused_legacy_code_count() == 1
-
     def test_wrong_code_is_rejected_once_every_legacy_code_is_spent(self):
         set_legacy_recovery_codes(self.someuser, [])
         self._start_login()
@@ -246,26 +230,6 @@ class HeadlessLegacyRecoveryCodesTestCase(BaseTestCase):
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert self._error_codes(response) == ['incorrect_code']
 
-    def test_login_with_legacy_recovery_code_through_app_client(self):
-        response = self.client.post(
-            f'{HEADLESS_APP_URL}/auth/login',
-            data={'username': 'someuser', 'password': 'someuser'},
-            content_type='application/json',
-        )
-        assert response.status_code == status.HTTP_401_UNAUTHORIZED
-        session_token = response.json()['meta']['session_token']
-
-        response = self.client.post(
-            f'{HEADLESS_APP_URL}/auth/2fa/authenticate',
-            data={'code': LEGACY_CODES[0]},
-            content_type='application/json',
-            HTTP_X_SESSION_TOKEN=session_token,
-        )
-
-        assert response.status_code == status.HTTP_200_OK
-        assert response.json()['meta']['is_authenticated'] is True
-        assert self._unused_legacy_code_count() == 1
-
     @override_settings(ACCOUNT_RATE_LIMITS={'login_failed': '10/15m/key'})
     def test_rate_limit_error_is_not_hidden(self):
         # A locked-out user must be told so, even when typing the right code
@@ -286,10 +250,10 @@ class HeadlessLegacyRecoveryCodesTestCase(BaseTestCase):
 
 @override_config(MFA_ENABLED=True)
 @override_settings(ACCOUNT_RATE_LIMITS=False)
-class MfaCodeSerializerLegacyRecoveryCodesTestCase(BaseTestCase):
+class IsValidMfaCodeLegacyRecoveryCodesTestCase(BaseTestCase):
     """
-    `MfaCodeSerializer` backs KPI's own 2FA endpoints (`/api/v2/auth/app/...`),
-    so it is checked directly too
+    `is_valid_mfa_code()` checks the code that KPI's API asks for to change the
+    email address or the password without a browser session
     """
 
     fixtures = ['test_data']
@@ -299,13 +263,9 @@ class MfaCodeSerializerLegacyRecoveryCodesTestCase(BaseTestCase):
         activate_mfa_for_user(self.client, self.someuser)
 
     def _is_valid(self, code):
-        serializer = MfaCodeSerializer(
-            data={'code': code},
-            context={'user': self.someuser, 'method': MFA_METHOD_NAME},
-        )
         # allauth's rate limiting reads the current request
         with context.request_context(RequestFactory().post('/')):
-            return serializer.is_valid()
+            return is_valid_mfa_code(self.someuser, code)
 
     def test_legacy_recovery_code_is_valid_once(self):
         set_legacy_recovery_codes(self.someuser, LEGACY_CODES)
@@ -349,8 +309,7 @@ class MfaCodeSerializerLegacyRecoveryCodesTestCase(BaseTestCase):
 
 class HeadlessMfaRoutesTestCase(SimpleTestCase):
     """
-    KPI's headless MFA views replace allauth's on allauth's own routes, for
-    every client
+    KPI's headless MFA views replace allauth's on allauth's own routes
     """
 
     def test_kpi_views_serve_the_mfa_routes(self):
@@ -360,13 +319,11 @@ class HeadlessMfaRoutesTestCase(SimpleTestCase):
             'account/authenticators/totp': HeadlessManageTOTPView,
             'account/authenticators/recovery-codes': HeadlessManageRecoveryCodesView,
         }
-        for client in Client:
-            for url, view_class in views.items():
-                match = resolve(f'/api/v2/allauth/{client.value}/v1/{url}')
-                assert match.func.view_class is view_class
-                assert match.func.view_initkwargs == {'client': client}
+        for url, view_class in views.items():
+            match = resolve(f'{HEADLESS_URL}/{url}')
+            assert match.func.view_class is view_class
+            assert match.func.view_initkwargs == {'client': Client.BROWSER}
 
     def test_email_management_is_still_excluded(self):
-        for client in Client:
-            with self.assertRaises(Resolver404):
-                resolve(f'/api/v2/allauth/{client.value}/v1/account/email')
+        with self.assertRaises(Resolver404):
+            resolve(f'{HEADLESS_URL}/account/email')

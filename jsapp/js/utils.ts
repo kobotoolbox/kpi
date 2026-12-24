@@ -492,9 +492,10 @@ export const truncateNumber = (decimal: number, decimalPlaces = 2) => Number.par
 export const convertSecondsToMinutes = (seconds: number) => Math.floor(truncateNumber(seconds / 60, 1))
 
 /**
- * Rough estimate used for automatic transcription completion timing.
+ * Rough estimate of how long an automatic transcription takes, in seconds. Based on the 75th percentile of measured
+ * runs, so it leans high.
  */
-export const getEstimatedTranscriptionDurationSeconds = (sourceSeconds: number) => Math.round(sourceSeconds * 0.5 + 10)
+export const getEstimatedTranscriptionDurationSeconds = (sourceSeconds: number) => Math.round(sourceSeconds * 0.06 + 17)
 
 /**
  * Generates a simple lowercase, underscored version of a string. Useful for
@@ -573,8 +574,14 @@ export function csrfSafeMethod(method: string) {
  * all in that case, rather than an empty one.
  */
 export function getCsrfToken(): string | undefined {
-  // Our Django writes a 32 character token; we allow 64 character too for older Django.
-  return document.cookie.match(/csrftoken=(\w{32,64})/)?.[1]
+  // A sibling site on a parent domain can add a second `csrftoken` cookie. The browser sends both,
+  // and Django compares the header against the last one, so the header must use the last one too.
+  const prefix = 'csrftoken='
+  const csrfCookies = document.cookie
+    .split(';')
+    .map((cookie) => cookie.trim())
+    .filter((cookie) => cookie.startsWith(prefix))
+  return csrfCookies.at(-1)?.slice(prefix.length) || undefined
 }
 
 export function downloadUrl(url: string) {
@@ -596,16 +603,6 @@ export function moveArrayElementToIndex(arr: any[], fromIndex: number, toIndex: 
   copiedArr.splice(fromIndex, 1)
   copiedArr.splice(toIndex, 0, element)
   return copiedArr
-}
-
-export function getAudioDuration(src: string): Promise<number> {
-  return new Promise((resolve) => {
-    const audio = new Audio()
-    $(audio).on('loadedmetadata', () => {
-      resolve(audio.duration)
-    })
-    audio.src = src
-  })
 }
 
 /**

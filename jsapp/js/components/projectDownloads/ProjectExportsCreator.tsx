@@ -1,6 +1,6 @@
-import { Loader, Switch } from '@mantine/core'
+import { Box, Group, Loader, Switch, Text } from '@mantine/core'
 import * as Sentry from '@sentry/react'
-import { IconTrashFilled } from '@tabler/icons-react'
+import { IconHelpCircleFilled, IconTrashFilled } from '@tabler/icons-react'
 import cx from 'classnames'
 import React, { useEffect, useRef, useState } from 'react'
 import { type OrvalFetchError, getApiErrorMessage } from '#/api/onErrorDefaultHandler'
@@ -38,7 +38,7 @@ import { openDeleteExportSettingModal } from '#/components/projectDownloads/open
 import { getColumnLabel, orderColumns } from '#/components/submissions/tableUtils'
 import { ADDITIONAL_SUBMISSION_PROPS, SUPPLEMENTAL_DETAILS_PROP } from '#/constants'
 import type { AssetResponse, ExportSetting, ExportSettingRequest, MongoQuery } from '#/dataInterface'
-import { createDateQuery, formatTimeDate, notify, recordKeys, recordValues } from '#/utils'
+import { createDateQuery, notify, recordKeys, recordValues } from '#/utils'
 import ActionIcon from '../common/ActionIcon'
 
 const NAMELESS_EXPORT_NAME = t('Latest unsaved settings')
@@ -47,6 +47,8 @@ interface ProjectExportsCreatorProps {
   asset: AssetResponse
   selectedExportType: ExportTypeDefinition
   setSelectedExportType: (newType: ExportTypeDefinition) => void
+  shouldKeepExportType: boolean
+  onLastSettingsApplied: () => void
 }
 
 interface ProjectExportsCreatorState {
@@ -59,7 +61,6 @@ interface ProjectExportsCreatorState {
   isIncludeGroupsEnabled: boolean
   isIncludeAllVersionsEnabled: boolean
   isAdvancedViewVisible: boolean
-  isSaveCustomExportEnabled: boolean
   customExportName: string
   isCustomSelectionEnabled: boolean
   isFlattenGeoJsonEnabled: boolean
@@ -130,7 +131,6 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
       isIncludeGroupsEnabled: DEFAULT_EXPORT_SETTINGS.INCLUDE_GROUPS,
       isIncludeAllVersionsEnabled: DEFAULT_EXPORT_SETTINGS.INCLUDE_ALL_VERSIONS,
       isAdvancedViewVisible: false,
-      isSaveCustomExportEnabled: DEFAULT_EXPORT_SETTINGS.SAVE_CUSTOM_EXPORT,
       customExportName: DEFAULT_EXPORT_SETTINGS.CUSTOM_EXPORT_NAME,
       isCustomSelectionEnabled: DEFAULT_EXPORT_SETTINGS.CUSTOM_SELECTION,
       isFlattenGeoJsonEnabled: DEFAULT_EXPORT_SETTINGS.FLATTEN_GEO_JSON,
@@ -185,7 +185,6 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
       selectedExportMultiple: DEFAULT_EXPORT_SETTINGS.EXPORT_MULTIPLE,
       isIncludeGroupsEnabled: DEFAULT_EXPORT_SETTINGS.INCLUDE_GROUPS,
       isIncludeAllVersionsEnabled: DEFAULT_EXPORT_SETTINGS.INCLUDE_ALL_VERSIONS,
-      isSaveCustomExportEnabled: DEFAULT_EXPORT_SETTINGS.SAVE_CUSTOM_EXPORT,
       customExportName: DEFAULT_EXPORT_SETTINGS.CUSTOM_EXPORT_NAME,
       isCustomSelectionEnabled: DEFAULT_EXPORT_SETTINGS.CUSTOM_SELECTION,
       isFlattenGeoJsonEnabled: DEFAULT_EXPORT_SETTINGS.FLATTEN_GEO_JSON,
@@ -195,7 +194,7 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
     })
   }
 
-  function applyExportSettingToState(data: ExportSetting) {
+  function applyExportSettingToState(data: ExportSetting, options: { shouldKeepExportType?: boolean } = {}) {
     const exportTypeName = data.export_settings.type
 
     const exportType = EXPORT_TYPES[exportTypeName]
@@ -221,14 +220,17 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
 
     const newSelectedRows = new Set(data.export_settings.fields)
 
+    // When remounting (e.g. after a legacy export type detour), keep the type
+    // the user picked. A saved setting for another type can't be selected then.
+    const isKeepingOtherType =
+      Boolean(options.shouldKeepExportType) && exportType.value !== props.selectedExportType.value
+
     const newStateObj: Partial<ProjectExportsCreatorState> = {
-      selectedExportType: exportType,
       selectedExportFormat,
       groupSeparator: data.export_settings.group_sep,
       selectedExportMultiple: EXPORT_MULTIPLE_OPTIONS[data.export_settings.multiple_select],
       isIncludeGroupsEnabled: data.export_settings.hierarchy_in_labels,
       isIncludeAllVersionsEnabled: data.export_settings.fields_from_all_versions,
-      isSaveCustomExportEnabled: typeof data.name === 'string' && data.name.length >= 1,
       customExportName: data.name,
       isCustomSelectionEnabled: customSelectionEnabled,
       // Only some export types store these, so a setting saved for another type
@@ -243,13 +245,15 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
       newStateObj.selectedRows = new Set(getAllSelectableRows())
     }
 
-    stateRef.current.definedExports.forEach((definedExport) => {
-      if (definedExport.data.name === data.name) {
-        newStateObj.selectedDefinedExport = definedExport
-      }
-    })
-
-    props.setSelectedExportType(exportType)
+    if (!isKeepingOtherType) {
+      newStateObj.selectedExportType = exportType
+      stateRef.current.definedExports.forEach((definedExport) => {
+        if (definedExport.data.name === data.name) {
+          newStateObj.selectedDefinedExport = definedExport
+        }
+      })
+      props.setSelectedExportType(exportType)
+    }
 
     mergeState(newStateObj)
   }
@@ -258,7 +262,10 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
     try {
       await createExportMutation.mutateAsync({
         uidAsset: props.asset.uid,
-        data: response.export_settings as never,
+        data: {
+          ...response.export_settings,
+          ...(response.name ? { name: response.name } : {}),
+        } as never,
       })
     } catch (error: unknown) {
       const errorMessage = getApiErrorMessage(error as OrvalFetchError) || t('Failed to create export')
@@ -318,31 +325,19 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
     mergeState({ selectedRows: newSelectedRows })
   }
 
-  function selectAllRows(evt: React.TouchEvent) {
-    evt.preventDefault()
-    clearSelectedDefinedExport()
-    mergeState({ selectedRows: new Set(getAllSelectableRows()) })
-  }
-
-  function clearSelectedRows(evt: React.TouchEvent) {
-    evt.preventDefault()
-    clearSelectedDefinedExport()
-    mergeState({ selectedRows: new Set() })
-  }
-
   function toggleAdvancedView(evt: React.TouchEvent) {
     evt.preventDefault()
     mergeState({ isAdvancedViewVisible: !stateRef.current.isAdvancedViewVisible })
-  }
-
-  function generateExportName() {
-    return `Export ${formatTimeDate(new Date().toString())}`
   }
 
   async function onSubmit(evt: React.FormEvent) {
     evt.preventDefault()
 
     const currentState = stateRef.current
+    if (currentState.selectedExportType.isLegacy) {
+      return
+    }
+
     const payload: ExportSettingRequest = {
       name: '',
       export_settings: {
@@ -373,8 +368,8 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
       payload.export_settings.include_media_url = currentState.isIncludeMediaUrlEnabled
     }
 
-    if (currentState.isSaveCustomExportEnabled) {
-      payload.name = currentState.customExportName || generateExportName()
+    if (currentState.customExportName.trim().length > 0) {
+      payload.name = currentState.customExportName
     }
 
     if (currentState.isCustomSelectionEnabled) {
@@ -489,7 +484,25 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
       }
     })
 
-    return <MultiCheckbox type='frame' items={rows} onChange={onSelectedRowsChange} />
+    return (
+      <MultiCheckbox
+        type='frame'
+        className='project-downloads__rows-selector'
+        label={
+          <Switch
+            checked={state.isCustomSelectionEnabled}
+            onChange={(event) => {
+              clearSelectedDefinedExport()
+              mergeState({ isCustomSelectionEnabled: event.currentTarget.checked })
+            }}
+            label={t('Select questions to be exported')}
+          />
+        }
+        hasBulkSelect
+        items={rows}
+        onChange={onSelectedRowsChange}
+      />
+    )
   }
 
   function renderAdvancedView() {
@@ -619,29 +632,6 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
 
           <bem.ProjectDownloads__columnRow>
             <Checkbox
-              checked={state.isSaveCustomExportEnabled}
-              onChange={(newValue) => {
-                clearSelectedDefinedExport()
-                mergeState({ isSaveCustomExportEnabled: newValue })
-              }}
-              label={t('Save selection as…')}
-            />
-
-            <TextInput
-              disabled={!state.isSaveCustomExportEnabled}
-              value={state.customExportName}
-              onChange={(evt) => {
-                clearSelectedDefinedExport()
-                mergeState({ customExportName: evt.currentTarget.value })
-              }}
-              placeholder={t('Name your export settings')}
-              className='custom-export-name-textbox'
-              size='sm'
-            />
-          </bem.ProjectDownloads__columnRow>
-
-          <bem.ProjectDownloads__columnRow>
-            <Checkbox
               checked={state.isDateEnabled}
               onChange={(newValue) => {
                 clearSelectedDefinedExport()
@@ -677,38 +667,7 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
           </bem.ProjectDownloads__columnRow>
         </bem.ProjectDownloads__column>
 
-        <bem.ProjectDownloads__column m='right'>
-          <bem.ProjectDownloads__columnRow m='rows-selector-header'>
-            <Switch
-              checked={state.isCustomSelectionEnabled}
-              onChange={(event) => {
-                clearSelectedDefinedExport()
-                mergeState({ isCustomSelectionEnabled: event.currentTarget.checked })
-              }}
-              label={t('Select questions to be exported')}
-            />
-
-            <Button
-              type='secondary'
-              size='s'
-              isDisabled={!state.isCustomSelectionEnabled || state.selectedRows.size === state.selectableRowsCount}
-              onClick={selectAllRows}
-              label={t('Select all')}
-            />
-
-            <span className='project-downloads__vr' />
-
-            <Button
-              type='secondary'
-              size='s'
-              isDisabled={!state.isCustomSelectionEnabled || state.selectedRows.size <= 1}
-              onClick={clearSelectedRows}
-              label={t('Deselect all')}
-            />
-          </bem.ProjectDownloads__columnRow>
-
-          {renderRowsSelector()}
-        </bem.ProjectDownloads__column>
+        <bem.ProjectDownloads__column m='right'>{renderRowsSelector()}</bem.ProjectDownloads__column>
 
         <hr />
       </bem.ProjectDownloads__advancedView>
@@ -716,11 +675,12 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
   }
 
   useEffect(() => {
+    // The form no longer matches the selected saved settings, but we keep
+    // the name so that exporting updates the saved settings of that name.
     if (props.selectedExportType.value !== stateRef.current.selectedExportType.value) {
       mergeState({
         selectedExportType: props.selectedExportType,
-        isSaveCustomExportEnabled: false,
-        customExportName: '',
+        selectedDefinedExport: null,
       })
     }
   }, [props.selectedExportType])
@@ -752,9 +712,9 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
     })
 
     if (response.results.length > 0 && shouldPreselectLastSettingsRef.current) {
-      applyExportSettingToState(response.results[0] as never)
+      applyExportSettingToState(response.results[0] as never, { shouldKeepExportType: props.shouldKeepExportType })
+      props.onLastSettingsApplied()
     }
-
     shouldPreselectLastSettingsRef.current = false
 
     if (!stateRef.current.isComponentReady) {
@@ -777,6 +737,9 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
   }
 
   const exportFormatOptions = getExportFormatOptions(props.asset)
+
+  const canManageExportSettings = userCan(PERMISSIONS_CODENAMES.manage_asset, props.asset)
+  const hasDefinedExports = state.definedExports.length >= 1
 
   return (
     <bem.FormView__cell m={['box', 'padding']}>
@@ -819,27 +782,56 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
 
         {state.isAdvancedViewVisible && renderAdvancedView()}
 
-        <bem.ProjectDownloads__submitRow>
-          <bem.ProjectDownloads__exportsSelector>
-            {state.definedExports.length >= 1 && (
-              <React.Fragment>
-                <label>
-                  <bem.ProjectDownloads__title>{t('Apply saved export settings')}</bem.ProjectDownloads__title>
+        {(canManageExportSettings || hasDefinedExports) && (
+          <Group mt={20} mb={20} align='flex-end' gap={20} wrap='nowrap'>
+            {/* Saving settings needs `manage_asset`, so others only get to apply them. */}
+            {canManageExportSettings && (
+              <Box w='33%'>
+                <Group gap={4} align='center' wrap='nowrap' mb={6}>
+                  <Text>{t('Save settings and create synchronous export')}</Text>
+                  <ActionIcon
+                    icon={IconHelpCircleFilled}
+                    size='sm'
+                    variant='transparent'
+                    c='gray.5'
+                    tooltip={t(
+                      'Saved export settings can be reused for future exports. They also generate a synchronous export link for a CSV or XLSX file that updates automatically as new data is submitted.',
+                    )}
+                    aria-label={t('About synchronous exports')}
+                  />
+                </Group>
+                <TextInput
+                  value={state.customExportName}
+                  onChange={(evt) => {
+                    clearSelectedDefinedExport()
+                    mergeState({ customExportName: evt.currentTarget.value })
+                  }}
+                  placeholder={t('Export settings name')}
+                  size='sm'
+                  w='100%'
+                />
+              </Box>
+            )}
 
+            {hasDefinedExports && (
+              <Group w='33%' align='flex-end' gap='xs' wrap='nowrap'>
+                <Box flex={1}>
                   <Select
+                    label={t('Apply saved export settings')}
                     rightSection={state.isUpdatingDefinedExportsList ? <Loader size='xs' /> : undefined}
                     value={state.selectedDefinedExport?.value ?? ''}
                     data={getSelectedDefinedExportOptions()}
                     onChange={onSelectedDefinedExportChange}
                     placeholder={t('No export settings selected')}
                     clearable={false}
+                    w='100%'
                   />
-                </label>
-
-                {state.selectedDefinedExport && userCan(PERMISSIONS_CODENAMES.manage_asset, props.asset) && (
+                </Box>
+                {state.selectedDefinedExport && canManageExportSettings && (
                   <ActionIcon
-                    variant='danger'
+                    variant='danger-secondary'
                     size='lg'
+                    tooltip={t('Delete')}
                     onClick={(evt: React.MouseEvent<HTMLButtonElement>) => {
                       evt.preventDefault()
                       if (state.selectedDefinedExport?.data.uid) {
@@ -847,23 +839,28 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
                       }
                     }}
                     icon={IconTrashFilled}
-                    className='project-downloads__delete-settings-button'
                   />
                 )}
-              </React.Fragment>
+              </Group>
             )}
-          </bem.ProjectDownloads__exportsSelector>
+          </Group>
+        )}
 
-          <Button
-            type='primary'
-            size='l'
-            isSubmit
-            onClick={onSubmit}
-            isDisabled={state.isCustomSelectionEnabled && state.selectedRows.size === 0}
-            isPending={state.isPending}
-            label={t('Export')}
-          />
-        </bem.ProjectDownloads__submitRow>
+        <hr />
+
+        <Group mt={20} justify='flex-end'>
+          <Box>
+            <Button
+              type='primary'
+              size='l'
+              isSubmit
+              onClick={onSubmit}
+              isDisabled={state.isCustomSelectionEnabled && state.selectedRows.size === 0}
+              isPending={state.isPending}
+              label={t('Export')}
+            />
+          </Box>
+        </Group>
       </bem.FormView__form>
     </bem.FormView__cell>
   )

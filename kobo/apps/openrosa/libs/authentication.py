@@ -1,10 +1,10 @@
-# coding: utf-8
 from django.conf import settings
 from django.http import HttpResponse
 from django.utils.translation import gettext as t
 from rest_framework.authentication import BasicAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 
+from kobo.apps.accounts.throttling import rate_limit_login_failed
 from kobo.apps.audit_log.mixins import RequiresAccessLogMixin
 from kpi.authentication import DigestAuthentication
 from kpi.mixins.mfa import MfaBlockerMixin
@@ -60,8 +60,13 @@ class HttpsOnlyBasicAuthentication(MfaBlockerMixin, BasicAuthentication, Require
         return user_auth
 
     def authenticate_credentials(self, userid, password, request=None):
-        user, auth = super().authenticate_credentials(
-            userid=userid, password=password, request=request
-        )
+        with rate_limit_login_failed(
+            request=request, username=userid
+        ) as rollback_history:
+            user, auth = super().authenticate_credentials(
+                userid=userid, password=password, request=request
+            )
+            if user:
+                rollback_history()
         self.validate_mfa_not_active(user)
         return user, auth

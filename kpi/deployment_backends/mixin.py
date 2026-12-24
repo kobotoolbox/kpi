@@ -1,4 +1,3 @@
-# coding: utf-8
 import celery
 from django.utils import timezone
 

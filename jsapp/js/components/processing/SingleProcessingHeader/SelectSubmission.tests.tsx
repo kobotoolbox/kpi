@@ -1,10 +1,11 @@
 import { MantineProvider } from '@mantine/core'
 import { render, screen } from '@testing-library/react'
+import type { LimitedCount } from '#/api/limitedCount'
 import type { DataResponse } from '#/api/models/dataResponse'
 import { themeKobo } from '#/theme'
 import SelectSubmission from './SelectSubmission'
 
-type NeighborCount = number | 'many' | 'unknown' | null
+type NeighborCount = LimitedCount | null
 
 // `null` means there is no neighbor on that side (empty results)
 let mockPrevCount: NeighborCount = null

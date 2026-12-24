@@ -1,7 +1,7 @@
 import { Stack, Text, Title } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import DocumentTitle from 'react-document-title'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { FlowId } from '#/api/models/flowId'
 import type { ProviderSignupResponseData } from '#/api/models/providerSignupResponseData'
 import {
@@ -13,16 +13,16 @@ import {
 import AuthAside, { shouldRenderAuthAside } from '#/auth/AuthContainer/AuthAside'
 import AuthCard from '#/auth/AuthContainer/AuthCard'
 import { useAuthEnvironment } from '#/auth/AuthContainer/useAuthEnvironment'
+import CheckInboxPanel from '#/auth/CheckInboxPanel'
 import MfaForm, { type MfaOutcome } from '#/auth/MfaForm/MfaForm'
-import CheckInboxPanel from '#/auth/RegisterRoute/CheckInboxPanel'
 import { getPendingFlowIds } from '#/auth/allauthErrors'
 import { getUrlForNextRoute, goToPage } from '#/auth/nextUrl'
-import { useNextRoute } from '#/auth/useNextRoute'
+import { useAuthRouteWithNext, useNextRoute } from '#/auth/useNextRoute'
 import ButtonNew from '#/components/common/ButtonNew'
 import Alert from '#/components/common/alert'
-import { AUTH_ROUTES } from '#/router/routerConstants'
 import ProviderSignupForm, { type ProviderSignupOutcome } from './ProviderSignupForm'
-import { getProviderRedirectErrorMessage, readProviderRedirectError } from './providerRedirect'
+import { getProviderRedirectErrorMessage } from './providerRedirect'
+import { useConsumedRedirectError } from './useConsumedRedirectError'
 
 /** Waiting on the lookup that says whether a provider signup is pending, and what the provider gave us. */
 function LoadingPanel() {
@@ -60,17 +60,19 @@ interface NothingPendingPanelProps {
  * finished in another tab, or an expired session. All three end back at the login screen anyway.
  */
 function NothingPendingPanel({ errorCode }: NothingPendingPanelProps) {
+  const loginRoute = useAuthRouteWithNext()
+
   return (
     <Stack gap='md' ta='center'>
       <Title order={1} size='h3'>
-        {t('Your login attempt has expired')}
+        {errorCode ? t('We could not log you in') : t('Your login attempt has expired')}
       </Title>
       <Text>
         {errorCode
           ? getProviderRedirectErrorMessage(errorCode)
           : t('This login attempt is no longer valid. Please log in again.')}
       </Text>
-      <ButtonNew component={Link} to={AUTH_ROUTES.LOGIN} size='lg' fullWidth>
+      <ButtonNew component={Link} to={loginRoute} size='lg' fullWidth>
         {t('Back to login')}
       </ButtonNew>
     </Stack>
@@ -150,7 +152,6 @@ export interface ProviderSignupRouteProps {
  * `?error=` and nothing pending.
  */
 export default function ProviderSignupRoute({ onAuthenticated = goToPage }: ProviderSignupRouteProps) {
-  const { search } = useLocation()
   const {
     data: environment,
     isPending: isEnvironmentPending,
@@ -160,7 +161,7 @@ export default function ProviderSignupRoute({ onAuthenticated = goToPage }: Prov
   } = useAuthEnvironment()
   const [outcome, setOutcome] = useState<ProviderSignupOutcome | null>(null)
 
-  const errorCode = readProviderRedirectError(window.location.search, search)
+  const errorCode = useConsumedRedirectError()
 
   // Explicit `TData`, or `select`'s narrowing is lost and the hook hands back the raw response.
   const pendingSignup = useAllauthBrowserV1AuthProviderSignupGet<ProviderSignupResponseData | null>({
@@ -203,7 +204,8 @@ export default function ProviderSignupRoute({ onAuthenticated = goToPage }: Prov
     },
   })
   const sessionState = session.data
-  const isSignedIn = sessionState?.kind === 'authenticated'
+  // Either this form just created the session, or the login that came back here already had one.
+  const isSignedIn = outcome?.kind === 'authenticated' || sessionState?.kind === 'authenticated'
   // Not `isPending`: a disabled query stays pending for good.
   const isSessionUndecided = isLoginPossiblyComplete && sessionState === undefined && !session.isError
   // A 5xx or a dead connection leaves "are they already signed in?" unanswered, which is not the same as a no.
@@ -212,26 +214,20 @@ export default function ProviderSignupRoute({ onAuthenticated = goToPage }: Prov
   // The `next` allauth carried back through `callback_url`, or the app root.
   const destinationUrl = getUrlForNextRoute(useNextRoute())
 
-  // Leaving for the app is a side effect, so it cannot happen while rendering the panel that announces it.
+  // Leaving for the app is a side effect, so it cannot happen while rendering the panel that announces it. Leave only
+  // from here, since one sign-in usually shows up in both the outcome and the session reading.
   useEffect(() => {
     if (isSignedIn) {
       onAuthenticated(destinationUrl)
     }
   }, [isSignedIn, onAuthenticated, destinationUrl])
 
-  function handleOutcome(next: ProviderSignupOutcome) {
-    setOutcome(next)
-    if (next.kind === 'authenticated') {
-      onAuthenticated(destinationUrl)
-    }
-  }
-
   /**
    * `mfaExpired` becomes `flowExpired` here: unlike the login screen there is no password step on this one to
    * send anyone back to, so allauth dropping the held login simply ends the flow.
    */
   function handleMfaOutcome(next: MfaOutcome) {
-    handleOutcome(next.kind === 'authenticated' ? { kind: 'authenticated' } : { kind: 'flowExpired' })
+    setOutcome(next.kind === 'authenticated' ? { kind: 'authenticated' } : { kind: 'flowExpired' })
   }
 
   function renderCard() {
@@ -243,8 +239,7 @@ export default function ProviderSignupRoute({ onAuthenticated = goToPage }: Prov
       />
     )
 
-    // Either this form just created the session, or the login that came back here already had one.
-    if (outcome?.kind === 'authenticated' || isSignedIn) {
+    if (isSignedIn) {
       return (
         <AuthCard>
           <SigningInPanel />
@@ -338,7 +333,7 @@ export default function ProviderSignupRoute({ onAuthenticated = goToPage }: Prov
           termsOfServiceUrl={environment?.termsOfServiceUrl}
           privacyPolicyUrl={environment?.privacyPolicyUrl}
           isConfigurationPending={isEnvironmentPending}
-          onOutcome={handleOutcome}
+          onOutcome={setOutcome}
         />
       </AuthCard>
     )

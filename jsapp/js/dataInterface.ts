@@ -25,6 +25,7 @@ import type { AnyRowTypeName, AssetFileType, AssetTypeName, FormStyleName } from
 import type { UserResponse } from '#/users/userExistence.store'
 import type { AccountFieldsValues } from './account/account.constants'
 import { endpoints } from './api.endpoints'
+import type { LimitedCount } from './api/limitedCount'
 import type { ResponseManualQualActionParams } from './api/models/responseManualQualActionParams'
 import type { HookAuthLevelName, HookExportTypeName } from './components/RESTServices/RESTServicesForm'
 import type { Json } from './components/common/common.interfaces'
@@ -33,6 +34,7 @@ import type {
   ExportMultiOptionName,
   ExportStatusName,
   ExportTypeName,
+  ModernExportTypeName,
 } from './components/projectDownloads/exportsConstants'
 import { COMMON_QUERIES, ROOT_URL } from './constants'
 import type { ProjectViewsSettings } from './projects/customViewStore'
@@ -411,7 +413,7 @@ export interface ExportSettingRequest {
 
 export interface ExportSettingSettings {
   lang: ExportDataLang
-  type: ExportTypeName
+  type: ModernExportTypeName
   fields: string[]
   group_sep: string
   multiple_select: ExportMultiOptionName
@@ -592,14 +594,14 @@ export interface TableSortBySetting {
 }
 
 /**
- * Data Table settings, kept per user in `localStorage` (see `tableStore`).
+ * Data Table settings, kept per user and per asset in `/me/asset-settings/` (see `tableStore`).
  *
  * None of these are actually stored as `null`s, but we use this interface for
  * a new settings draft too and it's simpler that way.
  */
 export interface AssetTableSettings {
   'hidden-columns'?: string[] | null
-  /** Old settings keep a single column id as a string, see `tableStore.getFrozenColumns`. */
+  /** Old settings keep a single column id as a string, see `getFrozenColumns`. */
   'frozen-column'?: string[] | string | null
   'show-group-name'?: boolean | null
   'translation-index'?: number | null
@@ -686,16 +688,12 @@ export interface AssetResponse extends AssetRequestObject {
   owner: string
   owner__username: string
   owner_label: string
-  // Always present in GET responses (Django auto-populates on creation)
-  // OpenAPI marks optional because POST/PATCH don't require it (has default value)
-  date_created?: string
+  date_created: string
   last_modified_by: string | null
   created_by: string | null
   settings: AssetSettings
   summary: AssetSummary
-  // Always present in GET responses (Django auto-updates on save)
-  // OpenAPI marks optional because POST/PATCH don't require it (has default value)
-  date_modified?: string
+  date_modified: string
   date_deployed?: string | null
   version_id: string | null
   version__content_hash: string | null
@@ -837,7 +835,9 @@ export interface ProjectViewAsset {
   deployment_status: 'archived' | 'deployed' | 'draft' | '-'
 }
 
-export interface AssetsResponse extends PaginatedResponse<AssetResponse> {
+/** Asset lists cap their count */
+export interface AssetsResponse extends Omit<PaginatedResponse<AssetResponse>, 'count'> {
+  count: LimitedCount
   metadata?: MetadataResponse
 }
 
@@ -858,6 +858,11 @@ export interface PaginatedResponse<T> {
   next: string | null
   previous: string | null
   results: T[]
+}
+
+/** Submission lists cap their count */
+export interface PaginatedSubmissionsResponse extends Omit<PaginatedResponse<SubmissionResponse>, 'count'> {
+  count: LimitedCount
 }
 
 export interface PermissionDefinition {
@@ -1133,7 +1138,7 @@ export interface ExportDataResponse {
   result: string | null
   data: {
     lang: ExportDataLang
-    name: null
+    name: string | null
     type: ExportTypeName
     /** List of form row names. */
     fields: string[]
@@ -1189,27 +1194,6 @@ export const dataInterface: DataInterface = {
     $ajax({
       url: userUrl,
     }),
-
-  logout: (): JQuery.Promise<AccountResponse | UserNotLoggedInResponse> => {
-    const d = $.Deferred()
-    $ajax({ url: `${ROOT_URL}/accounts/logout/`, method: 'POST' })
-      .done(d.resolve)
-      .fail((/*resp, etype, emessage*/) => {
-        // logout request wasn't successful, but may have logged the user out
-        // querying '${endpoints.ME}' can confirm if we have logged out.
-        dataInterface
-          .selfProfile()
-          .done((data: { message?: string }) => {
-            if (data.message === 'user is not logged in') {
-              d.resolve(data)
-            } else {
-              d.reject(data)
-            }
-          })
-          .fail(d.fail)
-      })
-    return d.promise()
-  },
 
   patchProfile(data: AccountRequest): JQuery.jqXHR<AccountResponse> {
     return $ajax({
@@ -1837,25 +1821,6 @@ export const dataInterface: DataInterface = {
     })
   },
 
-  deployAsset(asset: AssetResponse, redeployment: boolean): JQuery.jqXHR<DeploymentResponse> {
-    const data: {
-      active: boolean
-      version_id?: string | null
-    } = {
-      active: true,
-    }
-    let method = 'POST'
-    if (redeployment) {
-      method = 'PATCH'
-      data.version_id = asset.version_id
-    }
-    return $ajax({
-      method: method,
-      url: `${asset.url}deployment/`,
-      data: data,
-    })
-  },
-
   setDeploymentActive(params: {
     asset: AssetResponse
     active: boolean
@@ -1891,7 +1856,7 @@ export const dataInterface: DataInterface = {
     sort: SubmissionsSort = [],
     fields: string[] = [],
     filter = '',
-  ): JQuery.jqXHR<PaginatedResponse<SubmissionResponse>> {
+  ): JQuery.jqXHR<PaginatedSubmissionsResponse> {
     const query = `limit=${pageSize}&start=${page}`
     let s = '&sort={"_id":-1}' // default sort
     let f = ''

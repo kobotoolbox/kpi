@@ -40,6 +40,8 @@ import { InviteStatusChoicesEnum } from '../../models/inviteStatusChoicesEnum'
 
 import { InviteeRoleEnum } from '../../models/inviteeRoleEnum'
 
+import type { LogoutResponse } from '../../models/logoutResponse'
+
 import type { MeListResponse } from '../../models/meListResponse'
 
 import type { MemberListResponse } from '../../models/memberListResponse'
@@ -103,6 +105,10 @@ import type { ServiceUsageBalanceData } from '../../models/serviceUsageBalanceDa
 import type { ServiceUsageResponse } from '../../models/serviceUsageResponse'
 
 import type { SocialAccount } from '../../models/socialAccount'
+
+import type { UserAssetSettings } from '../../models/userAssetSettings'
+
+import type { UserAssetSettingsCreateRequest } from '../../models/userAssetSettingsCreateRequest'
 
 import type { UserRetrieveResponse } from '../../models/userRetrieveResponse'
 
@@ -259,6 +265,10 @@ export const getOrganizationsAssetsRetrieveResponseMock = (
           null,
         ]),
         country: faker.helpers.arrayElement([
+          {
+            label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          },
           Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
             label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
             value: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
@@ -292,16 +302,21 @@ export const getOrganizationsAssetsRetrieveResponseMock = (
     ]),
     asset_type: faker.helpers.arrayElement(Object.values(AssetTypeEnum)),
     files: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-      uid: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      asset: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      user: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      user__username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      file_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      description: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      date_created: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      content: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      metadata: faker.helpers.arrayElement([{}, undefined]),
+      uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      asset: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      user: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      user__username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      file_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      content: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      metadata: {
+        hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        filename: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        mimetype: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        redirect_url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      },
     })),
     summary: {
       geo: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
@@ -374,8 +389,8 @@ export const getOrganizationsAssetsRetrieveResponseMock = (
         undefined,
       ]),
     },
-    date_created: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
-    date_modified: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]),
+    date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
     date_deployed: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
     version_id: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     version__content_hash: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -435,7 +450,53 @@ export const getOrganizationsAssetsRetrieveResponseMock = (
       },
       undefined,
     ]),
-    report_custom: faker.helpers.arrayElement([{}, undefined]),
+    report_custom: faker.helpers.arrayElement([
+      {
+        [faker.string.alphanumeric(5)]: {
+          crid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          questions: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+          ),
+          reportStyle: {
+            groupDataBy: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            report_type: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            report_colors: faker.helpers.arrayElement([
+              Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+              ),
+              undefined,
+            ]),
+            translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+            graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+          },
+          specified: faker.helpers.arrayElement([
+            {
+              [faker.string.alphanumeric(5)]: {
+                groupDataBy: faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  undefined,
+                ]),
+                report_type: faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  undefined,
+                ]),
+                report_colors: faker.helpers.arrayElement([
+                  Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                    faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  ),
+                  undefined,
+                ]),
+                translationIndex: faker.helpers.arrayElement([faker.number.int(), undefined]),
+                graphWidth: faker.helpers.arrayElement([faker.number.int(), undefined]),
+              },
+            },
+            undefined,
+          ]),
+        },
+      },
+      undefined,
+    ]),
     advanced_features: faker.helpers.arrayElement([
       {
         transcript: faker.helpers.arrayElement([
@@ -714,11 +775,23 @@ export const getOrganizationsAssetsRetrieveResponseMock = (
       permission: faker.string.alpha({ length: { min: 10, max: 20 } }),
       partial_permissions: faker.helpers.arrayElement([
         Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-          url: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-          filters: faker.helpers.arrayElement([
-            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({})),
-            undefined,
-          ]),
+          url: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          filters: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+            _submitted_by: faker.helpers.arrayElement([
+              faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                {
+                  $in: faker.helpers.arrayElement([
+                    Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+                      faker.string.alpha({ length: { min: 10, max: 20 } }),
+                    ),
+                    undefined,
+                  ]),
+                },
+              ]),
+              undefined,
+            ]),
+          })),
         })),
         undefined,
       ]),
@@ -760,11 +833,41 @@ export const getOrganizationsAssetsRetrieveResponseMock = (
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
       export_settings: {
-        [faker.string.alphanumeric(5)]: {},
+        lang: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        type: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(['csv', 'geojson', 'kml', 'spss_labels', 'xls'] as const),
+          undefined,
+        ]),
+        fields: faker.helpers.arrayElement([
+          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+          ),
+          undefined,
+        ]),
+        group_sep: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        multiple_select: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(['both', 'details', 'summary'] as const),
+          undefined,
+        ]),
+        include_media_url: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        xls_types_as_text: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        hierarchy_in_labels: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        fields_from_all_versions: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        query: faker.helpers.arrayElement([
+          {
+            [faker.string.alphanumeric(5)]: {},
+          },
+          undefined,
+        ]),
+        flatten: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        submission_ids: faker.helpers.arrayElement([
+          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => faker.number.int()),
+          undefined,
+        ]),
       },
     })),
     data: faker.internet.url(),
-    children: { count: faker.helpers.arrayElement([faker.number.int(), undefined]) },
+    children: { count: faker.number.int() },
     subscribers_count: faker.number.int(),
     status: faker.string.alpha({ length: { min: 10, max: 20 } }),
     access_types: faker.helpers.arrayElement([
@@ -788,7 +891,19 @@ export const getOrganizationsAssetsRetrieveResponseMock = (
     paired_data: faker.internet.url(),
     project_ownership: faker.helpers.arrayElement([
       {
-        [faker.string.alphanumeric(5)]: {},
+        invite: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        sender: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        recipient: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        status: faker.helpers.arrayElement([
+          'accepted',
+          'cancelled',
+          'complete',
+          'declined',
+          'expired',
+          'failed',
+          'in_progress',
+          'pending',
+        ] as const),
       },
       null,
     ]),
@@ -1635,6 +1750,10 @@ export const getUsersRetrieveResponseMock = (
   ...overrideResponse,
 })
 
+export const getLogoutCreateResponseMock = (
+  overrideResponse: Partial<Extract<LogoutResponse, object>> = {},
+): LogoutResponse => ({ redirect_url: faker.string.alpha({ length: { min: 10, max: 20 } }), ...overrideResponse })
+
 export const getMeRetrieveResponseMock = (
   overrideResponse: Partial<Extract<MeListResponse, object>> = {},
 ): MeListResponse => ({
@@ -1774,6 +1893,62 @@ export const getMePartialUpdateResponseMock = (
   extra_details__uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 })
+
+export const getMeAssetSettingsRetrieveResponseMock = (
+  overrideResponse: Partial<Extract<UserAssetSettings, object>> = {},
+): UserAssetSettings =>
+  faker.helpers.arrayElement([
+    {
+      id: faker.number.int(),
+      settings: {
+        [faker.string.alphanumeric(5)]: {},
+      },
+      asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      display_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...overrideResponse,
+    },
+    {
+      id: faker.number.int(),
+      settings: {
+        [faker.string.alphanumeric(5)]: {},
+      },
+      asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      display_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...overrideResponse,
+    },
+  ])
+
+export const getMeAssetSettingsUpdateResponseMock = (
+  overrideResponse: Partial<Extract<UserAssetSettings, object>> = {},
+): UserAssetSettings =>
+  faker.helpers.arrayElement([
+    {
+      id: faker.number.int(),
+      settings: {
+        [faker.string.alphanumeric(5)]: {},
+      },
+      asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      display_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...overrideResponse,
+    },
+    {
+      id: faker.number.int(),
+      settings: {
+        [faker.string.alphanumeric(5)]: {},
+      },
+      asset_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      date_modified: faker.date.past().toISOString().slice(0, 19) + 'Z',
+      display_type: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...overrideResponse,
+    },
+  ])
 
 export const getMeEmailsListResponseMock = (
   overrideResponse: Partial<Extract<PaginatedEmailAddressList, object>> = {},
@@ -2713,6 +2888,28 @@ export const getUsersRetrieveMockHandler = (
   )
 }
 
+export const getLogoutCreateMockHandler = (
+  overrideResponse?:
+    | LogoutResponse
+    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<LogoutResponse> | LogoutResponse),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    '*/logout{/}?',
+    async (info: Parameters<HttpResponseResolver>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getLogoutCreateResponseMock(),
+        { status: 200 },
+      )
+    },
+    options,
+  )
+}
+
 export const getMeRetrieveMockHandler = (
   overrideResponse?:
     | MeListResponse
@@ -2771,6 +2968,60 @@ export const getMeDestroyMockHandler = (
       }
 
       return new HttpResponse(null, { status: 204 })
+    },
+    options,
+  )
+}
+
+export const getMeAssetSettingsRetrieveMockHandler = (
+  overrideResponse?:
+    | UserAssetSettings
+    | ((
+        info: Parameters<HttpResponseResolver<{ uidAsset: string; displayType: string }>>[0],
+      ) => Promise<UserAssetSettings> | UserAssetSettings),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get<{ uidAsset: string; displayType: string }>(
+    '*/me/asset-settings/:uidAsset/:displayType{/}?',
+    async (info: Parameters<HttpResponseResolver<{ uidAsset: string; displayType: string }>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getMeAssetSettingsRetrieveResponseMock(),
+        { status: 200 },
+      )
+    },
+    options,
+  )
+}
+
+export const getMeAssetSettingsUpdateMockHandler = (
+  overrideResponse?:
+    | UserAssetSettings
+    | ((
+        info: Parameters<
+          HttpResponseResolver<{ uidAsset: string; displayType: string }, UserAssetSettingsCreateRequest>
+        >[0],
+      ) => Promise<UserAssetSettings> | UserAssetSettings),
+  options?: RequestHandlerOptions,
+) => {
+  return http.put<{ uidAsset: string; displayType: string }, UserAssetSettingsCreateRequest>(
+    '*/me/asset-settings/:uidAsset/:displayType{/}?',
+    async (
+      info: Parameters<
+        HttpResponseResolver<{ uidAsset: string; displayType: string }, UserAssetSettingsCreateRequest>
+      >[0],
+    ) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getMeAssetSettingsUpdateResponseMock(),
+        { status: 200 },
+      )
     },
     options,
   )
@@ -2926,9 +3177,12 @@ export const getUserTeamOrganizationUsageMock = () => [
   getServiceUsageListMockHandler(),
   getUsersListMockHandler(),
   getUsersRetrieveMockHandler(),
+  getLogoutCreateMockHandler(),
   getMeRetrieveMockHandler(),
   getMePartialUpdateMockHandler(),
   getMeDestroyMockHandler(),
+  getMeAssetSettingsRetrieveMockHandler(),
+  getMeAssetSettingsUpdateMockHandler(),
   getMeEmailsListMockHandler(),
   getMeEmailsCreateMockHandler(),
   getMeSocialAccountsListMockHandler(),

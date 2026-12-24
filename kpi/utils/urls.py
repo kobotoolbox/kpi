@@ -1,5 +1,6 @@
 from collections.abc import Callable
-from urllib.parse import urlparse
+from functools import wraps
+from urllib.parse import quote, urlparse
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
@@ -12,6 +13,7 @@ from django.urls import (
 )
 from django.utils.encoding import uri_to_iri
 from django.views import View
+from django.views.generic.base import RedirectView
 from rest_framework.reverse import reverse
 
 from kpi.constants import API_NAMESPACES
@@ -130,6 +132,50 @@ def exclude_routes(
     return kept
 
 
+def redirect_routes(
+    patterns: list[URLPattern | URLResolver], urls: dict[str, str]
+) -> list[URLPattern | URLResolver]:
+    """
+    Return `patterns` with each route named in `urls` redirecting to its path
+    as `redirect_view()` does, at any depth
+
+    Use it to retire a third-party page while its route keeps its path, name
+    and namespaces, which the third party may still reverse. Names are matched
+    as in `exclude_routes()`. Raises `ImproperlyConfigured` when a name matches
+    no route
+    """
+
+    def redirect(pattern: URLPattern, name: str) -> URLPattern:
+        return URLPattern(
+            pattern.pattern,
+            # Copies the attributes that middleware reads off a view, e.g.
+            # `csrf_exempt`
+            wraps(pattern.callback)(redirect_view(urls[name])),
+            pattern.default_args,
+            pattern.name,
+        )
+
+    redirected, matched = _rewrite_routes(patterns, set(urls), redirect)
+    if missing := set(urls) - matched:
+        raise ImproperlyConfigured(
+            f'No route to redirect is named {", ".join(sorted(missing))}'
+        )
+    return redirected
+
+
+def redirect_view(path: str) -> Callable:
+    """
+    Return a view redirecting to `path`, whatever the method
+
+    `path` is relative to the app's root, so `/#/x` leads to `/kpi/#/x` when
+    the app is served under `/kpi`. `{argument}` in it is replaced by that
+    argument of the route, quoted, and the query string of the request is
+    appended, so `next` and the like carry over
+    """
+
+    return _PathRedirectView.as_view(path=path)
+
+
 def replace_route_views(
     patterns: list[URLPattern | URLResolver], views: dict[str, type[View]]
 ) -> list[URLPattern | URLResolver]:
@@ -168,6 +214,24 @@ def replace_route_views(
             f'No route to replace is named {", ".join(sorted(missing))}'
         )
     return replaced
+
+
+class _PathRedirectView(RedirectView):
+    """
+    The view of `redirect_view()`. A class-based view, as KoboCAT's
+    `RestrictedAccessMiddleware` refuses function views to users whose
+    password is not validated
+    """
+
+    path = None
+
+    def get_redirect_url(self, *args, **kwargs) -> str:
+        location = get_script_prefix() + self.path.removeprefix('/')
+        for argument, value in kwargs.items():
+            location = location.replace(f'{{{argument}}}', quote(value))
+        if query_string := self.request.META.get('QUERY_STRING'):
+            location = f'{location}?{query_string}'
+        return location
 
 
 def _rewrite_routes(

@@ -1,7 +1,7 @@
 import { FocusTrap, Group, Stack, Text } from '@mantine/core'
 import React from 'react'
 import ButtonNew from '#/components/common/ButtonNew'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import Alert from '#/components/common/alert'
 import SsoConnectButton from './SsoConnectButton'
 
@@ -14,7 +14,7 @@ interface ManagedSsoConfirmModalProps {
 
 export default function ManagedSsoConfirmModal({ providerName, providerId, onClose }: ManagedSsoConfirmModalProps) {
   return (
-    <ModalNew
+    <Modal
       opened
       onClose={onClose}
       title={t('Connecting with ##provider##').replace('##provider##', providerName)}
@@ -45,6 +45,6 @@ export default function ManagedSsoConfirmModal({ providerName, providerId, onClo
           </SsoConnectButton>
         </Group>
       </Stack>
-    </ModalNew>
+    </Modal>
   )
 }

@@ -1,4 +1,3 @@
-# coding: utf-8
 import json
 import os
 
@@ -15,14 +14,19 @@ from django.urls import reverse
 from django.utils.translation import gettext as t
 from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.http import require_POST
+from rest_framework.exceptions import Throttled
 
+from kobo.apps.accounts.throttling import create_429_response
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.models import Attachment, XForm
 from kobo.apps.openrosa.apps.viewer.models.export import Export
 from kobo.apps.openrosa.apps.viewer.tasks import create_async_export
 from kobo.apps.openrosa.libs.authentication import digest_authentication
 from kobo.apps.openrosa.libs.utils.logger_tools import response_with_mimetype_and_name
-from kobo.apps.openrosa.libs.utils.user_auth import has_permission, helper_auth_helper
+from kobo.apps.openrosa.libs.utils.user_auth import (
+    has_view_data_permission,
+    helper_auth_helper,
+)
 from kobo.apps.openrosa.libs.utils.viewer_tools import export_def_from_filename
 from kpi.constants import PERM_VIEW_SUBMISSIONS
 from kpi.deployment_backends.kc_access.storage import (
@@ -38,7 +42,7 @@ from kpi.views.v2.attachment import AttachmentViewSet
 def create_export(request, username, id_string, export_type):
     owner = get_object_or_404(User, username__iexact=username)
     xform = get_object_or_404(XForm, id_string__exact=id_string, user=owner)
-    if not has_permission(xform, owner, request):
+    if not has_view_data_permission(xform, owner, request):
         return HttpResponseForbidden(t('Not shared.'))
 
     query = request.POST.get('query')
@@ -91,7 +95,7 @@ def export_list(request, username, id_string, export_type):
 
     owner = get_object_or_404(User, username__iexact=username)
     xform = get_object_or_404(XForm, id_string__exact=id_string, user=owner)
-    if not has_permission(xform, owner, request):
+    if not has_view_data_permission(xform, owner, request):
         return HttpResponseForbidden(t('Not shared.'))
 
     data = {
@@ -110,7 +114,7 @@ def export_list(request, username, id_string, export_type):
 def export_progress(request, username, id_string, export_type):
     owner = get_object_or_404(User, username__iexact=username)
     xform = get_object_or_404(XForm, id_string__exact=id_string, user=owner)
-    if not has_permission(xform, owner, request):
+    if not has_view_data_permission(xform, owner, request):
         return HttpResponseForbidden(t('Not shared.'))
 
     # find the export entry in the db
@@ -145,13 +149,14 @@ def export_progress(request, username, id_string, export_type):
 
 @xframe_options_exempt
 def export_download(request, username, id_string, export_type, filename):
-
-    helper_auth_helper(request)
-
+    try:
+        helper_auth_helper(request)
+    except Throttled as e:
+        return create_429_response(e)
     owner = get_object_or_404(User, username__iexact=username)
     xform = get_object_or_404(XForm, id_string__exact=id_string, user=owner)
 
-    if not has_permission(xform, owner, request):
+    if not has_view_data_permission(xform, owner, request):
         return HttpResponseForbidden(t('Not shared.'))
 
     # find the export entry in the db
@@ -179,13 +184,13 @@ def export_download(request, username, id_string, export_type, filename):
 def delete_export(request, username, id_string, export_type):
     owner = get_object_or_404(User, username__iexact=username)
     xform = get_object_or_404(XForm, id_string__exact=id_string, user=owner)
-    if not has_permission(xform, owner, request):
+    if not has_view_data_permission(xform, owner, request):
         return HttpResponseForbidden(t('Not shared.'))
 
     export_id = request.POST.get('export_id')
 
     # find the export entry in the db
-    export = get_object_or_404(Export, id=export_id)
+    export = get_object_or_404(Export, id=export_id, xform=xform)
     export.delete()
 
     return HttpResponseRedirect(
@@ -210,13 +215,14 @@ def briefcase_attachment_url(request, att_uid):
     """
     attachment = get_object_or_404(Attachment, uid=att_uid)
     xform = attachment.xform
-
-    helper_auth_helper(request)
+    try:
+        helper_auth_helper(request)
+    except Throttled as e:
+        return create_429_response(e)
 
     user = request.user
     if (
         not user.is_superuser
-        and not xform.shared_data
         and xform.user != user
         and not user.has_perm(PERM_VIEW_SUBMISSIONS, xform.asset)
     ):

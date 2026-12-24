@@ -26,7 +26,7 @@ from kpi.constants import PERM_ADD_SUBMISSIONS, PERM_MANAGE_ASSET, PERM_VIEW_ASS
 from kpi.models import Asset
 from kpi.utils.xml import XMLFormWithDisclaimer
 
-EMPTY_LIST_CONTENT = '<?xml version="1.0" encoding="utf-8"?>\n<xforms xmlns="http://openrosa.org/xforms/xformsList"></xforms>'  # noqa
+EMPTY_LIST_CONTENT = '<?xml version="1.0" encoding="utf-8"?>\n<xforms xmlns="http://openrosa.org/xforms/xformsList"></xforms>'  # noqa: E501
 
 
 class TestXFormListApiBase(TestAbstractViewSet):
@@ -186,7 +186,7 @@ class TestXFormListApiWithoutAuthRequired(TestXFormListApiBase):
             '   <mediaFile>'
             '        <filename>screenshot.png</filename>'
             '        <hash>%(hash)s</hash>'
-            '        <downloadUrl>http://testserver/bob/xformsMedia/%(xform)s/%(pk)s.png</downloadUrl>'  # noqa
+            '        <downloadUrl>http://testserver/bob/xformsMedia/%(xform)s/%(pk)s.png</downloadUrl>'  # noqa: E501
             '    </mediaFile>'
             '</manifest>'
         )
@@ -532,7 +532,7 @@ class TestXFormListApiWithAuthRequired(TestXFormListApiBase):
             '   <mediaFile>'
             '        <filename>screenshot.png</filename>'
             '        <hash>%(hash)s</hash>'
-            '        <downloadUrl>http://testserver/xformsMedia/%(xform)s/%(pk)s.png</downloadUrl>'  # noqa
+            '        <downloadUrl>http://testserver/xformsMedia/%(xform)s/%(pk)s.png</downloadUrl>'  # noqa: E501
             '    </mediaFile>'
             '</manifest>'
         )
@@ -650,12 +650,28 @@ class TestXFormListAsOrgAdminApiBase(TestXFormListApiBase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
         content = response.render().content
-        expected_content = b'<?xml version="1.0" encoding="utf-8"?>\n<xforms xmlns="http://openrosa.org/xforms/xformsList"></xforms>'  # noqa
+        expected_content = b'<?xml version="1.0" encoding="utf-8"?>\n<xforms xmlns="http://openrosa.org/xforms/xformsList"></xforms>'  # noqa: E501
         self.assertEqual(content, expected_content)
         self.assertTrue(response.has_header('X-OpenRosa-Version'))
         self.assertTrue(response.has_header('X-OpenRosa-Accept-Content-Length'))
         self.assertTrue(response.has_header('Date'))
         self.assertEqual(response['Content-Type'], 'text/xml; charset=utf-8')
+
+    def test_get_xform_list_with_formid_parameter_after_mmo_lapse(self):
+        """
+        Alice keeps her admin role once Bob's org is no longer MMO, but org
+        projects are not served to her anymore.
+        """
+        organization = self.xform.user.organization
+        organization.mmo_override = False
+        organization.save(update_fields=['mmo_override'])
+
+        response = self.digest_client.get(
+            f'{self.list_url}?formID={self.xform.id_string}'
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.render().content.decode() == EMPTY_LIST_CONTENT
 
     def test_get_xform_list_with_formid_parameter(self):
         """
@@ -718,7 +734,7 @@ class TestXFormListAsOrgAdminApiBase(TestXFormListApiBase):
             '   <mediaFile>'
             '        <filename>screenshot.png</filename>'
             '        <hash>%(hash)s</hash>'
-            '        <downloadUrl>http://testserver/xformsMedia/%(xform)s/%(pk)s.png</downloadUrl>'  # noqa
+            '        <downloadUrl>http://testserver/xformsMedia/%(xform)s/%(pk)s.png</downloadUrl>'  # noqa: E501
             '    </mediaFile>'
             '</manifest>'
         )
@@ -900,7 +916,7 @@ class TestXFormListApiAsDataCollector(TestXFormListApiBase):
             '   <mediaFile>'
             '        <filename>screenshot.png</filename>'
             '        <hash>%(hash)s</hash>'
-            '        <downloadUrl>http://testserver/collector/%(key)s/xformsMedia/%(xform)s/%(pk)s.png</downloadUrl>'  # noqa
+            '        <downloadUrl>http://testserver/collector/%(key)s/xformsMedia/%(xform)s/%(pk)s.png</downloadUrl>'  # noqa: E501
             '    </mediaFile>'
             '</manifest>'
         )

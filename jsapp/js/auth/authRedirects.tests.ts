@@ -1,4 +1,4 @@
-import chai from 'chai'
+import * as chai from 'chai'
 import { ACCOUNT_ROUTES } from '#/account/routes.constants'
 import { ROOT_URL } from '#/constants'
 import { AUTH_ROUTES, PROJECTS_ROUTES } from '#/router/routerConstants'
@@ -47,7 +47,7 @@ describe('redirectForAuthChange', () => {
   it('reloads rather than navigates on a sign-in, since the app boots its own state once', () => {
     const context = contextAt({ routePath: AUTH_ROUTES.LOGIN, nextRoute: PROJECTS_ROUTES.MY_PROJECTS })
 
-    redirectForAuthChange(change(AuthChangeEvent.loggedIn), context)
+    redirectForAuthChange(changeFromAnotherTab(AuthChangeEvent.loggedIn), context)
 
     chai.expect(context.goToPage.mock.calls).to.deep.equal([[`${ROOT_URL}/#${PROJECTS_ROUTES.MY_PROJECTS}`]])
     chai.expect(context.navigate.mock.calls).to.deep.equal([])
@@ -87,6 +87,24 @@ describe('redirectForAuthChange', () => {
     redirectForAuthChange(changeFromAnotherTab(AuthChangeEvent.loggedIn), context)
 
     chai.expect(context.goToPage.mock.calls).to.deep.equal([[`${ROOT_URL}/`]])
+  })
+
+  it('leaves its own sign-in to the login screen, which leaves for `next` itself', () => {
+    const context = contextAt({ routePath: AUTH_ROUTES.LOGIN, nextRoute: PROJECTS_ROUTES.MY_PROJECTS })
+
+    redirectForAuthChange(change(AuthChangeEvent.loggedIn), context)
+
+    chai.expect(context.goToPage.mock.calls).to.deep.equal([])
+  })
+
+  it('leaves every sign-in to provider signup, which watches the session itself', () => {
+    for (const signIn of [change(AuthChangeEvent.loggedIn), changeFromAnotherTab(AuthChangeEvent.loggedIn)]) {
+      const context = contextAt({ routePath: AUTH_ROUTES.PROVIDER_SIGNUP })
+
+      redirectForAuthChange(signIn, context)
+
+      chai.expect(context.goToPage.mock.calls).to.deep.equal([])
+    }
   })
 
   // Asking for the reset email never produces a session, so there is nothing for that screen to announce.

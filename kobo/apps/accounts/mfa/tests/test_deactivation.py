@@ -1,5 +1,6 @@
 from allauth.account.models import EmailAddress
 from constance.test import override_config
+from ddt import data, ddt
 from django.conf import settings
 from django.test import TestCase, override_settings
 from rest_framework import status
@@ -13,6 +14,7 @@ TOTP_URL = '/api/v2/allauth/browser/v1/account/authenticators/totp'
 RECOVERY_CODES_URL = '/api/v2/allauth/browser/v1/account/authenticators/recovery-codes'
 
 
+@ddt
 @override_config(MFA_ENABLED=True)
 @override_settings(ACCOUNT_RATE_LIMITS=False)
 class MfaDeactivationTestCase(TestCase):
@@ -95,10 +97,17 @@ class MfaDeactivationTestCase(TestCase):
             assert response['Location'] == '/#/account/security'
         assert user_has_active_mfa(self.user)
 
-    def test_legacy_deactivation_endpoint_is_gone(self):
+    @data(
+        '/api/v2/auth/app/activate/',
+        '/api/v2/auth/app/activate/confirm/',
+        '/api/v2/auth/app/codes/regenerate/',
+        '/api/v2/auth/app/deactivate/',
+        '/api/v2/auth/mfa/user-methods/',
+    )
+    def test_former_2fa_endpoint_is_gone(self, url):
         record_authentication(self.client, methods=('mfa',))
 
-        response = self.client.post('/api/v2/auth/app/deactivate/')
+        response = self.client.post(url)
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
         assert user_has_active_mfa(self.user)

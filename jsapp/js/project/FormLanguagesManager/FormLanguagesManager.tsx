@@ -4,9 +4,9 @@ import { cloneDeep } from 'lodash-es'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useBlocker } from 'react-router-dom'
 import type { PaginatedListResponse } from '#/UniversalTable'
-import { assetsPartialUpdate } from '#/api/react-query/manage-projects-and-library-content'
+import { assetsPartialUpdate, getAssetsRetrieveQueryKey } from '#/api/react-query/manage-projects-and-library-content'
 import ButtonNew from '#/components/common/ButtonNew'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import { LockingRestrictionName } from '#/components/locking/lockingConstants'
 import { hasAssetRestriction } from '#/components/locking/lockingUtils'
@@ -121,6 +121,7 @@ export default function FormLanguagesManager(props: FormLanguagesManagerProps) {
         // TODO: remove casting when parent component starts operating on
         // `Asset` (orval) rather than `AssetResponse` (legacy)
         setAsset(response.data as unknown as AssetResponse)
+        queryClient.invalidateQueries({ queryKey: getAssetsRetrieveQueryKey(asset.uid) })
         return true
       }
 
@@ -349,7 +350,7 @@ export default function FormLanguagesManager(props: FormLanguagesManagerProps) {
         }
       }}
     >
-      <ModalNew
+      <Modal
         opened={pendingUnsavedConfirm !== null}
         onClose={dismissUnsavedConfirm}
         title={pendingUnsavedConfirm === 'back' ? t('Go back?') : t('Close Translations Table?')}
@@ -389,9 +390,9 @@ export default function FormLanguagesManager(props: FormLanguagesManagerProps) {
             {pendingUnsavedConfirm === 'back' ? t('Confirm') : t('Close')}
           </ButtonNew>
         </Group>
-      </ModalNew>
+      </Modal>
 
-      <ModalNew
+      <Modal
         opened={pendingDeleteLanguageIndex !== null}
         onClose={() => {
           setPendingDeleteLanguageIndex(null)
@@ -423,9 +424,9 @@ export default function FormLanguagesManager(props: FormLanguagesManagerProps) {
             {t('Delete')}
           </ButtonNew>
         </Group>
-      </ModalNew>
+      </Modal>
 
-      <ModalNew
+      <Modal
         opened={pendingDefaultLanguageIndex !== null}
         onClose={() => {
           setPendingDefaultLanguageIndex(null)
@@ -463,7 +464,7 @@ export default function FormLanguagesManager(props: FormLanguagesManagerProps) {
             {t('Confirm')}
           </ButtonNew>
         </Group>
-      </ModalNew>
+      </Modal>
 
       {activeView === 'languages' ? (
         <LanguagesEditor

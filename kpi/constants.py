@@ -1,4 +1,3 @@
-# coding: utf-8
 SUBMISSION_FORMAT_TYPE_XML = 'xml'
 SUBMISSION_FORMAT_TYPE_JSON = 'json'
 
@@ -201,6 +200,8 @@ SAFE_INLINE_MIMETYPES = {
 UNSUPPORTED_INLINE_MIMETYPES = [
     'image/heic',
     'image/heif',
+    'image/tiff',
+    'image/jp2',
 ]
 
 # Appearance of the sign-in and account creation screens. The customizable

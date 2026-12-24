@@ -146,18 +146,26 @@ async function fillForm(canvas: Canvas, overrides: Partial<typeof VALID_INPUT> =
 
 const submit = (canvas: Canvas) => userEvent.click(canvas.getByRole('button', { name: 'Continue' }))
 
-/** No supporting content configured - one column */
+/** No supporting content configured - one column, heading centred like the other auth screens */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
-    await waitForEnvironment(within(canvasElement))
+    const canvas = within(canvasElement)
+    await waitForEnvironment(canvas)
+
+    const heading = canvas.getByRole('heading', { level: 1, name: 'Create your account' })
+    expect(getComputedStyle(heading).textAlign).toBe('center')
   },
 }
 
-/** Supporting content - custom image and text - second column appears */
+/** Supporting content - custom image and text - second column appears, and the heading stays left-aligned */
 export const WithSupportingContent: Story = {
   parameters: { msw: { handlers: storyHandlers({ environment: supportingEnvironmentMock }) } },
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole('heading', { level: 2, name: /Example Organization/ })
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { level: 2, name: /Example Organization/ })
+
+    const heading = canvas.getByRole('heading', { level: 1, name: 'Create your account' })
+    expect(getComputedStyle(heading).textAlign).not.toBe('center')
   },
 }
 
@@ -463,17 +471,37 @@ export const ConfigurationError: Story = {
   },
 }
 
+const REGISTRATION_CLOSED = { ...LEGAL_AGREEMENT, registration_open: false }
+
 /** `registration_open` off: there is nothing to fill in. */
 export const RegistrationClosed: Story = {
+  parameters: { msw: { handlers: storyHandlers({ environment: makeEnvironmentMock(REGISTRATION_CLOSED) }) } },
+  play: async ({ canvasElement }) => {
+    // `findBy`, not `getBy`: the form shows first and swaps once `/environment` lands.
+    await within(canvasElement).findByRole('heading', { level: 1, name: 'Sign up closed' })
+  },
+}
+
+/** Closed, with an admin's `signup_closed_message` instead of the default notice. */
+export const RegistrationClosedCustomMessage: Story = {
   parameters: {
     msw: {
       handlers: storyHandlers({
-        environment: makeEnvironmentMock({ ...LEGAL_AGREEMENT, registration_open: false }),
+        environment: makeAuthConfigurationMock(
+          {
+            signup_closed_message:
+              '<h1>Accounts are by invitation</h1>\n<p>Staff sign in with <a href="https://kbtdev.org/sso">Example Organization SSO</a>.</p>',
+          },
+          REGISTRATION_CLOSED,
+        ),
       }),
     },
   },
   play: async ({ canvasElement }) => {
-    // `findBy`, not `getBy`: the form shows first and swaps once `/environment` lands.
-    await within(canvasElement).findByRole('heading', { level: 1, name: 'Sign up closed' })
+    const canvas = within(canvasElement)
+
+    await canvas.findByRole('heading', { level: 1, name: 'Accounts are by invitation' })
+    expect(canvas.getByRole('link', { name: 'Example Organization SSO' })).toBeInTheDocument()
+    expect(canvas.queryByRole('heading', { name: 'Sign up closed' })).not.toBeInTheDocument()
   },
 }

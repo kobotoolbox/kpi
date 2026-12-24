@@ -1,6 +1,4 @@
-import React from 'react'
-
-import cx from 'classnames'
+import { Tabs } from '@mantine/core'
 
 /** These are all possible tabs. */
 export enum ReportsModalTabNames {
@@ -15,14 +13,11 @@ export const DEFAULT_REPORTS_MODAL_TAB = ReportsModalTabNames['chart-type']
 interface ReportsModalTabsProps {
   /** A list of tabs to be displayed */
   tabs: ReportsModalTabNames[]
-  activeTabName: ReportsModalTabNames
-  onRequestTabChange: (tabName: ReportsModalTabNames) => void
 }
 
 /**
  * This is a helper component that displays tabs for reports modals. You can
- * tell it which tabs you want to display, and it uses a callback whenever one
- * of the tabs is selected.
+ * tell it which tabs you want to display.
  */
 export default function ReportsModalTabs(props: ReportsModalTabsProps) {
   const displayedTabs: Array<{ name: ReportsModalTabNames; label: string }> = []
@@ -53,17 +48,8 @@ export default function ReportsModalTabs(props: ReportsModalTabsProps) {
   }
 
   return displayedTabs.map((tab) => (
-    <button
-      className={cx({
-        'legacy-modal-tab-button': true,
-        'legacy-modal-tab-button--active': props.activeTabName === tab.name,
-      })}
-      onClick={() => {
-        props.onRequestTabChange(tab.name)
-      }}
-      key={tab.name}
-    >
+    <Tabs.Tab value={tab.name} key={tab.name}>
       {tab.label}
-    </button>
+    </Tabs.Tab>
   ))
 }

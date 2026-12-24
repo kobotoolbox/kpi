@@ -30,10 +30,8 @@ interface GetSubmissionsDefinition extends Function {
 }
 
 interface GetSubmissionsCompletedDefinition extends Function {
-  (response: PaginatedResponse<SubmissionResponse>, options: GetSubmissionsOptions): void
-  listen: (
-    callback: (response: PaginatedResponse<SubmissionResponse>, options: GetSubmissionsOptions) => void,
-  ) => Function
+  (response: PaginatedSubmissionsResponse, options: GetSubmissionsOptions): void
+  listen: (callback: (response: PaginatedSubmissionsResponse, options: GetSubmissionsOptions) => void) => Function
 }
 
 interface GetSubmissionsFailedDefinition extends Function {
@@ -68,18 +66,11 @@ interface DeleteAssetFailedDefinition extends Function {
   listen: (callback: (response: { uid: string; assetType: string }) => void) => Function
 }
 
-interface DeployAssetFailedDefinition extends Function {
-  (response: FailResponse, redeployment: boolean): void
-  listen: (callback: (response: FailResponse, redeployment: boolean) => void) => Function
-}
-
-interface DeployAssetDefinition extends GenericDefinition {
-  failed: DeployAssetFailedDefinition
-}
-
 export interface UpdateAssetDefinitionParams {
   onComplete?: (response: AssetResponse) => void
   onFailed?: (response: FailResponse) => void
+  /** Already translated. Replaces the default success notification. */
+  successMessage?: string
 }
 
 interface UpdateAssetDefinition extends Function {
@@ -301,7 +292,7 @@ export declare const actions: {
   resources: {
     createImport: GenericDefinition
     loadAsset: LoadAssetDefinition
-    deployAsset: DeployAssetDefinition
+    deployAsset: GenericDefinition
     /** This is "archive" and "unarchive" of asset */
     setDeploymentActive: GenericDefinition
     cloneAsset: GenericDefinition

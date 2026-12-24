@@ -1,6 +1,7 @@
 import { Image, Stack, Text, Title } from '@mantine/core'
 import { useState } from 'react'
 import DocumentTitle from 'react-document-title'
+import { useAllauthBrowserV1AuthSessionDelete } from '#/api/react-query/authentication-allauth-headless'
 import AuthAside, { shouldRenderAuthAside } from '#/auth/AuthContainer/AuthAside'
 import AuthCard from '#/auth/AuthContainer/AuthCard'
 import AuthServerBrand from '#/auth/AuthContainer/AuthServerBrand'
@@ -121,6 +122,15 @@ export default function LoginRoute({ onAuthenticated }: LoginRouteProps) {
   // Where signing in leads
   const destinationUrl = getUrlForNextRoute(useNextRoute())
 
+  // Clears allauth's pending code step. Best effort, as the next login starts fresh anyway, so no error toast.
+  const endLoginAttempt = useAllauthBrowserV1AuthSessionDelete({ mutation: { onError: () => {} } })
+
+  async function handleMfaGoBack() {
+    // Waits, or a new login sent meanwhile could have its session cleared by this logout
+    await endLoginAttempt.mutateAsync().catch(() => {})
+    setOutcome(null)
+  }
+
   function handleOutcome(next: LoginOutcome | MfaOutcome) {
     setOutcome(next)
     if (next.kind === 'authenticated') {
@@ -148,7 +158,7 @@ export default function LoginRoute({ onAuthenticated }: LoginRouteProps) {
     if (outcome?.kind === 'mfaRequired') {
       return (
         <AuthCard aside={aside} brand={brand}>
-          <MfaForm onOutcome={handleOutcome} />
+          <MfaForm onOutcome={handleOutcome} onGoBack={handleMfaGoBack} isGoingBack={endLoginAttempt.isPending} />
         </AuthCard>
       )
     }

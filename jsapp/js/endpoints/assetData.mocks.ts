@@ -1,6 +1,6 @@
 import { http, HttpResponse, type PathParams } from 'msw'
 import { endpoints } from '#/api.endpoints'
-import type { PaginatedResponse, SubmissionResponse } from '#/dataInterface'
+import type { PaginatedSubmissionsResponse, SubmissionResponse } from '#/dataInterface'
 import assetDataFactory from './assetData.factory'
 
 /**
@@ -19,9 +19,9 @@ import assetDataFactory from './assetData.factory'
 export default function assetDataMockFactory(
   assetUid: string,
   submissions: SubmissionResponse[] = [assetDataFactory()],
-  override: Partial<PaginatedResponse<SubmissionResponse>> = {},
+  override: Partial<PaginatedSubmissionsResponse> = {},
 ) {
-  return http.get<PathParams<'uid' | 'limit' | 'start' | 'q'>, never, PaginatedResponse<SubmissionResponse>>(
+  return http.get<PathParams<'uid' | 'limit' | 'start' | 'q'>, never, PaginatedSubmissionsResponse>(
     endpoints.ASSET_DATA_URL,
     ({ params }) => {
       if (params.uid !== assetUid) return undefined

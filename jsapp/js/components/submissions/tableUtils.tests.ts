@@ -1,10 +1,12 @@
 import { GroupTypeBeginName, GroupTypeEndName, QuestionTypeName, SUPPLEMENTAL_DETAILS_PROP } from '#/constants'
 import type { AnyRowTypeName } from '#/constants'
 import type { SubmissionResponse, SurveyChoice, SurveyRow } from '#/dataInterface'
+import type { TableColumn } from './table.types'
 import { SortValues } from './tableConstants'
 import {
   CELL_PREVIEW_MAX_LENGTH,
   buildColumnRowFinder,
+  buildFilterQuery,
   getAllDataColumns,
   getAllDataColumnsWithAliases,
   getCellPreviewText,
@@ -12,6 +14,7 @@ import {
   getMetadataColumns,
   getSelectResponseLabel,
   getTableSort,
+  getVisibleAudioXpaths,
   isTableColumnFilterableByTextInput,
   selectNestedRow,
   shouldDropLegacyAttachmentColumn,
@@ -892,6 +895,40 @@ describe('tableUtils', () => {
     })
   })
 
+  describe('buildFilterQuery', () => {
+    const SURVEY = [
+      { type: QuestionTypeName.text, name: 'comments' },
+      { type: QuestionTypeName.decimal, name: 'weight' },
+    ] as SurveyRow[]
+
+    /** Stands in for the regex Mongo runs on one column's search. */
+    function getFilterRegExp(id: string, value: string) {
+      const { $regex, $options } = buildFilterQuery(SURVEY, [{ id, value }]).queryObj[id] as {
+        $regex: string
+        $options: string
+      }
+      return new RegExp($regex, $options)
+    }
+
+    it('should match regex symbols as typed', () => {
+      for (const symbol of ['*', '(', ')', '[', ']', '\\', '?', '+', '|']) {
+        chai.expect(getFilterRegExp('comments', symbol).test(`a ${symbol} b`), symbol).to.equal(true)
+      }
+    })
+
+    it('should not treat a dot as a wildcard', () => {
+      chai.expect(getFilterRegExp('comments', 'a.c').test('abc')).to.equal(false)
+    })
+
+    it('should match an exact-match question only by its whole literal value', () => {
+      const regExp = getFilterRegExp('weight', '1.5')
+
+      chai.expect(regExp.test('1.5')).to.equal(true)
+      chai.expect(regExp.test('1x5')).to.equal(false)
+      chai.expect(regExp.test('11.5')).to.equal(false)
+    })
+  })
+
   describe('buildColumnRowFinder', () => {
     /** Two questions named `name`, in a group each, plus a `transcript` one to trip up the lookup. */
     const SURVEY = [
@@ -929,6 +966,41 @@ describe('tableUtils', () => {
       const findRowForColumn = buildColumnRowFinder(SURVEY)
 
       chai.expect(findRowForColumn(`${SUPPLEMENTAL_DETAILS_PROP}/recording/transcript`)).to.equal(undefined)
+    })
+  })
+
+  describe('getVisibleAudioXpaths', () => {
+    function column(id: string, type?: AnyRowTypeName, legacyAttachmentPaths?: string[]) {
+      return { id, question: type && ({ type } as SurveyRow), legacyAttachmentPaths } as TableColumn
+    }
+
+    it('should list audio and background audio columns, but not other questions', () => {
+      const columns = [
+        column('voice', QuestionTypeName.audio),
+        column('background', QuestionTypeName['background-audio']),
+        column('photo', QuestionTypeName.image),
+      ]
+
+      chai
+        .expect(getVisibleAudioXpaths(columns))
+        .to.deep.equal({ audioQuestion: ['voice', 'background'], noQuestion: [] })
+    })
+
+    // A renamed question leaves its old answers in a column with no question.
+    it('should list a column with no question separately, as only its mimetypes tell audio apart', () => {
+      chai.expect(getVisibleAudioXpaths([column('Your_voice')])).to.deep.equal({
+        audioQuestion: [],
+        noQuestion: ['Your_voice'],
+      })
+    })
+
+    it("should list the legacy paths of a moved question's column", () => {
+      const columns = [column('new_group/voice', QuestionTypeName.audio, ['old_group/voice'])]
+
+      chai.expect(getVisibleAudioXpaths(columns)).to.deep.equal({
+        audioQuestion: ['new_group/voice', 'old_group/voice'],
+        noQuestion: [],
+      })
     })
   })
 })

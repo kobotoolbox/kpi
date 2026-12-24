@@ -1,3 +1,4 @@
+import { formatCount } from '#/api/limitedCount'
 import type { AssetsDataListParams } from '#/api/models/assetsDataListParams'
 import type { PaginatedDataResponseListCount } from '#/api/models/paginatedDataResponseListCount'
 import type { TableFilterQuery } from '#/components/submissions/tableUtils'
@@ -182,13 +183,9 @@ export function getSubmissionCounterLabel(
     return undefined
   }
 
-  if (total === 'unknown') {
-    return `${index} ${t('of')} ${t('unknown')}`
+  if (total === 'many' && countLimit === undefined) {
+    return undefined
   }
 
-  if (total === 'many') {
-    return countLimit === undefined ? undefined : `${index} ${t('of')} ${countLimit}+`
-  }
-
-  return `${index} ${t('of')} ${total}`
+  return `${index} ${t('of')} ${formatCount(total, countLimit)}`
 }

@@ -144,7 +144,7 @@ def mark_as_expired():
     TransferStatus = apps.get_model('project_ownership', 'TransferStatus')  # noqa
 
     expiry_threshold = timezone.now() - timedelta(
-        days=config.PROJECT_OWNERSHIP_INVITE_EXPIRY
+        days=config.OWNERSHIP_TRANSFER_INVITE_EXPIRY
     )
 
     invites_to_update = []
@@ -203,7 +203,7 @@ def mark_as_expired():
 def mark_as_failed():
     """
     Mark tasks as failed if they have been pending for too long.
-    The threshold period is configurable in Constance (`PROJECT_OWNERSHIP_STUCK_THRESHOLD`).  # noqa
+    The threshold period is configurable in Constance (`PROJECT_OWNERSHIP_STUCK_THRESHOLD`).  # noqa: E501
     """
 
     # Avoid circular import
@@ -302,8 +302,8 @@ def task_restarter():
             status=TransferStatusChoices.PENDING,
             date_modified__lte=resume_threshold,
         )
-        & ~Q(status_type=TransferStatusTypeChoices.ATTACHMENTS) # noqa
-        & ~excluded_pending_user_ownership_invites # noqa
+        & ~Q(status_type=TransferStatusTypeChoices.ATTACHMENTS)  # noqa
+        & ~excluded_pending_user_ownership_invites  # noqa
     )
 
     queryset = TransferStatus.objects.filter(

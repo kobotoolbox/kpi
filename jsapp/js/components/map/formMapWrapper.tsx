@@ -1,5 +1,6 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useLayoutEffect, useState } from 'react'
+import { isExactCount } from '#/api/limitedCount'
 import { assetsDataList, getAssetsDataListQueryKey } from '#/api/react-query/survey-data'
 import type { AssetResponse } from '#/dataInterface'
 import FormMap from '.'
@@ -53,7 +54,7 @@ export default function FormMapWrapper(props: FormMapWrapperProps) {
   // So we do with 'many': we don't know where the submissions end, but counting up to the cap was quick, so requesting
   // past the end is cheap. 'unknown' means counting timed out, so these queries are slow - there we request one page at
   // a time, each once the one before it says there is a next page, so we never request pages past the end.
-  const canRequestAllPages = typeof totalCount === 'number' || totalCount === 'many'
+  const canRequestAllPages = isExactCount(totalCount) || totalCount === 'many'
   const startedPages = canRequestAllPages ? pageCount : pageProgress.fields === fields ? pageProgress.count : 1
 
   const otherPages = useQueries({

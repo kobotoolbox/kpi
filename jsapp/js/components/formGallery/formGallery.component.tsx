@@ -10,7 +10,7 @@ import ActionIcon from '#/components/common/ActionIcon'
 import Select from '#/components/common/Select'
 import Button from '#/components/common/button'
 import type { AssetResponse, PaginatedResponse, SubmissionResponse } from '#/dataInterface'
-import ModalNew from '../common/ModalNew'
+import Modal from '../common/Modal'
 import { initialState, reducer } from './formGallery.reducer'
 import { selectFilterQuery, selectImageAttachments, selectShowLoadMore } from './formGallery.selectors'
 
@@ -217,7 +217,7 @@ export default function FormGallery(props: FormGalleryProps) {
         )}
       </bem.Gallery__wrapper>
       {currentAttachment && (
-        <ModalNew
+        <Modal
           opened={isModalOpen}
           onClose={closeModal}
           title={t('Image ##number##').replace('##number##', String(currentModalImageIndex + 1))}
@@ -259,7 +259,7 @@ export default function FormGallery(props: FormGalleryProps) {
               loading={isNextButtonLoading}
             />
           </Flex>
-        </ModalNew>
+        </Modal>
       )}
     </bem.Gallery>
   )

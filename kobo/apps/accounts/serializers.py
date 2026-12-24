@@ -28,12 +28,10 @@ class EmailAddressSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         """
-        Validates that only owners or admins of the organization can update
-        their email and only if they don't have an SSO-provided email
+        Validates that users can change their email unless it comes from SSO
         """
         request = self.context['request']
         user = request.user
-        organization = user.organization
         # check if we have an SSO-provided email
         # assume if we have an email address and an SSO account then the email comes
         # from the SSO
@@ -41,11 +39,7 @@ class EmailAddressSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {'email': t('This action is not allowed.')}
             )
-        if organization.is_admin(user):
-            return attrs
-        raise serializers.ValidationError(
-            {'email': t('This action is not allowed.')}
-        )
+        return attrs
 
 
 class EmailConfirmationRequestSerializer(serializers.Serializer):
