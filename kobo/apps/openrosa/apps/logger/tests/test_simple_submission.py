@@ -1,3 +1,4 @@
+import json
 import uuid
 from unittest.mock import patch
 
@@ -121,6 +122,34 @@ class TestSimpleSubmission(TestCase):
 
         # a simple "yes" submission *SHOULD* increment the survey count
         self.assertEqual(2, self.xform1.instances.count())
+
+    def test_submission_to_form_stored_by_older_pyxform(self):
+        """
+        `XForm.json` is not rewritten when pyxform is upgraded: `trigger` can be
+        a string, and selects can have neither `itemset` nor `list_name`
+        """
+        survey = json.loads(self.xform1.json)
+        survey['children'] += [
+            {
+                'name': 'calc',
+                'type': 'calculate',
+                'bind': {'calculate': '1 + 1'},
+                'trigger': '${yesno}',
+            },
+            {
+                'name': 'fruits',
+                'type': 'select all that apply',
+                'label': 'Fruits',
+                'children': [{'name': 'kiwi', 'label': 'Kiwi'}],
+            },
+        ]
+        DataDictionary.objects.filter(pk=self.xform1.pk).update(
+            json=json.dumps(survey), require_auth=False
+        )
+
+        self._submit_simple_yes()
+
+        assert self.xform1.instances.count() == 1
 
     def test_start_time_submissions(self):
         """This test checks to make sure that instances

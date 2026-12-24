@@ -16,7 +16,10 @@ from pyxform.question import Question
 from pyxform.section import RepeatingSection, Section
 from pyxform.survey_element import SurveyElement
 
-from kobo.apps.openrosa.apps.logger.xform_instance_parser import get_abbreviated_xpath
+from kobo.apps.openrosa.apps.logger.xform_instance_parser import (
+    get_abbreviated_xpath,
+    get_choice_xpaths,
+)
 from kobo.apps.openrosa.apps.viewer.models.data_dictionary import DataDictionary
 from kobo.apps.openrosa.apps.viewer.models.parsed_instance import ParsedInstance
 from kobo.apps.openrosa.libs.exceptions import NoRecordsFoundError
@@ -112,7 +115,7 @@ class AbstractDataFrameBuilder:
             [
                 (
                     get_abbreviated_xpath(e),
-                    [get_abbreviated_xpath(c) for c in e.children],
+                    get_choice_xpaths(e),
                 )
                 for e in dd.get_survey_elements()
                 if isinstance(e, Question) and e.type == SELECT_ALL_THAT_APPLY
@@ -427,14 +430,13 @@ class XLSDataFrameBuilder(AbstractDataFrameBuilder):
                         and not child.type == SELECT_ALL_THAT_APPLY:
                     self._add_column_to_section(section_name, child)
                 elif child.type == SELECT_ALL_THAT_APPLY:
-                    self.select_multiples[get_abbreviated_xpath(child)] = [
-                        get_abbreviated_xpath(option) for option in child.children
-                    ]
+                    choice_xpaths = get_choice_xpaths(child)
+                    self.select_multiples[get_abbreviated_xpath(child)] = choice_xpaths
                     # if select multiple, get its choices and make them
                     # columns
                     if self.split_select_multiples:
-                        for option in child.children:
-                            self._add_column_to_section(section_name, option)
+                        for choice_xpath in choice_xpaths:
+                            self._add_column_to_section(section_name, choice_xpath)
                     else:
                         self._add_column_to_section(section_name, child)
 

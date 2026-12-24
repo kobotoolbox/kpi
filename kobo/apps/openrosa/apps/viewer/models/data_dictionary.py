@@ -4,23 +4,25 @@ from xml.dom import Node
 
 from django.db import models
 from django.utils.encoding import smart_str
-from pyxform import SurveyElementBuilder
-from pyxform.builder import create_survey_from_xls
 from pyxform.question import Question
 from pyxform.section import RepeatingSection
-from pyxform.xform2json import create_survey_element_from_xml
 
 from kobo.apps.openrosa.apps.logger.models.xform import XForm
 from kobo.apps.openrosa.apps.logger.xform_instance_parser import (
     clean_and_parse_xml,
     get_abbreviated_xpath,
+    get_choices,
 )
 from kobo.apps.openrosa.libs.utils.common_tags import SUBMISSION_TIME, UUID
 from kobo.apps.openrosa.libs.utils.export_tools import question_types_to_exclude
 from kobo.apps.openrosa.libs.utils.model_tools import set_uuid
 from kpi.constants import DEFAULT_SURVEY_NAME
 from kpi.utils.mongo_helper import MongoHelper
-from kpi.utils.pyxform_compatibility import NamedBytesIO
+from kpi.utils.pyxform_compatibility import (
+    create_survey_from_json,
+    create_survey_from_xls,
+    create_survey_from_xml,
+)
 
 
 class ColumnRename(models.Model):
@@ -149,10 +151,7 @@ class DataDictionary(XForm):
 
     def save(self, *args, **kwargs):
         if self.xls:
-            xls_io = NamedBytesIO.fromfieldfile(self.xls)
-            survey = create_survey_from_xls(
-                xls_io, default_name=DEFAULT_SURVEY_NAME
-            )
+            survey = create_survey_from_xls(self.xls, default_name=DEFAULT_SURVEY_NAME)
             if survey.name == DEFAULT_SURVEY_NAME:
                 survey.name = survey.id_string
             self.json = survey.to_json()
@@ -168,11 +167,9 @@ class DataDictionary(XForm):
     def get_survey(self):
         if not hasattr(self, '_survey'):
             try:
-                builder = SurveyElementBuilder()
-                self._survey = \
-                    builder.create_survey_element_from_json(self.json)
+                self._survey = create_survey_from_json(self.json)
             except ValueError:
-                self._survey = create_survey_element_from_xml(self.xml)
+                self._survey = create_survey_from_xml(self.xml)
         return self._survey
 
     survey = property(get_survey)
@@ -238,8 +235,8 @@ class DataDictionary(XForm):
             and survey_element.bind.get('type') == 'select'
         ):
             result.pop()
-            for child in survey_element.children:
-                result.append('/'.join([path, child.name]))
+            for choice in get_choices(survey_element):
+                result.append('/'.join([path, choice.name]))
         elif (
             isinstance(survey_element, Question)
             and survey_element.bind.get('type') == 'geopoint'
