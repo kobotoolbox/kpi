@@ -630,6 +630,9 @@ export const USAGE_WARNING_RATIO = 0.8
 /** Activity logs table polling, while a bulk processing job is ongoing. */
 export const ACTIVITY_LOGS_POLL_INTERVAL = 5000
 
+/** Debounce */
+export const DEBOUNCE_DELAY = 300
+
 /** Bulk actions polling in the Single Processing route. */
 export const PROCESSING_BULK_ACTIONS_POLL_INTERVAL = 10000
 
