@@ -10,19 +10,9 @@ import customViewStore from '#/projects/customViewStore'
 import { invalidateSidebarQueries } from '#/sidebar/SidebarFormsList'
 import { useProfile } from '#/stores/useProfile'
 import { notify } from '#/utils'
+import type { AssetsBulkAction, AssetsBulkResponse, BulkModalBaseProps } from './types'
 
-type AssetsBulkAction = 'archive' | 'delete' | 'unarchive'
-interface AssetsBulkResponse {
-  detail: string
-}
-
-export interface BulkDeleteModalProps {
-  assetUids: string[]
-  modalId: string
-  onRequestClose: () => void
-}
-
-export function BulkDeleteModal({ assetUids, modalId, onRequestClose }: BulkDeleteModalProps) {
+export function BulkDeleteModal({ assetUids, modalId, onRequestClose }: BulkModalBaseProps) {
   const profile = useProfile()
   const orgUid = profile.currentLoggedAccount?.organization?.uid
 

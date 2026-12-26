@@ -7,7 +7,6 @@ import { getAssetDisplayName } from '#/assetUtils'
 import { openDeleteAssetModal } from '#/components/DeleteAssetModal/openDeleteAssetModal'
 import Button from '#/components/common/button'
 import { userCan } from '#/components/permissions/utils'
-import { ASSET_TYPES } from '#/constants'
 import type { AssetResponse, DeploymentResponse, ProjectViewAsset } from '#/dataInterface'
 import customViewStore from '#/projects/customViewStore'
 import styles from './projectActions.module.scss'
@@ -60,7 +59,7 @@ const ProjectQuickActions = ({ asset }: ProjectQuickActionsProps) => {
       {/* Archive a deployed project */}
       {asset.deployment_status === 'deployed' && (
         <Button
-          isDisabled={!isChangingPossible || asset.asset_type !== ASSET_TYPES.survey.id || !asset.has_deployment}
+          isDisabled={!isChangingPossible || !asset.has_deployment}
           type='secondary'
           size='s'
           startIcon='archived'
@@ -76,7 +75,7 @@ const ProjectQuickActions = ({ asset }: ProjectQuickActionsProps) => {
       {/* Un-archive a deployed project */}
       {asset.deployment_status === 'archived' && (
         <Button
-          isDisabled={!isChangingPossible || asset.asset_type !== ASSET_TYPES.survey.id || !asset.has_deployment}
+          isDisabled={!isChangingPossible || !asset.has_deployment}
           type='secondary'
           size='s'
           startIcon='archived'
