@@ -23,6 +23,7 @@ export function DatePickerInputFallback(props: DatePickerInputProps) {
       styles={{ input: { '--input-placeholder-color': 'var(--mantine-color-gray-7)' } }}
       value={typeof value === 'string' ? formatDate(value, false) : ''}
       placeholder={props.placeholder}
+      aria-labelledby={props['aria-labelledby']}
       label={props.label}
       description={props.description}
       error={props.error}
