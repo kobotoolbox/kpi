@@ -37,7 +37,7 @@ jobs:
         run: echo "sha=${GITHUB_SHA}" >> $GITHUB_OUTPUT
 
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v6.2.4
+        uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
           aws-region: us-east-1
           role-to-assume: "arn:aws:iam::917503078660:role/gha_all_repos"
@@ -108,7 +108,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Run Datadog Synthetics tests
-        uses: DataDog/synthetics-ci-github-action@v4.0.0
+        uses: DataDog/synthetics-ci-github-action@v4.1.1
         with:
           api-key: ${{ secrets.DD_API_KEY }}
           app-key: ${{ secrets.DD_APP_KEY }}
