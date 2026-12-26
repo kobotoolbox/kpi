@@ -33,7 +33,7 @@ django-allauth>=65.21.0
 django-allauth[mfa]
 django-braces
 django-celery-beat
-django-constance>=4,<5
+django-constance>=4.5.0,<5
 django-cors-headers
 django-csp
 django-environ
@@ -70,7 +70,7 @@ jsonschema
 kombu
 lxml
 more-itertools
-oauthlib<4.0.1  # 4.0.1 breaks the device flow of django-oauth-toolkit<3.4.2
+oauthlib<4.0.2  # 4.0.1 breaks the device flow of django-oauth-toolkit<3.4.2
 objgraph
 openai
 openpyxl
