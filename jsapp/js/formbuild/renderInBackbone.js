@@ -1,7 +1,8 @@
 import React from 'react'
 
 import { MantineProvider } from '@mantine/core'
-import { List, Map } from 'immutable'
+import { List, Map, OrderedMap } from 'immutable'
+import { sortBy } from 'lodash-es'
 import { createRoot } from 'react-dom/client'
 import { cssVariablesResolverKobo, themeKobo } from '#/theme'
 import { recordKeys } from '#/utils'
@@ -16,15 +17,17 @@ class KoboMatrixRow {
     const obj2 = {}
     const _o = model
     obj2.label = _o.getValue('label')
-    var choices = {}
+    const choices = []
 
     recordKeys(_o.items).forEach((key) => {
       if (_o.items[key] && _o.items[key].options) {
-        _o.items[key].options.map((item) => {
-          const { $kuid } = item.attributes
+        const listChoices = _o.items[key].options.map((item) => {
           item.attributes.list_name = key
-          choices[$kuid] = item.attributes
+          return item.attributes
         })
+        // Choices without `order` (e.g. from an imported XLSForm) are already in the right order, and precede the ones
+        // that were added to them in `KoboMatrix`.
+        choices.push(...sortBy(listChoices, (choice) => Number.parseInt(choice.order) || 0))
       }
     })
 
@@ -47,9 +50,11 @@ class KoboMatrixRow {
       label: obj2.label,
       cols: List(colKuids),
     })
-    const choiceEntries = Object.entries(choices).map(([kuid, val]) => [kuid, Map(val)])
-    var _c = Map(Object.fromEntries(choiceEntries))
-    this.data = this.data.set('choices', _c.toOrderedMap())
+    // `Map` doesn't keep the insertion order of more than 8 entries, and choices are saved in the order they have here.
+    this.data = this.data.set(
+      'choices',
+      OrderedMap(choices.map((choice, index) => [choice.$kuid, Map({ ...choice, order: index + 1 })])),
+    )
     this.kuid = _b.$kuid
   }
 }
