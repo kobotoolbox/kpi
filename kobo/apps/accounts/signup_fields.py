@@ -77,9 +77,10 @@ def validate_email_domain(email, allow_managed_domains=False):
     Apply KoboToolbox's email domain rules, raising ValidationError on rejection.
     Shared so the HTML form and the API enforce the same policy.
     """
-    from .models import SocialAppManagedDomain
+    from .models import SocialAppManagedDomain, get_normalized_domain
 
-    domain = email.split('@')[1].lower()
+    # A quoted local part may contain `@`, e.g. `"a@b.test"@example.com`
+    domain = get_normalized_domain(email)
 
     if not allow_managed_domains:
         managed = SocialAppManagedDomain.objects.filter(

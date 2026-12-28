@@ -12922,6 +12922,19 @@ paths:
         The new email will be unverified and replace existing unverified, non-primary emails.
         New email is not usable until verified.
 
+        ### Domain restrictions
+
+        The new address must satisfy the same domain rules as signup. The endpoint responds
+        `400`, with the reason under `email`, when:
+
+        * the domain is blacklisted, or missing from the server's list of allowed domains
+        * the domain is managed by an organization that requires SSO, unless the current
+          address is already on it
+        * the current address is on such a managed domain and the new one is on another domain
+
+        The last two do not apply to users exempted from SSO by an administrator. Users who
+        have linked an SSO account cannot change their email address at all.
+
         ### Re-authentication
 
         Changing the email address is a sensitive action, so a valid session is not enough

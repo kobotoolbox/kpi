@@ -105,6 +105,15 @@ class HeadlessSignupExtraFieldsTestCase(TestCase):
         assert response.status_code == 400
         assert not get_user_model().objects.filter(username='blacklisted').exists()
 
+    @override_config(REGISTRATION_BLACKLIST_EMAIL_DOMAINS='example.com')
+    def test_quoted_local_part_does_not_hide_blacklisted_domain(self):
+        response = self._post(
+            self._payload(username='quoted', email='"bob@free.test"@example.com')
+        )
+
+        assert response.status_code == 400
+        assert not get_user_model().objects.filter(username='quoted').exists()
+
     @override_config(
         ENABLE_PASSWORD_USER_ATTRIBUTE_SIMILARITY_VALIDATION=True,
         PASSWORD_USER_ATTRIBUTES='username\nemail',
