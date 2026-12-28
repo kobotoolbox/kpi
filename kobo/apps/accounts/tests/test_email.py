@@ -2,7 +2,9 @@ import base64
 from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
-from ddt import data, ddt
+from allauth.socialaccount.models import SocialApp
+from constance.test import override_config
+from ddt import data, ddt, unpack
 from django.conf import settings
 from django.core import mail
 from django.test import override_settings
@@ -13,6 +15,7 @@ from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 from rest_framework.throttling import ScopedRateThrottle
 
+from kobo.apps.accounts.models import SocialAppCustomData, SocialAppManagedDomain
 from kpi.utils.fuzzy_int import FuzzyInt
 from .utils import clear_email_change_throttle, record_authentication
 
@@ -60,8 +63,9 @@ class AccountsEmailTestCase(APITestCase):
 
         # Add second unconfirmed email, overrides the first
         data = {'email': 'morenew@example.com'}
-        # Auth, re-authentication check, Select, Delete (many), Get or Create
-        queries = FuzzyInt(11, 22)
+        # Auth, domain rules, re-authentication check, Select, Delete (many),
+        # Get or Create
+        queries = FuzzyInt(11, 24)
         with self.assertNumQueries(queries):
             res = self.client.post(self.url_list, data, format='json')
         self.assertContains(res, data['email'], status_code=201)
@@ -217,6 +221,123 @@ class EmailUpdateRestrictionTestCase(APITestCase):
         user_email = EmailAddress.objects.get(user=user)
         self.assertEqual(user_email.email, email_address.email)
         self.assertEqual(user.emailaddress_set.count(), 1)
+
+
+@ddt
+@override_settings(ACCOUNT_RATE_LIMITS=False)
+class EmailChangeDomainRulesTestCase(APITestCase):
+    """
+    Changing the email address follows the domain rules of signup, and does not
+    let users out of the SSO policy of their organization
+    """
+
+    def setUp(self):
+        self.user = baker.make(settings.AUTH_USER_MODEL, email='bob@unmanaged.test')
+        self.client.force_login(self.user)
+        record_authentication(self.client)
+        clear_email_change_throttle(self.user)
+
+        self.custom_data = self._create_managed_app('kobo', 'managed.test')
+        self._create_managed_app('other', 'other-managed.test')
+
+    @data('bob@unmanaged.test', 'bob@other-managed.test', 'bob@sub.managed.test')
+    def test_cannot_leave_managed_domain(self, email):
+        self._set_current_email('bob@managed.test')
+        self._assert_rejected(email, 'Your organization manages your account')
+
+    def test_can_change_address_within_managed_domain(self):
+        self._set_current_email('bob@managed.test')
+        self._assert_accepted('robert@MANAGED.test')
+
+    @data('bob@managed.test', 'bob@MANAGED.test', '"bob@free.test"@managed.test')
+    def test_cannot_join_managed_domain(self, email):
+        self._assert_rejected(email, 'This email domain is managed')
+
+    @data(
+        ('bob@managed.test', 'bob@unmanaged.test'),
+        ('bob@unmanaged.test', 'bob@managed.test'),
+    )
+    @unpack
+    def test_managed_domains_do_not_restrict_sso_exempt_users(
+        self, current_email, new_email
+    ):
+        self._set_current_email(current_email)
+        self.user.extra_details.sso_exempt = True
+        self.user.extra_details.save()
+        self._assert_accepted(new_email)
+
+    @data(
+        ('bob@managed.test', 'bob@unmanaged.test'),
+        ('bob@unmanaged.test', 'bob@managed.test'),
+    )
+    @unpack
+    def test_domains_of_unmanaged_apps_are_not_restricted(
+        self, current_email, new_email
+    ):
+        self.custom_data.managed = False
+        self.custom_data.save()
+        self._set_current_email(current_email)
+        self._assert_accepted(new_email)
+
+    @data('bob@blocked.test', 'bob@BLOCKED.test', '"bob@free.test"@blocked.test')
+    @override_config(
+        REGISTRATION_BLACKLIST_EMAIL_DOMAINS='blocked.test',
+        REGISTRATION_BLACKLIST_ERROR_MESSAGE='Blacklisted',
+    )
+    def test_cannot_change_to_blacklisted_domain(self, email):
+        self._assert_rejected(email, 'Blacklisted')
+
+    @override_config(
+        REGISTRATION_ALLOWED_EMAIL_DOMAINS='allowed.test',
+        REGISTRATION_DOMAIN_NOT_ALLOWED_ERROR_MESSAGE='Not allowed',
+    )
+    def test_new_domain_must_be_in_allowed_domains(self):
+        self._assert_rejected('bob@unlisted.test', 'Not allowed')
+        self._assert_accepted('bob@allowed.test')
+
+    @override_config(
+        REGISTRATION_BLACKLIST_EMAIL_DOMAINS='blocked.test',
+        REGISTRATION_BLACKLIST_ERROR_MESSAGE='Blacklisted',
+    )
+    def test_sso_exempt_users_still_follow_registration_domain_lists(self):
+        self.user.extra_details.sso_exempt = True
+        self.user.extra_details.save()
+        self._assert_rejected('bob@blocked.test', 'Blacklisted')
+
+    def _assert_accepted(self, email):
+        response = self._post(email)
+        assert response.status_code == status.HTTP_201_CREATED
+        assert self.user.emailaddress_set.filter(email__iexact=email).exists()
+        assert len(mail.outbox) == 1
+
+    def _assert_rejected(self, email, message):
+        response = self._post(email)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert message in response.json()['email'][0]
+        assert not self.user.emailaddress_set.exists()
+        assert not mail.outbox
+
+    def _create_managed_app(self, provider_id, domain):
+        social_app = SocialApp.objects.create(
+            provider='openid_connect',
+            provider_id=provider_id,
+            name=provider_id,
+            client_id=provider_id,
+        )
+        custom_data = SocialAppCustomData.objects.create(
+            social_app=social_app, managed=True
+        )
+        SocialAppManagedDomain.objects.create(social_app=custom_data, domain=domain)
+        return custom_data
+
+    def _post(self, email):
+        return self.client.post(
+            reverse('emailaddress-list'), {'email': email}, format='json'
+        )
+
+    def _set_current_email(self, email):
+        self.user.email = email
+        self.user.save()
 
 
 @override_settings(ACCOUNT_RATE_LIMITS=False)

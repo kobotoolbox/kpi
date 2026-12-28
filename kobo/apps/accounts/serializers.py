@@ -6,6 +6,9 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from .models import SocialAppManagedDomain, get_normalized_domain
+from .signup_fields import validate_email_domain
+
 
 class EmailAddressSerializer(serializers.ModelSerializer):
     class Meta:
@@ -46,6 +49,40 @@ class EmailAddressSerializer(serializers.ModelSerializer):
         raise serializers.ValidationError(
             {'email': t('This action is not allowed.')}
         )
+
+    def validate_email(self, email):
+        """
+        Apply the domain rules of signup to the new address, and keep users whose
+        current domain is managed by SSO from leaving it
+        """
+
+        self._validate_managed_domains(email)
+        return validate_email_domain(email, allow_managed_domains=True)
+
+    def _validate_managed_domains(self, email):
+        user = self.context['request'].user
+        if getattr(user, 'extra_details', None) and user.extra_details.sso_exempt:
+            return
+
+        current_domain = get_normalized_domain(user.email)
+        new_domain = get_normalized_domain(email)
+        if new_domain == current_domain:
+            return
+
+        if SocialAppManagedDomain.is_managed(current_domain):
+            raise serializers.ValidationError(
+                t(
+                    'Your organization manages your account through SSO, so you'
+                    ' cannot change to an email address on another domain.'
+                )
+            )
+        if SocialAppManagedDomain.is_managed(new_domain):
+            raise serializers.ValidationError(
+                t(
+                    'This email domain is managed by an organization that requires'
+                    ' SSO, so you cannot change to it.'
+                )
+            )
 
 
 class EmailConfirmationRequestSerializer(serializers.Serializer):
