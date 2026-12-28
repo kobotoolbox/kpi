@@ -28,6 +28,7 @@ class LogoutView(APIView):
     @extend_schema(
         tags=['User / team / organization / usage'],
         description=read_md('kpi', 'logout/post.md'),
+        request=None,
         responses=open_api_200_ok_response(
             LogoutResponse,
             require_auth=False,
