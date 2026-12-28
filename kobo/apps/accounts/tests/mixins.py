@@ -4,6 +4,7 @@ from collections import ChainMap
 from contextlib import contextmanager
 
 from allauth.account.models import EmailAddress
+from allauth.core.internal.ratelimit import parse_duration
 from constance.test import override_config
 from django.conf import settings
 from django.test import override_settings
@@ -11,6 +12,7 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 
+from kobo.apps.accounts.constants import ALLAUTH_RATE_LIMIT_ERROR_CODE
 from kobo.apps.accounts.mfa.tests.utils import get_mfa_code_for_user
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.xform_instance_parser import add_uuid_prefix
@@ -19,6 +21,7 @@ from kpi.constants import PERM_MANAGE_ASSET
 from kpi.models import Asset
 
 PASSWORD = 'a-Sufficiently-Long-Passphrase-42'
+RATE_LIMIT_DURATION = '2m'
 
 
 def get_mfa_code(username, correct=True):
@@ -85,6 +88,8 @@ class RestEndpointMixin:
 
     def assert_rate_limited(self, response):
         assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS
+        rate_limit_as_float = parse_duration(RATE_LIMIT_DURATION)
+        assert response.headers['Retry-After'] == '%d' % rate_limit_as_float
 
     def assert_success(self, response):
         assert response.status_code < 400
@@ -92,12 +97,13 @@ class RestEndpointMixin:
 
 class HeadlessLoginMixin(RestEndpointMixin):
     # for tests hitting /api/v2/allauth/browser/v1/auth/login
-    def assert_failure(self, response, allauth_error_code, expected_status=status.HTTP_400_BAD_REQUEST):
-        assert response.status_code == expected_status
+    def assert_failure(self, response, allauth_error_code):
+        assert response.status_code == 400
         assert response.json()['errors'][0]['code'] == allauth_error_code
 
     def assert_rate_limited(self, response):
-        self.assert_failure(response, 'too_many_login_attempts', expected_status=status.HTTP_429_TOO_MANY_REQUESTS)
+        super().assert_rate_limited(response)
+        assert response.json()['errors'][0]['code'] == ALLAUTH_RATE_LIMIT_ERROR_CODE
 
     def initialize_test(self, u1: User, u2: User):
         # verify users so a successful login returns 200 instead of 401
@@ -115,6 +121,7 @@ class HeadlessLoginMixin(RestEndpointMixin):
             REMOTE_ADDR=ip,
             content_type='application/json',
         )
+
 
 class KpiRestEndpointMixin(RestEndpointMixin):
     # any non-authentication endpoint that validates credentials from the

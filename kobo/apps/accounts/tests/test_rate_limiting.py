@@ -1,6 +1,5 @@
 import datetime
 import itertools
-import sys
 from unittest.mock import patch
 
 import pytest
@@ -16,20 +15,24 @@ from freezegun import freeze_time
 from kobo.apps.accounts.mfa.tests.utils import (
     activate_mfa_for_user,
 )
+from kobo.apps.accounts.tests.mixins import RATE_LIMIT_DURATION
 from kobo.apps.accounts.tests.rate_limit_test_configs import (
     ALL_TEST_CONFIGS,
     PASSWORD,
 )
 from kobo.apps.accounts.throttling import get_login_failed_retry_after
 from kobo.apps.kobo_auth.shortcuts import User
-from kpi.tests.utils.test_logger import becca_log
 
 IP_1 = '1.2.3.4'
 IP_2 = '5.6.7.8'
 
 
 @ddt
-@override_settings(ACCOUNT_RATE_LIMITS={'login_failed': '1/2m/ip,1/2m/key'})
+@override_settings(
+    ACCOUNT_RATE_LIMITS={
+        'login_failed': f'1/{RATE_LIMIT_DURATION}/ip,1/{RATE_LIMIT_DURATION}/key'
+    }
+)
 class LoginFailedRateLimitTestCase(TestCase):
     """
     Mostly integration tests that go through the full lifecycle of a request to ensure

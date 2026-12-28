@@ -10,12 +10,13 @@ from rest_framework import status
 from rest_framework.exceptions import server_error
 
 from kobo.apps.accounts.views import (
+    HeadlessLoginView,
     HeadlessManageRecoveryCodesView,
     HeadlessManageTOTPView,
     HeadlessMfaAuthenticateView,
     HeadlessMfaReauthenticateView,
     HeadlessRequestPasswordResetView,
-    HeadlessResetPasswordView, HeadlessLoginView, HeadlessReauthenticateView,
+    HeadlessResetPasswordView,
 )
 from kpi.utils.permissions import user_passes_test_or_403
 from kpi.utils.spectacular_processing import (
@@ -110,7 +111,6 @@ HEADLESS_URLPATTERNS = replace_route_views(
         'account:request_password_reset': HeadlessRequestPasswordResetView,
         'account:reset_password': HeadlessResetPasswordView,
         'account:login': HeadlessLoginView,
-#'account:reauthenticate': HeadlessReauthenticateView,
     },
 )
 
