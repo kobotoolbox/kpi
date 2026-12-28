@@ -9,7 +9,8 @@ The new address must satisfy the same domain rules as signup. The endpoint respo
 `400`, with the reason under `email`, when:
 
 * the domain is blacklisted, or missing from the server's list of allowed domains
-* the domain is managed by an organization that requires SSO
+* the domain is managed by an organization that requires SSO, unless the current
+  address is already on it
 * the current address is on such a managed domain and the new one is on another domain
 
 The last two do not apply to users exempted from SSO by an administrator. Users who
