@@ -69,9 +69,6 @@ export default function Editor({
     onUnsavedWorkChange(value !== initialValue)
   }, [value, initialValue, onUnsavedWorkChange])
 
-  // Discarding unmounts the editor before the effect above can report that nothing is unsaved
-  useEffect(() => () => onUnsavedWorkChange(false), [onUnsavedWorkChange])
-
   const advancedFeature = advancedFeatures.find(
     (af) => af.action === ActionEnum.manual_translation && af.question_xpath === questionXpath,
   )

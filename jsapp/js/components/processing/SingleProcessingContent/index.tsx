@@ -123,7 +123,6 @@ export default function SingleProcessingContent({
             questionXpath={questionXpath}
             submission={submission}
             activeBulkActions={activeBulkActions}
-            hasUnsavedWork={hasUnsavedWork}
             onUnsavedWorkChange={onUnsavedWorkChange}
             supplement={supplement}
             advancedFeatures={advancedFeatures}

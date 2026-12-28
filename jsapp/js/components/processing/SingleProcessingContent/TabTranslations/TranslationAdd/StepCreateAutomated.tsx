@@ -14,6 +14,7 @@ import {
 } from '#/api/react-query/survey-data'
 import ActionIcon from '#/components/common/ActionIcon'
 import KoboIcon from '#/components/common/KoboIcon'
+import Alert from '#/components/common/alert'
 import Button from '#/components/common/button'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import type { LanguageCode } from '#/components/languages/languagesStore'
@@ -63,6 +64,17 @@ export default function StepCreateAutomated({
   const mutationPatchAF = useAssetsAdvancedFeaturesPartialUpdate()
   const mutationCreateAutomaticTranslation = useAssetsDataSupplementPartialUpdate({
     mutation: {
+      onSuccess(response, _variables, _context) {
+        if (response.status !== 200) return // just a typeguard, shouldn't happen in `onSuccess`.
+        const translationVersion = getLatestAutomaticTranslationVersionItem(response.data, questionXpath, languageCode)
+        if (
+          translationVersion?._data &&
+          'status' in translationVersion?._data &&
+          translationVersion?._data.status === 'failed'
+        ) {
+          notify(translationVersion?._data.error, 'error', {}, translationVersion?._data.error)
+        }
+      },
       onError: (err) => {
         if (err instanceof ServerError && err.response.status === 402) {
           onLimitExceeded()
@@ -82,6 +94,20 @@ export default function StepCreateAutomated({
     },
   })
   const language = data?.status === 200 ? data.data : undefined
+
+  const latestAutomaticTranslation =
+    mutationCreateAutomaticTranslation.data?.status === 200
+      ? getLatestAutomaticTranslationVersionItem(
+          mutationCreateAutomaticTranslation.data?.data,
+          questionXpath,
+          languageCode,
+        )?._data
+      : undefined
+  const errorMessage =
+    latestAutomaticTranslation &&
+    'status' in latestAutomaticTranslation &&
+    latestAutomaticTranslation.status === 'failed' &&
+    latestAutomaticTranslation.error
 
   const anyPending =
     mutationCreateAF.isPending ||
@@ -222,6 +248,14 @@ export default function StepCreateAutomated({
             'completing the translation.',
         )}
       </p>
+
+      {errorMessage && (
+        <div>
+          <Alert iconName='alert' type='error' mt='md'>
+            {errorMessage}
+          </Alert>
+        </div>
+      )}
 
       {hasConflictingOngoingJob && <ConflictingOngoingJobAlert mt='md' />}
 

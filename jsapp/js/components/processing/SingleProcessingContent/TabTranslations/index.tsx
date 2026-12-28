@@ -19,8 +19,6 @@ import {
   isSupplementVersionAutomatic,
   isTextQuestionType,
 } from '../../common/utils'
-import ProcessingError from '../components/ProcessingError'
-import { useProcessingError } from '../components/useProcessingError'
 import TranslationAdd from './TranslationAdd'
 import Editor from './TranslationEdit/Editor'
 import Viewer from './TranslationEdit/Viewer'
@@ -31,7 +29,6 @@ interface Props {
   questionXpath: string
   submission: DataResponse
   activeBulkActions: BulkActionResponse[]
-  hasUnsavedWork: boolean
   onUnsavedWorkChange: (hasUnsavedWork: boolean) => void
   supplement: DataSupplementResponse
   advancedFeatures: AdvancedFeatureResponse[]
@@ -42,7 +39,6 @@ export default function TranslationTab({
   questionXpath,
   submission,
   activeBulkActions,
-  hasUnsavedWork,
   onUnsavedWorkChange,
   supplement,
   advancedFeatures,
@@ -77,15 +73,6 @@ export default function TranslationTab({
   const latestAutomaticTranslationVersion = languageCode
     ? getLatestAutomaticTranslationVersionItem(supplement, questionXpath, languageCode)
     : undefined
-
-  // Any language: a failed translation into a new language has no value, so it's not among `translationVersions`
-  const { errorMessage, dismissError } = useProcessingError(
-    getLatestAutomaticTranslationVersionItem(supplement, questionXpath),
-    hasUnsavedWork,
-  )
-  // The response being retried after a failure
-  const [retryKey, setRetryKey] = useState<string>()
-  const responseKey = `${submission._uuid}-${questionXpath}`
 
   useEffect(() => {
     if (translationVersion) return
@@ -148,35 +135,8 @@ export default function TranslationTab({
     )
   }
 
-  if (errorMessage) {
-    return (
-      <ProcessingError
-        message={errorMessage}
-        onTryAgain={() => {
-          dismissError()
-          // With other translations to go back to, retry from the language step, so that its back button works
-          const existing =
-            translationVersions.find((version) => !isSupplementVersionAutomatic(version) || version._dateAccepted) ??
-            translationVersions[0]
-          if (existing) {
-            setLanguageCode(existing._data.language)
-            setMode('add')
-            setRetryKey(responseKey)
-          }
-        }}
-      />
-    )
-  }
-
   const mode = (() => {
-    if (_mode === 'add' && retryKey === responseKey) {
-      // Would otherwise be overridden when the selected translation isn't accepted
-      return 'add'
-    } else if (
-      translationVersion &&
-      isSupplementVersionAutomatic(translationVersion) &&
-      !translationVersion._dateAccepted
-    ) {
+    if (translationVersion && isSupplementVersionAutomatic(translationVersion) && !translationVersion._dateAccepted) {
       // If automatic translation isn't accepted, go directly to edit mode to accept or edit it.
       return 'edit'
     } else if (translationVersions.length === 0) {
@@ -199,7 +159,7 @@ export default function TranslationTab({
       {(mode === 'add' || !translationVersion) && (
         <TranslationAdd
           // Switching questions keeps this mounted, so a key keeps one response's languages and step off the next
-          key={responseKey}
+          key={`${submission._uuid}-${questionXpath}`}
           asset={asset}
           questionXpath={questionXpath}
           submission={submission}
