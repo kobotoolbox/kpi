@@ -19,9 +19,8 @@ import RegionSelector from '#/components/languages/RegionSelector'
 import type { LanguageCode, LocaleCode } from '#/components/languages/languagesStore'
 import { useTranscriptionService } from '#/components/languages/useTranscriptionService'
 import ConflictingOngoingJobAlert from '#/components/processing/common/ConflictingOngoingJobAlert'
-import { getLatestTranscriptVersionItem } from '#/components/processing/common/utils'
 import type { AssetResponse } from '#/dataInterface'
-import { getSubmissionRootUuid, notify } from '#/utils'
+import { getSubmissionRootUuid } from '#/utils'
 import { SUBSEQUENCES_SCHEMA_VERSION } from '../../../common/constants'
 import bodyStyles from '../../../common/processingBody.module.scss'
 import { secondsToTranscriptionEstimate } from '../transcript.utils'
@@ -65,21 +64,7 @@ export default function StepCreateAutomated({
 
   const mutationCreateAF = useAssetsAdvancedFeaturesCreate()
   const mutationPatchAF = useAssetsAdvancedFeaturesPartialUpdate()
-  const mutationCreateAutomaticTranscript = useAssetsDataSupplementPartialUpdate({
-    mutation: {
-      onSuccess(response, _variables, _context) {
-        if (response.status !== 200) return // just a typeguard, shouldn't happen in `onSuccess`.
-        const transcriptVersion = getLatestTranscriptVersionItem(response.data, questionXpath)
-        if (
-          transcriptVersion?._data &&
-          'status' in transcriptVersion?._data &&
-          transcriptVersion?._data.status === 'failed'
-        ) {
-          notify(transcriptVersion?._data.error, 'error', {}, transcriptVersion?._data.error)
-        }
-      },
-    },
-  })
+  const mutationCreateAutomaticTranscript = useAssetsDataSupplementPartialUpdate()
 
   // TODO: HACK-FIX: We should rely on passing Language instead of LanguageCode throughout the single processing view to avoid
   // using the languages hook here, but this involves dealing with time consuming type handling for LanguageSelector.
