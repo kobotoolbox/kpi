@@ -1,4 +1,6 @@
 import math
+import threading
+import time
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -6,10 +8,13 @@ from constance.test import override_config
 from ddt import data, ddt, unpack
 from django.conf import settings
 from django.core import mail
+from django.db import connection, connections, transaction
 from django.db.models import Q
+from django.test import TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
+from rest_framework.test import APIClient
 
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.organizations.constants import (
@@ -17,11 +22,13 @@ from kobo.apps.organizations.constants import (
     INVITE_ALREADY_ACCEPTED_ERROR,
     INVITE_CANNOT_BE_RESENT_ERROR,
     INVITE_MEMBER_ERROR,
+    INVITE_NOT_PENDING_ERROR,
     INVITE_OWNER_ERROR,
     INVITE_RESENT_TOO_QUICKLY_ERROR,
     INVITE_ROLE_LOCKED_ERROR,
     INVITE_STATUS_RESERVED_ERROR,
     ORG_ADMIN_ROLE,
+    ORG_EXTERNAL_ROLE,
     ORG_MEMBER_ROLE,
 )
 from kobo.apps.organizations.models import (
@@ -33,6 +40,7 @@ from kobo.apps.organizations.tasks import mark_organization_invite_as_expired
 from kobo.apps.organizations.tests.test_organizations_api import (
     BaseOrganizationAssetApiTestCase,
 )
+from kobo.apps.organizations.views import OrgMembershipInviteViewSet
 from kpi.exceptions import MailerError
 from kpi.models import Asset
 from kpi.tests.utils.transaction import immediate_on_commit
@@ -479,6 +487,7 @@ class OrganizationInviteTestCase(BaseOrganizationInviteTestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
 
+@ddt
 class OrganizationInviteValidationTestCase(BaseOrganizationInviteTestCase):
 
     def test_invitee_cannot_accept_invitation_twice(self):
@@ -507,6 +516,150 @@ class OrganizationInviteValidationTestCase(BaseOrganizationInviteTestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(response.data['detail'], str(INVITE_ALREADY_ACCEPTED_ERROR))
+
+    @data(
+        (OrganizationInviteStatusChoices.EXPIRED, 'accepted'),
+        (OrganizationInviteStatusChoices.EXPIRED, 'declined'),
+        (OrganizationInviteStatusChoices.CANCELLED, 'accepted'),
+        (OrganizationInviteStatusChoices.CANCELLED, 'declined'),
+        (OrganizationInviteStatusChoices.DECLINED, 'accepted'),
+        (OrganizationInviteStatusChoices.DECLINED, 'declined'),
+    )
+    @unpack
+    def test_invitee_cannot_respond_to_non_pending_invitation(
+        self, current_status, new_status
+    ):
+        """
+        Test that an invitee can only accept or decline a pending invitation.
+
+        Once an invitation is expired, cancelled or declined, any response is
+        refused: its status does not change, the invitee does not join the
+        organization, and no email is sent to the person who invited them
+        """
+        self._create_invite(self.owner_user)
+        invitation = OrganizationInvitation.objects.get(invitee=self.external_user)
+        invitation.status = current_status
+        invitation.save(update_fields=['status'])
+        mail.outbox.clear()
+
+        response = self._update_invite(self.external_user, invitation.guid, new_status)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data['detail'], str(INVITE_NOT_PENDING_ERROR))
+        invitation.refresh_from_db()
+        self.assertEqual(invitation.status, current_status)
+        self.assertEqual(
+            self.organization.get_user_role(self.external_user), ORG_EXTERNAL_ROLE
+        )
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_invitee_cannot_accept_if_invitation_is_cancelled_after_loading(self):
+        """
+        Test that the latest status in the database is used, not the one read
+        at the beginning of the request.
+
+        `stale_invitation` still says "pending" in memory, but the invitation
+        is cancelled in the database. This is what a request sees when an admin
+        cancels the invitation while the invitee is accepting it
+        """
+        self._create_invite(self.owner_user)
+        stale_invitation = OrganizationInvitation.objects.get(
+            invitee=self.external_user
+        )
+        OrganizationInvitation.objects.filter(pk=stale_invitation.pk).update(
+            status=OrganizationInviteStatusChoices.CANCELLED
+        )
+
+        with patch.object(
+            OrgMembershipInviteViewSet, 'get_object', return_value=stale_invitation
+        ):
+            response = self._update_invite(
+                self.external_user,
+                stale_invitation.guid,
+                OrganizationInviteStatusChoices.ACCEPTED,
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data['detail'], str(INVITE_NOT_PENDING_ERROR))
+        stale_invitation.refresh_from_db()
+        self.assertEqual(
+            stale_invitation.status, OrganizationInviteStatusChoices.CANCELLED
+        )
+        self.assertEqual(
+            self.organization.get_user_role(self.external_user), ORG_EXTERNAL_ROLE
+        )
+
+    def test_expired_email_invitation_is_not_assigned_to_the_user(self):
+        """
+        Test that a refused response does not link the invitation to a user.
+
+        An invitation sent to an email address has no `invitee` until someone
+        with that address accepts it. If it has expired, accepting it must fail
+        and leave `invitee` empty
+        """
+        self._create_invite(self.owner_user)
+        new_user = User.objects.create_user(
+            username='new_user',
+            email='unregistereduser@example.com',
+            password='password',
+        )
+        invitation = OrganizationInvitation.objects.get(
+            invitee_identifier=new_user.email
+        )
+        invitation.status = OrganizationInviteStatusChoices.EXPIRED
+        invitation.save(update_fields=['status'])
+
+        response = self._update_invite(
+            new_user, invitation.guid, OrganizationInviteStatusChoices.ACCEPTED
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        invitation.refresh_from_db()
+        self.assertIsNone(invitation.invitee)
+
+    def test_removed_member_cannot_rejoin_with_accepted_invitation(self):
+        """
+        Test that an invitation can only be used once.
+
+        The invitation keeps its "accepted" status after the member is removed
+        from the organization. They can neither accept it again nor change it to
+        "declined", and need a new invitation to come back
+        """
+        self._create_invite(self.owner_user)
+        invitation = OrganizationInvitation.objects.get(invitee=self.external_user)
+        response = self._update_invite(
+            self.external_user,
+            invitation.guid,
+            OrganizationInviteStatusChoices.ACCEPTED,
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        self.client.force_login(self.owner_user)
+        response = self.client.delete(
+            reverse(
+                self._get_endpoint('organization-members-detail'),
+                kwargs={
+                    'uid_organization': self.organization.id,
+                    'username': self.external_user.username,
+                },
+            )
+        )
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
+        for new_status in OrganizationInviteStatusChoices.get_member_choices():
+            response = self._update_invite(
+                self.external_user, invitation.guid, new_status
+            )
+            self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+            self.assertEqual(
+                response.data['detail'], str(INVITE_ALREADY_ACCEPTED_ERROR)
+            )
+
+        invitation.refresh_from_db()
+        self.assertEqual(invitation.status, OrganizationInviteStatusChoices.ACCEPTED)
+        self.assertEqual(
+            self.organization.get_user_role(self.external_user), ORG_EXTERNAL_ROLE
+        )
 
     def test_invitee_cannot_accept_if_already_member_of_organization(self):
         """
@@ -746,6 +899,103 @@ class OrganizationInviteValidationTestCase(BaseOrganizationInviteTestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['invitee'], second_account.username)
+
+
+class OrganizationInviteConcurrencyTestCase(TransactionTestCase):
+    """
+    Two responses to the same invitation must be handled one at a time.
+
+    Real transactions are needed (hence `TransactionTestCase`): a regular
+    `TestCase` runs everything in a single transaction, so one response could
+    never wait for the other one to commit
+    """
+
+    def setUp(self):
+        owner = User.objects.create_user(username='owner', password='owner')
+        self.invitee = User.objects.create_user(username='invitee', password='invitee')
+        self.organization = owner.organization
+        self.organization.mmo_override = True
+        self.organization.save(update_fields=['mmo_override'])
+        self.invitation = OrganizationInvitation.objects.create(
+            invited_by=owner, invitee=self.invitee, organization=self.organization
+        )
+
+    def test_competing_responses_are_handled_one_at_a_time(self):
+        """
+        Test that the first response wins when an invitee declines and accepts
+        an invitation at the same time, e.g. from two browser tabs.
+
+        1. The invitee declines, but the transaction is not committed yet
+        2. A second thread accepts, and has to wait for the first transaction
+        3. The first transaction is committed: the invitation is now declined
+        4. The second thread resumes, sees the new status, and is refused
+        """
+        responses = []
+        accept_client, decline_client = self._get_client(), self._get_client()
+
+        def accept():
+            try:
+                responses.append(
+                    self._respond(
+                        accept_client, OrganizationInviteStatusChoices.ACCEPTED
+                    )
+                )
+            finally:
+                connections.close_all()
+
+        thread = threading.Thread(target=accept)
+        with transaction.atomic():
+            response = self._respond(
+                decline_client, OrganizationInviteStatusChoices.DECLINED
+            )
+            thread.start()
+            is_accept_waiting = self._wait_until_blocking_another_transaction()
+        thread.join(timeout=10)
+
+        self.assertFalse(thread.is_alive())
+        self.assertTrue(is_accept_waiting)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(responses[0].status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(responses[0].data['detail'], str(INVITE_NOT_PENDING_ERROR))
+        self.invitation.refresh_from_db()
+        self.assertEqual(
+            self.invitation.status, OrganizationInviteStatusChoices.DECLINED
+        )
+        self.assertEqual(
+            self.organization.get_user_role(self.invitee), ORG_EXTERNAL_ROLE
+        )
+
+    def _get_client(self):
+        client = APIClient()
+        client.force_login(self.invitee)
+        return client
+
+    def _respond(self, client, new_status):
+        url = reverse(
+            f'{URL_NAMESPACE}:organization-invites-detail',
+            kwargs={
+                'uid_organization': self.organization.id,
+                'guid': self.invitation.guid,
+            },
+        )
+        return client.patch(url, data={'status': new_status})
+
+    def _wait_until_blocking_another_transaction(self, timeout=5):
+        """
+        Return True as soon as PostgreSQL reports that another transaction is
+        waiting for a lock held by this one, or False after `timeout` seconds
+        """
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    'SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted'
+                    ' AND pg_backend_pid() = ANY(pg_blocking_pids(pid)))'
+                )
+                if cursor.fetchone()[0]:
+                    return True
+            time.sleep(0.05)
+        return False
 
 
 class OrganizationInviteErrorFormatTestCase(BaseOrganizationInviteTestCase):
