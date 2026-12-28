@@ -315,9 +315,9 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
     setApplyTemplateButton(t('Choose'))
   }
 
-  function resetImportUrlButton() {
+  function resetImportUrlButton(enabled = false) {
     setIsImportFromURLPending(false)
-    setImportUrlButtonEnabled(false)
+    setImportUrlButtonEnabled(enabled)
     setImportUrlButton(t('Import'))
   }
 
@@ -586,6 +586,7 @@ export default function ProjectSettings(props: ProjectSettingsProps) {
           )
         },
         () => {
+          resetImportUrlButton(true)
           notify.error(t('Could not initialize XLSForm import!'))
         },
       )
