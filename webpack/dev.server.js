@@ -30,8 +30,9 @@ let devConfig = WebpackCommon({
       publicPath: publicPath,
     },
     allowedHosts: 'all',
+    // Django serves the pages from another origin, and they load bundles and HMR from here.
+    allowedOrigins: 'all',
     hot: true,
-    headers: { 'Access-Control-Allow-Origin': '*' },
     port: 3000,
     host: '0.0.0.0',
   },
