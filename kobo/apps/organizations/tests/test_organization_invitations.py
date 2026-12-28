@@ -17,11 +17,13 @@ from kobo.apps.organizations.constants import (
     INVITE_ALREADY_ACCEPTED_ERROR,
     INVITE_CANNOT_BE_RESENT_ERROR,
     INVITE_MEMBER_ERROR,
+    INVITE_NOT_PENDING_ERROR,
     INVITE_OWNER_ERROR,
     INVITE_RESENT_TOO_QUICKLY_ERROR,
     INVITE_ROLE_LOCKED_ERROR,
     INVITE_STATUS_RESERVED_ERROR,
     ORG_ADMIN_ROLE,
+    ORG_EXTERNAL_ROLE,
     ORG_MEMBER_ROLE,
 )
 from kobo.apps.organizations.models import (
@@ -479,6 +481,7 @@ class OrganizationInviteTestCase(BaseOrganizationInviteTestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
 
+@ddt
 class OrganizationInviteValidationTestCase(BaseOrganizationInviteTestCase):
 
     def test_invitee_cannot_accept_invitation_twice(self):
@@ -507,6 +510,96 @@ class OrganizationInviteValidationTestCase(BaseOrganizationInviteTestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(response.data['detail'], str(INVITE_ALREADY_ACCEPTED_ERROR))
+
+    @data(
+        (OrganizationInviteStatusChoices.EXPIRED, 'accepted'),
+        (OrganizationInviteStatusChoices.EXPIRED, 'declined'),
+        (OrganizationInviteStatusChoices.CANCELLED, 'accepted'),
+        (OrganizationInviteStatusChoices.CANCELLED, 'declined'),
+        (OrganizationInviteStatusChoices.DECLINED, 'accepted'),
+        (OrganizationInviteStatusChoices.DECLINED, 'declined'),
+    )
+    @unpack
+    def test_invitee_cannot_respond_to_non_pending_invitation(
+        self, current_status, new_status
+    ):
+        self._create_invite(self.owner_user)
+        invitation = OrganizationInvitation.objects.get(invitee=self.external_user)
+        invitation.status = current_status
+        invitation.save(update_fields=['status'])
+        mail.outbox.clear()
+
+        response = self._update_invite(self.external_user, invitation.guid, new_status)
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data['detail'], str(INVITE_NOT_PENDING_ERROR))
+        invitation.refresh_from_db()
+        self.assertEqual(invitation.status, current_status)
+        self.assertEqual(
+            self.organization.get_user_role(self.external_user), ORG_EXTERNAL_ROLE
+        )
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_expired_email_invitation_is_not_assigned_to_the_user(self):
+        self._create_invite(self.owner_user)
+        new_user = User.objects.create_user(
+            username='new_user',
+            email='unregistereduser@example.com',
+            password='password',
+        )
+        invitation = OrganizationInvitation.objects.get(
+            invitee_identifier=new_user.email
+        )
+        invitation.status = OrganizationInviteStatusChoices.EXPIRED
+        invitation.save(update_fields=['status'])
+
+        response = self._update_invite(
+            new_user, invitation.guid, OrganizationInviteStatusChoices.ACCEPTED
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        invitation.refresh_from_db()
+        self.assertIsNone(invitation.invitee)
+
+    def test_removed_member_cannot_rejoin_with_accepted_invitation(self):
+        """
+        Declining an accepted invitation must not make it acceptable again
+        """
+        self._create_invite(self.owner_user)
+        invitation = OrganizationInvitation.objects.get(invitee=self.external_user)
+        response = self._update_invite(
+            self.external_user,
+            invitation.guid,
+            OrganizationInviteStatusChoices.ACCEPTED,
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        self.client.force_login(self.owner_user)
+        response = self.client.delete(
+            reverse(
+                self._get_endpoint('organization-members-detail'),
+                kwargs={
+                    'uid_organization': self.organization.id,
+                    'username': self.external_user.username,
+                },
+            )
+        )
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
+        for new_status in OrganizationInviteStatusChoices.get_member_choices():
+            response = self._update_invite(
+                self.external_user, invitation.guid, new_status
+            )
+            self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+            self.assertEqual(
+                response.data['detail'], str(INVITE_ALREADY_ACCEPTED_ERROR)
+            )
+
+        invitation.refresh_from_db()
+        self.assertEqual(invitation.status, OrganizationInviteStatusChoices.ACCEPTED)
+        self.assertEqual(
+            self.organization.get_user_role(self.external_user), ORG_EXTERNAL_ROLE
+        )
 
     def test_invitee_cannot_accept_if_already_member_of_organization(self):
         """

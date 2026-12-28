@@ -46,6 +46,7 @@ from .constants import (
     INVITE_CANNOT_BE_RESENT_ERROR,
     INVITE_MEMBER_ERROR,
     INVITE_NOT_FOUND_ERROR,
+    INVITE_NOT_PENDING_ERROR,
     INVITE_OWNER_ERROR,
     INVITE_RESENT_TOO_QUICKLY_ERROR,
     INVITE_ROLE_LOCKED_ERROR,
@@ -403,10 +404,6 @@ class OrgMembershipInviteSerializer(serializers.ModelSerializer):
         """
         request_user = self.context['request'].user
 
-        # Check if the invitation has already been accepted
-        if instance.status == InviteStatusChoices.ACCEPTED:
-            raise PermissionDenied({'detail': INVITE_ALREADY_ACCEPTED_ERROR})
-
         # Validate email or username
         is_email_match = request_user.email == instance.invitee_identifier
         is_username_match = (
@@ -532,6 +529,12 @@ class OrgMembershipInviteSerializer(serializers.ModelSerializer):
         transfer_data = False
 
         with transaction.atomic():
+            if (
+                validated_data.get('status')
+                in OrganizationInviteStatusChoices.get_member_choices()
+            ):
+                self._lock_pending_invite(instance)
+
             if 'role' in validated_data:
                 # Organization owner or admin can update the role of the invitee
                 instance.invitee_role = validated_data['role']
@@ -620,6 +623,23 @@ class OrgMembershipInviteSerializer(serializers.ModelSerializer):
             return True
         except ValidationError:
             return False
+
+    def _lock_pending_invite(self, instance):
+        """
+        Lock the invite until the end of the transaction, and raise an error if
+        it can no longer be accepted or declined
+        """
+        # `instance` was loaded before the lock, so its status may be stale
+        current_status = (
+            OrganizationInvitation.objects.select_for_update()
+            .filter(pk=instance.pk)
+            .values_list('status', flat=True)
+            .first()
+        )
+        if current_status == OrganizationInviteStatusChoices.ACCEPTED:
+            raise PermissionDenied({'detail': INVITE_ALREADY_ACCEPTED_ERROR})
+        if current_status != OrganizationInviteStatusChoices.PENDING:
+            raise InvalidMembershipRequest(INVITE_NOT_PENDING_ERROR)
 
     def _send_status_email(self, instance, status):
         status_map = {
