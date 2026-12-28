@@ -18245,7 +18245,7 @@
                 "operationId": "me_retrieve",
                 "description": "## Retrieve current user profile\n",
                 "tags": [
-                    "User / team / organization / usage"
+                    "User / team / organfrom kpi.utils.schema_extensions.responseization / usage"
                 ],
                 "security": [
                     {
@@ -18290,7 +18290,7 @@
                 "operationId": "me_partial_update",
                 "description": "## Update current user infos\n",
                 "tags": [
-                    "User / team / organization / usage"
+                    "User / team / organfrom kpi.utils.schema_extensions.responseization / usage"
                 ],
                 "requestBody": {
                     "content": {
@@ -18374,7 +18374,7 @@
                 "operationId": "me_destroy",
                 "description": "## Delete current user\n\n> Payload Example:\n>\n>       {\n>           \"confirm\": \"user__extra_details__uid\",\n>       }\n\n\n### !! Due to current DRF-Spectacular limitations with AOS 3.1, DELETE operations do not display request or response bodies in this documentation (as payloads are not typically recommended for DELETE). This means direct testing is unavailable. However, example payloads and responses are provided for reference, and HTTP codes/error messages are accurate.  !!\n",
                 "tags": [
-                    "User / team / organization / usage"
+                    "User / team / organfrom kpi.utils.schema_extensions.responseization / usage"
                 ],
                 "security": [
                     {
@@ -19227,6 +19227,28 @@
                                 }
                             }
                         }
+                    },
+                    "429": {
+                        "description": "Too many requests.\n",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "value": {
+                                        "status": 429,
+                                        "errors": [
+                                            {
+                                                "message": "Too many failed login attempts. Try again later.",
+                                                "code": "too_many_login_attempts",
+                                                "param": "__all__"
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "api_v2_allauth_browser_v1_auth_login_post"
@@ -19710,6 +19732,28 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Authentication"
+                    },
+                    "429": {
+                        "description": "Too many requests.\n",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "value": {
+                                        "status": 429,
+                                        "errors": [
+                                            {
+                                                "message": "Too many failed login attempts. Try again later.",
+                                                "code": "too_many_login_attempts",
+                                                "param": "__all__"
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "api_v2_allauth_browser_v1_auth_2fa_authenticate_post"

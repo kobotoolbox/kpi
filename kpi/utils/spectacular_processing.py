@@ -1,4 +1,7 @@
+from allauth.account.adapter import get_adapter
 from drf_spectacular.generators import EndpointEnumerator, SchemaGenerator
+
+from kobo.apps.accounts.constants import ALLAUTH_RATE_LIMIT_ERROR_CODE
 
 OPEN_ROSA_ENDPOINTS = [
     # OpenRosa endpoints for adding submissions as an authenticated user
@@ -94,12 +97,42 @@ def merge_allauth_headless_schema(result, generator, request, public):
 
     allauth_paths = allauth_schema.get('paths', {})
     allauth_components = allauth_schema.get('components', {})
+    rate_limited_response_example = {
+        'value': {
+            'status': 429,
+            'errors': [
+                {
+                    'message': get_adapter().error_messages[
+                        ALLAUTH_RATE_LIMIT_ERROR_CODE
+                    ],
+                    'code': ALLAUTH_RATE_LIMIT_ERROR_CODE,
+                    'param': '__all__',
+                }
+            ],
+        }
+    }
+
+    error_json_content = {
+        **allauth_components['responses']['Error']['content']['application/json'],
+        'example': rate_limited_response_example,
+    }
+    rate_limit_response = {
+        **allauth_components['responses']['TooManyRequests'],
+        'content': {'application/json': error_json_content},
+    }
 
     for path, path_spec in allauth_paths.items():
         # Orval names the frontend's hooks after these IDs, e.g.
         # `api_v2_allauth_browser_v1_auth_login_post`
         operation_id_prefix = path.strip('/').replace('/', '_').replace('-', '_')
         for method, operation in path_spec.items():
+            if operation['summary'] in ['Login', 'Two-factor authentication']:
+                operation.setdefault('responses', {}).update(
+                    {
+                        '429': rate_limit_response,
+                    }
+                )
+
             operation['operationId'] = f'{operation_id_prefix}_{method}'
             operation['tags'] = ['Authentication (Allauth Headless)']
     result.setdefault('paths', {}).update(allauth_paths)

@@ -123,6 +123,11 @@ export type allauthBrowserV1AuthLoginPostResponse409 = {
   status: 409
 }
 
+export type allauthBrowserV1AuthLoginPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
 export type allauthBrowserV1AuthLoginPostResponseSuccess = allauthBrowserV1AuthLoginPostResponse200 & {
   headers: Headers
 }
@@ -130,6 +135,7 @@ export type allauthBrowserV1AuthLoginPostResponseError = (
   | allauthBrowserV1AuthLoginPostResponse400
   | allauthBrowserV1AuthLoginPostResponse401
   | allauthBrowserV1AuthLoginPostResponse409
+  | allauthBrowserV1AuthLoginPostResponse429
 ) & {
   headers: Headers
 }
@@ -1524,6 +1530,11 @@ export type allauthBrowserV1Auth2faAuthenticatePostResponse401 = {
   status: 401
 }
 
+export type allauthBrowserV1Auth2faAuthenticatePostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
 export type allauthBrowserV1Auth2faAuthenticatePostResponseSuccess =
   allauthBrowserV1Auth2faAuthenticatePostResponse200 & {
     headers: Headers
@@ -1531,6 +1542,7 @@ export type allauthBrowserV1Auth2faAuthenticatePostResponseSuccess =
 export type allauthBrowserV1Auth2faAuthenticatePostResponseError = (
   | allauthBrowserV1Auth2faAuthenticatePostResponse400
   | allauthBrowserV1Auth2faAuthenticatePostResponse401
+  | allauthBrowserV1Auth2faAuthenticatePostResponse429
 ) & {
   headers: Headers
 }

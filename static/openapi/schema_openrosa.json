@@ -1241,6 +1241,28 @@
                                 }
                             }
                         }
+                    },
+                    "429": {
+                        "description": "Too many requests.\n",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "value": {
+                                        "status": 429,
+                                        "errors": [
+                                            {
+                                                "message": "Too many failed login attempts. Try again later.",
+                                                "code": "too_many_login_attempts",
+                                                "param": "__all__"
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "api_v2_allauth_browser_v1_auth_login_post"
@@ -1724,6 +1746,28 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Authentication"
+                    },
+                    "429": {
+                        "description": "Too many requests.\n",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "example": {
+                                    "value": {
+                                        "status": 429,
+                                        "errors": [
+                                            {
+                                                "message": "Too many failed login attempts. Try again later.",
+                                                "code": "too_many_login_attempts",
+                                                "param": "__all__"
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "api_v2_allauth_browser_v1_auth_2fa_authenticate_post"
