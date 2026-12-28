@@ -1,5 +1,6 @@
 import datetime
 import itertools
+import sys
 from unittest.mock import patch
 
 import pytest
@@ -21,6 +22,7 @@ from kobo.apps.accounts.tests.rate_limit_test_configs import (
 )
 from kobo.apps.accounts.throttling import get_login_failed_retry_after
 from kobo.apps.kobo_auth.shortcuts import User
+from kpi.tests.utils.test_logger import becca_log
 
 IP_1 = '1.2.3.4'
 IP_2 = '5.6.7.8'

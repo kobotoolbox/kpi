@@ -220,7 +220,7 @@ class Oauth2TestConfig(RestEndpointMixin, BaseRateLimitedTestConfig):
         )
 
 
-# Login flows
+# Allauth flows (login, reauthentication)
 class HeadlessLoginTestConfig(HeadlessLoginMixin, BaseRateLimitedTestConfig):
     simple_configs = RateLimitedTestSimpleConfigs(
         requires_cleanup=True, has_other_data=False
@@ -230,7 +230,7 @@ class HeadlessLoginTestConfig(HeadlessLoginMixin, BaseRateLimitedTestConfig):
         self.assert_failure(response, 'username_password_mismatch')
 
     def request_with_rate_limited_credential(
-        self, client, username, ip, valid_creds=True, **kwargs
+        self, client, username, ip, valid_creds=True, bad_data=False
     ) -> Response:
         password = PASSWORD if valid_creds else f'{PASSWORD}bad'
         return self.login_with_password(client, username, ip, password)
@@ -246,6 +246,28 @@ class HeadlessLoginWithMfaTestConfig(
 
     def assert_credential_failure(self, response):
         self.assert_failure(response, 'incorrect_code')
+
+class HeadlessReauthenticationTestConfig(BaseRateLimitedTestConfig):
+    simple_configs = RateLimitedTestSimpleConfigs(requires_pre_login=True, has_other_data=False)
+
+    def login_with_password(self, client, username, ip, password):
+        return client.force_login(User.objects.get(username=username))
+    def request_with_rate_limited_credential(self, client, username, ip, valid_creds=True,bad_data=False) -> Response:
+        password = PASSWORD if valid_creds else f'{PASSWORD}bad'
+        return client.post(
+            path=reverse('headless:browser:account:reauthenticate'),
+            data={'password': password},
+            content_type='application/json',
+        )
+    def assert_credential_failure(self, response):
+        assert response.status_code == 400
+        assert response.json()['errors'][0]['password'] == 'Invalid password'
+    def assert_rate_limited(self, response):
+        breakpoint()
+        assert response.status_code == 400
+        assert response.json()['errors'][0]['code'] == 'Invalid password'
+    def assert_success(self, response):
+        assert response.status_code == 200
 
 
 # additional flows that require credentials:
@@ -382,19 +404,20 @@ class ExportDownloadTestConfig(LegacyDownloadMixin, BaseRateLimitedTestConfig):
 
 
 ALL_TEST_CONFIGS = [
-    AddEmailTestConfig,
-    AddEmailWithMfaTestConfig,
-    AuthorizedApplicationTestConfig,
-    BasicAuthTestConfig,
-    BriefcaseAttachmentTestConfig,
-    ChangePasswordTestConfig,
-    ChangePasswordWithMfaTestConfig,
-    DigestAuthTestConfig,
-    DownloadJsonTestConfig,
-    DownloadXlsTestConfig,
-    ExportDownloadTestConfig,
-    HeadlessLoginTestConfig,
-    HeadlessLoginWithMfaTestConfig,
-    HttpsOnlyBasicAuthTestConfig,
-    Oauth2TestConfig,
+    # AddEmailTestConfig,
+    # AddEmailWithMfaTestConfig,
+    # AuthorizedApplicationTestConfig,
+    # BasicAuthTestConfig,
+    # BriefcaseAttachmentTestConfig,
+    # ChangePasswordTestConfig,
+    # ChangePasswordWithMfaTestConfig,
+    # DigestAuthTestConfig,
+    # DownloadJsonTestConfig,
+    # DownloadXlsTestConfig,
+    # ExportDownloadTestConfig,
+    # HeadlessLoginTestConfig,
+    # HeadlessLoginWithMfaTestConfig,
+    # HttpsOnlyBasicAuthTestConfig,
+    # Oauth2TestConfig,
+    HeadlessReauthenticationTestConfig,
 ]

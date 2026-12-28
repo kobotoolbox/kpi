@@ -92,12 +92,12 @@ class RestEndpointMixin:
 
 class HeadlessLoginMixin(RestEndpointMixin):
     # for tests hitting /api/v2/allauth/browser/v1/auth/login
-    def assert_failure(self, response, allauth_error_code):
-        assert response.status_code == 400
+    def assert_failure(self, response, allauth_error_code, expected_status=status.HTTP_400_BAD_REQUEST):
+        assert response.status_code == expected_status
         assert response.json()['errors'][0]['code'] == allauth_error_code
 
     def assert_rate_limited(self, response):
-        self.assert_failure(response, 'too_many_login_attempts')
+        self.assert_failure(response, 'too_many_login_attempts', expected_status=status.HTTP_429_TOO_MANY_REQUESTS)
 
     def initialize_test(self, u1: User, u2: User):
         # verify users so a successful login returns 200 instead of 401
@@ -115,7 +115,6 @@ class HeadlessLoginMixin(RestEndpointMixin):
             REMOTE_ADDR=ip,
             content_type='application/json',
         )
-
 
 class KpiRestEndpointMixin(RestEndpointMixin):
     # any non-authentication endpoint that validates credentials from the

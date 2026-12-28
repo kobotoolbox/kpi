@@ -1,5 +1,7 @@
 from http import HTTPStatus
+from typing import Any
 
+from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
 from allauth.core.exceptions import ReauthenticationRequired
 from allauth.headless.account import response as headless_account_response
@@ -8,6 +10,8 @@ from allauth.headless.account.views import (
 )
 from allauth.headless.account.views import (
     ResetPasswordView as BaseHeadlessResetPasswordView,
+LoginView as BaseHeadlessLoginView,
+ReauthenticateView as BaseHeadlessReauthenticateView,
 )
 from allauth.headless.internal.restkit.response import ErrorResponse
 from allauth.headless.mfa.response import (
@@ -29,7 +33,7 @@ from allauth.mfa.recovery_codes.internal.flows import view_recovery_codes
 from allauth.socialaccount.adapter import get_adapter as get_socialaccount_adapter
 from allauth.socialaccount.models import SocialAccount, SocialApp
 from django.core.exceptions import MultipleObjectsReturned
-from django.http import Http404
+from django.http import Http404, HttpRequest, HttpResponseBase
 from drf_spectacular.utils import (
     OpenApiExample,
     OpenApiResponse,
@@ -42,6 +46,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from kpi.permissions import IsAuthenticated
+from kpi.tests.utils.test_logger import becca_log
 from kpi.utils.log import logging
 from kpi.utils.schema_extensions.markdown import read_md
 from kpi.utils.schema_extensions.response import (
@@ -51,7 +56,7 @@ from kpi.utils.schema_extensions.response import (
     open_api_204_empty_response,
 )
 from kpi.versioning import APIV2Versioning
-from .constants import EMAIL_CONFIRMATION_REQUESTED_DETAIL
+from .constants import EMAIL_CONFIRMATION_REQUESTED_DETAIL, ALLAUTH_RATE_LIMIT_ERROR_CODE
 from .extend_schemas.api.v2.email.examples import (
     get_email_confirmation_request_examples,
     get_email_create_examples,
@@ -487,6 +492,29 @@ class HeadlessManageRecoveryCodesView(BaseHeadlessManageRecoveryCodesView):
             can_view=can_view and not has_hashed_migrated_codes(recovery_codes),
         )
 
+class Convert400To429Mixin:
+    def handle_invalid_input_override(self, input) -> ErrorResponse:
+        errors = input.errors
+        rate_limited_error_message = get_adapter().error_messages[ALLAUTH_RATE_LIMIT_ERROR_CODE]
+        if errors.get('__all__',[None])[0] == rate_limited_error_message:
+            return ErrorResponse(request=self.request, input=input, status=status.HTTP_429_TOO_MANY_REQUESTS)
+        return super().handle_invalid_input(input)
+
+class HeadlessLoginView(BaseHeadlessLoginView):
+    def handle_invalid_input(self, input) -> ErrorResponse:
+        errors = input.errors
+        rate_limited_error_message = get_adapter().error_messages[ALLAUTH_RATE_LIMIT_ERROR_CODE]
+        if errors.get('__all__',[None])[0] == rate_limited_error_message:
+            return ErrorResponse(request=self.request, input=input, status=status.HTTP_429_TOO_MANY_REQUESTS)
+        return super().handle_invalid_input(input)
+
+class HeadlessReauthenticateView(BaseHeadlessReauthenticateView):
+    def handle_invalid_input(self, input) -> ErrorResponse:
+        errors = input.errors
+        rate_limited_error_message = get_adapter().error_messages[ALLAUTH_RATE_LIMIT_ERROR_CODE]
+        if errors.get('__all__',[None])[0] == rate_limited_error_message:
+            return ErrorResponse(request=self.request, input=input, status=status.HTTP_429_TOO_MANY_REQUESTS)
+        return super().handle_invalid_input(input)
 
 class HeadlessMfaAuthenticateView(BaseHeadlessMfaAuthenticateView):
     """
@@ -494,7 +522,12 @@ class HeadlessMfaAuthenticateView(BaseHeadlessMfaAuthenticateView):
     """
 
     input_class = MfaAuthenticateInput
-
+    def handle_invalid_input(self, input) -> ErrorResponse:
+        errors = input.errors
+        rate_limited_error_message = get_adapter().error_messages[ALLAUTH_RATE_LIMIT_ERROR_CODE]
+        if errors.get('code',[None])[0] == rate_limited_error_message:
+            return ErrorResponse(request=self.request, input=input, status=status.HTTP_429_TOO_MANY_REQUESTS)
+        return super().handle_invalid_input(input)
 
 class HeadlessMfaReauthenticateView(BaseHeadlessMfaReauthenticateView):
     """
@@ -502,6 +535,12 @@ class HeadlessMfaReauthenticateView(BaseHeadlessMfaReauthenticateView):
     """
 
     input_class = MfaReauthenticateInput
+    def handle_invalid_input(self, input) -> ErrorResponse:
+        errors = input.errors
+        rate_limited_error_message = get_adapter().error_messages[ALLAUTH_RATE_LIMIT_ERROR_CODE]
+        if errors.get('__all__', [None])[0] == rate_limited_error_message:
+            return ErrorResponse(request=self.request, input=input, status=status.HTTP_429_TOO_MANY_REQUESTS)
+        return super().handle_invalid_input(input)
 
 
 class HeadlessRequestPasswordResetView(BaseHeadlessRequestPasswordResetView):
