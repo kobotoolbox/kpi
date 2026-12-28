@@ -172,6 +172,9 @@
     "minimist": "^1.2.6",
     "orval": {
       "js-yaml": "^4.3.1"
+    },
+    "ttf2woff2": {
+      "node-gyp": "^13.2.0"
     }
   },
   "scripts": {
