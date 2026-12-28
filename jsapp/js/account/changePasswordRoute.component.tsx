@@ -21,11 +21,8 @@ bem.AccountSettings__item = makeBem(bem.FormModal, 'item')
 bem.AccountSettings__actions = makeBem(bem.AccountSettings, 'actions')
 
 const ChangePasswordRoute = class ChangePassword extends React.Component<WithRouterProps> {
-  close() {
-    this.props.router.navigate(-1)
-  }
-
-  onPasswordUpdated() {
+  // Not Back: the page before can be the login screen, which sends a signed-in user straight here again
+  goToSecurity() {
     this.props.router.navigate(ACCOUNT_ROUTES.SECURITY)
   }
 
@@ -40,7 +37,7 @@ const ChangePasswordRoute = class ChangePassword extends React.Component<WithRou
       <DocumentTitle title={`${accountName} | KoboToolbox`}>
         <bem.AccountSettings>
           <bem.AccountSettings__actions>
-            <Button type='text' size='l' startIcon='close' onClick={this.close.bind(this)} />
+            <Button type='text' size='l' startIcon='close' onClick={this.goToSecurity.bind(this)} />
           </bem.AccountSettings__actions>
 
           <bem.AccountSettings__item m='column'>
@@ -49,7 +46,7 @@ const ChangePasswordRoute = class ChangePassword extends React.Component<WithRou
             </bem.AccountSettings__item>
 
             <div className={styles.fieldsWrapper}>
-              <UpdatePasswordForm onSuccess={this.onPasswordUpdated.bind(this)} />
+              <UpdatePasswordForm onSuccess={this.goToSecurity.bind(this)} />
             </div>
           </bem.AccountSettings__item>
         </bem.AccountSettings>

@@ -8,7 +8,7 @@ import { getQuestionOrChoiceDisplayName, getRowName } from '#/assetUtils'
 import ButtonNew from '#/components/common/ButtonNew'
 import DropzoneNew from '#/components/common/DropzoneNew'
 import KoboIcon from '#/components/common/KoboIcon'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import Select from '#/components/common/Select'
 import TextInput from '#/components/common/TextInput'
 import Alert from '#/components/common/alert'
@@ -268,7 +268,7 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
   const activeTab = tabsToDisplay.includes(activeModalTab) ? activeModalTab : tabsToDisplay[0]
 
   return (
-    <ModalNew size='lg' opened onClose={toggleMapSettings} title={t('Map Settings')}>
+    <Modal size='lg' opened onClose={toggleMapSettings} title={t('Map Settings')}>
       <Stack>
         <Tabs value={activeTab} onChange={(value) => setActiveModalTab(value as MapSettingsTabNames)}>
           <Tabs.List>
@@ -396,7 +396,7 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
           </Group>
         )}
       </Stack>
-    </ModalNew>
+    </Modal>
   )
 }
 

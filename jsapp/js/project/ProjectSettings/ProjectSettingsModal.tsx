@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import ClampedTitle from '#/components/common/ClampedTitle'
-import Modal from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import ProjectSettings from './ProjectSettings'
 import styles from './ProjectSettings.module.scss'
 import type { ProjectSettingsProps } from './types'

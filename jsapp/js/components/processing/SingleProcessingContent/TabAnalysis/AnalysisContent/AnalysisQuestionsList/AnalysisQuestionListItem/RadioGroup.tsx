@@ -31,8 +31,7 @@ export default function RadioGroup({ options, value, onChange, disabled }: Radio
             <Stack gap='0' key={option.uuid}>
               <Radio
                 value={option.uuid}
-                // When there's a hint displayed, the label needs to be more prominent
-                label={showHints && option.hint ? <strong>{option.label}</strong> : option.label}
+                label={option.label}
                 onChange={handleChange}
                 checked={value === option.uuid}
                 disabled={disabled || option.disabled}

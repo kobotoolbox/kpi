@@ -1,7 +1,7 @@
 import { Group } from '@mantine/core'
 import React from 'react'
 import Button from '#/components/common/ButtonNew'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 
 interface SubmissionModalLayoutProps {
   title: React.ReactNode
@@ -22,7 +22,7 @@ export default function SubmissionModalLayout({
   children,
 }: SubmissionModalLayoutProps) {
   return (
-    <ModalNew opened onClose={onClose} title={title} size={1240}>
+    <Modal opened onClose={onClose} title={title} size={1240}>
       {(navigation || onOpenFullRecord) && (
         <Group justify='flex-end' gap='xs' mb='md'>
           {navigation}
@@ -36,6 +36,6 @@ export default function SubmissionModalLayout({
       )}
 
       {children}
-    </ModalNew>
+    </Modal>
   )
 }

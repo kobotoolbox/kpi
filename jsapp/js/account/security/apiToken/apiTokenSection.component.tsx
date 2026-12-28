@@ -5,7 +5,7 @@ import { useDisclosure } from '@mantine/hooks'
 import cx from 'classnames'
 import securityStyles from '#/account/security/securityRoute.module.scss'
 import ButtonNew from '#/components/common/ButtonNew'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import PasswordInput from '#/components/common/PasswordInput'
 import { dataInterface } from '#/dataInterface'
 import { notify } from '#/utils'
@@ -116,12 +116,7 @@ export default function ApiTokenDisplay() {
         </ButtonNew>
       </div>
 
-      <ModalNew
-        opened={isRegenerateModalOpen}
-        onClose={regenerateModal.close}
-        title={t('Regenerate API key')}
-        size='md'
-      >
+      <Modal opened={isRegenerateModalOpen} onClose={regenerateModal.close} title={t('Regenerate API key')} size='md'>
         <Stack>
           <Text>
             {t('All access through your existing API key will be revoked, and a new key will be generated randomly.')}
@@ -137,7 +132,7 @@ export default function ApiTokenDisplay() {
             </ButtonNew>
           </Group>
         </Stack>
-      </ModalNew>
+      </Modal>
     </section>
   )
 }

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import type { ModalProps } from '@mantine/core'
 import { Box, Group, Stack } from '@mantine/core'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import ProcessingActionButton from '#/components/common/ProcessingActionButton'
 
 export interface ProcessingPromptModalProps extends Omit<ModalProps, 'title'> {
@@ -29,7 +29,7 @@ export default function ProcessingPromptModal(props: ProcessingPromptModalProps)
   const { title, label, children, onAction, footerActions, ...modalProps } = props
 
   return (
-    <ModalNew title={title} size='md' {...modalProps}>
+    <Modal title={title} size='md' {...modalProps}>
       <Stack>
         {children}
 
@@ -40,6 +40,6 @@ export default function ProcessingPromptModal(props: ProcessingPromptModalProps)
           </Group>
         )}
       </Stack>
-    </ModalNew>
+    </Modal>
   )
 }

@@ -14,7 +14,9 @@ from django.urls import reverse
 from django.utils.translation import gettext as t
 from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.http import require_POST
+from rest_framework.exceptions import Throttled
 
+from kobo.apps.accounts.throttling import create_429_response
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.openrosa.apps.logger.models import Attachment, XForm
 from kobo.apps.openrosa.apps.viewer.models.export import Export
@@ -147,9 +149,10 @@ def export_progress(request, username, id_string, export_type):
 
 @xframe_options_exempt
 def export_download(request, username, id_string, export_type, filename):
-
-    helper_auth_helper(request)
-
+    try:
+        helper_auth_helper(request)
+    except Throttled as e:
+        return create_429_response(e)
     owner = get_object_or_404(User, username__iexact=username)
     xform = get_object_or_404(XForm, id_string__exact=id_string, user=owner)
 
@@ -212,8 +215,10 @@ def briefcase_attachment_url(request, att_uid):
     """
     attachment = get_object_or_404(Attachment, uid=att_uid)
     xform = attachment.xform
-
-    helper_auth_helper(request)
+    try:
+        helper_auth_helper(request)
+    except Throttled as e:
+        return create_429_response(e)
 
     user = request.user
     if (

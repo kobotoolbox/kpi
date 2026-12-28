@@ -55,59 +55,68 @@ export default function TransferProjects(props: TransferProjectsProps) {
   )
 
   const updateUsername = (newUsername: string) => {
-    setTransfer({
-      ...transfer,
-      usernameInput: newUsername,
-      usernameError: false,
+    setTransfer((prev) => {
+      return {
+        ...prev,
+        usernameInput: newUsername,
+        usernameError: false,
+      }
     })
   }
 
   const toggleModal = () => {
-    setTransfer({
-      ...transfer,
-      isModalOpen: !transfer.isModalOpen,
-      usernameInput: '',
+    setTransfer((prev) => {
+      return {
+        ...prev,
+        isModalOpen: !prev.isModalOpen,
+        usernameInput: '',
+      }
     })
   }
 
   function submitInvite(username: string) {
     if (username === profileStore.currentAccount.username) {
-      setTransfer({
-        ...transfer,
-        usernameError: t('Cannot transfer a project to the same account.'),
+      setTransfer((prev) => {
+        return {
+          ...prev,
+          usernameError: t('Cannot transfer a project to the same account.'),
+        }
       })
 
       return
     }
 
     if (username !== '') {
-      setTransfer({ ...transfer, usernameError: false, submitPending: true })
+      setTransfer((prev) => {
+        return { ...prev, usernameError: false, submitPending: true }
+      })
       sendInvite(username, props.asset.uid)
         .then((data) => {
-          if (data) {
-            setTransfer({
-              ...transfer,
+          setTransfer((prev) => {
+            return {
+              ...prev,
               invitedUserName: username,
-              inviteStatus: data?.status,
-              inviteUrl: data?.url,
+              inviteStatus: data.status,
+              inviteUrl: data.url,
               isModalOpen: false,
               usernameInput: '',
               submitPending: false,
-            })
-          }
+            }
+          })
         })
         .catch((err) => {
-          if (err.status === 400) {
-            setTransfer({
-              ...transfer,
-              usernameError: t('User not found. Please try again.'),
-            })
-          }
-
-          setTransfer({ ...transfer, submitPending: false })
+          setTransfer((prev) => {
+            return {
+              ...prev,
+              usernameError: err.status === 400 ? t('User not found. Please try again.') : prev.usernameError,
+              submitPending: false,
+            }
+          })
         })
     } else {
-      setTransfer({ ...transfer, usernameError: t('Please enter a user name.') })
+      setTransfer((prev) => {
+        return { ...prev, usernameError: t('Please enter a user name.') }
+      })
     }
   }
 
@@ -115,10 +124,12 @@ export default function TransferProjects(props: TransferProjectsProps) {
     if (transfer.inviteUrl) {
       cancelInvite(transfer.inviteUrl).then((data) => {
         if (data) {
-          setTransfer({
-            ...transfer,
-            inviteStatus: data.status,
-            invitedUserName: null,
+          setTransfer((prev) => {
+            return {
+              ...prev,
+              inviteStatus: data.status,
+              invitedUserName: null,
+            }
           })
         }
       })

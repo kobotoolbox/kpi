@@ -1,6 +1,6 @@
 import { Group, Stack, Text } from '@mantine/core'
 import ButtonNew from '#/components/common/ButtonNew'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import Alert from '#/components/common/alert'
 import { type DeployError, DeployValidationError } from './DeployValidationError'
 
@@ -20,7 +20,7 @@ export default function FormLandingRedeployPrompt({
   const isValidationError = error?.type === 'validation'
 
   return (
-    <ModalNew opened onClose={onClose} title={t('Overwrite existing deployment')} centered>
+    <Modal opened onClose={onClose} title={t('Overwrite existing deployment')} centered>
       <Stack>
         {!error && (
           <>
@@ -47,6 +47,6 @@ export default function FormLandingRedeployPrompt({
           )}
         </Group>
       </Stack>
-    </ModalNew>
+    </Modal>
   )
 }

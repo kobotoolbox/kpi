@@ -4,7 +4,7 @@ import { Group, Stack, Tabs } from '@mantine/core'
 import { cloneDeep } from 'lodash-es'
 import { actions } from '#/actions'
 import { handleApiFail } from '#/api'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import ReportsModalTabs, {
   ReportsModalTabNames,
   DEFAULT_REPORTS_MODAL_TAB,
@@ -157,7 +157,7 @@ export default class ReportStyleSettingsSingleQuestion extends React.Component<
 
   render() {
     return (
-      <ModalNew opened size='lg' onClose={this.props.onClose} title={t('Question Style')}>
+      <Modal opened size='lg' onClose={this.props.onClose} title={t('Question Style')}>
         <Tabs value={this.state.activeModalTab} onChange={(v) => v && this.toggleTab(v as ReportsModalTabNames)}>
           <Tabs.List>
             <ReportsModalTabs tabs={[ReportsModalTabNames['chart-type'], ReportsModalTabNames.colors]} />
@@ -191,7 +191,7 @@ export default class ReportStyleSettingsSingleQuestion extends React.Component<
             </ButtonNew>
           </Group>
         </Stack>
-      </ModalNew>
+      </Modal>
     )
   }
 }
