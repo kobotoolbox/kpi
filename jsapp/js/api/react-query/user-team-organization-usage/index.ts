@@ -1802,6 +1802,8 @@ export const getOrganizationsMembersListUrl = (uidOrganization: string, params?:
  *
  * ### Sorting
  *
+ * Without `ordering`, the organization owner comes first, followed by remaining members ordered by join date, then pending invitations.
+ *
  * Results can be sorted with the `ordering` parameter, e.g.:
  *
  * ```shell

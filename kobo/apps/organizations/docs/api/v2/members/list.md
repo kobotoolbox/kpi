@@ -17,6 +17,8 @@ curl -X GET https://kf.kobotoolbox.org/api/v2/organizations/{uid_organization}/m
 
 ### Sorting
 
+Without `ordering`, the organization owner comes first, followed by remaining members ordered by join date, then pending invitations.
+
 Results can be sorted with the `ordering` parameter, e.g.:
 
 ```shell

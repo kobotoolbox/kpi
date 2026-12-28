@@ -9467,8 +9467,10 @@ paths:
         simply rely on the generic query (e.g., `q=luis@example.com`) without specifying
         prefixes. Use explicit field prefixes ONLY when you want to narrow the results
         to a specific group (e.g., `q=user__email:luis@example.com` to target only
-        active members).\n\n### Sorting\n\nResults can be sorted with the `ordering`
-        parameter, e.g.:\n\n```shell\ncurl -X GET https://kf.kobotoolbox.org/api/v2/organizations/{uid_organization}/members/?ordering=-user__username\n```\n\nAllowed
+        active members).\n\n### Sorting\n\nWithout `ordering`, the organization owner
+        comes first, followed by remaining members ordered by join date, then pending
+        invitations.\n\nResults can be sorted with the `ordering` parameter, e.g.:\n\n```shell\ncurl
+        -X GET https://kf.kobotoolbox.org/api/v2/organizations/{uid_organization}/members/?ordering=-user__username\n```\n\nAllowed
         ordering fields:\n\n- `user__username`\n- `status`\n- `date_joined` (or `date_added`,
         `created`)\n- `role` (sorted by privilege rank: `member` → `admin` → `owner`)\n-
         `user__has_sso_enabled`\n\nPrefix field names with `-` for descending sort.\n"
