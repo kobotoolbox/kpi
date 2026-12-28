@@ -21,7 +21,7 @@ export function useProcessingError(
   function dismissError() {
     if (!latestVersion) return
     dismissedUuids.add(latestVersion._uuid)
-    // Only to re-render
+    // React doesn't watch the Set, so set state to re-render
     setDismissedUuid(latestVersion._uuid)
   }
 
