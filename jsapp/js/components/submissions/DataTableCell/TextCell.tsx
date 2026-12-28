@@ -6,6 +6,7 @@ import ProcessingPromptModal from '#/components/common/ProcessingPromptModal'
 import Icon from '#/components/common/icon'
 import { getProcessingActionLabel } from '#/components/processing/common/utils'
 import { goToProcessing } from '#/components/processing/routes.utils'
+import { QUESTION_TYPES } from '#/constants'
 import type { SubmissionResponse } from '#/dataInterface'
 import { getSubmissionRootUuid } from '#/utils'
 import { getCellPreviewText } from '../tableUtils'
@@ -67,7 +68,7 @@ export default function TextCell(props: TextCellProps) {
         {canOpenProcessing && (
           <ActionIcon
             variant='transparent'
-            tooltip={getProcessingActionLabel(undefined)}
+            tooltip={getProcessingActionLabel(QUESTION_TYPES.text.id)}
             icon={IconPencilStar}
             size='sm'
             onClick={openProcessing}
@@ -76,7 +77,7 @@ export default function TextCell(props: TextCellProps) {
       </Group>
 
       <ProcessingPromptModal
-        label={getProcessingActionLabel(undefined)}
+        label={getProcessingActionLabel(QUESTION_TYPES.text.id)}
         opened={isDetailsDialogOpen}
         onClose={() => setIsDetailsDialogOpen(false)}
         title={
