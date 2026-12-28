@@ -13,7 +13,7 @@ import {
   getAssetsRetrieveMockHandler,
   getAssetsRetrieveResponseMock,
 } from '#/api/react-query/manage-projects-and-library-content/msw'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import { meMockResponse } from '#/endpoints/me.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
 import ToasterConfig from '#/toasterConfig'
@@ -121,15 +121,9 @@ export const EscapeClosesOnlyConfirmation: Story = {
   args: { onRequestClose: fn() },
   // Same setup as `openSharingModal`, which is where nested Escape presses matter
   render: (args) => (
-    <ModalNew
-      opened
-      onClose={() => args.onRequestClose?.()}
-      closeOnEscape={false}
-      title='Sharing Permissions'
-      size='lg'
-    >
+    <Modal opened onClose={() => args.onRequestClose?.()} closeOnEscape={false} title='Sharing Permissions' size='lg'>
       <SharingForm {...args} />
-    </ModalNew>
+    </Modal>
   ),
   play: async ({ args }) => {
     await userEvent.click(await findPublicDataSwitch())

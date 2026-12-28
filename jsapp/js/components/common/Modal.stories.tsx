@@ -3,7 +3,7 @@ import { Center, Group, Stack, Text } from '@mantine/core'
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
 import { useArgs } from 'storybook/preview-api'
 import ButtonNew from './ButtonNew'
-import ModalNew from './ModalNew'
+import Modal from './Modal'
 
 const RenderModal = ({ ...args }: ModalProps) => {
   const [{ opened }, updateArgs] = useArgs()
@@ -11,7 +11,7 @@ const RenderModal = ({ ...args }: ModalProps) => {
   return (
     <Center w={400} h={80}>
       <ButtonNew onClick={() => updateArgs({ opened: !opened })}>Open modal</ButtonNew>
-      <ModalNew {...args} onClose={() => updateArgs({ opened: !opened })}>
+      <Modal {...args} onClose={() => updateArgs({ opened: !opened })}>
         <Stack>
           <Text p='md'>Example modal content. Press esc, click outside or close button to close.</Text>
           <Group justify='flex-end'>
@@ -19,7 +19,7 @@ const RenderModal = ({ ...args }: ModalProps) => {
             <ButtonNew onClick={() => updateArgs({ opened: false })}>Close</ButtonNew>
           </Group>
         </Stack>
-      </ModalNew>
+      </Modal>
     </Center>
   )
 }
@@ -27,9 +27,9 @@ const RenderModal = ({ ...args }: ModalProps) => {
 /**
  * Mantine [Modal](https://mantine.dev/core/modal/) wrapper component stories.
  */
-const meta: Meta<typeof ModalNew> = {
-  title: 'Design system/ModalNew',
-  component: ModalNew,
+const meta: Meta<typeof Modal> = {
+  title: 'Design system/Modal',
+  component: Modal,
   render: RenderModal,
   argTypes: {
     opened: {
@@ -73,7 +73,7 @@ const meta: Meta<typeof ModalNew> = {
   parameters: { a11y: { disable: true } },
 }
 
-type Story = StoryObj<typeof ModalNew>
+type Story = StoryObj<typeof Modal>
 
 export const Basic: Story = {
   args: {},

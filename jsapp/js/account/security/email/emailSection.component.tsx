@@ -6,10 +6,8 @@ import {
   getReauthenticationAsk,
 } from '#/account/security/reauthentication/reauthentication.utils'
 import securityStyles from '#/account/security/securityRoute.module.scss'
-import { MemberRoleEnum } from '#/api/models/memberRoleEnum'
 import { type OrvalFetchError, getFieldErrors, onErrorDefaultHandler } from '#/api/onErrorDefaultHandler'
 import { useMeEmailsCreate, useMeEmailsList } from '#/api/react-query/user-team-organization-usage'
-import { useOrganizationAssumed } from '#/api/useOrganizationAssumed'
 import ButtonNew from '#/components/common/ButtonNew'
 import TextInput from '#/components/common/TextInput'
 import Icon from '#/components/common/icon'
@@ -20,8 +18,6 @@ import { useRemoveUnverifiedEmails } from './useRemoveUnverifiedEmails'
 
 export default function EmailSection() {
   const [profile] = useState(() => profileStore)
-
-  const [organization] = useOrganizationAssumed()
 
   const currentAccount = profile.currentAccount
   const initialEmail = 'email' in currentAccount ? currentAccount.email : ''
@@ -111,9 +107,8 @@ export default function EmailSection() {
   const isReady = profile.isInitialLoadComplete && 'email' in currentAccount
   const isSSO =
     profile.isInitialLoadComplete && 'social_accounts' in currentAccount && currentAccount.social_accounts.length >= 1
-  const userCanChangeEmail = organization.is_mmo ? organization.request_user_role !== MemberRoleEnum.member : true
   // No editing while an address waits for confirmation.
-  const isEditable = isReady && userCanChangeEmail && !unverifiedEmail
+  const isEditable = isReady && !unverifiedEmail
 
   return (
     <section className={securityStyles.securitySection}>
@@ -121,12 +116,7 @@ export default function EmailSection() {
         <h2 className={securityStyles.securitySectionTitleText}>{t('Email address')}</h2>
       </div>
 
-      <div
-        className={cx([
-          securityStyles.securitySectionBody,
-          userCanChangeEmail ? styles.body : styles.emailUpdateDisabled,
-        ])}
-      >
+      <div className={cx([securityStyles.securitySectionBody, styles.body])}>
         {isEditable ? (
           <TextInput
             value={newEmail}
@@ -180,21 +170,18 @@ export default function EmailSection() {
           onClose={() => setReauthentication(null)}
         />
       )}
-      {userCanChangeEmail && (
-        // Stays rendered when empty, to keep the layout.
-        <div className={styles.options}>
-          {isEditable && (
-            <ButtonNew
-              variant='filled'
-              onClick={handleSubmit}
-              disabled={isSSO || newEmail === initialEmail}
-              loading={isBusy}
-            >
-              {t('Change')}
-            </ButtonNew>
-          )}
-        </div>
-      )}
+      <div className={styles.options}>
+        {isEditable && (
+          <ButtonNew
+            variant='filled'
+            onClick={handleSubmit}
+            disabled={isSSO || newEmail === initialEmail}
+            loading={isBusy}
+          >
+            {t('Change')}
+          </ButtonNew>
+        )}
+      </div>
     </section>
   )
 }

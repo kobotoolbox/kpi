@@ -2,7 +2,7 @@ import { Anchor, Group, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
 import ButtonNew from '#/components/common/ButtonNew'
 import CheckboxNew from '#/components/common/CheckboxNew'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import Alert from '#/components/common/alert'
 import envStore from '#/envStore'
 import { getSupportUrl } from '#/supportUrls'
@@ -35,7 +35,7 @@ export default function RequestOwnershipTransferModal({
     .split('##recipient##')
 
   return (
-    <ModalNew
+    <Modal
       size='lg'
       title={t('Transfer ownership')}
       opened={isModalOpen}
@@ -98,6 +98,6 @@ export default function RequestOwnershipTransferModal({
           </ButtonNew>
         </Group>
       </Stack>
-    </ModalNew>
+    </Modal>
   )
 }

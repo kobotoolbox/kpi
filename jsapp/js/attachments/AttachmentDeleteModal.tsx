@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { _DataResponseAttachmentsItem } from '#/api/models/_dataResponseAttachmentsItem'
 import { useAssetsAttachmentsDestroy } from '#/api/react-query/survey-data'
 import Button from '#/components/common/ButtonNew'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import { type AnyRowTypeName, QuestionTypeName } from '#/constants'
 import { notify } from '#/utils'
 
@@ -55,7 +55,7 @@ export default function AttachmentDeleteModal(props: AttachmentDeleteModalProps)
   }
 
   return (
-    <ModalNew
+    <Modal
       opened={props.opened}
       onClose={props.onClose}
       title={t('Delete ##attachment_type##').replace('##attachment_type##', attachmentTypeName)}
@@ -81,6 +81,6 @@ export default function AttachmentDeleteModal(props: AttachmentDeleteModalProps)
           </Button>
         </Group>
       </Stack>
-    </ModalNew>
+    </Modal>
   )
 }

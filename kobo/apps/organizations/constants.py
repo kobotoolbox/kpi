@@ -39,6 +39,7 @@ INVALID_ROLE_ERROR = t("Invalid role. Only 'admin' or 'member' are allowed")
 INVITE_ALREADY_ACCEPTED_ERROR = t('Invite has already been accepted.')
 INVITE_CANNOT_BE_RESENT_ERROR = t('Invitation cannot be resent')
 INVITE_NOT_FOUND_ERROR = t('Invite not found.')
+INVITE_NOT_PENDING_ERROR = t('This invitation is no longer available for a response')
 INVITE_RESENT_TOO_QUICKLY_ERROR = t(
     'Invitation resent too quickly, wait for ##minutes## minutes before retrying'
 )
