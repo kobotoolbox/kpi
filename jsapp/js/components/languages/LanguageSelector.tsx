@@ -4,6 +4,7 @@ import { IconInfoCircleFilled, IconSparkles } from '@tabler/icons-react'
 import { useQueries } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { getLanguagesRetrieveQueryOptions, useLanguagesList } from '#/api/react-query/other'
+import { DEBOUNCE_DELAY } from '#/constants'
 import { getSupportUrl } from '#/supportUrls'
 import { KOBO_Z_INDEX } from '#/theme/kobo/zIndex'
 import KoboIcon from '../common/KoboIcon'
@@ -28,8 +29,6 @@ interface LanguageSelectorProps {
 }
 
 const MINIMUM_SEARCH_LENGTH = 2
-// Timeout chosen based on same debounce time in old languageSelector.tsx
-const SEARCH_DEBOUNCE_MS = 300
 
 function AutomaticServiceIcon({ type }: { type: AutomaticServiceType }) {
   const label = type === 'transcript' ? t('Automatic transcription available') : t('Automatic translation available')
@@ -39,7 +38,7 @@ function AutomaticServiceIcon({ type }: { type: AutomaticServiceType }) {
 
 const LanguageSelector = (props: LanguageSelectorProps) => {
   const [searchValue, setSearchValue] = useState('')
-  const [debouncedSearch] = useDebouncedValue(searchValue, SEARCH_DEBOUNCE_MS)
+  const [debouncedSearch] = useDebouncedValue(searchValue, DEBOUNCE_DELAY)
   // Keep UI grouping in sync with what user is typing right now.
   // This avoids a stale "Results" group after clearing the input.
   const isSearching = searchValue.length >= MINIMUM_SEARCH_LENGTH

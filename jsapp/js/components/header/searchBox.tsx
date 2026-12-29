@@ -4,7 +4,7 @@ import { debounce } from 'lodash-es'
 import { autorun } from 'mobx'
 import { observer } from 'mobx-react'
 import bem from '#/bem'
-import { KEY_CODES } from '#/constants'
+import { DEBOUNCE_DELAY, KEY_CODES } from '#/constants'
 import searchBoxStore from './searchBoxStore'
 
 interface SearchBoxProps {
@@ -19,7 +19,7 @@ interface SearchBoxState {
 }
 
 class SearchBox extends React.Component<SearchBoxProps, SearchBoxState> {
-  setSearchPhraseDebounced = debounce(this.setSearchPhrase.bind(this), 500)
+  setSearchPhraseDebounced = debounce(this.setSearchPhrase.bind(this), DEBOUNCE_DELAY)
   cancelAutorun?: () => void
 
   constructor(props: SearchBoxProps) {
