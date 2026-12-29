@@ -23,8 +23,6 @@ from kobo.apps.accounts.tests.rate_limit_test_configs import (
 )
 from kobo.apps.accounts.throttling import get_login_failed_retry_after
 from kobo.apps.kobo_auth.shortcuts import User
-from kpi.constants import PERM_MANAGE_ASSET
-from kpi.models import Asset
 
 IP_1 = '1.2.3.4'
 IP_2 = '5.6.7.8'
@@ -219,13 +217,11 @@ class LoginFailedRateLimitTestCase(TestCase):
                     path=reverse('currentuser-detail'),
                     data={'current_password': PASSWORD, 'new_password': 'new_password'},
                     content_type='application/json',
-                    REMOTE_ADDR=IP_1
+                    REMOTE_ADDR=IP_1,
                 )
                 assert response.status_code == 200
         assert self._consume_usage(user=self.u1, ip=IP_1, mfa=True) is not None
         assert self._consume_usage(user=self.u1, ip=IP_1, mfa=False) is not None
-
-
 
     def _consume_usage(self, user=None, ip=None, mfa=False):
         # returns None if rate limit has been reached
