@@ -24,8 +24,7 @@ export const useOrganizationAssumed = (
   const profile = useProfile()
   const organizationId = profile.isPending ? undefined : profile.currentLoggedAccount?.organization?.uid
 
-  // Note: `!` is a workaround, see https://github.com/orval-labs/orval/issues/2397
-  const query = useOrganizationsRetrieve(organizationId!, {
+  const query = useOrganizationsRetrieve(organizationId, {
     query: {
       staleTime: Number.POSITIVE_INFINITY, // dont refetch, let <RequireOrg /> deal with in one place.
       ...options,

@@ -80,7 +80,7 @@ export type assetsPermissionAssignmentsListResponse =
   | assetsPermissionAssignmentsListResponseSuccess
   | assetsPermissionAssignmentsListResponseError
 
-export const getAssetsPermissionAssignmentsListUrl = (uidAsset: string) => {
+export const getAssetsPermissionAssignmentsListUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/permission-assignments/`
 }
 
@@ -88,7 +88,7 @@ export const getAssetsPermissionAssignmentsListUrl = (uidAsset: string) => {
  * ## List permission assignments
  */
 export const assetsPermissionAssignmentsList = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsPermissionAssignmentsListResponse> => {
   return fetchWithAuth<assetsPermissionAssignmentsListResponse>(getAssetsPermissionAssignmentsListUrl(uidAsset), {
@@ -97,7 +97,7 @@ export const assetsPermissionAssignmentsList = async (
   })
 }
 
-export const getAssetsPermissionAssignmentsListQueryKey = (uidAsset: string) => {
+export const getAssetsPermissionAssignmentsListQueryKey = (uidAsset: string | undefined | null) => {
   return ['api', 'v2', 'assets', uidAsset, 'permission-assignments'] as const
 }
 
@@ -105,7 +105,7 @@ export const getAssetsPermissionAssignmentsListQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -137,7 +137,7 @@ export function useAssetsPermissionAssignmentsList<
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -185,7 +185,7 @@ export type assetsPermissionAssignmentsCreateResponse =
   | assetsPermissionAssignmentsCreateResponseSuccess
   | assetsPermissionAssignmentsCreateResponseError
 
-export const getAssetsPermissionAssignmentsCreateUrl = (uidAsset: string) => {
+export const getAssetsPermissionAssignmentsCreateUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/permission-assignments/`
 }
 
@@ -198,7 +198,7 @@ export const getAssetsPermissionAssignmentsCreateUrl = (uidAsset: string) => {
  *   - Implied permissions will be also assigned. (e.g. `change_asset` will add `view_asset` too)
  */
 export const assetsPermissionAssignmentsCreate = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   permissionAssignmentCreateRequest?: PermissionAssignmentCreateRequest,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsPermissionAssignmentsCreateResponse> => {
@@ -268,7 +268,7 @@ export type AssetsPermissionAssignmentsCreateMutationResult = NonNullable<
 export type AssetsPermissionAssignmentsCreateMutationBody = PermissionAssignmentCreateRequest | undefined
 export type AssetsPermissionAssignmentsCreateMutationError = ErrorValidation | ErrorDetail
 export type AssetsPermissionAssignmentsCreateMutationVariables = {
-  uidAsset: string
+  uidAsset: string | undefined | null
   data?: PermissionAssignmentCreateRequest
 }
 
@@ -320,7 +320,10 @@ export type assetsPermissionAssignmentsRetrieveResponse =
   | assetsPermissionAssignmentsRetrieveResponseSuccess
   | assetsPermissionAssignmentsRetrieveResponseError
 
-export const getAssetsPermissionAssignmentsRetrieveUrl = (uidAsset: string, uidPermissionAssignment: string) => {
+export const getAssetsPermissionAssignmentsRetrieveUrl = (
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
+) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/permission-assignments/${encodeURIComponent(String(uidPermissionAssignment))}/`
 }
 
@@ -328,8 +331,8 @@ export const getAssetsPermissionAssignmentsRetrieveUrl = (uidAsset: string, uidP
  * ## Retrieve assignments
  */
 export const assetsPermissionAssignmentsRetrieve = async (
-  uidAsset: string,
-  uidPermissionAssignment: string,
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsPermissionAssignmentsRetrieveResponse> => {
   return fetchWithAuth<assetsPermissionAssignmentsRetrieveResponse>(
@@ -341,7 +344,10 @@ export const assetsPermissionAssignmentsRetrieve = async (
   )
 }
 
-export const getAssetsPermissionAssignmentsRetrieveQueryKey = (uidAsset: string, uidPermissionAssignment: string) => {
+export const getAssetsPermissionAssignmentsRetrieveQueryKey = (
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
+) => {
   return ['api', 'v2', 'assets', uidAsset, 'permission-assignments', uidPermissionAssignment] as const
 }
 
@@ -349,8 +355,8 @@ export const getAssetsPermissionAssignmentsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
-  uidPermissionAssignment: string,
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -387,8 +393,8 @@ export function useAssetsPermissionAssignmentsRetrieve<
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
-  uidPermissionAssignment: string,
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -430,7 +436,10 @@ export type assetsPermissionAssignmentsDestroyResponse =
   | assetsPermissionAssignmentsDestroyResponseSuccess
   | assetsPermissionAssignmentsDestroyResponseError
 
-export const getAssetsPermissionAssignmentsDestroyUrl = (uidAsset: string, uidPermissionAssignment: string) => {
+export const getAssetsPermissionAssignmentsDestroyUrl = (
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
+) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/permission-assignments/${encodeURIComponent(String(uidPermissionAssignment))}/`
 }
 
@@ -438,8 +447,8 @@ export const getAssetsPermissionAssignmentsDestroyUrl = (uidAsset: string, uidPe
  * ## Remove a permission assignment
  */
 export const assetsPermissionAssignmentsDestroy = async (
-  uidAsset: string,
-  uidPermissionAssignment: string,
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsPermissionAssignmentsDestroyResponse> => {
   return fetchWithAuth<assetsPermissionAssignmentsDestroyResponse>(
@@ -494,7 +503,10 @@ export type AssetsPermissionAssignmentsDestroyMutationResult = NonNullable<
 >
 
 export type AssetsPermissionAssignmentsDestroyMutationError = ErrorDetail
-export type AssetsPermissionAssignmentsDestroyMutationVariables = { uidAsset: string; uidPermissionAssignment: string }
+export type AssetsPermissionAssignmentsDestroyMutationVariables = {
+  uidAsset: string | undefined | null
+  uidPermissionAssignment: string | undefined | null
+}
 
 export const useAssetsPermissionAssignmentsDestroy = <TError = ErrorDetail, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<
@@ -547,7 +559,7 @@ export type assetsPermissionAssignmentsBulkCreateResponse =
   | assetsPermissionAssignmentsBulkCreateResponseSuccess
   | assetsPermissionAssignmentsBulkCreateResponseError
 
-export const getAssetsPermissionAssignmentsBulkCreateUrl = (uidAsset: string) => {
+export const getAssetsPermissionAssignmentsBulkCreateUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/permission-assignments/bulk/`
 }
 
@@ -557,7 +569,7 @@ export const getAssetsPermissionAssignmentsBulkCreateUrl = (uidAsset: string) =>
  * * Can put both regular and partial permission in the payload
  */
 export const assetsPermissionAssignmentsBulkCreate = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   permissionAssignmentBulkRequest: PermissionAssignmentBulkRequest[],
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsPermissionAssignmentsBulkCreateResponse> => {
@@ -631,7 +643,7 @@ export type AssetsPermissionAssignmentsBulkCreateMutationResult = NonNullable<
 export type AssetsPermissionAssignmentsBulkCreateMutationBody = PermissionAssignmentBulkRequest[]
 export type AssetsPermissionAssignmentsBulkCreateMutationError = ErrorValidation | ErrorDetail
 export type AssetsPermissionAssignmentsBulkCreateMutationVariables = {
-  uidAsset: string
+  uidAsset: string | undefined | null
   data: PermissionAssignmentBulkRequest[]
 }
 
@@ -690,7 +702,7 @@ export type assetsPermissionAssignmentsBulkDestroyResponse =
   | assetsPermissionAssignmentsBulkDestroyResponseSuccess
   | assetsPermissionAssignmentsBulkDestroyResponseError
 
-export const getAssetsPermissionAssignmentsBulkDestroyUrl = (uidAsset: string) => {
+export const getAssetsPermissionAssignmentsBulkDestroyUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/permission-assignments/bulk/`
 }
 
@@ -711,7 +723,7 @@ export const getAssetsPermissionAssignmentsBulkDestroyUrl = (uidAsset: string) =
  * _Due to limitations with DRF-Spectacular current version, `DELETE` actions do not support showing a request body OR a response body. This is due to the 'vague' nature of the action which generally does *not* recommend the use of a payload. To still document this endpoint, example for the payload and response will be included but it will not be possible to test this endpoint. The HTTP code and the errors example are, for their part, factual and can be considered when working with the endpoint._
  */
 export const assetsPermissionAssignmentsBulkDestroy = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsPermissionAssignmentsBulkDestroyResponse> => {
   return fetchWithAuth<assetsPermissionAssignmentsBulkDestroyResponse>(
@@ -767,7 +779,7 @@ export type AssetsPermissionAssignmentsBulkDestroyMutationResult = NonNullable<
 >
 
 export type AssetsPermissionAssignmentsBulkDestroyMutationError = ErrorValidation | ErrorDetail
-export type AssetsPermissionAssignmentsBulkDestroyMutationVariables = { uidAsset: string }
+export type AssetsPermissionAssignmentsBulkDestroyMutationVariables = { uidAsset: string | undefined | null }
 
 export const useAssetsPermissionAssignmentsBulkDestroy = <
   TError = ErrorValidation | ErrorDetail,
@@ -824,7 +836,7 @@ export type assetsPermissionAssignmentsClonePartialUpdateResponse =
   | assetsPermissionAssignmentsClonePartialUpdateResponseSuccess
   | assetsPermissionAssignmentsClonePartialUpdateResponseError
 
-export const getAssetsPermissionAssignmentsClonePartialUpdateUrl = (uidAsset: string) => {
+export const getAssetsPermissionAssignmentsClonePartialUpdateUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/permission-assignments/clone/`
 }
 
@@ -834,7 +846,7 @@ export const getAssetsPermissionAssignmentsClonePartialUpdateUrl = (uidAsset: st
  * Where `clone_from` is the source uid.
  */
 export const assetsPermissionAssignmentsClonePartialUpdate = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   patchedPermissionAssignmentCloneRequest?: PatchedPermissionAssignmentCloneRequest,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsPermissionAssignmentsClonePartialUpdateResponse> => {
@@ -910,7 +922,7 @@ export type AssetsPermissionAssignmentsClonePartialUpdateMutationBody =
   | undefined
 export type AssetsPermissionAssignmentsClonePartialUpdateMutationError = ErrorValidation | ErrorDetail
 export type AssetsPermissionAssignmentsClonePartialUpdateMutationVariables = {
-  uidAsset: string
+  uidAsset: string | undefined | null
   data?: PatchedPermissionAssignmentCloneRequest
 }
 
