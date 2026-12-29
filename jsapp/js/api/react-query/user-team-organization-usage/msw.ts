@@ -48,6 +48,8 @@ import type { MemberListResponse } from '../../models/memberListResponse'
 
 import { MemberRoleEnum } from '../../models/memberRoleEnum'
 
+import { OrganizationMembershipLogResponseActionEnum } from '../../models/organizationMembershipLogResponseActionEnum'
+
 import type { OrganizationOwnershipTransfer } from '../../models/organizationOwnershipTransfer'
 
 import { OrganizationOwnershipTransferStatusEnum } from '../../models/organizationOwnershipTransferStatusEnum'
@@ -71,6 +73,8 @@ import type { PaginatedEmailAddressList } from '../../models/paginatedEmailAddre
 import type { PaginatedInviteResponseList } from '../../models/paginatedInviteResponseList'
 
 import type { PaginatedMemberListResponseList } from '../../models/paginatedMemberListResponseList'
+
+import type { PaginatedOrganizationMembershipLogResponseList } from '../../models/paginatedOrganizationMembershipLogResponseList'
 
 import type { PaginatedOrganizationOwnershipTransferList } from '../../models/paginatedOrganizationOwnershipTransferList'
 
@@ -1168,6 +1172,29 @@ export const getOrganizationsMembersPartialUpdateResponseMock = (
     { ...getApiV2OrganizationsMembersPartialUpdateResponseOrganizationOwnershipTransferMock() },
     null,
   ]),
+  ...overrideResponse,
+})
+
+export const getOrganizationsMembershipLogsListResponseMock = (
+  overrideResponse: Partial<Extract<PaginatedOrganizationMembershipLogResponseList, object>> = {},
+): PaginatedOrganizationMembershipLogResponseList => ({
+  count: faker.helpers.arrayElement([faker.number.int(), faker.helpers.arrayElement(['many', 'unknown'] as const)]),
+  next: faker.helpers.arrayElement([faker.internet.url(), null]),
+  previous: faker.helpers.arrayElement([faker.internet.url(), null]),
+  results: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    user: faker.helpers.arrayElement([faker.internet.url(), null]),
+    user_uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    action: faker.helpers.arrayElement(Object.values(OrganizationMembershipLogResponseActionEnum)),
+    metadata: {
+      username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      affected_username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+      affected_email: faker.helpers.arrayElement([faker.internet.email(), null]),
+      previous_role: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(MemberRoleEnum)), null]),
+      new_role: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(MemberRoleEnum)), null]),
+    },
+    date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  })),
   ...overrideResponse,
 })
 
@@ -2434,6 +2461,30 @@ export const getOrganizationsMembersDestroyMockHandler = (
   )
 }
 
+export const getOrganizationsMembershipLogsListMockHandler = (
+  overrideResponse?:
+    | PaginatedOrganizationMembershipLogResponseList
+    | ((
+        info: Parameters<HttpResponseResolver<{ uidOrganization: string }>>[0],
+      ) => Promise<PaginatedOrganizationMembershipLogResponseList> | PaginatedOrganizationMembershipLogResponseList),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get<{ uidOrganization: string }>(
+    '*/api/v2/organizations/:uidOrganization/membership-logs{/}?',
+    async (info: Parameters<HttpResponseResolver<{ uidOrganization: string }>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getOrganizationsMembershipLogsListResponseMock(),
+        { status: 200 },
+      )
+    },
+    options,
+  )
+}
+
 export const getOrganizationsOwnershipTransfersListMockHandler = (
   overrideResponse?:
     | PaginatedOrganizationOwnershipTransferList
@@ -3158,6 +3209,7 @@ export const getUserTeamOrganizationUsageMock = () => [
   getOrganizationsMembersRetrieveMockHandler(),
   getOrganizationsMembersPartialUpdateMockHandler(),
   getOrganizationsMembersDestroyMockHandler(),
+  getOrganizationsMembershipLogsListMockHandler(),
   getOrganizationsOwnershipTransfersListMockHandler(),
   getOrganizationsOwnershipTransfersCreateMockHandler(),
   getOrganizationsOwnershipTransfersRetrieveMockHandler(),

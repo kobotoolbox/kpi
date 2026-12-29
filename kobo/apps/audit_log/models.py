@@ -24,6 +24,7 @@ from kobo.apps.openrosa.apps.logger.xform_instance_parser import remove_uuid_pre
 from kobo.apps.openrosa.libs.utils.viewer_tools import (
     get_human_readable_client_user_agent,
 )
+from kobo.apps.organizations.models import Organization
 from kobo.apps.subsequences.constants import Action
 from kpi.constants import (
     ACCESS_LOG_LOGINAS_AUTH_TYPE,
@@ -69,6 +70,7 @@ class AuditType(models.TextChoices):
     ASSET_MANAGEMENT = 'asset-management'
     SUBMISSION_MANAGEMENT = 'submission-management'
     ATTACHMENT_MANAGEMENT = 'attachment-management'
+    ORGANIZATION_MEMBERSHIP = 'organization-membership'
 
 
 class AuditLog(models.Model):
@@ -1190,3 +1192,64 @@ class ProjectHistoryLog(AuditLog):
             ProjectHistoryLog.objects.create(
                 user=user, object_id=object_id, action=action, metadata=metadata
             )
+
+
+class OrganizationMembershipLogManager(models.Manager, IgnoreCommonFieldsMixin):
+
+    def get_queryset(self):
+        return super().get_queryset().filter(log_type=AuditType.ORGANIZATION_MEMBERSHIP)
+
+    def create(self, **kwargs):
+        # remove any attempt to set fields that should
+        # always be the same on an organization membership log
+        self.remove_common_fields_and_warn('organization membership', kwargs)
+        return super().create(
+            app_label=Organization._meta.app_label,
+            model_name=Organization._meta.model_name,
+            log_type=AuditType.ORGANIZATION_MEMBERSHIP,
+            **kwargs,
+        )
+
+
+class OrganizationMembershipLog(AuditLog):
+    """
+    Changes to the members of an organization. `object_id` is the organization's id
+    and `user` is the user who performed the action.
+    """
+
+    objects = OrganizationMembershipLogManager()
+
+    class Meta:
+        proxy = True
+
+    @classmethod
+    def log(
+        cls,
+        action: AuditAction,
+        *,
+        organization_id: str,
+        performed_by: 'User',
+        affected_username: Optional[str] = None,
+        affected_email: Optional[str] = None,
+        previous_role: Optional[str] = None,
+        new_role: Optional[str] = None,
+    ) -> 'OrganizationMembershipLog':
+        """
+        Record a membership event. Call it in the same transaction as the change.
+
+        Usernames are copied to the metadata to stay readable after the accounts
+        are deleted. `affected_email` is only for invites sent to an email address.
+        """
+
+        return cls.objects.create(
+            action=action,
+            object_id=organization_id,
+            user=performed_by,
+            metadata={
+                'username': performed_by.username,
+                'affected_username': affected_username,
+                'affected_email': affected_email,
+                'previous_role': previous_role,
+                'new_role': new_role,
+            },
+        )

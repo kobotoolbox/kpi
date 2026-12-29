@@ -397,6 +397,7 @@ export const getAuditLogsListUrl = (params?: AuditLogsListParams) => {
  *     * submission-management
  *     * user-management
  *     * asset-management
+ *     * organization-membership
  * * date_created
  * * user_uid
  * * user__username

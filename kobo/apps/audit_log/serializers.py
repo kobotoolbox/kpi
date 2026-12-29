@@ -7,7 +7,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from kpi.fields import RelativePrefixHyperlinkedRelatedField
-from .models import AuditLog, ProjectHistoryLog
+from .models import AuditLog, OrganizationMembershipLog, ProjectHistoryLog
 
 
 class AuditLogSerializer(serializers.ModelSerializer):
@@ -110,3 +110,23 @@ class ProjectHistoryLogSerializer(AuditLogSerializer):
             'metadata',
             'date_created',
         )
+
+
+class OrganizationMembershipLogSerializer(AuditLogSerializer):
+
+    class Meta:
+        model = OrganizationMembershipLog
+        fields = (
+            'user',
+            'user_uid',
+            'username',
+            'action',
+            'metadata',
+            'date_created',
+        )
+        read_only_fields = fields
+
+    @extend_schema_field(build_basic_type(OpenApiTypes.STR))
+    def get_username(self, audit_log):
+        # `user` is null once the account has been deleted
+        return super().get_username(audit_log) or audit_log.metadata.get('username')
