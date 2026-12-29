@@ -244,7 +244,7 @@ class HeadlessLegacyRecoveryCodesTestCase(BaseTestCase):
             'auth/2fa/authenticate', {'code': get_mfa_code_for_user(self.someuser)}
         )
 
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS
         assert self._error_codes(response) == ['too_many_login_attempts']
 
 

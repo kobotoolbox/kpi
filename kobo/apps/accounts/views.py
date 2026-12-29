@@ -1,8 +1,10 @@
 from http import HTTPStatus
 
+from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
 from allauth.core.exceptions import ReauthenticationRequired
 from allauth.headless.account import response as headless_account_response
+from allauth.headless.account.views import LoginView as BaseHeadlessLoginView
 from allauth.headless.account.views import (
     RequestPasswordResetView as BaseHeadlessRequestPasswordResetView,
 )
@@ -51,7 +53,10 @@ from kpi.utils.schema_extensions.response import (
     open_api_204_empty_response,
 )
 from kpi.versioning import APIV2Versioning
-from .constants import EMAIL_CONFIRMATION_REQUESTED_DETAIL
+from .constants import (
+    ALLAUTH_RATE_LIMIT_ERROR_CODE,
+    EMAIL_CONFIRMATION_REQUESTED_DETAIL,
+)
 from .extend_schemas.api.v2.email.examples import (
     get_email_confirmation_request_examples,
     get_email_create_examples,
@@ -84,7 +89,10 @@ from .serializers import (
     SocialAccountSerializer,
     SocialAppDetailSerializer,
 )
-from .throttling import EmailConfirmationRequestEmailThrottle
+from .throttling import (
+    EmailConfirmationRequestEmailThrottle,
+    get_login_failed_retry_after,
+)
 
 
 @extend_schema(tags=['User / team / organization / usage'])
@@ -488,12 +496,28 @@ class HeadlessManageRecoveryCodesView(BaseHeadlessManageRecoveryCodesView):
         )
 
 
+class HeadlessLoginView(BaseHeadlessLoginView):
+    def handle_invalid_input(self, input) -> ErrorResponse:
+        if rate_limited_response := _get_rate_limited_response(
+            view=self, input=input, error_field='__all__'
+        ):
+            return rate_limited_response
+        return super().handle_invalid_input(input)
+
+
 class HeadlessMfaAuthenticateView(BaseHeadlessMfaAuthenticateView):
     """
     The 2FA step of the login, also accepting legacy recovery codes
     """
 
     input_class = MfaAuthenticateInput
+
+    def handle_invalid_input(self, input) -> ErrorResponse:
+        if rate_limited_response := _get_rate_limited_response(
+            view=self, input=input, error_field='code'
+        ):
+            return rate_limited_response
+        return super().handle_invalid_input(input)
 
 
 class HeadlessMfaReauthenticateView(BaseHeadlessMfaReauthenticateView):
@@ -522,3 +546,19 @@ class HeadlessResetPasswordView(BaseHeadlessResetPasswordView):
         return headless_account_response.PasswordResetKeyResponse(
             request, key_input.user
         )
+
+
+def _get_rate_limited_response(view, input, error_field):
+    errors = input.errors
+    rate_limited_error_message = get_adapter().error_messages[
+        ALLAUTH_RATE_LIMIT_ERROR_CODE
+    ]
+    if errors.get(error_field, [None])[0] == rate_limited_error_message:
+        response = ErrorResponse(
+            request=view.request,
+            input=input,
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+        response.headers['Retry-After'] = '%d' % get_login_failed_retry_after()
+        return response
+    return None
