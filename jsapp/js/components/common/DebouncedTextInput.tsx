@@ -1,5 +1,6 @@
 import { useDebouncedCallback } from '@mantine/hooks'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { DEBOUNCE_DELAY } from '#/constants'
 import TextInput from './TextInput'
 import type { TextInputProps } from './TextInput'
 
@@ -12,8 +13,6 @@ export interface DebouncedTextInputProps extends Omit<TextInputProps, 'value' | 
   onFocus?: React.FocusEventHandler<HTMLInputElement>
 }
 
-const DEFAULT_DEBOUNCE_TIMEOUT = 300
-
 /**
  * A TextInput wrapper that adds debounced timeout for typing.
  */
@@ -24,7 +23,7 @@ export default function DebouncedTextInput(props: DebouncedTextInputProps) {
     onBlur,
     onFocus,
     onKeyDown,
-    debounceTimeout = DEFAULT_DEBOUNCE_TIMEOUT,
+    debounceTimeout = DEBOUNCE_DELAY,
     forceNotifyByEnter = true,
     forceNotifyOnBlur = true,
     ...restProps

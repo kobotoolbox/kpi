@@ -1,4 +1,10 @@
+import copy
+
+from allauth.account.adapter import get_adapter
 from drf_spectacular.generators import EndpointEnumerator, SchemaGenerator
+from rest_framework import status
+
+from kobo.apps.accounts.constants import ALLAUTH_RATE_LIMIT_ERROR_CODE
 
 OPEN_ROSA_ENDPOINTS = [
     # OpenRosa endpoints for adding submissions as an authenticated user
@@ -76,6 +82,43 @@ class V2APISchemaGenerator(SchemaGenerator):
     endpoint_inspector_cls = V2APIEndpointEnumerator
 
 
+def create_rate_limited_response(field, components) -> dict:
+    # allauth reports rate-limiting errors as serializer errors and returns a 400
+    # with the basic response dict for invalid forms
+    # we keep the dict but just update the status code
+    example = {
+        'status': 429,
+        'errors': [
+            {
+                'message': get_adapter().error_messages[ALLAUTH_RATE_LIMIT_ERROR_CODE],
+                'code': ALLAUTH_RATE_LIMIT_ERROR_CODE,
+                'param': field,
+            }
+        ],
+    }
+
+    # copy the normal error response, updating the status code and the example
+    error_schema_copy = copy.deepcopy(components['schemas']['ErrorResponse'])
+    error_schema_copy['properties']['status']['enum'] = [
+        status.HTTP_429_TOO_MANY_REQUESTS
+    ]
+    error_schema_copy['properties']['status'][
+        'example'
+    ] = status.HTTP_429_TOO_MANY_REQUESTS
+
+    error_json_content = {
+        'schema': error_schema_copy,
+        'example': example,
+    }
+
+    # Copy the normal 429 response to get the correct status and description,
+    # then replace the content
+    return {
+        **components['responses']['TooManyRequests'],
+        'content': {'application/json': error_json_content},
+    }
+
+
 def merge_allauth_headless_schema(result, generator, request, public):
     """
     Spectacular postprocessing hook to automatically add the `django-allauth` headless
@@ -100,6 +143,15 @@ def merge_allauth_headless_schema(result, generator, request, public):
         # `api_v2_allauth_browser_v1_auth_login_post`
         operation_id_prefix = path.strip('/').replace('/', '_').replace('-', '_')
         for method, operation in path_spec.items():
+            summary = operation['summary']
+            if summary in ['Login', 'Two-factor authentication']:
+                field = '__all__' if summary == 'Login' else 'code'
+                operation.setdefault('responses', {}).update(
+                    {
+                        '429': create_rate_limited_response(field, allauth_components),
+                    }
+                )
+
             operation['operationId'] = f'{operation_id_prefix}_{method}'
             operation['tags'] = ['Authentication (Allauth Headless)']
     result.setdefault('paths', {}).update(allauth_paths)

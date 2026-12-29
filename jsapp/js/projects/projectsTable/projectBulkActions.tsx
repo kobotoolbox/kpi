@@ -5,10 +5,13 @@ import { useOrganizationAssumed } from '#/api/useOrganizationAssumed'
 import Button from '#/components/common/button'
 import { userCan } from '#/components/permissions/utils'
 import type { AssetResponse, ProjectViewAsset } from '#/dataInterface'
+import { openBulkArchiveModal } from './bulkActions/openBulkArchiveModal'
 import { openBulkDeleteModal } from './bulkActions/openBulkDeleteModal'
+import { openBulkUnarchiveModal } from './bulkActions/openBulkUnarchiveModal'
 import actionsStyles from './projectActions.module.scss'
+import { getBulkArchiveState } from './projectBulkActions.utils'
 
-interface ProjectBulkActionsProps {
+export interface ProjectBulkActionsProps {
   /** A list of selected assets for bulk operations. */
   assets: Array<AssetResponse | ProjectViewAsset>
 }
@@ -17,7 +20,7 @@ interface ProjectBulkActionsProps {
  * "Bulk" Quick Actions buttons. Use these when two or more projects are
  * selected in the Project Table.
  */
-export default function ProjectBulkActions(props: ProjectBulkActionsProps) {
+export default function ProjectBulkActions({ assets }: ProjectBulkActionsProps) {
   const [organization] = useOrganizationAssumed()
   const isAdmin = organization.request_user_role === MemberRoleEnum.admin
   const isMmoMember = organization.is_mmo && organization.request_user_role === MemberRoleEnum.member
@@ -27,42 +30,53 @@ export default function ProjectBulkActions(props: ProjectBulkActionsProps) {
   const canOpenDeleteModal =
     isAdmin ||
     (isMmoMember
-      ? props.assets.every((asset) => userCan('manage_asset', asset))
-      : props.assets.every((asset) => userCan('delete_asset', asset)))
+      ? assets.every((asset) => userCan('manage_asset', asset))
+      : assets.every((asset) => userCan('delete_asset', asset)))
 
   const tooltipForDelete = canOpenDeleteModal
-    ? t('Delete ##count## projects').replace('##count##', String(props.assets.length))
+    ? t('Delete ##count## projects').replace('##count##', String(assets.length))
     : t('Delete projects')
+
+  const isManagingPossible = assets.every((asset) => userCan('manage_asset', asset))
+
+  const { action, tooltip } = getBulkArchiveState(assets)
+
+  const handleArchiveClick = () => {
+    if (action === 'archive') {
+      openBulkArchiveModal(assets)
+    } else if (action === 'unarchive') {
+      openBulkUnarchiveModal(assets)
+    }
+  }
 
   return (
     <div className={actionsStyles.root}>
-      {/* Archive / Unarchive - Bulk action not supported yet */}
+      {/* Archive/Unarchive */}
       <Button
-        isDisabled
+        isDisabled={!action || !isManagingPossible}
         type='secondary'
         size='s'
         startIcon='archived'
-        tooltip={t('Archive/Unarchive')}
+        tooltip={tooltip}
         tooltipPosition='right'
+        onClick={handleArchiveClick}
       />
-
       {/* Share - Bulk action not supported yet */}
       <Button
         isDisabled
         type='secondary'
         size='s'
         startIcon='user-share'
-        tooltip={t('Share projects')}
+        tooltip={t('Coming soon')}
         tooltipPosition='right'
       />
-
       {/* Delete */}
       <Button
         isDisabled={!canOpenDeleteModal}
         type='secondary-danger'
         size='s'
         startIcon='trash'
-        onClick={() => openBulkDeleteModal(props.assets)}
+        onClick={() => openBulkDeleteModal(assets)}
         tooltip={tooltipForDelete}
         tooltipPosition='right'
       />
