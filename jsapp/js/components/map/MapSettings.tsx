@@ -14,6 +14,7 @@ import TextInput from '#/components/common/TextInput'
 import Alert from '#/components/common/alert'
 import MapColorPicker from '#/components/map/MapColorPicker'
 import { QUERY_LIMIT_DEFAULT, QUERY_LIMIT_OPTIONS, normalizeQueryLimit } from '#/components/map/mapUtils'
+import { getOverlayFileType, parseOverlayFile } from '#/components/map/parseOverlayFile'
 import { userCan } from '#/components/permissions/utils'
 import { ASSET_FILE_TYPES, isMapDisplayableGeopointType } from '#/constants'
 import { dataInterface } from '#/dataInterface'
@@ -94,6 +95,7 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
   const [activeModalTab, setActiveModalTab] = useState<MapSettingsTabNames>(MapSettingsTabNames.colors)
   const [pendingFile, setPendingFile] = useState<FileWithPath | null>(null)
   const [layerName, setLayerName] = useState<string>('')
+  const [isFileValidating, setIsFileValidating] = useState<boolean>(false)
   const [isFileUploading, setIsFileUploading] = useState<boolean>(false)
   const [files, setFiles] = useState<AssetFileResponse[]>([])
   const [mapSettings, setMapSettings] = useState<AssetMapStyles>(() => {
@@ -192,7 +194,7 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
     const description = layerName
 
     const metadata = {
-      type: file.name.split('.').pop(),
+      type: getOverlayFileType(file.name),
       size: file.size,
     }
     const data = {
@@ -214,6 +216,22 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
         var errMsg = t('Upload error: ##error_message##.').replace('##error_message##', error.statusText)
         notify.error(errMsg)
       })
+  }
+
+  const onFileDropped = async (file: FileWithPath) => {
+    setIsFileValidating(true)
+    try {
+      await parseOverlayFile(file, getOverlayFileType(file.name))
+    } catch (err) {
+      console.error(err)
+      const detail = err instanceof Error ? err.message : ''
+      notify.error(t('Upload error: ##error_message##.').replace('##error_message##', detail))
+      return
+    } finally {
+      setIsFileValidating(false)
+    }
+    setPendingFile(file)
+    setLayerName(file.name)
   }
 
   const onFilesRejected = (rejectedFiles: FileRejection[]) => {
@@ -325,10 +343,10 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
                   />
                 ) : (
                   <DropzoneNew
+                    loading={isFileValidating}
                     onDrop={([file]) => {
                       if (file) {
-                        setPendingFile(file)
-                        setLayerName(file.name)
+                        onFileDropped(file)
                       }
                     }}
                     onReject={onFilesRejected}

@@ -1,8 +1,5 @@
 import { Dialog, Group, Stack, type TooltipProps } from '@mantine/core'
-import { kml as toGeoJsonKml } from '@tmcw/togeojson'
-import JSZip from 'jszip'
 import L from 'leaflet'
-import Papa from 'papaparse'
 // Libraries
 import React from 'react'
 import bem from '../../../js/bem'
@@ -11,7 +8,6 @@ import 'leaflet/dist/leaflet.css'
 import 'leaflet.heat'
 import 'leaflet.markercluster'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
-import { check } from '@placemarkio/check-geojson'
 
 import ActionIcon from '../../../js/components/common/ActionIcon'
 import ButtonNew from '../../../js/components/common/ButtonNew'
@@ -19,6 +15,7 @@ import CenteredMessage from '../../../js/components/common/centeredMessage.compo
 // Partial components
 import MapSettings from './MapSettings'
 import { type PlottedPoint, QUERY_LIMIT_DEFAULT, getMapPageCount, getPlottedPoints, getPointsBounds } from './mapUtils'
+import { parseOverlayFile } from './parseOverlayFile'
 import { WorldCopies } from './worldCopies'
 
 import { actions } from '../../../js/actions'
@@ -116,26 +113,6 @@ type MarkerMap = Array<{
 }>
 
 type MapValueCounts = Record<string, { count: number; id: number }>
-
-function parseKmlDom(dom: Document): GeoJSON.GeoJsonObject {
-  if (dom.getElementsByTagName('parsererror').length > 0) {
-    throw new Error(t('Could not parse KML file'))
-  }
-  const result = toGeoJsonKml(dom)
-  if (!result.features.length) {
-    throw new Error(t('KML contained no features'))
-  }
-  return result as GeoJSON.GeoJsonObject
-}
-
-function isValidGeoJSON(geojson: string): boolean {
-  try {
-    return Boolean(check(geojson))
-  } catch (e) {
-    console.error(e)
-    return false
-  }
-}
 
 const OVERLAY_ERROR = t('Error loading overlay layer "##name##"')
 
@@ -364,86 +341,12 @@ class FormMap extends React.Component<FormMapProps, FormMapState> {
   }
 
   async loadOverlayLayer(layer: AssetFileResponse) {
-    let geoJson: GeoJSON.GeoJsonObject | undefined
-
-    switch (layer.metadata.type) {
-      case 'kml': {
-        const response = await fetch(layer.content)
-        if (!response.ok) {
-          throw new Error(response.statusText)
-        }
-        const text = await response.text()
-        const dom = new DOMParser().parseFromString(text, 'text/xml')
-        geoJson = parseKmlDom(dom)
-        break
-      }
-      case 'csv': {
-        const response = await fetch(layer.content)
-        if (!response.ok) {
-          throw new Error(response.statusText)
-        }
-        const text = await response.text()
-        const parsed = Papa.parse<Record<string, string>>(text, { header: true, skipEmptyLines: true })
-        const latField = parsed.meta.fields?.find((f) => /^lat/i.test(f))
-        const lonField = parsed.meta.fields?.find((f) => /^lo?n/i.test(f))
-        if (!latField || !lonField) {
-          throw new Error(t('No latitude/longitude columns found'))
-        }
-        geoJson = {
-          type: 'FeatureCollection',
-          features: parsed.data
-            .filter((row) => row[latField] && row[lonField])
-            .map((row) => {
-              return {
-                type: 'Feature',
-                geometry: {
-                  type: 'Point',
-                  coordinates: [Number.parseFloat(row[lonField]), Number.parseFloat(row[latField])],
-                },
-                properties: row,
-              }
-            }),
-        } as GeoJSON.GeoJsonObject
-        break
-      }
-      case 'json':
-      case 'geojson': {
-        const response = await fetch(layer.content)
-        if (!response.ok) {
-          throw new Error(response.statusText)
-        }
-        const text = await response.text()
-        if (!isValidGeoJSON(text)) {
-          throw new Error(t('Invalid GeoJSON'))
-        }
-        geoJson = JSON.parse(text) as GeoJSON.GeoJsonObject
-        break
-      }
-      case 'kmz': {
-        // KMZ files are zipped KMLs — unzip in the browser then parse as KML
-        const response = await fetch(layer.content)
-        if (!response.ok) {
-          throw new Error(response.statusText)
-        }
-        const blob = await response.blob()
-        const zip = await JSZip.loadAsync(blob)
-        // By convention, doc.kml is the main KML file, but if it doesn't exist, just take the first KML file
-        const kmlFile = zip.file('doc.kml') ?? zip.file(/\.kml$/i)[0]
-        const kmlContent = await kmlFile?.async('string')
-        if (!kmlContent) {
-          throw new Error(t('No KML file found in KMZ archive'))
-        }
-        const dom = new DOMParser().parseFromString(kmlContent, 'text/xml')
-        geoJson = parseKmlDom(dom)
-        break
-      }
-      default:
-        throw new Error(`Unsupported overlay file type: ${layer.metadata.type}`)
+    const response = await fetch(layer.content)
+    if (!response.ok) {
+      throw new Error(response.statusText)
     }
-
-    if (geoJson) {
-      this.onOverlayLayerReady(L.geoJSON(geoJson as GeoJSON.GeoJsonObject), layer.description)
-    }
+    const geoJson = await parseOverlayFile(await response.blob(), layer.metadata.type)
+    this.onOverlayLayerReady(L.geoJSON(geoJson), layer.description)
   }
 
   onOverlayLayerReady(overlayLayer: L.GeoJSON, description: string) {
@@ -453,7 +356,7 @@ class FormMap extends React.Component<FormMapProps, FormMapState> {
 
       // Add popups to each layer feature (i.e. each point)
       overlayLayer.eachLayer((l) => {
-        const fprops = (l as LayerExtended).feature.properties
+        const fprops = (l as LayerExtended).feature.properties ?? {}
         const name = fprops.name || fprops.title || fprops.NAME || fprops.TITLE
         const el = document.createElement('div')
         if (name) {
