@@ -352,7 +352,7 @@ export default function EditableForm(props: EditableFormProps) {
         if (jqxhr && jqxhr.responseJSON && jqxhr.responseJSON.error) {
           err = jqxhr.responseJSON.error
         } else {
-          err = t('Unknown Enketo preview error')
+          err = t('Unknown web form preview error')
         }
         setState((currentState) => ({
           ...currentState,

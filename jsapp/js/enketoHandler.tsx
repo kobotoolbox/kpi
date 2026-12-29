@@ -77,7 +77,7 @@ class EnketoHandler {
           } else {
             const errorMsg = (
               <div>
-                {t('There was an error loading Enketo.')}
+                {t('There was an error loading the web form.')}
                 {enketoData?.responseJSON?.detail && (
                   <div>
                     <br />
