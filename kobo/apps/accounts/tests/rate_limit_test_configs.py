@@ -220,7 +220,7 @@ class Oauth2TestConfig(RestEndpointMixin, BaseRateLimitedTestConfig):
         )
 
 
-# Allauth flows (login, reauthentication)
+# Login flows
 class HeadlessLoginTestConfig(HeadlessLoginMixin, BaseRateLimitedTestConfig):
     simple_configs = RateLimitedTestSimpleConfigs(
         requires_cleanup=True, has_other_data=False
@@ -230,7 +230,7 @@ class HeadlessLoginTestConfig(HeadlessLoginMixin, BaseRateLimitedTestConfig):
         self.assert_failure(response, 'username_password_mismatch')
 
     def request_with_rate_limited_credential(
-        self, client, username, ip, valid_creds=True, bad_data=False
+        self, client, username, ip, valid_creds=True, **kwargs
     ) -> Response:
         password = PASSWORD if valid_creds else f'{PASSWORD}bad'
         return self.login_with_password(client, username, ip, password)
