@@ -48,6 +48,8 @@ import type { LogoutResponse } from '../../models/logoutResponse'
 
 import type { MeEmailsListParams } from '../../models/meEmailsListParams'
 
+import type { MeListResponse } from '../../models/meListResponse'
+
 import type { MeSocialAccountsListParams } from '../../models/meSocialAccountsListParams'
 
 import type { MemberListResponse } from '../../models/memberListResponse'
@@ -97,6 +99,8 @@ import type { PaginatedProjectViewUserResponseList } from '../../models/paginate
 import type { PaginatedSocialAccountList } from '../../models/paginatedSocialAccountList'
 
 import type { PaginatedUserListResponseList } from '../../models/paginatedUserListResponseList'
+
+import type { PatchedCurrentUser } from '../../models/patchedCurrentUser'
 
 import type { PatchedInvitePatchPayload } from '../../models/patchedInvitePatchPayload'
 
@@ -4421,6 +4425,275 @@ export const useLogoutCreate = <TError = unknown, TContext = unknown>(options?: 
   request?: SecondParameter<typeof fetchWithAuth>
 }): UseMutationResult<Awaited<ReturnType<typeof logoutCreate>>, TError, void, TContext> => {
   return useMutation(getLogoutCreateMutationOptions(options))
+}
+export type meRetrieveResponse200 = {
+  data: MeListResponse
+  status: 200
+}
+
+export type meRetrieveResponse401 = {
+  data: ErrorDetail
+  status: 401
+}
+
+export type meRetrieveResponseSuccess = meRetrieveResponse200 & {
+  headers: Headers
+}
+export type meRetrieveResponseError = meRetrieveResponse401 & {
+  headers: Headers
+}
+
+export type meRetrieveResponse = meRetrieveResponseSuccess | meRetrieveResponseError
+
+export const getMeRetrieveUrl = () => {
+  return `/me/`
+}
+
+/**
+ * ## Retrieve current user profile
+ */
+export const meRetrieve = async (options?: Parameters<typeof fetchWithAuth>[1]): Promise<meRetrieveResponse> => {
+  return fetchWithAuth<meRetrieveResponse>(getMeRetrieveUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getMeRetrieveQueryKey = () => {
+  return ['me'] as const
+}
+
+export const getMeRetrieveQueryOptions = <
+  TData = Awaited<ReturnType<typeof meRetrieve>>,
+  TError = ErrorDetail,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof meRetrieve>>, TError, TData>
+  request?: SecondParameter<typeof fetchWithAuth>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getMeRetrieveQueryKey()
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof meRetrieve>>> = ({ signal }) =>
+    meRetrieve({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof meRetrieve>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey }
+}
+
+export type MeRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof meRetrieve>>>
+export type MeRetrieveQueryError = ErrorDetail
+
+export function useMeRetrieve<TData = Awaited<ReturnType<typeof meRetrieve>>, TError = ErrorDetail>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof meRetrieve>>, TError, TData>
+  request?: SecondParameter<typeof fetchWithAuth>
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getMeRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export type mePartialUpdateResponse200 = {
+  data: MeListResponse
+  status: 200
+}
+
+export type mePartialUpdateResponse400 = {
+  data: ErrorValidation
+  status: 400
+}
+
+export type mePartialUpdateResponse401 = {
+  data: ErrorDetail
+  status: 401
+}
+
+export type mePartialUpdateResponseSuccess = mePartialUpdateResponse200 & {
+  headers: Headers
+}
+export type mePartialUpdateResponseError = (mePartialUpdateResponse400 | mePartialUpdateResponse401) & {
+  headers: Headers
+}
+
+export type mePartialUpdateResponse = mePartialUpdateResponseSuccess | mePartialUpdateResponseError
+
+export const getMePartialUpdateUrl = () => {
+  return `/me/`
+}
+
+/**
+ * ## Update current user infos
+ */
+export const mePartialUpdate = async (
+  patchedCurrentUser?: NonReadonly<PatchedCurrentUser>,
+  options?: Parameters<typeof fetchWithAuth>[1],
+): Promise<mePartialUpdateResponse> => {
+  const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {}
+    if (h instanceof Headers) return Object.fromEntries(h.entries())
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      )
+    }
+    const headers: Record<string, string | readonly string[]> = {}
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value
+    }
+    return headers
+  }
+  return fetchWithAuth<mePartialUpdateResponse>(getMePartialUpdateUrl(), {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(patchedCurrentUser),
+  })
+}
+
+export const getMePartialUpdateMutationKey = () => ['mePartialUpdate'] as const
+
+export const getMePartialUpdateMutationOptions = <
+  TError = ErrorValidation | ErrorDetail,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof mePartialUpdate>>,
+    TError,
+    MePartialUpdateMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof fetchWithAuth>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof mePartialUpdate>>,
+  TError,
+  MePartialUpdateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getMePartialUpdateMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof mePartialUpdate>>, MePartialUpdateMutationVariables> = (
+    props,
+  ) => {
+    const { data } = props ?? {}
+
+    return mePartialUpdate(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type MePartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof mePartialUpdate>>>
+export type MePartialUpdateMutationBody = NonReadonly<PatchedCurrentUser> | undefined
+export type MePartialUpdateMutationError = ErrorValidation | ErrorDetail
+export type MePartialUpdateMutationVariables = { data?: NonReadonly<PatchedCurrentUser> }
+
+export const useMePartialUpdate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof mePartialUpdate>>,
+    TError,
+    MePartialUpdateMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof fetchWithAuth>
+}): UseMutationResult<
+  Awaited<ReturnType<typeof mePartialUpdate>>,
+  TError,
+  MePartialUpdateMutationVariables,
+  TContext
+> => {
+  return useMutation(getMePartialUpdateMutationOptions(options))
+}
+export type meDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type meDestroyResponse400 = {
+  data: ErrorValidation
+  status: 400
+}
+
+export type meDestroyResponse401 = {
+  data: ErrorDetail
+  status: 401
+}
+
+export type meDestroyResponse403 = {
+  data: ErrorDetail
+  status: 403
+}
+
+export type meDestroyResponseSuccess = meDestroyResponse204 & {
+  headers: Headers
+}
+export type meDestroyResponseError = (meDestroyResponse400 | meDestroyResponse401 | meDestroyResponse403) & {
+  headers: Headers
+}
+
+export type meDestroyResponse = meDestroyResponseSuccess | meDestroyResponseError
+
+export const getMeDestroyUrl = () => {
+  return `/me/`
+}
+
+/**
+ * ## Delete current user
+ *
+ * > Payload Example:
+ * >
+ * >       {
+ * >           "confirm": "user__extra_details__uid",
+ * >       }
+ *
+ *
+ * ### !! Due to current DRF-Spectacular limitations with AOS 3.1, DELETE operations do not display request or response bodies in this documentation (as payloads are not typically recommended for DELETE). This means direct testing is unavailable. However, example payloads and responses are provided for reference, and HTTP codes/error messages are accurate.  !!
+ */
+export const meDestroy = async (options?: Parameters<typeof fetchWithAuth>[1]): Promise<meDestroyResponse> => {
+  return fetchWithAuth<meDestroyResponse>(getMeDestroyUrl(), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getMeDestroyMutationKey = () => ['meDestroy'] as const
+
+export const getMeDestroyMutationOptions = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof meDestroy>>, TError, void, TContext>
+  request?: SecondParameter<typeof fetchWithAuth>
+}): UseMutationOptions<Awaited<ReturnType<typeof meDestroy>>, TError, void, TContext> => {
+  const mutationKey = getMeDestroyMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof meDestroy>>, void> = () => {
+    return meDestroy(requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type MeDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof meDestroy>>>
+
+export type MeDestroyMutationError = ErrorValidation | ErrorDetail
+
+export const useMeDestroy = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof meDestroy>>, TError, void, TContext>
+  request?: SecondParameter<typeof fetchWithAuth>
+}): UseMutationResult<Awaited<ReturnType<typeof meDestroy>>, TError, void, TContext> => {
+  return useMutation(getMeDestroyMutationOptions(options))
 }
 export type meAssetSettingsRetrieveResponse200 = {
   data: UserAssetSettings

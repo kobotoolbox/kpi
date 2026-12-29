@@ -13410,7 +13410,7 @@ paths:
       description: |
         ## Retrieve current user profile
       tags:
-      - User / team / organfrom kpi.utils.schema_extensions.responseization / usage
+      - User / team / organization / usage
       security:
       - BasicAuth: []
       - TokenAuth: []
@@ -13437,7 +13437,7 @@ paths:
       description: |
         ## Update current user infos
       tags:
-      - User / team / organfrom kpi.utils.schema_extensions.responseization / usage
+      - User / team / organization / usage
       requestBody:
         content:
           application/json:
@@ -13496,7 +13496,7 @@ paths:
 
         ### !! Due to current DRF-Spectacular limitations with AOS 3.1, DELETE operations do not display request or response bodies in this documentation (as payloads are not typically recommended for DELETE). This means direct testing is unavailable. However, example payloads and responses are provided for reference, and HTTP codes/error messages are accurate.  !!
       tags:
-      - User / team / organfrom kpi.utils.schema_extensions.responseization / usage
+      - User / team / organization / usage
       security:
       - BasicAuth: []
       - TokenAuth: []

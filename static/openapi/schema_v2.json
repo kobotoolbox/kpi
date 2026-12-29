@@ -18245,7 +18245,7 @@
                 "operationId": "me_retrieve",
                 "description": "## Retrieve current user profile\n",
                 "tags": [
-                    "User / team / organfrom kpi.utils.schema_extensions.responseization / usage"
+                    "User / team / organization / usage"
                 ],
                 "security": [
                     {
@@ -18290,7 +18290,7 @@
                 "operationId": "me_partial_update",
                 "description": "## Update current user infos\n",
                 "tags": [
-                    "User / team / organfrom kpi.utils.schema_extensions.responseization / usage"
+                    "User / team / organization / usage"
                 ],
                 "requestBody": {
                     "content": {
@@ -18374,7 +18374,7 @@
                 "operationId": "me_destroy",
                 "description": "## Delete current user\n\n> Payload Example:\n>\n>       {\n>           \"confirm\": \"user__extra_details__uid\",\n>       }\n\n\n### !! Due to current DRF-Spectacular limitations with AOS 3.1, DELETE operations do not display request or response bodies in this documentation (as payloads are not typically recommended for DELETE). This means direct testing is unavailable. However, example payloads and responses are provided for reference, and HTTP codes/error messages are accurate.  !!\n",
                 "tags": [
-                    "User / team / organfrom kpi.utils.schema_extensions.responseization / usage"
+                    "User / team / organization / usage"
                 ],
                 "security": [
                     {
