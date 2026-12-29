@@ -1761,7 +1761,7 @@
                                             {
                                                 "message": "Too many failed login attempts. Try again later.",
                                                 "code": "too_many_login_attempts",
-                                                "param": "__all__"
+                                                "param": "code"
                                             }
                                         ]
                                     }

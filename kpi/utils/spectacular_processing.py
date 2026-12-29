@@ -79,6 +79,38 @@ class V2APISchemaGenerator(SchemaGenerator):
     endpoint_inspector_cls = V2APIEndpointEnumerator
 
 
+def create_allauth_rate_limited_response_example(field, components) -> dict:
+    # allauth reports rate-limiting errors as serializer errors and returns a 400
+    # with the basic response dict for invalid forms
+    # we keep the dict but just update the status code
+    example = {
+        'value': {
+            'status': 429,
+            'errors': [
+                {
+                    'message': get_adapter().error_messages[
+                        ALLAUTH_RATE_LIMIT_ERROR_CODE
+                    ],
+                    'code': ALLAUTH_RATE_LIMIT_ERROR_CODE,
+                    'param': field,
+                }
+            ],
+        }
+    }
+    # take the schema from "Error" response component, but replace the example
+    error_json_content = {
+        **components['responses']['Error']['content']['application/json'],
+        'example': example,
+    }
+
+    # Copy the normal 429 response to get the correct status and description,
+    # then replace the content
+    return {
+        **components['responses']['TooManyRequests'],
+        'content': {'application/json': error_json_content},
+    }
+
+
 def merge_allauth_headless_schema(result, generator, request, public):
     """
     Spectacular postprocessing hook to automatically add the `django-allauth` headless
@@ -97,39 +129,20 @@ def merge_allauth_headless_schema(result, generator, request, public):
 
     allauth_paths = allauth_schema.get('paths', {})
     allauth_components = allauth_schema.get('components', {})
-    rate_limited_response_example = {
-        'value': {
-            'status': 429,
-            'errors': [
-                {
-                    'message': get_adapter().error_messages[
-                        ALLAUTH_RATE_LIMIT_ERROR_CODE
-                    ],
-                    'code': ALLAUTH_RATE_LIMIT_ERROR_CODE,
-                    'param': '__all__',
-                }
-            ],
-        }
-    }
-
-    error_json_content = {
-        **allauth_components['responses']['Error']['content']['application/json'],
-        'example': rate_limited_response_example,
-    }
-    rate_limit_response = {
-        **allauth_components['responses']['TooManyRequests'],
-        'content': {'application/json': error_json_content},
-    }
 
     for path, path_spec in allauth_paths.items():
         # Orval names the frontend's hooks after these IDs, e.g.
         # `api_v2_allauth_browser_v1_auth_login_post`
         operation_id_prefix = path.strip('/').replace('/', '_').replace('-', '_')
         for method, operation in path_spec.items():
-            if operation['summary'] in ['Login', 'Two-factor authentication']:
+            summary = operation['summary']
+            if summary in ['Login', 'Two-factor authentication']:
+                field = '__all__' if summary == 'Login' else 'code'
                 operation.setdefault('responses', {}).update(
                     {
-                        '429': rate_limit_response,
+                        '429': create_allauth_rate_limited_response_example(
+                            field, allauth_components
+                        ),
                     }
                 )
 
