@@ -123,7 +123,10 @@ def get_login_failed_retry_after():
 
 @contextmanager
 def rate_limit_login_failed(request, username):
-    cache_key = get_adapter()._get_login_attempts_cache_key(request, username=username)
+    username = username.lower().strip()
+    # TODO: make sure ':' is not allowed in usernames
+    username_and_ip = f'{username}:{get_adapter().get_client_ip(request)}'
+    cache_key = get_adapter()._get_login_attempts_cache_key(request, username=username_and_ip)
     login_failed_history_manager = ratelimit.consume(
         request=request,
         app='allauth.account',

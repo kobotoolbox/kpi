@@ -1,4 +1,5 @@
 import dataclasses
+from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import requests
@@ -21,7 +22,7 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.exceptions import MultipleObjectsReturned
 from django.db import transaction
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, HttpRequest
 from django.shortcuts import resolve_url
 from django.urls import get_script_prefix
 from django.utils import timezone
@@ -168,6 +169,14 @@ class AccountAdapter(DefaultAccountAdapter):
         if not social_account:
             return default_url
         return self._get_rp_initiated_logout_url(request, social_account) or default_url
+
+    def _get_login_attempts_cache_key(
+        self, request: HttpRequest, **credentials: Any
+    ) -> str:
+        if username := credentials.get('username'):
+            ip = self.get_client_ip(request)
+            credentials['username'] = f'{username}:{ip}'
+        return super()._get_login_attempts_cache_key(request, **credentials)
 
     def _resolve_active_social_account(self, request):
         """
