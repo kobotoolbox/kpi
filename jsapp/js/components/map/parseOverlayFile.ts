@@ -1,6 +1,7 @@
 import { check } from '@placemarkio/check-geojson'
 import { kml as toGeoJsonKml } from '@tmcw/togeojson'
 import JSZip from 'jszip'
+import L from 'leaflet'
 import Papa from 'papaparse'
 
 export function getOverlayFileType(fileName: string): string | undefined {
@@ -49,6 +50,10 @@ function parseKml(text: string): GeoJSON.GeoJsonObject {
   if (!result.features.length) {
     throw new Error(t('KML contained no features'))
   }
+  // toGeoJson gives a placemark with unreadable coordinates a null geometry
+  if (!result.features.some((feature) => feature.geometry)) {
+    throw new Error(t('No valid coordinates found'))
+  }
   return result as GeoJSON.GeoJsonObject
 }
 
@@ -80,5 +85,10 @@ function parseGeoJson(text: string): GeoJSON.GeoJsonObject {
     console.error(err)
     throw new Error(t('Invalid GeoJSON'))
   }
-  return JSON.parse(text) as GeoJSON.GeoJsonObject
+  const geoJson = JSON.parse(text) as GeoJSON.GeoJsonObject
+  // Valid GeoJSON can still have nothing to draw, which leaves the layer without bounds
+  if (!L.geoJSON(geoJson).getBounds().isValid()) {
+    throw new Error(t('No valid coordinates found'))
+  }
+  return geoJson
 }

@@ -39,4 +39,37 @@ describe('parseOverlayFile', () => {
       chai.expect(message).to.equal('No valid coordinates found')
     })
   }
+
+  it('should reject a KML with only invalid coordinates', async () => {
+    const kml = '<kml><Placemark><Point><coordinates>abc,def</coordinates></Point></Placemark></kml>'
+    let message = ''
+    try {
+      await parseOverlayFile(blob(kml), 'kml')
+    } catch (err) {
+      message = (err as Error).message
+    }
+    chai.expect(message).to.equal('No valid coordinates found')
+  })
+
+  for (const [description, geoJson] of [
+    ['no features', '{"type":"FeatureCollection","features":[]}'],
+    ['only a null geometry', '{"type":"Feature","properties":{},"geometry":null}'],
+    ['a polygon without coordinates', '{"type":"Polygon","coordinates":[]}'],
+  ]) {
+    it(`should reject a GeoJSON with ${description}`, async () => {
+      let message = ''
+      try {
+        await parseOverlayFile(blob(geoJson), 'geojson')
+      } catch (err) {
+        message = (err as Error).message
+      }
+      chai.expect(message).to.equal('No valid coordinates found')
+    })
+  }
+
+  it('should accept a GeoJSON with something to draw', async () => {
+    const geoJson = '{"type":"Point","coordinates":[1,2]}'
+    const result = await parseOverlayFile(blob(geoJson), 'geojson')
+    chai.expect(result.type).to.equal('Point')
+  })
 })
