@@ -25,7 +25,7 @@ interface AttachmentActionsDropdownProps {
    */
   onDeleted?: () => void
   /**
-   * Also offer an entry (e.g. "Translate & analyze") that opens Processing for this
+   * Also offer an entry (e.g. "Process text") that opens Processing for this
    * response's question, when NLP processing supports its type.
    * Off by default.
    */
