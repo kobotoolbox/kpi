@@ -36,6 +36,7 @@ module.exports = {
         },
         query: {
           shouldSplitQueryKey: true,
+          version: 5
         },
         tags: {
           'Authentication (Allauth Headless)': {

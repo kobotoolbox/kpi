@@ -11,9 +11,14 @@
  */
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
+  QueryClient,
   QueryFunction,
   QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
@@ -237,21 +242,24 @@ export type AllauthBrowserV1AuthLoginPostMutationVariables = { data: LoginBody }
 export const useAllauthBrowserV1AuthLoginPost = <
   TError = ErrorResponse | AuthenticationResponse | ConflictResponse | AllauthBrowserV1AuthLoginPost429,
   TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1AuthLoginPost>>,
-    TError,
-    AllauthBrowserV1AuthLoginPostMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseMutationResult<
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1AuthLoginPost>>,
+      TError,
+      AllauthBrowserV1AuthLoginPostMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof allauthBrowserV1AuthLoginPost>>,
   TError,
   AllauthBrowserV1AuthLoginPostMutationVariables,
   TContext
 > => {
-  return useMutation(getAllauthBrowserV1AuthLoginPostMutationOptions(options))
+  return useMutation(getAllauthBrowserV1AuthLoginPostMutationOptions(options), queryClient)
 }
 export type allauthBrowserV1AuthSignupPostResponse200 = {
   data: AuthenticatedByPasswordResponse
@@ -386,21 +394,24 @@ export type AllauthBrowserV1AuthSignupPostMutationVariables = { data: SignupBody
 export const useAllauthBrowserV1AuthSignupPost = <
   TError = ErrorResponse | AuthenticationResponse | ForbiddenResponse | ConflictResponse,
   TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1AuthSignupPost>>,
-    TError,
-    AllauthBrowserV1AuthSignupPostMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseMutationResult<
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1AuthSignupPost>>,
+      TError,
+      AllauthBrowserV1AuthSignupPostMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof allauthBrowserV1AuthSignupPost>>,
   TError,
   AllauthBrowserV1AuthSignupPostMutationVariables,
   TContext
 > => {
-  return useMutation(getAllauthBrowserV1AuthSignupPostMutationOptions(options))
+  return useMutation(getAllauthBrowserV1AuthSignupPostMutationOptions(options), queryClient)
 }
 export type allauthBrowserV1AuthEmailVerifyGetResponse200 = {
   data: EmailVerificationInfoResponse
@@ -457,7 +468,7 @@ export const getAllauthBrowserV1AuthEmailVerifyGetQueryOptions = <
   TData = Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>,
   TError = ErrorResponse | ConflictResponse,
 >(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>, TError, TData>
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>, TError, TData>>
   request?: SecondParameter<typeof fetchAllauth>
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {}
@@ -471,7 +482,7 @@ export const getAllauthBrowserV1AuthEmailVerifyGetQueryOptions = <
     Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type AllauthBrowserV1AuthEmailVerifyGetQueryResult = NonNullable<
@@ -479,6 +490,52 @@ export type AllauthBrowserV1AuthEmailVerifyGetQueryResult = NonNullable<
 >
 export type AllauthBrowserV1AuthEmailVerifyGetQueryError = ErrorResponse | ConflictResponse
 
+export function useAllauthBrowserV1AuthEmailVerifyGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>,
+  TError = ErrorResponse | ConflictResponse,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AuthEmailVerifyGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>,
+  TError = ErrorResponse | ConflictResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AuthEmailVerifyGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>,
+  TError = ErrorResponse | ConflictResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>, TError, TData>>
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Get email verification information
  */
@@ -486,13 +543,18 @@ export type AllauthBrowserV1AuthEmailVerifyGetQueryError = ErrorResponse | Confl
 export function useAllauthBrowserV1AuthEmailVerifyGet<
   TData = Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>,
   TError = ErrorResponse | ConflictResponse,
->(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>, TError, TData>
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyGet>>, TError, TData>>
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAllauthBrowserV1AuthEmailVerifyGetQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -629,21 +691,24 @@ export type AllauthBrowserV1AuthEmailVerifyPostMutationVariables = { data?: Veri
 export const useAllauthBrowserV1AuthEmailVerifyPost = <
   TError = ErrorResponse | UnauthenticatedResponse | ConflictResponse,
   TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyPost>>,
-    TError,
-    AllauthBrowserV1AuthEmailVerifyPostMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseMutationResult<
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyPost>>,
+      TError,
+      AllauthBrowserV1AuthEmailVerifyPostMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof allauthBrowserV1AuthEmailVerifyPost>>,
   TError,
   AllauthBrowserV1AuthEmailVerifyPostMutationVariables,
   TContext
 > => {
-  return useMutation(getAllauthBrowserV1AuthEmailVerifyPostMutationOptions(options))
+  return useMutation(getAllauthBrowserV1AuthEmailVerifyPostMutationOptions(options), queryClient)
 }
 export type allauthBrowserV1AuthReauthenticatePostResponse200 = {
   data: AuthenticatedByPasswordResponse
@@ -755,21 +820,24 @@ export type AllauthBrowserV1AuthReauthenticatePostMutationVariables = { data: Re
 /**
  * @summary Reauthenticate
  */
-export const useAllauthBrowserV1AuthReauthenticatePost = <TError = ErrorResponse, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticatePost>>,
-    TError,
-    AllauthBrowserV1AuthReauthenticatePostMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseMutationResult<
+export const useAllauthBrowserV1AuthReauthenticatePost = <TError = ErrorResponse, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticatePost>>,
+      TError,
+      AllauthBrowserV1AuthReauthenticatePostMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticatePost>>,
   TError,
   AllauthBrowserV1AuthReauthenticatePostMutationVariables,
   TContext
 > => {
-  return useMutation(getAllauthBrowserV1AuthReauthenticatePostMutationOptions(options))
+  return useMutation(getAllauthBrowserV1AuthReauthenticatePostMutationOptions(options), queryClient)
 }
 export type allauthBrowserV1AuthPasswordRequestPostResponse200 = {
   data: StatusOKResponse
@@ -900,21 +968,24 @@ export type AllauthBrowserV1AuthPasswordRequestPostMutationVariables = { data: R
 export const useAllauthBrowserV1AuthPasswordRequestPost = <
   TError = ErrorResponse | AuthenticationResponse,
   TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordRequestPost>>,
-    TError,
-    AllauthBrowserV1AuthPasswordRequestPostMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseMutationResult<
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordRequestPost>>,
+      TError,
+      AllauthBrowserV1AuthPasswordRequestPostMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordRequestPost>>,
   TError,
   AllauthBrowserV1AuthPasswordRequestPostMutationVariables,
   TContext
 > => {
-  return useMutation(getAllauthBrowserV1AuthPasswordRequestPostMutationOptions(options))
+  return useMutation(getAllauthBrowserV1AuthPasswordRequestPostMutationOptions(options), queryClient)
 }
 export type allauthBrowserV1AuthPasswordResetGetResponse200 = {
   data: PasswordResetInfoResponse
@@ -975,7 +1046,7 @@ export const getAllauthBrowserV1AuthPasswordResetGetQueryOptions = <
   TData = Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>,
   TError = ErrorResponse | ConflictResponse,
 >(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>, TError, TData>
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>, TError, TData>>
   request?: SecondParameter<typeof fetchAllauth>
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {}
@@ -989,7 +1060,7 @@ export const getAllauthBrowserV1AuthPasswordResetGetQueryOptions = <
     Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type AllauthBrowserV1AuthPasswordResetGetQueryResult = NonNullable<
@@ -997,6 +1068,52 @@ export type AllauthBrowserV1AuthPasswordResetGetQueryResult = NonNullable<
 >
 export type AllauthBrowserV1AuthPasswordResetGetQueryError = ErrorResponse | ConflictResponse
 
+export function useAllauthBrowserV1AuthPasswordResetGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>,
+  TError = ErrorResponse | ConflictResponse,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AuthPasswordResetGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>,
+  TError = ErrorResponse | ConflictResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AuthPasswordResetGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>,
+  TError = ErrorResponse | ConflictResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>, TError, TData>>
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Get password reset information
  */
@@ -1004,13 +1121,18 @@ export type AllauthBrowserV1AuthPasswordResetGetQueryError = ErrorResponse | Con
 export function useAllauthBrowserV1AuthPasswordResetGet<
   TData = Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>,
   TError = ErrorResponse | ConflictResponse,
->(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>, TError, TData>
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetGet>>, TError, TData>>
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAllauthBrowserV1AuthPasswordResetGetQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1144,21 +1266,24 @@ export type AllauthBrowserV1AuthPasswordResetPostMutationVariables = { data?: Re
 export const useAllauthBrowserV1AuthPasswordResetPost = <
   TError = ErrorResponse | AuthenticationResponse | ConflictResponse,
   TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetPost>>,
-    TError,
-    AllauthBrowserV1AuthPasswordResetPostMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseMutationResult<
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetPost>>,
+      TError,
+      AllauthBrowserV1AuthPasswordResetPostMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof allauthBrowserV1AuthPasswordResetPost>>,
   TError,
   AllauthBrowserV1AuthPasswordResetPostMutationVariables,
   TContext
 > => {
-  return useMutation(getAllauthBrowserV1AuthPasswordResetPostMutationOptions(options))
+  return useMutation(getAllauthBrowserV1AuthPasswordResetPostMutationOptions(options), queryClient)
 }
 export type allauthBrowserV1AuthProviderRedirectPostResponse302 = {
   data: void
@@ -1265,21 +1390,24 @@ export type AllauthBrowserV1AuthProviderRedirectPostMutationVariables = { data: 
 /**
  * @summary Provider redirect
  */
-export const useAllauthBrowserV1AuthProviderRedirectPost = <TError = void, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1AuthProviderRedirectPost>>,
-    TError,
-    AllauthBrowserV1AuthProviderRedirectPostMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseMutationResult<
+export const useAllauthBrowserV1AuthProviderRedirectPost = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1AuthProviderRedirectPost>>,
+      TError,
+      AllauthBrowserV1AuthProviderRedirectPostMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof allauthBrowserV1AuthProviderRedirectPost>>,
   TError,
   AllauthBrowserV1AuthProviderRedirectPostMutationVariables,
   TContext
 > => {
-  return useMutation(getAllauthBrowserV1AuthProviderRedirectPostMutationOptions(options))
+  return useMutation(getAllauthBrowserV1AuthProviderRedirectPostMutationOptions(options), queryClient)
 }
 export type allauthBrowserV1AuthProviderSignupGetResponse200 = {
   data: ProviderSignupResponse
@@ -1332,7 +1460,7 @@ export const getAllauthBrowserV1AuthProviderSignupGetQueryOptions = <
   TData = Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>,
   TError = ConflictResponse,
 >(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>, TError, TData>
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>, TError, TData>>
   request?: SecondParameter<typeof fetchAllauth>
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {}
@@ -1346,7 +1474,7 @@ export const getAllauthBrowserV1AuthProviderSignupGetQueryOptions = <
     Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type AllauthBrowserV1AuthProviderSignupGetQueryResult = NonNullable<
@@ -1354,6 +1482,52 @@ export type AllauthBrowserV1AuthProviderSignupGetQueryResult = NonNullable<
 >
 export type AllauthBrowserV1AuthProviderSignupGetQueryError = ConflictResponse
 
+export function useAllauthBrowserV1AuthProviderSignupGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>,
+  TError = ConflictResponse,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AuthProviderSignupGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>,
+  TError = ConflictResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AuthProviderSignupGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>,
+  TError = ConflictResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>, TError, TData>>
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Provider signup information
  */
@@ -1361,13 +1535,18 @@ export type AllauthBrowserV1AuthProviderSignupGetQueryError = ConflictResponse
 export function useAllauthBrowserV1AuthProviderSignupGet<
   TData = Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>,
   TError = ConflictResponse,
->(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>, TError, TData>
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupGet>>, TError, TData>>
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAllauthBrowserV1AuthProviderSignupGetQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1507,21 +1686,24 @@ export type AllauthBrowserV1AuthProviderSignupPostMutationVariables = { data: Pr
 export const useAllauthBrowserV1AuthProviderSignupPost = <
   TError = ErrorResponse | AuthenticationResponse | ForbiddenResponse | ConflictResponse,
   TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupPost>>,
-    TError,
-    AllauthBrowserV1AuthProviderSignupPostMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseMutationResult<
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupPost>>,
+      TError,
+      AllauthBrowserV1AuthProviderSignupPostMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof allauthBrowserV1AuthProviderSignupPost>>,
   TError,
   AllauthBrowserV1AuthProviderSignupPostMutationVariables,
   TContext
 > => {
-  return useMutation(getAllauthBrowserV1AuthProviderSignupPostMutationOptions(options))
+  return useMutation(getAllauthBrowserV1AuthProviderSignupPostMutationOptions(options), queryClient)
 }
 export type allauthBrowserV1Auth2faAuthenticatePostResponse200 = {
   data: AuthenticatedByPasswordAnd2FAResponse
@@ -1653,21 +1835,24 @@ export type AllauthBrowserV1Auth2faAuthenticatePostMutationVariables = { data: M
 export const useAllauthBrowserV1Auth2faAuthenticatePost = <
   TError = ErrorResponse | AuthenticationResponse | AllauthBrowserV1Auth2faAuthenticatePost429,
   TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1Auth2faAuthenticatePost>>,
-    TError,
-    AllauthBrowserV1Auth2faAuthenticatePostMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseMutationResult<
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1Auth2faAuthenticatePost>>,
+      TError,
+      AllauthBrowserV1Auth2faAuthenticatePostMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof allauthBrowserV1Auth2faAuthenticatePost>>,
   TError,
   AllauthBrowserV1Auth2faAuthenticatePostMutationVariables,
   TContext
 > => {
-  return useMutation(getAllauthBrowserV1Auth2faAuthenticatePostMutationOptions(options))
+  return useMutation(getAllauthBrowserV1Auth2faAuthenticatePostMutationOptions(options), queryClient)
 }
 export type allauthBrowserV1Auth2faReauthenticatePostResponse200 = {
   data: AuthenticatedByPasswordAnd2FAResponse
@@ -1784,21 +1969,24 @@ export type AllauthBrowserV1Auth2faReauthenticatePostMutationVariables = { data:
 /**
  * @summary Reauthenticate using 2FA
  */
-export const useAllauthBrowserV1Auth2faReauthenticatePost = <TError = ErrorResponse, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1Auth2faReauthenticatePost>>,
-    TError,
-    AllauthBrowserV1Auth2faReauthenticatePostMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseMutationResult<
+export const useAllauthBrowserV1Auth2faReauthenticatePost = <TError = ErrorResponse, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1Auth2faReauthenticatePost>>,
+      TError,
+      AllauthBrowserV1Auth2faReauthenticatePostMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof allauthBrowserV1Auth2faReauthenticatePost>>,
   TError,
   AllauthBrowserV1Auth2faReauthenticatePostMutationVariables,
   TContext
 > => {
-  return useMutation(getAllauthBrowserV1Auth2faReauthenticatePostMutationOptions(options))
+  return useMutation(getAllauthBrowserV1Auth2faReauthenticatePostMutationOptions(options), queryClient)
 }
 export type allauthBrowserV1AccountProvidersGetResponse200 = {
   data: ProviderAccountsResponse
@@ -1835,7 +2023,7 @@ export const getAllauthBrowserV1AccountProvidersGetQueryOptions = <
   TData = Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>,
   TError = unknown,
 >(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>, TError, TData>
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>, TError, TData>>
   request?: SecondParameter<typeof fetchAllauth>
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {}
@@ -1849,7 +2037,7 @@ export const getAllauthBrowserV1AccountProvidersGetQueryOptions = <
     Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type AllauthBrowserV1AccountProvidersGetQueryResult = NonNullable<
@@ -1857,6 +2045,52 @@ export type AllauthBrowserV1AccountProvidersGetQueryResult = NonNullable<
 >
 export type AllauthBrowserV1AccountProvidersGetQueryError = unknown
 
+export function useAllauthBrowserV1AccountProvidersGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>,
+  TError = unknown,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AccountProvidersGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AccountProvidersGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>, TError, TData>>
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary List the connected third-party provider accounts
  */
@@ -1864,13 +2098,18 @@ export type AllauthBrowserV1AccountProvidersGetQueryError = unknown
 export function useAllauthBrowserV1AccountProvidersGet<
   TData = Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>,
   TError = unknown,
->(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>, TError, TData>
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersGet>>, TError, TData>>
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAllauthBrowserV1AccountProvidersGetQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1985,21 +2224,24 @@ export type AllauthBrowserV1AccountProvidersDeleteMutationVariables = { data?: P
  * @summary Disconnect a third-party provider account
 
  */
-export const useAllauthBrowserV1AccountProvidersDelete = <TError = ErrorResponse, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersDelete>>,
-    TError,
-    AllauthBrowserV1AccountProvidersDeleteMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseMutationResult<
+export const useAllauthBrowserV1AccountProvidersDelete = <TError = ErrorResponse, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersDelete>>,
+      TError,
+      AllauthBrowserV1AccountProvidersDeleteMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof allauthBrowserV1AccountProvidersDelete>>,
   TError,
   AllauthBrowserV1AccountProvidersDeleteMutationVariables,
   TContext
 > => {
-  return useMutation(getAllauthBrowserV1AccountProvidersDeleteMutationOptions(options))
+  return useMutation(getAllauthBrowserV1AccountProvidersDeleteMutationOptions(options), queryClient)
 }
 export type allauthBrowserV1AccountAuthenticatorsGetResponse200 = {
   data: AuthenticatorsResponse
@@ -2058,7 +2300,7 @@ export const getAllauthBrowserV1AccountAuthenticatorsGetQueryOptions = <
   TData = Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>,
   TError = AuthenticationResponse | SessionGoneResponse,
 >(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>, TError, TData>
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>, TError, TData>>
   request?: SecondParameter<typeof fetchAllauth>
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {}
@@ -2072,7 +2314,7 @@ export const getAllauthBrowserV1AccountAuthenticatorsGetQueryOptions = <
     Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type AllauthBrowserV1AccountAuthenticatorsGetQueryResult = NonNullable<
@@ -2080,6 +2322,58 @@ export type AllauthBrowserV1AccountAuthenticatorsGetQueryResult = NonNullable<
 >
 export type AllauthBrowserV1AccountAuthenticatorsGetQueryError = AuthenticationResponse | SessionGoneResponse
 
+export function useAllauthBrowserV1AccountAuthenticatorsGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>,
+  TError = AuthenticationResponse | SessionGoneResponse,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AccountAuthenticatorsGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>,
+  TError = AuthenticationResponse | SessionGoneResponse,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AccountAuthenticatorsGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>,
+  TError = AuthenticationResponse | SessionGoneResponse,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>, TError, TData>
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary List authenticators
  */
@@ -2087,13 +2381,20 @@ export type AllauthBrowserV1AccountAuthenticatorsGetQueryError = AuthenticationR
 export function useAllauthBrowserV1AccountAuthenticatorsGet<
   TData = Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>,
   TError = AuthenticationResponse | SessionGoneResponse,
->(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>, TError, TData>
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsGet>>, TError, TData>
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAllauthBrowserV1AccountAuthenticatorsGetQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -2156,7 +2457,9 @@ export const getAllauthBrowserV1AccountAuthenticatorsTotpGetQueryOptions = <
   TData = Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>,
   TError = TOTPAuthenticatorNotFoundResponse | AddAuthenticatorConflictResponse,
 >(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>, TError, TData>
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>, TError, TData>
+  >
   request?: SecondParameter<typeof fetchAllauth>
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {}
@@ -2171,7 +2474,7 @@ export const getAllauthBrowserV1AccountAuthenticatorsTotpGetQueryOptions = <
     Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type AllauthBrowserV1AccountAuthenticatorsTotpGetQueryResult = NonNullable<
@@ -2181,6 +2484,58 @@ export type AllauthBrowserV1AccountAuthenticatorsTotpGetQueryError =
   | TOTPAuthenticatorNotFoundResponse
   | AddAuthenticatorConflictResponse
 
+export function useAllauthBrowserV1AccountAuthenticatorsTotpGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>,
+  TError = TOTPAuthenticatorNotFoundResponse | AddAuthenticatorConflictResponse,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AccountAuthenticatorsTotpGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>,
+  TError = TOTPAuthenticatorNotFoundResponse | AddAuthenticatorConflictResponse,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AccountAuthenticatorsTotpGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>,
+  TError = TOTPAuthenticatorNotFoundResponse | AddAuthenticatorConflictResponse,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>, TError, TData>
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary TOTP authenticator status
  */
@@ -2188,13 +2543,20 @@ export type AllauthBrowserV1AccountAuthenticatorsTotpGetQueryError =
 export function useAllauthBrowserV1AccountAuthenticatorsTotpGet<
   TData = Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>,
   TError = TOTPAuthenticatorNotFoundResponse | AddAuthenticatorConflictResponse,
->(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>, TError, TData>
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpGet>>, TError, TData>
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAllauthBrowserV1AccountAuthenticatorsTotpGetQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -2329,21 +2691,24 @@ export type AllauthBrowserV1AccountAuthenticatorsTotpPostMutationVariables = { d
 export const useAllauthBrowserV1AccountAuthenticatorsTotpPost = <
   TError = ErrorResponse | ReauthenticationRequiredResponse | AddAuthenticatorConflictResponse,
   TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpPost>>,
-    TError,
-    AllauthBrowserV1AccountAuthenticatorsTotpPostMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseMutationResult<
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpPost>>,
+      TError,
+      AllauthBrowserV1AccountAuthenticatorsTotpPostMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpPost>>,
   TError,
   AllauthBrowserV1AccountAuthenticatorsTotpPostMutationVariables,
   TContext
 > => {
-  return useMutation(getAllauthBrowserV1AccountAuthenticatorsTotpPostMutationOptions(options))
+  return useMutation(getAllauthBrowserV1AccountAuthenticatorsTotpPostMutationOptions(options), queryClient)
 }
 export type allauthBrowserV1AccountAuthenticatorsTotpDeleteResponse200 = {
   data: StatusOKResponse
@@ -2438,21 +2803,24 @@ export type AllauthBrowserV1AccountAuthenticatorsTotpDeleteMutationError = Reaut
 export const useAllauthBrowserV1AccountAuthenticatorsTotpDelete = <
   TError = ReauthenticationRequiredResponse,
   TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpDelete>>,
-    TError,
-    void,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseMutationResult<
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpDelete>>,
+      TError,
+      void,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsTotpDelete>>,
   TError,
   void,
   TContext
 > => {
-  return useMutation(getAllauthBrowserV1AccountAuthenticatorsTotpDeleteMutationOptions(options))
+  return useMutation(getAllauthBrowserV1AccountAuthenticatorsTotpDeleteMutationOptions(options), queryClient)
 }
 export type allauthBrowserV1AccountAuthenticatorsRecoveryCodesGetResponse200 = {
   data: RecoveryCodesResponse
@@ -2512,10 +2880,8 @@ export const getAllauthBrowserV1AccountAuthenticatorsRecoveryCodesGetQueryOption
   TData = Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>,
   TError = ReauthenticationRequiredResponse | NotFoundResponse,
 >(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>,
-    TError,
-    TData
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>, TError, TData>
   >
   request?: SecondParameter<typeof fetchAllauth>
 }) => {
@@ -2531,7 +2897,7 @@ export const getAllauthBrowserV1AccountAuthenticatorsRecoveryCodesGetQueryOption
     Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type AllauthBrowserV1AccountAuthenticatorsRecoveryCodesGetQueryResult = NonNullable<
@@ -2541,6 +2907,58 @@ export type AllauthBrowserV1AccountAuthenticatorsRecoveryCodesGetQueryError =
   | ReauthenticationRequiredResponse
   | NotFoundResponse
 
+export function useAllauthBrowserV1AccountAuthenticatorsRecoveryCodesGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>,
+  TError = ReauthenticationRequiredResponse | NotFoundResponse,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AccountAuthenticatorsRecoveryCodesGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>,
+  TError = ReauthenticationRequiredResponse | NotFoundResponse,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AccountAuthenticatorsRecoveryCodesGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>,
+  TError = ReauthenticationRequiredResponse | NotFoundResponse,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>, TError, TData>
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary List recovery codes
  */
@@ -2548,17 +2966,20 @@ export type AllauthBrowserV1AccountAuthenticatorsRecoveryCodesGetQueryError =
 export function useAllauthBrowserV1AccountAuthenticatorsRecoveryCodesGet<
   TData = Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>,
   TError = ReauthenticationRequiredResponse | NotFoundResponse,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>,
-    TError,
-    TData
-  >
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesGet>>, TError, TData>
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAllauthBrowserV1AccountAuthenticatorsRecoveryCodesGetQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -2652,21 +3073,24 @@ export type AllauthBrowserV1AccountAuthenticatorsRecoveryCodesPostMutationError 
 export const useAllauthBrowserV1AccountAuthenticatorsRecoveryCodesPost = <
   TError = ErrorResponse | ReauthenticationRequiredResponse,
   TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesPost>>,
-    TError,
-    void,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseMutationResult<
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesPost>>,
+      TError,
+      void,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof allauthBrowserV1AccountAuthenticatorsRecoveryCodesPost>>,
   TError,
   void,
   TContext
 > => {
-  return useMutation(getAllauthBrowserV1AccountAuthenticatorsRecoveryCodesPostMutationOptions(options))
+  return useMutation(getAllauthBrowserV1AccountAuthenticatorsRecoveryCodesPostMutationOptions(options), queryClient)
 }
 export type allauthBrowserV1AuthSessionGetResponse200 = {
   data: AuthenticatedResponse
@@ -2724,7 +3148,7 @@ export const getAllauthBrowserV1AuthSessionGetQueryOptions = <
   TData = Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>,
   TError = AuthenticationResponse | SessionGoneResponse,
 >(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>, TError, TData>
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>, TError, TData>>
   request?: SecondParameter<typeof fetchAllauth>
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {}
@@ -2738,7 +3162,7 @@ export const getAllauthBrowserV1AuthSessionGetQueryOptions = <
     Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type AllauthBrowserV1AuthSessionGetQueryResult = NonNullable<
@@ -2746,6 +3170,52 @@ export type AllauthBrowserV1AuthSessionGetQueryResult = NonNullable<
 >
 export type AllauthBrowserV1AuthSessionGetQueryError = AuthenticationResponse | SessionGoneResponse
 
+export function useAllauthBrowserV1AuthSessionGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>,
+  TError = AuthenticationResponse | SessionGoneResponse,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AuthSessionGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>,
+  TError = AuthenticationResponse | SessionGoneResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>,
+          TError,
+          Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAllauthBrowserV1AuthSessionGet<
+  TData = Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>,
+  TError = AuthenticationResponse | SessionGoneResponse,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>, TError, TData>>
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Get authentication status
 
@@ -2754,13 +3224,18 @@ export type AllauthBrowserV1AuthSessionGetQueryError = AuthenticationResponse | 
 export function useAllauthBrowserV1AuthSessionGet<
   TData = Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>,
   TError = AuthenticationResponse | SessionGoneResponse,
->(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>, TError, TData>
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthSessionGet>>, TError, TData>>
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAllauthBrowserV1AuthSessionGetQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -2824,9 +3299,12 @@ export type AllauthBrowserV1AuthSessionDeleteMutationError = UnauthenticatedResp
 /**
  * @summary Logout
  */
-export const useAllauthBrowserV1AuthSessionDelete = <TError = UnauthenticatedResponse, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthSessionDelete>>, TError, void, TContext>
-  request?: SecondParameter<typeof fetchAllauth>
-}): UseMutationResult<Awaited<ReturnType<typeof allauthBrowserV1AuthSessionDelete>>, TError, void, TContext> => {
-  return useMutation(getAllauthBrowserV1AuthSessionDeleteMutationOptions(options))
+export const useAllauthBrowserV1AuthSessionDelete = <TError = UnauthenticatedResponse, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof allauthBrowserV1AuthSessionDelete>>, TError, void, TContext>
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof allauthBrowserV1AuthSessionDelete>>, TError, void, TContext> => {
+  return useMutation(getAllauthBrowserV1AuthSessionDeleteMutationOptions(options), queryClient)
 }
