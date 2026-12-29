@@ -16,7 +16,7 @@ from freezegun import freeze_time
 from kobo.apps.accounts.mfa.tests.utils import (
     activate_mfa_for_user,
 )
-from kobo.apps.accounts.tests.mixins import RATE_LIMIT_DURATION
+from kobo.apps.accounts.tests.mixins import RATE_LIMIT_DURATION, get_mfa_code
 from kobo.apps.accounts.tests.rate_limit_test_configs import (
     ALL_TEST_CONFIGS,
     PASSWORD,
@@ -135,13 +135,16 @@ class LoginFailedRateLimitTestCase(TestCase):
                 current_user = self.u2
             if change_ip:
                 current_ip = IP_2
-            usage = self._consume_usage(user=current_user, ip=current_ip, mfa=mfa)
             if change_ip and change_user:
                 # a different user at a different ip should not be rate limited
-                assert usage is not None
+                assert not self._rate_limit_reached(
+                    user=current_user, ip=current_ip, mfa=mfa
+                )
             else:
                 # rate limited!
-                assert usage is None
+                assert self._rate_limit_reached(
+                    user=current_user, ip=current_ip, mfa=mfa
+                )
 
     @data(*ALL_TEST_CONFIGS)
     def test_non_auth_errors_do_not_consume_rate(self, TestConfig):
@@ -157,8 +160,7 @@ class LoginFailedRateLimitTestCase(TestCase):
             bad_data=True,
         )
         assert response.status_code == test_config.simple_configs.data_failure_code
-        usage = self._consume_usage(mfa=mfa)
-        assert usage is not None
+        assert not self._rate_limit_reached(mfa=mfa)
 
     @data(*ALL_TEST_CONFIGS)
     def test_successful_authentication_does_not_consume_rate(self, TestConfig):
@@ -168,8 +170,7 @@ class LoginFailedRateLimitTestCase(TestCase):
             client=self.client, username=self.u1.username, ip=IP_1
         )
         test_config.assert_success(response)
-        usage = self._consume_usage(mfa=mfa)
-        assert usage is not None
+        assert not self._rate_limit_reached(mfa=mfa)
 
     @data(
         # key rates, ip rate, expected result
@@ -192,36 +193,49 @@ class LoginFailedRateLimitTestCase(TestCase):
             assert get_login_failed_retry_after() == expected_result
 
     @override_settings(ACCOUNT_RATE_LIMITS={'login_failed': '5/2m/key'})
-    def test_successful_password_reset_clears_rate_limit(self):
+    @data(
+        # consume usage under mfa key, make password request with mfa
+        (True, True),
+        (True, False),
+        (False, True),
+        (False, False),
+    )
+    @unpack
+    def test_successful_password_reset_clears_rate_limit(
+        self, consume_mfa, request_mfa
+    ):
+        # mfa and password failures are consumed under separate cache keys by allauth
+        # successfully changing the password should clear both cache entries,
+        # regardless of whether an mfa code was used in the request
+        if request_mfa:
+            activate_mfa_for_user(self.client, self.u1)
         self.client.force_login(self.u1)
         with freeze_time(self.now):
             # use up the allotted rate limit
             for _ in range(4):
-                # any password reset, whether it used mfa, should clear both
-                # the mfa rate and the password rate, so we check both here rather
-                # than splitting the test up with ddt
-                self._consume_usage(user=self.u1, ip=IP_1, mfa=True)
-                self._consume_usage(user=self.u1, ip=IP_1, mfa=False)
-        # we should only have one more usage before we are rate limited
-        last_usage_mfa = self._consume_usage(user=self.u1, ip=IP_1, mfa=True)
-        last_usage_no_mfa = self._consume_usage(user=self.u1, ip=IP_1, mfa=False)
-        assert self._consume_usage(mfa=True) is None
-        assert self._consume_usage(mfa=False) is None
-        # rollback the last 2 entries so we can do a password reset
-        last_usage_mfa.rollback()
-        last_usage_no_mfa.rollback()
+                self._consume_usage(user=self.u1, ip=IP_1, mfa=consume_mfa)
+        # confirm we only have one more attempt before we are rate limited
+        last_usage = self._consume_usage(user=self.u1, ip=IP_1, mfa=consume_mfa)
+        assert self._rate_limit_reached(mfa=consume_mfa)
+        # rollback the last usage so we once again have one more attempt left
+        last_usage.rollback()
 
         with freeze_time(self.one_second_later):
+            patch_data = {'current_password': PASSWORD, 'new_password': 'new_password'}
+            if request_mfa:
+                patch_data['mfa_code'] = get_mfa_code(self.u1)
             with TestCase.captureOnCommitCallbacks(execute=True):
                 response = self.client.patch(
                     path=reverse('currentuser-detail'),
-                    data={'current_password': PASSWORD, 'new_password': 'new_password'},
+                    data=patch_data,
                     content_type='application/json',
                     REMOTE_ADDR=IP_1,
                 )
                 assert response.status_code == 200
-        assert self._consume_usage(user=self.u1, ip=IP_1, mfa=True) is not None
-        assert self._consume_usage(user=self.u1, ip=IP_1, mfa=False) is not None
+        assert not self._rate_limit_reached(mfa=consume_mfa)
+
+    def _rate_limit_reached(self, user=None, ip=None, mfa=False):
+        return self._consume_usage(user, ip, mfa) is None
 
     def _consume_usage(self, user=None, ip=None, mfa=False):
         # returns None if rate limit has been reached
