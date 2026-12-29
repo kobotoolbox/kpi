@@ -317,6 +317,7 @@ export default function FormLanding() {
               <FormLandingLanguages asset={asset} canEdit={userCanEdit} onManageLanguages={showLanguagesModal} />
             </Box>
           </Box>
+          {/* Anonymous form sharing includes access to form history, but we hide it anyway */}
           {asset.deployed_versions.count > 0 && authStatus?.isAuthenticated && (
             <FormLandingHistory asset={asset} onClone={(versionUid) => cloneAsset(AssetTypeName.survey, versionUid)} />
           )}
