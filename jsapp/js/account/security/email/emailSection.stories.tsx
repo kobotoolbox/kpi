@@ -7,7 +7,6 @@ import type { EmailAddress } from '#/api/models/emailAddress'
 import type { Flow } from '#/api/models/flow'
 import { type Canvas, findField } from '#/auth/authStoryHelpers'
 import { INCORRECT_CODE_MESSAGE, VALID_CODE, VALID_PASSWORD, reauthenticateMocks } from '#/endpoints/mfa.mocks'
-import organizationMock from '#/endpoints/organization.mocks'
 import {
   PENDING_EMAIL,
   VERIFIED_EMAIL,
@@ -18,13 +17,12 @@ import {
   userEmailsRemovedMock,
 } from '#/endpoints/userEmails.mocks'
 import { queryClientDecorator } from '#/query/queryClient.mocks'
-import { RequireOrg } from '#/router/RequireOrg'
 import { hydrateProfileStoreForStories } from '#/stores/profile.mocks'
 import ToasterConfig from '#/toasterConfig'
 import EmailSection from './emailSection.component'
 
 /**
- * Everything one story needs: its own copy of the rows, the organization the section is gated on, and any `refusals`
+ * Everything one story needs: its own copy of the rows, and any `refusals`
  * the `POST` should hit first. Spelled out per story, because Storybook replaces the handler array instead of merging.
  */
 function withEmails(initial: EmailAddress[], ...refusals: HttpHandler[]) {
@@ -38,7 +36,6 @@ function withEmails(initial: EmailAddress[], ...refusals: HttpHandler[]) {
           userEmailsListMock(emails),
           userEmailChangedMock(emails),
           userEmailsRemovedMock(emails),
-          organizationMock(),
         ],
       },
     },
@@ -96,7 +93,6 @@ const meta: Meta<typeof EmailSection> = {
   component: EmailSection,
   tags: ['!autodocs'],
   parameters: {
-    msw: { handlers: [organizationMock()] },
     a11y: { disable: true },
   },
   beforeEach: () => {
@@ -107,11 +103,11 @@ const meta: Meta<typeof EmailSection> = {
   },
   decorators: [
     (Story) => (
-      <RequireOrg>
+      <>
         {/* The real app mounts this in `App`; without it `notify()` output has nowhere to render */}
         <ToasterConfig />
         <Story />
-      </RequireOrg>
+      </>
     ),
     queryClientDecorator,
   ],

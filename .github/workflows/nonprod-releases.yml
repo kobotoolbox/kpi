@@ -102,24 +102,38 @@ jobs:
               "kpi_image_sha": "${{ needs.deploy.outputs.kpi_image_sha }}"
             }
 
+  dd-synthetics:
+    needs: deploy
+    if: github.ref_name == 'public-beta'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run Datadog Synthetics tests
+        uses: DataDog/synthetics-ci-github-action@v4.0.0
+        with:
+          api-key: ${{ secrets.DD_API_KEY }}
+          app-key: ${{ secrets.DD_APP_KEY }}
+          test-search-query: 'env:beta name:"Full flow test - beta"'
+
   notify-success:
     needs:
       - deploy
-    if: ${{ github.ref_name != 'main' }}
+      - dd-synthetics
+    if: ${{ !cancelled() && !failure() && github.ref_name != 'main' }}
     uses: './.github/workflows/zulip.yml'
     secrets: inherit
     with:
       topic: "deployments to ${{ github.ref_name }}"
-      content: ":check: Successfully deployed! Latest commit: [\"$COMMIT_TITLE\"](${{ github.event.compare }})"
+      content: ":check: Successfully deployed${{ needs.dd-synthetics.result == 'success' && ' (Synthetics passed)' || '' }}! Latest commit: [\"$COMMIT_TITLE\"](${{ github.event.compare }})"
 
   notify-failure:
     needs:
       - resolve-actor
       - deploy
       - trigger-main-deploy
-    if: ${{ !cancelled() && (needs.deploy.result == 'failure' || needs.trigger-main-deploy.result == 'failure') }}
+      - dd-synthetics
+    if: ${{ !cancelled() && (needs.deploy.result == 'failure' || needs.trigger-main-deploy.result == 'failure' || (github.ref_name == 'public-beta' && needs.dd-synthetics.result == 'failure')) }}
     uses: './.github/workflows/zulip.yml'
     secrets: inherit
     with:
       topic: "deployments to ${{ github.ref_name }}"
-      content: ":warning: ${{ needs.resolve-actor.outputs.mention || '@*devs*' }}, [run #${{github.run_number}}](${{github.server_url}}/${{github.repository}}/actions/runs/${{github.run_id}}) failed on `${{ github.ref_name }}` at [\"$COMMIT_TITLE\"](${{ github.event.compare }})"
+      content: ":warning: ${{ needs.resolve-actor.outputs.mention || '@*devs*' }}, ${{ github.ref_name == 'public-beta' && needs.dd-synthetics.result == 'failure' && 'deploy succeeded but Synthetics tests in ' || '' }}[run #${{github.run_number}}](${{github.server_url}}/${{github.repository}}/actions/runs/${{github.run_id}}) failed on `${{ github.ref_name }}` at [\"$COMMIT_TITLE\"](${{ github.event.compare }})"

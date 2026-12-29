@@ -14,7 +14,7 @@ import {
 } from '#/account/security/mfa/mfa.api'
 import { CredentialRejection } from '#/account/security/reauthentication/reauthentication.api'
 import bem, { makeBem } from '#/bem'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import TextInput from '#/components/common/TextInput'
 import Button from '#/components/common/button'
 import envStore from '#/envStore'
@@ -623,7 +623,7 @@ function MFAModals(props: MFAModalsProps) {
   }
 
   return (
-    <ModalNew
+    <Modal
       opened
       onClose={closeModal}
       title={t('Two-factor authentication')}
@@ -635,7 +635,7 @@ function MFAModals(props: MFAModalsProps) {
       withCloseButton={currentStep !== 'backups'}
     >
       {renderStep()}
-    </ModalNew>
+    </Modal>
   )
 }
 

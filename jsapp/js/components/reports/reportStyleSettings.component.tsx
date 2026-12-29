@@ -5,7 +5,7 @@ import { cloneDeep } from 'lodash-es'
 import { actions } from '#/actions'
 import { handleApiFail } from '#/api'
 import { getRowName } from '#/assetUtils'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import ReportsModalTabs, {
   ReportsModalTabNames,
   DEFAULT_REPORTS_MODAL_TAB,
@@ -188,7 +188,7 @@ export default class ReportStyleSettings extends React.Component<ReportStyleSett
     }
 
     return (
-      <ModalNew opened size='lg' title={t('Edit Report Style')} onClose={this.props.onClose}>
+      <Modal opened size='lg' title={t('Edit Report Style')} onClose={this.props.onClose}>
         <Tabs value={this.state.activeModalTab} onChange={(v) => v && this.toggleTab(v as ReportsModalTabNames)}>
           <Tabs.List>
             <ReportsModalTabs tabs={tabs} />
@@ -236,7 +236,7 @@ export default class ReportStyleSettings extends React.Component<ReportStyleSett
             {t('Save')}
           </ButtonNew>
         </Group>
-      </ModalNew>
+      </Modal>
     )
   }
 }

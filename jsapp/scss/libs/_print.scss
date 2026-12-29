@@ -28,11 +28,6 @@
     display: block;
   }
 
-  // Hide content if modal is open
-  body .modal__backdrop ~ .mdl-layout__content {
-    display: none;
-  }
-
   body .k-drawer,
   body .mdl-layout__header,
   body .header-stretch-bg {
@@ -78,23 +73,6 @@
   // Fix Chrome printing headers overlap bug
   body thead {
     display: table-row-group;
-  }
-
-  body .modal__backdrop {
-    position: static;
-
-    .modal {
-      width: 100%;
-      height: 100%;
-      max-width: none;
-      box-shadow: none;
-      border-radius: initial;
-      position: static;
-      top: auto;
-      left: auto;
-      transform: none;
-      max-height: none;
-    }
   }
 
   body .form-view.form-view--fullscreen {

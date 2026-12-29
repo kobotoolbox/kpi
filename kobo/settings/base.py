@@ -2554,6 +2554,7 @@ OAUTH2_PROVIDER = {
         'groups': 'Access to your groups'
     },
     'PKCE_REQUIRED': False,
+    'OAUTH2_VALIDATOR_CLASS': 'kpi.authentication.OAuthRequestValidator',
 }
 
 REVERSION_MIDDLEWARE_SKIPPED_URL_PATTERNS = {

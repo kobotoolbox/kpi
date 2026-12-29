@@ -1,11 +1,16 @@
 import os
+import uuid
 
+from ddt import data, ddt
+from django.urls import reverse
 from django_digest.test import DigestAuth
+from rest_framework import status
 
+from kobo.apps.openrosa.apps.logger.xform_instance_parser import add_uuid_prefix
 from kobo.apps.openrosa.apps.main.tests.test_base import TestBase
-from kobo.apps.openrosa.apps.main.models import UserProfile
 
 
+@ddt
 class TestDigestAuthentication(TestBase):
     def setUp(self):
         super(TestBase, self).setUp()
@@ -52,3 +57,20 @@ class TestDigestAuthentication(TestBase):
         )
         # Not allowed
         self.assertEqual(self.response.status_code, 403)
+
+    @data('garbage', '', 'realm=x', 'username="a"')
+    def test_bad_digest_header(self, header_text):
+        digest_header = f'Digest {header_text}'.rstrip()
+        submission_dict = {
+            'q1': 'a1',
+            'meta': {'instanceID': add_uuid_prefix(str(uuid.uuid4()))},
+            'formhub': {'uuid': self.xform.uuid},
+        }
+
+        response = self.client.post(
+            reverse('submissions'),
+            data={'submission': submission_dict},
+            content_type='application/json',
+            headers={'Authorization': digest_header},
+        )
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED

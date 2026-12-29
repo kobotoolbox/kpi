@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import Button from '#/components/common/ButtonNew'
-import ModalNew from '#/components/common/ModalNew'
+import Modal from '#/components/common/Modal'
 import ProjectsFilterForm from './ProjectsFilterForm'
 import type { ProjectFieldName, ProjectsFilterDefinition } from './constants'
 
@@ -47,7 +47,7 @@ export default function ProjectsFilter(props: ProjectsFilterProps) {
         )}
       </Button>
 
-      <ModalNew opened={isModalOpen} onClose={closeModal} title={t('Table filter')} size={940}>
+      <Modal opened={isModalOpen} onClose={closeModal} title={t('Table filter')} size={940}>
         {/* Modal unmounts its content when closed, so unapplied edits are dropped. */}
         <ProjectsFilterForm
           filters={props.filters}
@@ -55,7 +55,7 @@ export default function ProjectsFilter(props: ProjectsFilterProps) {
           onReset={() => changeFilters([])}
           excludedFields={props.excludedFields}
         />
-      </ModalNew>
+      </Modal>
     </>
   )
 }
