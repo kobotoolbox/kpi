@@ -337,7 +337,7 @@ export type assetsHistoryListResponseError = (assetsHistoryListResponse403 | ass
 
 export type assetsHistoryListResponse = assetsHistoryListResponseSuccess | assetsHistoryListResponseError
 
-export const getAssetsHistoryListUrl = (uidAsset: string, params?: AssetsHistoryListParams) => {
+export const getAssetsHistoryListUrl = (uidAsset: string | undefined | null, params?: AssetsHistoryListParams) => {
   const normalizedParams = new URLSearchParams()
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -500,7 +500,7 @@ export const getAssetsHistoryListUrl = (uidAsset: string, params?: AssetsHistory
  * This endpoint can be paginated with 'start' and 'limit' parameters.
  */
 export const assetsHistoryList = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsHistoryListParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsHistoryListResponse> => {
@@ -510,7 +510,7 @@ export const assetsHistoryList = async (
   })
 }
 
-export const getAssetsHistoryListQueryKey = (uidAsset: string, params?: AssetsHistoryListParams) => {
+export const getAssetsHistoryListQueryKey = (uidAsset: string | undefined | null, params?: AssetsHistoryListParams) => {
   return ['api', 'v2', 'assets', uidAsset, 'history', ...(params ? [params] : [])] as const
 }
 
@@ -518,7 +518,7 @@ export const getAssetsHistoryListQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsHistoryList>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsHistoryListParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsHistoryList>>, TError, TData>
@@ -544,7 +544,7 @@ export type AssetsHistoryListQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type AssetsHistoryListQueryError = ErrorDetail
 
 export function useAssetsHistoryList<TData = Awaited<ReturnType<typeof assetsHistoryList>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsHistoryListParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsHistoryList>>, TError, TData>
@@ -587,7 +587,7 @@ export type assetsHistoryActionsRetrieveResponse =
   | assetsHistoryActionsRetrieveResponseSuccess
   | assetsHistoryActionsRetrieveResponseError
 
-export const getAssetsHistoryActionsRetrieveUrl = (uidAsset: string) => {
+export const getAssetsHistoryActionsRetrieveUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/history/actions/`
 }
 
@@ -595,7 +595,7 @@ export const getAssetsHistoryActionsRetrieveUrl = (uidAsset: string) => {
  * ## Retrieve distinct actions performed on the project.
  */
 export const assetsHistoryActionsRetrieve = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsHistoryActionsRetrieveResponse> => {
   return fetchWithAuth<assetsHistoryActionsRetrieveResponse>(getAssetsHistoryActionsRetrieveUrl(uidAsset), {
@@ -604,7 +604,7 @@ export const assetsHistoryActionsRetrieve = async (
   })
 }
 
-export const getAssetsHistoryActionsRetrieveQueryKey = (uidAsset: string) => {
+export const getAssetsHistoryActionsRetrieveQueryKey = (uidAsset: string | undefined | null) => {
   return ['api', 'v2', 'assets', uidAsset, 'history', 'actions'] as const
 }
 
@@ -612,7 +612,7 @@ export const getAssetsHistoryActionsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsHistoryActionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsHistoryActionsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -642,7 +642,7 @@ export function useAssetsHistoryActionsRetrieve<
   TData = Awaited<ReturnType<typeof assetsHistoryActionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsHistoryActionsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -684,7 +684,7 @@ export type assetsHistoryExportCreateResponse =
   | assetsHistoryExportCreateResponseSuccess
   | assetsHistoryExportCreateResponseError
 
-export const getAssetsHistoryExportCreateUrl = (uidAsset: string) => {
+export const getAssetsHistoryExportCreateUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/history/export/`
 }
 
@@ -694,7 +694,7 @@ export const getAssetsHistoryExportCreateUrl = (uidAsset: string) => {
  * Exports the project's history and sends it by email to the requesting user.
  */
 export const assetsHistoryExportCreate = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsHistoryExportCreateResponse> => {
   return fetchWithAuth<assetsHistoryExportCreateResponse>(getAssetsHistoryExportCreateUrl(uidAsset), {
@@ -741,7 +741,7 @@ export const getAssetsHistoryExportCreateMutationOptions = <TError = ErrorDetail
 export type AssetsHistoryExportCreateMutationResult = NonNullable<Awaited<ReturnType<typeof assetsHistoryExportCreate>>>
 
 export type AssetsHistoryExportCreateMutationError = ErrorDetail
-export type AssetsHistoryExportCreateMutationVariables = { uidAsset: string }
+export type AssetsHistoryExportCreateMutationVariables = { uidAsset: string | undefined | null }
 
 export const useAssetsHistoryExportCreate = <TError = ErrorDetail, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<

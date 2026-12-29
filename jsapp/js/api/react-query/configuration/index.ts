@@ -135,7 +135,7 @@ export type socialAppsRetrieveResponseError = socialAppsRetrieveResponse404 & {
 
 export type socialAppsRetrieveResponse = socialAppsRetrieveResponseSuccess | socialAppsRetrieveResponseError
 
-export const getSocialAppsRetrieveUrl = (providerId: string) => {
+export const getSocialAppsRetrieveUrl = (providerId: string | undefined | null) => {
   return `/api/v2/social-apps/${encodeURIComponent(String(providerId))}/`
 }
 
@@ -170,7 +170,7 @@ export const getSocialAppsRetrieveUrl = (providerId: string) => {
  * An unknown `provider_id` returns `404`.
  */
 export const socialAppsRetrieve = async (
-  providerId: string,
+  providerId: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<socialAppsRetrieveResponse> => {
   return fetchWithAuth<socialAppsRetrieveResponse>(getSocialAppsRetrieveUrl(providerId), {
@@ -179,7 +179,7 @@ export const socialAppsRetrieve = async (
   })
 }
 
-export const getSocialAppsRetrieveQueryKey = (providerId: string) => {
+export const getSocialAppsRetrieveQueryKey = (providerId: string | undefined | null) => {
   return ['api', 'v2', 'social-apps', providerId] as const
 }
 
@@ -187,7 +187,7 @@ export const getSocialAppsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof socialAppsRetrieve>>,
   TError = ErrorDetail,
 >(
-  providerId: string,
+  providerId: string | undefined | null,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof socialAppsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -212,7 +212,7 @@ export type SocialAppsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeo
 export type SocialAppsRetrieveQueryError = ErrorDetail
 
 export function useSocialAppsRetrieve<TData = Awaited<ReturnType<typeof socialAppsRetrieve>>, TError = ErrorDetail>(
-  providerId: string,
+  providerId: string | undefined | null,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof socialAppsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>

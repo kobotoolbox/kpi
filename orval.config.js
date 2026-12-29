@@ -8,6 +8,7 @@ module.exports = {
       target: './react-query',
       schemas: './models',
       clean: true,
+      allParamsOptional: true,
 
       client: (generatorClients) => {
         // Note: With a "custom" client schema gets generated with simpler types and is more readable.
