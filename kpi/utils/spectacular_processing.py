@@ -1,5 +1,8 @@
+import copy
+
 from allauth.account.adapter import get_adapter
 from drf_spectacular.generators import EndpointEnumerator, SchemaGenerator
+from rest_framework import status
 
 from kobo.apps.accounts.constants import ALLAUTH_RATE_LIMIT_ERROR_CODE
 
@@ -79,27 +82,32 @@ class V2APISchemaGenerator(SchemaGenerator):
     endpoint_inspector_cls = V2APIEndpointEnumerator
 
 
-def create_allauth_rate_limited_response_example(field, components) -> dict:
+def create_rate_limited_response(field, components) -> dict:
     # allauth reports rate-limiting errors as serializer errors and returns a 400
     # with the basic response dict for invalid forms
     # we keep the dict but just update the status code
     example = {
-        'value': {
-            'status': 429,
-            'errors': [
-                {
-                    'message': get_adapter().error_messages[
-                        ALLAUTH_RATE_LIMIT_ERROR_CODE
-                    ],
-                    'code': ALLAUTH_RATE_LIMIT_ERROR_CODE,
-                    'param': field,
-                }
-            ],
-        }
+        'status': 429,
+        'errors': [
+            {
+                'message': get_adapter().error_messages[ALLAUTH_RATE_LIMIT_ERROR_CODE],
+                'code': ALLAUTH_RATE_LIMIT_ERROR_CODE,
+                'param': field,
+            }
+        ],
     }
-    # take the schema from "Error" response component, but replace the example
+
+    # copy the normal error response, updating the status code and the example
+    error_schema_copy = copy.deepcopy(components['schemas']['ErrorResponse'])
+    error_schema_copy['properties']['status']['enum'] = [
+        status.HTTP_429_TOO_MANY_REQUESTS
+    ]
+    error_schema_copy['properties']['status'][
+        'example'
+    ] = status.HTTP_429_TOO_MANY_REQUESTS
+
     error_json_content = {
-        **components['responses']['Error']['content']['application/json'],
+        'schema': error_schema_copy,
         'example': example,
     }
 
@@ -140,9 +148,7 @@ def merge_allauth_headless_schema(result, generator, request, public):
                 field = '__all__' if summary == 'Login' else 'code'
                 operation.setdefault('responses', {}).update(
                     {
-                        '429': create_allauth_rate_limited_response_example(
-                            field, allauth_components
-                        ),
+                        '429': create_rate_limited_response(field, allauth_components),
                     }
                 )
 

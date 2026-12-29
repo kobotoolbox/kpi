@@ -22,6 +22,10 @@ import type {
 
 import type { AddAuthenticatorConflictResponse } from '../../models/addAuthenticatorConflictResponse'
 
+import type { AllauthBrowserV1Auth2faAuthenticatePost429 } from '../../models/allauthBrowserV1Auth2faAuthenticatePost429'
+
+import type { AllauthBrowserV1AuthLoginPost429 } from '../../models/allauthBrowserV1AuthLoginPost429'
+
 import type { AuthenticatedByPasswordAnd2FAResponse } from '../../models/authenticatedByPasswordAnd2FAResponse'
 
 import type { AuthenticatedByPasswordResponse } from '../../models/authenticatedByPasswordResponse'
@@ -124,7 +128,7 @@ export type allauthBrowserV1AuthLoginPostResponse409 = {
 }
 
 export type allauthBrowserV1AuthLoginPostResponse429 = {
-  data: ErrorResponse
+  data: AllauthBrowserV1AuthLoginPost429
   status: 429
 }
 
@@ -181,7 +185,7 @@ export const allauthBrowserV1AuthLoginPost = async (
 export const getAllauthBrowserV1AuthLoginPostMutationKey = () => ['allauthBrowserV1AuthLoginPost'] as const
 
 export const getAllauthBrowserV1AuthLoginPostMutationOptions = <
-  TError = ErrorResponse | AuthenticationResponse | ConflictResponse,
+  TError = ErrorResponse | AuthenticationResponse | ConflictResponse | AllauthBrowserV1AuthLoginPost429,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -220,14 +224,18 @@ export type AllauthBrowserV1AuthLoginPostMutationResult = NonNullable<
   Awaited<ReturnType<typeof allauthBrowserV1AuthLoginPost>>
 >
 export type AllauthBrowserV1AuthLoginPostMutationBody = LoginBody
-export type AllauthBrowserV1AuthLoginPostMutationError = ErrorResponse | AuthenticationResponse | ConflictResponse
+export type AllauthBrowserV1AuthLoginPostMutationError =
+  | ErrorResponse
+  | AuthenticationResponse
+  | ConflictResponse
+  | AllauthBrowserV1AuthLoginPost429
 export type AllauthBrowserV1AuthLoginPostMutationVariables = { data: LoginBody }
 
 /**
  * @summary Login
  */
 export const useAllauthBrowserV1AuthLoginPost = <
-  TError = ErrorResponse | AuthenticationResponse | ConflictResponse,
+  TError = ErrorResponse | AuthenticationResponse | ConflictResponse | AllauthBrowserV1AuthLoginPost429,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1531,7 +1539,7 @@ export type allauthBrowserV1Auth2faAuthenticatePostResponse401 = {
 }
 
 export type allauthBrowserV1Auth2faAuthenticatePostResponse429 = {
-  data: ErrorResponse
+  data: AllauthBrowserV1Auth2faAuthenticatePost429
   status: 429
 }
 
@@ -1594,7 +1602,7 @@ export const getAllauthBrowserV1Auth2faAuthenticatePostMutationKey = () =>
   ['allauthBrowserV1Auth2faAuthenticatePost'] as const
 
 export const getAllauthBrowserV1Auth2faAuthenticatePostMutationOptions = <
-  TError = ErrorResponse | AuthenticationResponse,
+  TError = ErrorResponse | AuthenticationResponse | AllauthBrowserV1Auth2faAuthenticatePost429,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1633,14 +1641,17 @@ export type AllauthBrowserV1Auth2faAuthenticatePostMutationResult = NonNullable<
   Awaited<ReturnType<typeof allauthBrowserV1Auth2faAuthenticatePost>>
 >
 export type AllauthBrowserV1Auth2faAuthenticatePostMutationBody = MFAAuthenticateBody
-export type AllauthBrowserV1Auth2faAuthenticatePostMutationError = ErrorResponse | AuthenticationResponse
+export type AllauthBrowserV1Auth2faAuthenticatePostMutationError =
+  | ErrorResponse
+  | AuthenticationResponse
+  | AllauthBrowserV1Auth2faAuthenticatePost429
 export type AllauthBrowserV1Auth2faAuthenticatePostMutationVariables = { data: MFAAuthenticateBody }
 
 /**
  * @summary Two-factor authentication
  */
 export const useAllauthBrowserV1Auth2faAuthenticatePost = <
-  TError = ErrorResponse | AuthenticationResponse,
+  TError = ErrorResponse | AuthenticationResponse | AllauthBrowserV1Auth2faAuthenticatePost429,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<

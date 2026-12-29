@@ -983,14 +983,42 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                value:
-                  status: 429
+                type: object
+                properties:
+                  status:
+                    type: integer
+                    enum:
+                    - 429
+                    example: 429
                   errors:
-                  - message: Too many failed login attempts. Try again later.
-                    code: too_many_login_attempts
-                    param: __all__
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                          example: invalid
+                          description: |
+                            An error code.
+                        param:
+                          type: string
+                          example: email
+                          description: |
+                            The name of the input parameter that was incorrect.
+                        message:
+                          type: string
+                          example: Enter a valid email address.
+                          description: |
+                            A human readable error message.
+                      required:
+                      - code
+                      - message
+              example:
+                status: 429
+                errors:
+                - message: Too many failed login attempts. Try again later.
+                  code: too_many_login_attempts
+                  param: __all__
       operationId: api_v2_allauth_browser_v1_auth_login_post
   /api/v2/allauth/browser/v1/auth/signup:
     post:
@@ -1374,14 +1402,42 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                value:
-                  status: 429
+                type: object
+                properties:
+                  status:
+                    type: integer
+                    enum:
+                    - 429
+                    example: 429
                   errors:
-                  - message: Too many failed login attempts. Try again later.
-                    code: too_many_login_attempts
-                    param: code
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                          example: invalid
+                          description: |
+                            An error code.
+                        param:
+                          type: string
+                          example: email
+                          description: |
+                            The name of the input parameter that was incorrect.
+                        message:
+                          type: string
+                          example: Enter a valid email address.
+                          description: |
+                            A human readable error message.
+                      required:
+                      - code
+                      - message
+              example:
+                status: 429
+                errors:
+                - message: Too many failed login attempts. Try again later.
+                  code: too_many_login_attempts
+                  param: code
       operationId: api_v2_allauth_browser_v1_auth_2fa_authenticate_post
   /api/v2/allauth/browser/v1/auth/2fa/reauthenticate:
     post:

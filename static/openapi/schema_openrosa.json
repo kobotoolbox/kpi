@@ -1247,19 +1247,53 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "integer",
+                                            "enum": [
+                                                429
+                                            ],
+                                            "example": 429
+                                        },
+                                        "errors": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string",
+                                                        "example": "invalid",
+                                                        "description": "An error code.\n"
+                                                    },
+                                                    "param": {
+                                                        "type": "string",
+                                                        "example": "email",
+                                                        "description": "The name of the input parameter that was incorrect.\n"
+                                                    },
+                                                    "message": {
+                                                        "type": "string",
+                                                        "example": "Enter a valid email address.",
+                                                        "description": "A human readable error message.\n"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "message"
+                                                ]
+                                            }
+                                        }
+                                    }
                                 },
                                 "example": {
-                                    "value": {
-                                        "status": 429,
-                                        "errors": [
-                                            {
-                                                "message": "Too many failed login attempts. Try again later.",
-                                                "code": "too_many_login_attempts",
-                                                "param": "__all__"
-                                            }
-                                        ]
-                                    }
+                                    "status": 429,
+                                    "errors": [
+                                        {
+                                            "message": "Too many failed login attempts. Try again later.",
+                                            "code": "too_many_login_attempts",
+                                            "param": "__all__"
+                                        }
+                                    ]
                                 }
                             }
                         }
@@ -1752,19 +1786,53 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "integer",
+                                            "enum": [
+                                                429
+                                            ],
+                                            "example": 429
+                                        },
+                                        "errors": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string",
+                                                        "example": "invalid",
+                                                        "description": "An error code.\n"
+                                                    },
+                                                    "param": {
+                                                        "type": "string",
+                                                        "example": "email",
+                                                        "description": "The name of the input parameter that was incorrect.\n"
+                                                    },
+                                                    "message": {
+                                                        "type": "string",
+                                                        "example": "Enter a valid email address.",
+                                                        "description": "A human readable error message.\n"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "message"
+                                                ]
+                                            }
+                                        }
+                                    }
                                 },
                                 "example": {
-                                    "value": {
-                                        "status": 429,
-                                        "errors": [
-                                            {
-                                                "message": "Too many failed login attempts. Try again later.",
-                                                "code": "too_many_login_attempts",
-                                                "param": "code"
-                                            }
-                                        ]
-                                    }
+                                    "status": 429,
+                                    "errors": [
+                                        {
+                                            "message": "Too many failed login attempts. Try again later.",
+                                            "code": "too_many_login_attempts",
+                                            "param": "code"
+                                        }
+                                    ]
                                 }
                             }
                         }
