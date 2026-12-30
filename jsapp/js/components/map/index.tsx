@@ -14,6 +14,7 @@ import ButtonNew from '../../../js/components/common/ButtonNew'
 import CenteredMessage from '../../../js/components/common/centeredMessage.component'
 // Partial components
 import MapSettings from './MapSettings'
+import { createOverlayLayer } from './createOverlayLayer'
 import { type PlottedPoint, QUERY_LIMIT_DEFAULT, getMapPageCount, getPlottedPoints, getPointsBounds } from './mapUtils'
 import { parseOverlayFile } from './parseOverlayFile'
 import { WorldCopies } from './worldCopies'
@@ -45,7 +46,6 @@ import { queryClient } from '#/api/queryClient'
 import { getAssetsDataListQueryKey } from '#/api/react-query/survey-data'
 import SubmissionPreviewModal from '#/components/submissions/single/submissionPreviewModal'
 import { getBackToCurrentScreen, goToSubmission } from '#/components/submissions/single/submissionRouting'
-import { KOBO_COLORS } from '#/theme/kobo/colors'
 
 /** Room left around the plotted points, so that the outermost markers aren't drawn half way off the map. */
 const FIT_BOUNDS_PADDING: L.PointTuple = [32, 32]
@@ -104,31 +104,6 @@ type MarkerMap = Array<{
 }>
 
 type MapValueCounts = Record<string, { count: number; id: number }>
-
-/** Leaflet calls this with the clicked feature's layer when the overlay group's popup opens. */
-function buildOverlayFeaturePopup(layer: L.Layer): HTMLElement {
-  const fprops = (layer as L.Layer & { feature?: GeoJSON.Feature }).feature?.properties ?? {}
-  const name = fprops.name || fprops.title || fprops.NAME || fprops.TITLE
-  const el = document.createElement('div')
-  if (name) {
-    el.textContent = String(name)
-  } else {
-    const pre = document.createElement('pre')
-    pre.textContent = Object.entries(fprops)
-      .map(([k, v]) => `${k}: ${v}`)
-      .join('\n')
-    el.appendChild(pre)
-  }
-  return el
-}
-
-// The map renders paths on canvas (`preferCanvas`), so these can't be styled with CSS classes.
-const OVERLAY_POINT_STYLE: L.CircleMarkerOptions = {
-  radius: 6,
-  stroke: false,
-  fillColor: KOBO_COLORS.gray[8],
-  fillOpacity: 0.7,
-}
 
 const OVERLAY_ERROR = t('Error loading overlay layer "##name##"')
 
@@ -361,13 +336,10 @@ class FormMap extends React.Component<FormMapProps, FormMapState> {
     if (!this.state.map || !this.overlayLayers.has(layer.uid)) {
       return
     }
-    const overlayLayer = L.geoJSON(geoJson, {
-      pointToLayer: (_feature, latlng) => L.circleMarker(latlng, OVERLAY_POINT_STYLE),
-    })
+    const overlayLayer = createOverlayLayer(geoJson)
     this.overlayLayers.set(layer.uid, overlayLayer)
     this.controls.addOverlay(overlayLayer, layer.description)
     overlayLayer.addTo(this.state.map)
-    overlayLayer.bindPopup(buildOverlayFeaturePopup)
   }
 
   onSetMapStylesCompleted() {
