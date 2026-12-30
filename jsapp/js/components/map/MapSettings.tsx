@@ -210,6 +210,7 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
         setLayerName('')
         setPendingFile(null)
         setIsFileUploading(false)
+        setImportError(null)
         actions.resources.getAssetFiles(asset.uid, 'map_layer')
       })
       .fail((error: FailResponse) => {
