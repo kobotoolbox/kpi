@@ -48,7 +48,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.all == 'true' || needs.changes.outputs.npm-test == 'true'
     uses: ./.github/workflows/npm-test.yml
-    # One browser keeps PR runs short; main and release branches still test stories in every browser.
+    # Firefox only, to keep PR runs short. Main and release branches test every browser.
     with:
       storybook-browsers: firefox
 

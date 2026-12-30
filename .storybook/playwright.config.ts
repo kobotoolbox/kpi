@@ -11,7 +11,7 @@ const projects: Array<Project & { name: string }> = [
 const browsers = process.env.STORYBOOK_BROWSERS?.split(',').filter(Boolean) ?? []
 const projectNames = projects.map((project) => project.name)
 const unknownBrowsers = browsers.filter((browser) => !projectNames.includes(browser))
-// Otherwise a typo quietly drops that browser and the run still passes.
+// Fail on typos, which would otherwise skip that browser and still pass.
 if (unknownBrowsers.length > 0) {
   throw new Error(`Unknown STORYBOOK_BROWSERS: ${unknownBrowsers.join(', ')}. Use any of: ${projectNames.join(', ')}.`)
 }
