@@ -1,9 +1,6 @@
 import type { AccountFieldsConfig } from '#/account/account.constants'
 import { useAccountFieldsConfig } from '#/account/useAccountFieldsConfig'
-import {
-  getOrganizationsRetrieveQueryKey,
-  useOrganizationsRetrieve,
-} from '#/api/react-query/user-team-organization-usage'
+import { useOrganizationsRetrieve } from '#/api/react-query/user-team-organization-usage'
 import { useProfile } from '#/stores/useProfile'
 import { doBlankFieldsDependOnMmoStatus, getBlankRequiredProfileFieldNamesForAccount } from './profileDetails.utils'
 
@@ -47,7 +44,6 @@ export function useProfileDetailsBlockerState(): ProfileDetailsBlockerState {
       // Every blocked account asks, even when the answer only decides which fields the form shows.
       enabled: isPossiblyActive && Boolean(organizationId),
       staleTime: Number.POSITIVE_INFINITY, // Same as `RequireOrg`, which is where the rest of the app gets it.
-      queryKey: getOrganizationsRetrieveQueryKey(organizationId!), // Note: see Orval issue https://github.com/orval-labs/orval/issues/2396
       // No error toast: a failure either lands on `ProfileDetailsErrorScreen` or costs nothing but the
       // organization's own fields. `RequireOrg` swallows this query's errors too.
       throwOnError: () => false,

@@ -17,6 +17,7 @@ import {
   useAssetsRetrieve,
 } from '#/api/react-query/manage-projects-and-library-content'
 import { parsed } from '#/assetParserUtils'
+import { useAuthStatus } from '#/auth/useAuthStatus'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import { openKoboConfirmModal } from '#/components/common/openKoboConfirmModal'
 import { userCan, userCanRemoveSharedProject } from '#/components/permissions/utils'
@@ -54,6 +55,7 @@ export default function FormLanding() {
   const [cloneName, setCloneName] = useState('')
   // Mutation callbacks capture state when `mutate()` runs, so they read this ref for whether the prompt is still open.
   const isRedeployPromptOpenRef = useRef(false)
+  const { data: authStatus } = useAuthStatus()
 
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -315,7 +317,8 @@ export default function FormLanding() {
               <FormLandingLanguages asset={asset} canEdit={userCanEdit} onManageLanguages={showLanguagesModal} />
             </Box>
           </Box>
-          {asset.deployed_versions.count > 0 && (
+          {/* Anonymous form sharing includes access to form history, but we hide it anyway */}
+          {asset.deployed_versions.count > 0 && authStatus?.isAuthenticated && (
             <FormLandingHistory asset={asset} onClone={(versionUid) => cloneAsset(AssetTypeName.survey, versionUid)} />
           )}
           {asset.deployed_versions.count > 0 && asset.deployment__active && isLoggedIn && (

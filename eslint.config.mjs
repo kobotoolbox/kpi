@@ -1,7 +1,8 @@
+import eslintReact from '@eslint-react/eslint-plugin'
 import eslint from '@eslint/js'
 import reactQuery from '@tanstack/eslint-plugin-query'
-import importPlugin from 'eslint-plugin-import'
-import react from 'eslint-plugin-react'
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript'
+import { importX } from 'eslint-plugin-import-x'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
@@ -15,20 +16,16 @@ const globalConfig = {
   ignores: ['jsapp/compiled'],
   extends: [
     eslint.configs.recommended,
-    react.configs.flat.recommended,
-    react.configs.flat['jsx-runtime'],
     reactQuery.configs['flat/recommended'], // https://tanstack.com/query/latest/docs/eslint/eslint-plugin-query#eslint-plugin-query
   ],
-  settings: {
-    react: {
-      version: 'detect',
-    },
-    componentWrapperFunctions: ['observer'],
+  plugins: {
+    '@eslint-react': eslintReact,
   },
   languageOptions: {
     ecmaVersion: 'latest', // Otherwise errors on `.?` syntax.
     sourceType: 'module',
     parserOptions: {
+      ecmaFeatures: { jsx: true },
       extraFileExtensions: ['.es6'],
     },
     // globals: {
@@ -50,38 +47,35 @@ const globalConfig = {
     'no-unused-expressions': 1,
     'no-useless-backreference': 1,
     'prefer-rest-params': 1,
-    'react/jsx-no-undef': 2,
-    'react/jsx-sort-prop-types': 0,
-    'react/jsx-sort-props': 0,
-    'react/jsx-uses-react': 2,
-    'react/jsx-uses-vars': 2,
-    'react/no-did-mount-set-state': 0,
-    'react/no-did-update-set-state': 2,
-    'react/no-multi-comp': 0,
-    'react/no-unknown-property': 0,
-    'react/prop-types': 0,
-    // 'react/react-in-jsx-scope': 2,
-    'react/self-closing-comp': 2,
-    'react/wrap-multilines': 0,
     strict: 1,
 
     'no-extra-semi': 0, // Explicitly turn off deprecated stylistic rule.
 
-    // React Plugin - Default to plugin:react/recommended.
-    //   https://github.com/jsx-eslint/eslint-plugin-react
+    // TODO: New in eslint:recommended v10. Fix the affected code and drop these overrides.
+    'no-useless-assignment': 1,
+    'preserve-caught-error': 1,
 
-    // TODO: Set these rules back to 'error' severity and fix the affected code
-    // (1) comment these out (2) run npx eslint (...) with --quiet to list only errors
+    // React Plugin - hand-picked rules, because its presets turn on rules that Biome covers or that we keep off.
+    //   https://eslint-react.xyz/docs/rules/overview
+    '@eslint-react/dom-no-render-return-value': 2,
+    '@eslint-react/no-unsafe-component-will-mount': 2,
+    '@eslint-react/no-unsafe-component-will-receive-props': 2,
+    '@eslint-react/no-unsafe-component-will-update': 2,
+
+    // TODO: Set these rules to 'error' severity and fix the affected code
+    // (run npx eslint (...) with --quiet to list only errors)
     // ===============================================================================
     // Deprecated API
-    'react/no-deprecated': 1, // e.g. componentWillReceiveProps
-    'react/no-find-dom-node': 1, // Do not use findDOMNode
-    'react/no-string-refs': 1, // Using string literals in ref attributes is deprecated
+    '@eslint-react/no-component-will-mount': 1,
+    '@eslint-react/no-component-will-receive-props': 1,
+    '@eslint-react/no-component-will-update': 1,
+    '@eslint-react/dom-no-find-dom-node': 1,
+    '@eslint-react/dom-no-hydrate': 1,
+    '@eslint-react/dom-no-render': 1,
     // Misuse
-    'react/no-direct-mutation-state': 1, // Do not mutate state directly. Use setState()
+    '@eslint-react/no-direct-mutation-state': 1, // Do not mutate state directly. Use setState()
     // Other
-    'react/display-name': 1, // "Component definition is missing display name"
-    'react/no-unescaped-entities': 1, // e.g. `"` can be escaped with `&quot;`…
+    '@eslint-react/no-missing-component-display-name': 1,
 
     // OK
     // ==
@@ -108,16 +102,16 @@ const tsConfig = {
   ignores: ['jsapp/compiled'],
   extends: [
     tseslint.configs.recommended,
-    importPlugin.flatConfigs.recommended, // https://github.com/import-js/eslint-plugin-import?tab=readme-ov-file#config---flat-with-config-in-typescript-eslint
-    importPlugin.flatConfigs.typescript,
+    importX.flatConfigs.recommended, // https://github.com/un-ts/eslint-plugin-import-x#configuration-new-eslintconfigjs
+    importX.flatConfigs.typescript,
   ],
   settings: {
-    'import/resolver': {
-      typescript: {
+    'import-x/resolver-next': [
+      createTypeScriptImportResolver({
         alwaysTryTypes: true, // always try to resolve types under `<root>@types` directory even it doesn't contain any source code, like `@types/unist`
         project: './tsconfig.json',
-      },
-    },
+      }),
+    ],
   },
   languageOptions: {
     parserOptions: {
@@ -168,10 +162,10 @@ const tsConfig = {
     '@typescript-eslint/parameter-properties': 1,
     '@typescript-eslint/sort-type-union-intersection-members': 'off',
     '@typescript-eslint/unified-signatures': 1,
-    // The 'import' plugin supports separately importing types
+    // The 'import-x' plugin supports separately importing types
     //   (@typescript-eslint/no-duplicate-imports is deprecated)
-    'import/no-duplicates': 1,
-    'import/no-named-as-default-member': 'off', // We are bundling constants and utils atm. TODO: review and refactor.
+    'import-x/no-duplicates': 1,
+    'import-x/no-named-as-default-member': 'off', // We are bundling constants and utils atm. TODO: review and refactor.
     // Turn off ESLint's version of this rule when in TypeScript
     'no-duplicate-imports': 'off',
     // It is recommended that this check is disabled for TS files, see: (update: link is dead)

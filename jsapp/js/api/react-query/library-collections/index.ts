@@ -11,9 +11,14 @@
  */
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
+  QueryClient,
   QueryFunction,
   QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
@@ -101,7 +106,7 @@ export const getAssetSubscriptionsListQueryOptions = <
 >(
   params?: AssetSubscriptionsListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -116,22 +121,66 @@ export const getAssetSubscriptionsListQueryOptions = <
     Awaited<ReturnType<typeof assetSubscriptionsList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type AssetSubscriptionsListQueryResult = NonNullable<Awaited<ReturnType<typeof assetSubscriptionsList>>>
 export type AssetSubscriptionsListQueryError = unknown
 
 export function useAssetSubscriptionsList<TData = Awaited<ReturnType<typeof assetSubscriptionsList>>, TError = unknown>(
-  params?: AssetSubscriptionsListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsList>>, TError, TData>
+  params: undefined | AssetSubscriptionsListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetSubscriptionsList>>,
+          TError,
+          Awaited<ReturnType<typeof assetSubscriptionsList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetSubscriptionsList<TData = Awaited<ReturnType<typeof assetSubscriptionsList>>, TError = unknown>(
+  params?: AssetSubscriptionsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetSubscriptionsList>>,
+          TError,
+          Awaited<ReturnType<typeof assetSubscriptionsList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetSubscriptionsList<TData = Awaited<ReturnType<typeof assetSubscriptionsList>>, TError = unknown>(
+  params?: AssetSubscriptionsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useAssetSubscriptionsList<TData = Awaited<ReturnType<typeof assetSubscriptionsList>>, TError = unknown>(
+  params?: AssetSubscriptionsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAssetSubscriptionsListQueryOptions(params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -232,21 +281,24 @@ export type AssetSubscriptionsCreateMutationBody = AssetSubscriptionRequest
 export type AssetSubscriptionsCreateMutationError = ErrorValidation
 export type AssetSubscriptionsCreateMutationVariables = { data: AssetSubscriptionRequest }
 
-export const useAssetSubscriptionsCreate = <TError = ErrorValidation, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof assetSubscriptionsCreate>>,
-    TError,
-    AssetSubscriptionsCreateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useAssetSubscriptionsCreate = <TError = ErrorValidation, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof assetSubscriptionsCreate>>,
+      TError,
+      AssetSubscriptionsCreateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof assetSubscriptionsCreate>>,
   TError,
   AssetSubscriptionsCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getAssetSubscriptionsCreateMutationOptions(options))
+  return useMutation(getAssetSubscriptionsCreateMutationOptions(options), queryClient)
 }
 export type assetSubscriptionsRetrieveResponse200 = {
   data: AssetSubscriptionResponse
@@ -296,7 +348,7 @@ export const getAssetSubscriptionsRetrieveQueryOptions = <
 >(
   uidAssetSubscription: string,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -312,7 +364,9 @@ export const getAssetSubscriptionsRetrieveQueryOptions = <
     queryFn,
     enabled: uidAssetSubscription !== null && uidAssetSubscription !== undefined,
     ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData> & { queryKey: QueryKey }
+  } as UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 }
 
 export type AssetSubscriptionsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>>
@@ -323,14 +377,67 @@ export function useAssetSubscriptionsRetrieve<
   TError = ErrorDetail,
 >(
   uidAssetSubscription: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetSubscriptionsRetrieve<
+  TData = Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>,
+  TError = ErrorDetail,
+>(
+  uidAssetSubscription: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetSubscriptionsRetrieve<
+  TData = Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>,
+  TError = ErrorDetail,
+>(
+  uidAssetSubscription: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useAssetSubscriptionsRetrieve<
+  TData = Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>,
+  TError = ErrorDetail,
+>(
+  uidAssetSubscription: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAssetSubscriptionsRetrieveQueryOptions(uidAssetSubscription, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -415,19 +522,22 @@ export type AssetSubscriptionsDestroyMutationResult = NonNullable<Awaited<Return
 export type AssetSubscriptionsDestroyMutationError = ErrorDetail
 export type AssetSubscriptionsDestroyMutationVariables = { uidAssetSubscription: string }
 
-export const useAssetSubscriptionsDestroy = <TError = ErrorDetail, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof assetSubscriptionsDestroy>>,
-    TError,
-    AssetSubscriptionsDestroyMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useAssetSubscriptionsDestroy = <TError = ErrorDetail, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof assetSubscriptionsDestroy>>,
+      TError,
+      AssetSubscriptionsDestroyMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof assetSubscriptionsDestroy>>,
   TError,
   AssetSubscriptionsDestroyMutationVariables,
   TContext
 > => {
-  return useMutation(getAssetSubscriptionsDestroyMutationOptions(options))
+  return useMutation(getAssetSubscriptionsDestroyMutationOptions(options), queryClient)
 }
