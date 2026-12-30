@@ -19348,6 +19348,62 @@
                                 }
                             }
                         }
+                    },
+                    "429": {
+                        "description": "Too many requests.\n",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "integer",
+                                            "enum": [
+                                                429
+                                            ],
+                                            "example": 429
+                                        },
+                                        "errors": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string",
+                                                        "example": "invalid",
+                                                        "description": "An error code.\n"
+                                                    },
+                                                    "param": {
+                                                        "type": "string",
+                                                        "example": "email",
+                                                        "description": "The name of the input parameter that was incorrect.\n"
+                                                    },
+                                                    "message": {
+                                                        "type": "string",
+                                                        "example": "Enter a valid email address.",
+                                                        "description": "A human readable error message.\n"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "message"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                "example": {
+                                    "status": 429,
+                                    "errors": [
+                                        {
+                                            "message": "Too many failed login attempts. Try again later.",
+                                            "code": "too_many_login_attempts",
+                                            "param": "__all__"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "api_v2_allauth_browser_v1_auth_login_post"
@@ -19831,6 +19887,62 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/Authentication"
+                    },
+                    "429": {
+                        "description": "Too many requests.\n",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "integer",
+                                            "enum": [
+                                                429
+                                            ],
+                                            "example": 429
+                                        },
+                                        "errors": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "code": {
+                                                        "type": "string",
+                                                        "example": "invalid",
+                                                        "description": "An error code.\n"
+                                                    },
+                                                    "param": {
+                                                        "type": "string",
+                                                        "example": "email",
+                                                        "description": "The name of the input parameter that was incorrect.\n"
+                                                    },
+                                                    "message": {
+                                                        "type": "string",
+                                                        "example": "Enter a valid email address.",
+                                                        "description": "A human readable error message.\n"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "code",
+                                                    "message"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                "example": {
+                                    "status": 429,
+                                    "errors": [
+                                        {
+                                            "message": "Too many failed login attempts. Try again later.",
+                                            "code": "too_many_login_attempts",
+                                            "param": "code"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
                     }
                 },
                 "operationId": "api_v2_allauth_browser_v1_auth_2fa_authenticate_post"

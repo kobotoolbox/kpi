@@ -11,9 +11,14 @@
  */
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
+  QueryClient,
   QueryFunction,
   QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
@@ -142,7 +147,7 @@ export const getAccessLogsListQueryKey = (params?: AccessLogsListParams) => {
 export const getAccessLogsListQueryOptions = <TData = Awaited<ReturnType<typeof accessLogsList>>, TError = ErrorDetail>(
   params?: AccessLogsListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof accessLogsList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof accessLogsList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -157,22 +162,66 @@ export const getAccessLogsListQueryOptions = <TData = Awaited<ReturnType<typeof 
     Awaited<ReturnType<typeof accessLogsList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type AccessLogsListQueryResult = NonNullable<Awaited<ReturnType<typeof accessLogsList>>>
 export type AccessLogsListQueryError = ErrorDetail
 
 export function useAccessLogsList<TData = Awaited<ReturnType<typeof accessLogsList>>, TError = ErrorDetail>(
-  params?: AccessLogsListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof accessLogsList>>, TError, TData>
+  params: undefined | AccessLogsListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof accessLogsList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accessLogsList>>,
+          TError,
+          Awaited<ReturnType<typeof accessLogsList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccessLogsList<TData = Awaited<ReturnType<typeof accessLogsList>>, TError = ErrorDetail>(
+  params?: AccessLogsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof accessLogsList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accessLogsList>>,
+          TError,
+          Awaited<ReturnType<typeof accessLogsList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccessLogsList<TData = Awaited<ReturnType<typeof accessLogsList>>, TError = ErrorDetail>(
+  params?: AccessLogsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof accessLogsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useAccessLogsList<TData = Awaited<ReturnType<typeof accessLogsList>>, TError = ErrorDetail>(
+  params?: AccessLogsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof accessLogsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAccessLogsListQueryOptions(params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -222,7 +271,7 @@ export const getAccessLogsExportListQueryOptions = <
   TData = Awaited<ReturnType<typeof accessLogsExportList>>,
   TError = ErrorDetail,
 >(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof accessLogsExportList>>, TError, TData>
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof accessLogsExportList>>, TError, TData>>
   request?: SecondParameter<typeof fetchWithAuth>
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {}
@@ -236,22 +285,62 @@ export const getAccessLogsExportListQueryOptions = <
     Awaited<ReturnType<typeof accessLogsExportList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type AccessLogsExportListQueryResult = NonNullable<Awaited<ReturnType<typeof accessLogsExportList>>>
 export type AccessLogsExportListQueryError = ErrorDetail
 
-export function useAccessLogsExportList<
-  TData = Awaited<ReturnType<typeof accessLogsExportList>>,
-  TError = ErrorDetail,
->(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof accessLogsExportList>>, TError, TData>
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+export function useAccessLogsExportList<TData = Awaited<ReturnType<typeof accessLogsExportList>>, TError = ErrorDetail>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof accessLogsExportList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accessLogsExportList>>,
+          TError,
+          Awaited<ReturnType<typeof accessLogsExportList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccessLogsExportList<TData = Awaited<ReturnType<typeof accessLogsExportList>>, TError = ErrorDetail>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof accessLogsExportList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accessLogsExportList>>,
+          TError,
+          Awaited<ReturnType<typeof accessLogsExportList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccessLogsExportList<TData = Awaited<ReturnType<typeof accessLogsExportList>>, TError = ErrorDetail>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof accessLogsExportList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useAccessLogsExportList<TData = Awaited<ReturnType<typeof accessLogsExportList>>, TError = ErrorDetail>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof accessLogsExportList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAccessLogsExportListQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -325,11 +414,14 @@ export type AccessLogsExportCreateMutationResult = NonNullable<Awaited<ReturnTyp
 
 export type AccessLogsExportCreateMutationError = ErrorDetail
 
-export const useAccessLogsExportCreate = <TError = ErrorDetail, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<Awaited<ReturnType<typeof accessLogsExportCreate>>, TError, void, TContext>
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<Awaited<ReturnType<typeof accessLogsExportCreate>>, TError, void, TContext> => {
-  return useMutation(getAccessLogsExportCreateMutationOptions(options))
+export const useAccessLogsExportCreate = <TError = ErrorDetail, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof accessLogsExportCreate>>, TError, void, TContext>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof accessLogsExportCreate>>, TError, void, TContext> => {
+  return useMutation(getAccessLogsExportCreateMutationOptions(options), queryClient)
 }
 export type auditLogsListResponse200 = {
   data: PaginatedAuditLogResponseList
@@ -443,7 +535,7 @@ export const getAuditLogsListQueryKey = (params?: AuditLogsListParams) => {
 export const getAuditLogsListQueryOptions = <TData = Awaited<ReturnType<typeof auditLogsList>>, TError = ErrorDetail>(
   params?: AuditLogsListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof auditLogsList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof auditLogsList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -458,22 +550,66 @@ export const getAuditLogsListQueryOptions = <TData = Awaited<ReturnType<typeof a
     Awaited<ReturnType<typeof auditLogsList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type AuditLogsListQueryResult = NonNullable<Awaited<ReturnType<typeof auditLogsList>>>
 export type AuditLogsListQueryError = ErrorDetail
 
 export function useAuditLogsList<TData = Awaited<ReturnType<typeof auditLogsList>>, TError = ErrorDetail>(
-  params?: AuditLogsListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof auditLogsList>>, TError, TData>
+  params: undefined | AuditLogsListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof auditLogsList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof auditLogsList>>,
+          TError,
+          Awaited<ReturnType<typeof auditLogsList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAuditLogsList<TData = Awaited<ReturnType<typeof auditLogsList>>, TError = ErrorDetail>(
+  params?: AuditLogsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof auditLogsList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof auditLogsList>>,
+          TError,
+          Awaited<ReturnType<typeof auditLogsList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAuditLogsList<TData = Awaited<ReturnType<typeof auditLogsList>>, TError = ErrorDetail>(
+  params?: AuditLogsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof auditLogsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useAuditLogsList<TData = Awaited<ReturnType<typeof auditLogsList>>, TError = ErrorDetail>(
+  params?: AuditLogsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof auditLogsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAuditLogsListQueryOptions(params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -729,7 +865,7 @@ export const getProjectHistoryLogsListQueryOptions = <
 >(
   params?: ProjectHistoryLogsListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof projectHistoryLogsList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectHistoryLogsList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -744,7 +880,7 @@ export const getProjectHistoryLogsListQueryOptions = <
     Awaited<ReturnType<typeof projectHistoryLogsList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type ProjectHistoryLogsListQueryResult = NonNullable<Awaited<ReturnType<typeof projectHistoryLogsList>>>
@@ -754,15 +890,68 @@ export function useProjectHistoryLogsList<
   TData = Awaited<ReturnType<typeof projectHistoryLogsList>>,
   TError = ErrorDetail,
 >(
-  params?: ProjectHistoryLogsListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof projectHistoryLogsList>>, TError, TData>
+  params: undefined | ProjectHistoryLogsListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectHistoryLogsList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof projectHistoryLogsList>>,
+          TError,
+          Awaited<ReturnType<typeof projectHistoryLogsList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useProjectHistoryLogsList<
+  TData = Awaited<ReturnType<typeof projectHistoryLogsList>>,
+  TError = ErrorDetail,
+>(
+  params?: ProjectHistoryLogsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectHistoryLogsList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof projectHistoryLogsList>>,
+          TError,
+          Awaited<ReturnType<typeof projectHistoryLogsList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useProjectHistoryLogsList<
+  TData = Awaited<ReturnType<typeof projectHistoryLogsList>>,
+  TError = ErrorDetail,
+>(
+  params?: ProjectHistoryLogsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectHistoryLogsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useProjectHistoryLogsList<
+  TData = Awaited<ReturnType<typeof projectHistoryLogsList>>,
+  TError = ErrorDetail,
+>(
+  params?: ProjectHistoryLogsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectHistoryLogsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getProjectHistoryLogsListQueryOptions(params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -822,7 +1011,7 @@ export const getProjectHistoryLogsExportRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>,
   TError = ErrorDetail,
 >(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>, TError, TData>
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>, TError, TData>>
   request?: SecondParameter<typeof fetchWithAuth>
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {}
@@ -836,7 +1025,7 @@ export const getProjectHistoryLogsExportRetrieveQueryOptions = <
     Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type ProjectHistoryLogsExportRetrieveQueryResult = NonNullable<
@@ -847,13 +1036,65 @@ export type ProjectHistoryLogsExportRetrieveQueryError = ErrorDetail
 export function useProjectHistoryLogsExportRetrieve<
   TData = Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>,
   TError = ErrorDetail,
->(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>, TError, TData>
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useProjectHistoryLogsExportRetrieve<
+  TData = Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>,
+  TError = ErrorDetail,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useProjectHistoryLogsExportRetrieve<
+  TData = Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>,
+  TError = ErrorDetail,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useProjectHistoryLogsExportRetrieve<
+  TData = Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>,
+  TError = ErrorDetail,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectHistoryLogsExportRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getProjectHistoryLogsExportRetrieveQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -933,11 +1174,14 @@ export type ProjectHistoryLogsExportCreateMutationResult = NonNullable<
 
 export type ProjectHistoryLogsExportCreateMutationError = ErrorDetail
 
-export const useProjectHistoryLogsExportCreate = <TError = ErrorDetail, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<Awaited<ReturnType<typeof projectHistoryLogsExportCreate>>, TError, void, TContext>
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<Awaited<ReturnType<typeof projectHistoryLogsExportCreate>>, TError, void, TContext> => {
-  return useMutation(getProjectHistoryLogsExportCreateMutationOptions(options))
+export const useProjectHistoryLogsExportCreate = <TError = ErrorDetail, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof projectHistoryLogsExportCreate>>, TError, void, TContext>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof projectHistoryLogsExportCreate>>, TError, void, TContext> => {
+  return useMutation(getProjectHistoryLogsExportCreateMutationOptions(options), queryClient)
 }
 export type userReportsListResponse200 = {
   data: PaginatedUserReportsListResponseList
@@ -1141,7 +1385,7 @@ export const getUserReportsListQueryOptions = <
 >(
   params?: UserReportsListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof userReportsList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof userReportsList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -1156,7 +1400,7 @@ export const getUserReportsListQueryOptions = <
     Awaited<ReturnType<typeof userReportsList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type UserReportsListQueryResult = NonNullable<Awaited<ReturnType<typeof userReportsList>>>
@@ -1166,15 +1410,68 @@ export function useUserReportsList<
   TData = Awaited<ReturnType<typeof userReportsList>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  params?: UserReportsListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof userReportsList>>, TError, TData>
+  params: undefined | UserReportsListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof userReportsList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof userReportsList>>,
+          TError,
+          Awaited<ReturnType<typeof userReportsList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUserReportsList<
+  TData = Awaited<ReturnType<typeof userReportsList>>,
+  TError = ErrorValidation | ErrorDetail,
+>(
+  params?: UserReportsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof userReportsList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof userReportsList>>,
+          TError,
+          Awaited<ReturnType<typeof userReportsList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useUserReportsList<
+  TData = Awaited<ReturnType<typeof userReportsList>>,
+  TError = ErrorValidation | ErrorDetail,
+>(
+  params?: UserReportsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof userReportsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useUserReportsList<
+  TData = Awaited<ReturnType<typeof userReportsList>>,
+  TError = ErrorValidation | ErrorDetail,
+>(
+  params?: UserReportsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof userReportsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getUserReportsListQueryOptions(params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }

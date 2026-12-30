@@ -1,8 +1,16 @@
 @use 'scss/colors';
 @use 'scss/breakpoints';
 
+.root {
+  padding: 15px;
+}
+
 .membersRouteRoot {
   padding: 20px;
+}
+
+.root,
+.membersRouteRoot {
   overflow-y: auto;
   height: 100%;
 }

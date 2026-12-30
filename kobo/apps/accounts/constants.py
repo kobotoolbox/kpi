@@ -7,3 +7,5 @@ EMAIL_CONFIRMATION_REQUESTED_DETAIL = t(
     'If that email address needs confirming, a new confirmation email has been '
     'sent to it.'
 )
+
+ALLAUTH_RATE_LIMIT_ERROR_CODE = 'too_many_login_attempts'

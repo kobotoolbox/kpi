@@ -10,7 +10,7 @@ export const PlansRoute = React.lazy(() => import(/* webpackPrefetch: true */ '.
 export const AddOnsRoute = React.lazy(() => import(/* webpackPrefetch: true */ './addOns/addOns.component'))
 export const AccountSettings = React.lazy(() => import(/* webpackPrefetch: true */ './accountSettingsRoute'))
 export const DataStorage = React.lazy(() => import(/* webpackPrefetch: true */ './usage/usageTopTabs'))
-export const MembersRoute = React.lazy(() => import(/* webpackPrefetch: true */ './organization/MembersRoute'))
+export const MembersDetails = React.lazy(() => import(/* webpackPrefetch: true */ './organization/membersTopTabs'))
 export const OrganizationSettingsRoute = React.lazy(
   () => import(/* webpackPrefetch: true */ './organization/OrganizationSettingsRoute'),
 )
@@ -24,4 +24,5 @@ export const ACCOUNT_ROUTES: { readonly [key: string]: string } = {
   CHANGE_PASSWORD: ROUTES.ACCOUNT_ROOT + '/change-password',
   ORGANIZATION_SETTINGS: ROUTES.ORGANIZATION + '/settings',
   ORGANIZATION_MEMBERS: ROUTES.ORGANIZATION + '/members',
+  ORGANIZATION_MEMBERS_ACTIVITY: ROUTES.ORGANIZATION + '/members/activity',
 }

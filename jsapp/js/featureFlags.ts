@@ -5,7 +5,9 @@ import { recordValues } from './utils'
  * For our sanity, use camel case and match key with value.
  */
 export enum FeatureFlag {
-  exampleFeatureEnabled = 'exampleFeatureEnabled', //Comment out when we have active FFs
+  // exampleFeatureEnabled = 'exampleFeatureEnabled', //Comment out when we have active FFs
+  // TODO: Drop this flag when the feature is ready DEV-3765
+  membersActivityEnabled = 'membersActivityEnabled',
 }
 
 /**

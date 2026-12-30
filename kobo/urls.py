@@ -10,6 +10,7 @@ from rest_framework import status
 from rest_framework.exceptions import server_error
 
 from kobo.apps.accounts.views import (
+    HeadlessLoginView,
     HeadlessManageRecoveryCodesView,
     HeadlessManageTOTPView,
     HeadlessMfaAuthenticateView,
@@ -109,6 +110,7 @@ HEADLESS_URLPATTERNS = replace_route_views(
         'mfa:manage_recovery_codes': HeadlessManageRecoveryCodesView,
         'account:request_password_reset': HeadlessRequestPasswordResetView,
         'account:reset_password': HeadlessResetPasswordView,
+        'account:login': HeadlessLoginView,
     },
 )
 

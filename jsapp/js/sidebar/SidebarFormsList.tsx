@@ -118,22 +118,18 @@ export default function SidebarFormsList() {
   // Always call all 3 hooks to avoid "more/fewer hooks than during previous render" errors
   const countsQueryMyProjects = useAssetsCountsRetrieve({
     query: {
-      // TODO: this prop shouldn't be required, see https://github.com/orval-labs/orval/issues/2396
-      queryKey: getAssetsCountsRetrieveQueryKey(),
       enabled: sidebarContext === 'my-projects',
     },
   })
 
   const countsQueryOrgProjects = useOrganizationsAssetsCountsRetrieve(orgUid ?? '', {
     query: {
-      queryKey: getOrganizationsAssetsCountsRetrieveQueryKey(orgUid ?? ''),
       enabled: sidebarContext === 'my-org-projects' && !!orgUid,
     },
   })
 
   const countsQueryCustomView = useProjectViewsAssetsCountsRetrieve(preservedCustomViewUid ?? '', {
     query: {
-      queryKey: getProjectViewsAssetsCountsRetrieveQueryKey(preservedCustomViewUid ?? ''),
       enabled: sidebarContext === 'custom-view-projects' && !!preservedCustomViewUid,
     },
   })
