@@ -1116,8 +1116,9 @@ paths:
         the email verification was successful, yet, the user is still not signed
         in. For example, in case `ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION` is set to
         `False`, a 401 is returned when verifying as part of login/signup.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/VerifyEmail'
       responses:
@@ -1155,8 +1156,9 @@ paths:
         flows that can be performed to reauthenticate. One such flow is the flow
         with ID `reauthenticate`, which allows for the user to input the
         password. This is the endpoint related towards that flow.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/Reauthenticate'
       responses:
@@ -1171,7 +1173,101 @@ paths:
               examples:
                 invalid_email:
                   $ref: '#/components/examples/IncorrectPassword'
+        '403':
+          $ref: '#/components/responses/Forbidden'
       operationId: api_v2_allauth_browser_v1_auth_reauthenticate_post
+  /api/v2/allauth/browser/v1/auth/reauthenticate/code/request:
+    post:
+      tags:
+      - Authentication (Allauth Headless)
+      summary: Request a reauthentication code
+      description: |
+        Send a reauthentication code to one of the verified email addresses or
+        the verified phone number listed on the `reauthenticate_by_code` flow.
+      security:
+      - SessionToken: []
+      - {}
+      requestBody:
+        $ref: '#/components/requestBodies/RequestReauthenticationCode'
+      responses:
+        '200':
+          $ref: '#/components/responses/StatusOK'
+        '400':
+          description: An input error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Authentication'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      operationId: api_v2_allauth_browser_v1_auth_reauthenticate_code_request_post
+  /api/v2/allauth/browser/v1/auth/reauthenticate/code/confirm:
+    post:
+      tags:
+      - Authentication (Allauth Headless)
+      summary: Confirm a reauthentication code
+      description: |
+        Complete the pending `reauthenticate_by_code` flow using the code sent
+        to the selected email address or phone number.
+      security:
+      - SessionToken: []
+      - {}
+      requestBody:
+        $ref: '#/components/requestBodies/ConfirmLoginCode'
+      responses:
+        '200':
+          $ref: '#/components/responses/AuthenticatedByCode'
+        '400':
+          description: An input error occurred.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Authentication'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: |
+            Conflict. The reauthentication by code flow is not pending.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictResponse'
+      operationId: api_v2_allauth_browser_v1_auth_reauthenticate_code_confirm_post
+  /api/v2/allauth/browser/v1/auth/reauthenticate/code/resend:
+    post:
+      tags:
+      - Authentication (Allauth Headless)
+      summary: Resend a reauthentication code
+      description: |
+        Send a new code for the pending `reauthenticate_by_code` flow.
+        Requires `ACCOUNT_LOGIN_BY_CODE_SUPPORTS_RESEND` to be enabled.
+      security:
+      - SessionToken: []
+      - {}
+      responses:
+        '200':
+          $ref: '#/components/responses/StatusOK'
+        '401':
+          $ref: '#/components/responses/Authentication'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: |
+            Conflict. The reauthentication by code flow is not pending or can
+            no longer be resent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictResponse'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      operationId: api_v2_allauth_browser_v1_auth_reauthenticate_code_resend_post
   /api/v2/allauth/browser/v1/auth/password/request:
     post:
       summary: Request password
@@ -1271,7 +1367,9 @@ paths:
           $ref: '#/components/responses/Authentication'
         '409':
           description: |
-            Conflict. There is no password reset (by code) flow pending.
+            Conflict. No password reset by code is pending, or the email address
+            that received the code can no longer be verified for this account.
+            The password was not changed. Request a new reset code.
           content:
             application/json:
               schema:
@@ -1378,8 +1476,9 @@ paths:
         If, during authentication,  a response with status 401 is encountered where one of the pending
         flows has ID `mfa_authenticate`, that indicates that the Two-Factor Authentication stage needs to
         be completed.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/MFAAuthenticate'
       responses:
@@ -1452,8 +1551,9 @@ paths:
         with ID `mfa_reauthenticate`, which allows for the user to input an
         authenticator code (e.g. TOTP or recovery code). This is the endpoint
         related towards that flow.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/MFAAuthenticate'
       responses:
@@ -1468,14 +1568,17 @@ paths:
               examples:
                 invalid_code:
                   $ref: '#/components/examples/InvalidAuthenticatorCode'
+        '403':
+          $ref: '#/components/responses/Forbidden'
       operationId: api_v2_allauth_browser_v1_auth_2fa_reauthenticate_post
   /api/v2/allauth/browser/v1/account/providers:
     get:
       tags:
       - Authentication (Allauth Headless)
       summary: List the connected third-party provider accounts
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/ProviderAccounts'
@@ -1490,8 +1593,9 @@ paths:
         accounts that are still connected. The disconnect is not allowed if it
         would leave the account unusable. For example, if no password was
         set up yet.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/ProviderAccount'
       responses:
@@ -1514,8 +1618,9 @@ paths:
       tags:
       - Authentication (Allauth Headless)
       summary: List authenticators
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/Authenticators'
@@ -1531,8 +1636,9 @@ paths:
       summary: TOTP authenticator status
       description: |
         Retrieve the information about the current TOTP authenticator, if any.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '404':
           $ref: '#/components/responses/TOTPAuthenticatorNotFound'
@@ -1549,8 +1655,9 @@ paths:
         The code should be provided from the consuming TOTP authenticator
         application which was generated using the TOTP authenticator secret
         retrieved from the TOTP authenticator status endpoint.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
+      security:
+      - SessionToken: []
+      - {}
       requestBody:
         $ref: '#/components/requestBodies/SetupTOTP'
       responses:
@@ -1577,8 +1684,9 @@ paths:
       description: |
         Deactivates TOTP authentication. If the user authentication is not
         sufficiently recent, a reauthentication flow (`401`) will is presented.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/StatusOK'
@@ -1592,8 +1700,9 @@ paths:
       summary: List recovery codes
       description: |
         List recovery codes.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/RecoveryCodes'
@@ -1606,8 +1715,9 @@ paths:
       tags:
       - Authentication (Allauth Headless)
       summary: Regenerate recovery codes
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '400':
           description: An input error occurred.
@@ -1630,8 +1740,9 @@ paths:
       description: |
         Retrieve information about the authentication status for the current
         session.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '200':
           $ref: '#/components/responses/Authenticated'
@@ -1646,8 +1757,9 @@ paths:
       summary: Logout
       description: |
         Logs out the user from the current session.
-      parameters:
-      - $ref: '#/components/parameters/SessionToken'
+      security:
+      - SessionToken: []
+      - {}
       responses:
         '401':
           $ref: '#/components/responses/Unauthenticated'
@@ -2088,6 +2200,7 @@ components:
           - provider_signup
           - provider_token
           - reauthenticate
+          - reauthenticate_by_code
           - signup
           - verify_email
           - verify_phone
@@ -2102,6 +2215,12 @@ components:
           description: Matches `settings.MFA_SUPPORTED_TYPES`.
           items:
             $ref: '#/components/schemas/AuthenticatorType'
+        recipients:
+          type: array
+          description: |
+            Verified destinations that can receive a reauthentication code.
+          items:
+            $ref: '#/components/schemas/ReauthenticationCodeRecipient'
       required:
       - id
     Authenticated:
@@ -2174,7 +2293,7 @@ components:
         - method
       - type: object
         title: |
-          Authenticated by confirming a code sent by email.
+          (Re)authenticated by confirming a code sent by email.
         properties:
           method:
             type: string
@@ -2184,13 +2303,17 @@ components:
             $ref: '#/components/schemas/Timestamp'
           email:
             $ref: '#/components/schemas/Email'
+          reauthenticated:
+            type: boolean
+            enum:
+            - true
         required:
         - at
         - email
         - method
       - type: object
         title: |
-          Authenticated by confirming a code sent by phone.
+          (Re)authenticated by confirming a code sent by phone.
         properties:
           method:
             type: string
@@ -2200,6 +2323,10 @@ components:
             $ref: '#/components/schemas/Timestamp'
           phone:
             $ref: '#/components/schemas/Phone'
+          reauthenticated:
+            type: boolean
+            enum:
+            - true
         required:
         - at
         - method
@@ -2394,6 +2521,43 @@ components:
             $ref: '#/components/schemas/Email'
         required:
         - email
+    RequestReauthenticationCode:
+      type: object
+      oneOf:
+      - title: Request reauthentication code by phone
+        type: object
+        properties:
+          phone:
+            $ref: '#/components/schemas/Phone'
+        required:
+        - phone
+        additionalProperties: false
+      - title: Request reauthentication code by email
+        type: object
+        properties:
+          email:
+            $ref: '#/components/schemas/Email'
+        required:
+        - email
+        additionalProperties: false
+    ReauthenticationCodeRecipient:
+      oneOf:
+      - title: Email recipient
+        type: object
+        properties:
+          email:
+            $ref: '#/components/schemas/Email'
+        required:
+        - email
+        additionalProperties: false
+      - title: Phone recipient
+        type: object
+        properties:
+          phone:
+            $ref: '#/components/schemas/Phone'
+        required:
+        - phone
+        additionalProperties: false
     Reauthenticate:
       type: object
       properties:
@@ -2957,6 +3121,11 @@ components:
       in: header
       name: Authorization
       description: 'Token-based authentication. Use the format: `Token <your-token>`'
+    SessionToken:
+      type: apiKey
+      in: header
+      name: X-Session-Token
+      description: Session token. Only needed when `client` is equal to `app`.
   examples:
     User:
       value:
@@ -3249,6 +3418,9 @@ components:
             type: totp
           flows:
           - id: reauthenticate
+          - id: reauthenticate_by_code
+            recipients:
+            - email: email@domain.org
           - id: mfa_reauthenticate
         meta:
           is_authenticated: true
@@ -3392,6 +3564,13 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/RequestLoginCode'
+    RequestReauthenticationCode:
+      description: Request a reauthentication code.
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RequestReauthenticationCode'
     SetupTOTP:
       content:
         application/json:
@@ -3533,14 +3712,6 @@ components:
         type: string
       required: true
       description: The password reset key
-    SessionToken:
-      in: header
-      name: X-Session-Token
-      required: false
-      description: |
-        Session token. Only needed when `client` is equal to `app`.
-      schema:
-        type: string
     PasswordLess:
       in: query
       name: passwordless
@@ -3550,7 +3721,7 @@ components:
       allowEmptyValue: true
       description: |
         When present (regardless of its value), enables passwordless sign-in via a WebAuthn credential (Passkey),
-        but may enforce additional multi-factor authentication (MFA) requirements. Omit the parameter to disable.
+        which requires PIN, biometric, or equivalent user verification. Omit the parameter to disable.
   responses:
     AddAuthenticatorConflict:
       description: |
@@ -3787,6 +3958,9 @@ components:
                     type: totp
                   flows:
                   - id: reauthenticate
+                  - id: reauthenticate_by_code
+                    recipients:
+                    - email: email@domain.org
                   - id: mfa_reauthenticate
                 meta:
                   is_authenticated: true

@@ -31,6 +31,8 @@ import type { AllauthBrowserV1Auth2faAuthenticatePost429 } from '../../models/al
 
 import type { AllauthBrowserV1AuthLoginPost429 } from '../../models/allauthBrowserV1AuthLoginPost429'
 
+import type { AuthenticatedByCodeResponse } from '../../models/authenticatedByCodeResponse'
+
 import type { AuthenticatedByPasswordAnd2FAResponse } from '../../models/authenticatedByPasswordAnd2FAResponse'
 
 import type { AuthenticatedByPasswordResponse } from '../../models/authenticatedByPasswordResponse'
@@ -40,6 +42,8 @@ import type { AuthenticatedResponse } from '../../models/authenticatedResponse'
 import type { AuthenticationResponse } from '../../models/authenticationResponse'
 
 import type { AuthenticatorsResponse } from '../../models/authenticatorsResponse'
+
+import type { ConfirmLoginCodeBody } from '../../models/confirmLoginCodeBody'
 
 import type { ConflictResponse } from '../../models/conflictResponse'
 
@@ -75,6 +79,8 @@ import type { RecoveryCodesResponse } from '../../models/recoveryCodesResponse'
 
 import type { RequestPasswordBody } from '../../models/requestPasswordBody'
 
+import type { RequestReauthenticationCodeBody } from '../../models/requestReauthenticationCodeBody'
+
 import type { ResetPasswordBody } from '../../models/resetPasswordBody'
 
 import type { SessionGoneResponse } from '../../models/sessionGoneResponse'
@@ -88,6 +94,8 @@ import type { StatusOKResponse } from '../../models/statusOKResponse'
 import type { TOTPAuthenticatorNotFoundResponse } from '../../models/tOTPAuthenticatorNotFoundResponse'
 
 import type { TOTPAuthenticatorResponse } from '../../models/tOTPAuthenticatorResponse'
+
+import type { TooManyRequestsResponse } from '../../models/tooManyRequestsResponse'
 
 import type { UnauthenticatedResponse } from '../../models/unauthenticatedResponse'
 
@@ -720,11 +728,19 @@ export type allauthBrowserV1AuthReauthenticatePostResponse400 = {
   status: 400
 }
 
+export type allauthBrowserV1AuthReauthenticatePostResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
 export type allauthBrowserV1AuthReauthenticatePostResponseSuccess =
   allauthBrowserV1AuthReauthenticatePostResponse200 & {
     headers: Headers
   }
-export type allauthBrowserV1AuthReauthenticatePostResponseError = allauthBrowserV1AuthReauthenticatePostResponse400 & {
+export type allauthBrowserV1AuthReauthenticatePostResponseError = (
+  | allauthBrowserV1AuthReauthenticatePostResponse400
+  | allauthBrowserV1AuthReauthenticatePostResponse403
+) & {
   headers: Headers
 }
 
@@ -775,7 +791,7 @@ export const getAllauthBrowserV1AuthReauthenticatePostMutationKey = () =>
   ['allauthBrowserV1AuthReauthenticatePost'] as const
 
 export const getAllauthBrowserV1AuthReauthenticatePostMutationOptions = <
-  TError = ErrorResponse,
+  TError = ErrorResponse | ForbiddenResponse,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -814,13 +830,16 @@ export type AllauthBrowserV1AuthReauthenticatePostMutationResult = NonNullable<
   Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticatePost>>
 >
 export type AllauthBrowserV1AuthReauthenticatePostMutationBody = ReauthenticateBody
-export type AllauthBrowserV1AuthReauthenticatePostMutationError = ErrorResponse
+export type AllauthBrowserV1AuthReauthenticatePostMutationError = ErrorResponse | ForbiddenResponse
 export type AllauthBrowserV1AuthReauthenticatePostMutationVariables = { data: ReauthenticateBody }
 
 /**
  * @summary Reauthenticate
  */
-export const useAllauthBrowserV1AuthReauthenticatePost = <TError = ErrorResponse, TContext = unknown>(
+export const useAllauthBrowserV1AuthReauthenticatePost = <
+  TError = ErrorResponse | ForbiddenResponse,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticatePost>>,
@@ -838,6 +857,453 @@ export const useAllauthBrowserV1AuthReauthenticatePost = <TError = ErrorResponse
   TContext
 > => {
   return useMutation(getAllauthBrowserV1AuthReauthenticatePostMutationOptions(options), queryClient)
+}
+export type allauthBrowserV1AuthReauthenticateCodeRequestPostResponse200 = {
+  data: StatusOKResponse
+  status: 200
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeRequestPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeRequestPostResponse401 = {
+  data: AuthenticationResponse
+  status: 401
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeRequestPostResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeRequestPostResponse429 = {
+  data: TooManyRequestsResponse
+  status: 429
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeRequestPostResponseSuccess =
+  allauthBrowserV1AuthReauthenticateCodeRequestPostResponse200 & {
+    headers: Headers
+  }
+export type allauthBrowserV1AuthReauthenticateCodeRequestPostResponseError = (
+  | allauthBrowserV1AuthReauthenticateCodeRequestPostResponse400
+  | allauthBrowserV1AuthReauthenticateCodeRequestPostResponse401
+  | allauthBrowserV1AuthReauthenticateCodeRequestPostResponse403
+  | allauthBrowserV1AuthReauthenticateCodeRequestPostResponse429
+) & {
+  headers: Headers
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeRequestPostResponse =
+  | allauthBrowserV1AuthReauthenticateCodeRequestPostResponseSuccess
+  | allauthBrowserV1AuthReauthenticateCodeRequestPostResponseError
+
+export const getAllauthBrowserV1AuthReauthenticateCodeRequestPostUrl = () => {
+  return `/api/v2/allauth/browser/v1/auth/reauthenticate/code/request`
+}
+
+/**
+ * Send a reauthentication code to one of the verified email addresses or
+ * the verified phone number listed on the `reauthenticate_by_code` flow.
+ * @summary Request a reauthentication code
+ */
+export const allauthBrowserV1AuthReauthenticateCodeRequestPost = async (
+  requestReauthenticationCodeBody: RequestReauthenticationCodeBody,
+  options?: Parameters<typeof fetchAllauth>[1],
+): Promise<allauthBrowserV1AuthReauthenticateCodeRequestPostResponse> => {
+  const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {}
+    if (h instanceof Headers) return Object.fromEntries(h.entries())
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      )
+    }
+    const headers: Record<string, string | readonly string[]> = {}
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value
+    }
+    return headers
+  }
+  return fetchAllauth<allauthBrowserV1AuthReauthenticateCodeRequestPostResponse>(
+    getAllauthBrowserV1AuthReauthenticateCodeRequestPostUrl(),
+    {
+      ...options,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      body: JSON.stringify(requestReauthenticationCodeBody),
+    },
+  )
+}
+
+export const getAllauthBrowserV1AuthReauthenticateCodeRequestPostMutationKey = () =>
+  ['allauthBrowserV1AuthReauthenticateCodeRequestPost'] as const
+
+export const getAllauthBrowserV1AuthReauthenticateCodeRequestPostMutationOptions = <
+  TError = ErrorResponse | AuthenticationResponse | ForbiddenResponse | TooManyRequestsResponse,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeRequestPost>>,
+    TError,
+    AllauthBrowserV1AuthReauthenticateCodeRequestPostMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof fetchAllauth>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeRequestPost>>,
+  TError,
+  AllauthBrowserV1AuthReauthenticateCodeRequestPostMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAllauthBrowserV1AuthReauthenticateCodeRequestPostMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeRequestPost>>,
+    AllauthBrowserV1AuthReauthenticateCodeRequestPostMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return allauthBrowserV1AuthReauthenticateCodeRequestPost(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AllauthBrowserV1AuthReauthenticateCodeRequestPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeRequestPost>>
+>
+export type AllauthBrowserV1AuthReauthenticateCodeRequestPostMutationBody = RequestReauthenticationCodeBody
+export type AllauthBrowserV1AuthReauthenticateCodeRequestPostMutationError =
+  | ErrorResponse
+  | AuthenticationResponse
+  | ForbiddenResponse
+  | TooManyRequestsResponse
+export type AllauthBrowserV1AuthReauthenticateCodeRequestPostMutationVariables = {
+  data: RequestReauthenticationCodeBody
+}
+
+/**
+ * @summary Request a reauthentication code
+ */
+export const useAllauthBrowserV1AuthReauthenticateCodeRequestPost = <
+  TError = ErrorResponse | AuthenticationResponse | ForbiddenResponse | TooManyRequestsResponse,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeRequestPost>>,
+      TError,
+      AllauthBrowserV1AuthReauthenticateCodeRequestPostMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeRequestPost>>,
+  TError,
+  AllauthBrowserV1AuthReauthenticateCodeRequestPostMutationVariables,
+  TContext
+> => {
+  return useMutation(getAllauthBrowserV1AuthReauthenticateCodeRequestPostMutationOptions(options), queryClient)
+}
+export type allauthBrowserV1AuthReauthenticateCodeConfirmPostResponse200 = {
+  data: AuthenticatedByCodeResponse
+  status: 200
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeConfirmPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeConfirmPostResponse401 = {
+  data: AuthenticationResponse
+  status: 401
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeConfirmPostResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeConfirmPostResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeConfirmPostResponseSuccess =
+  allauthBrowserV1AuthReauthenticateCodeConfirmPostResponse200 & {
+    headers: Headers
+  }
+export type allauthBrowserV1AuthReauthenticateCodeConfirmPostResponseError = (
+  | allauthBrowserV1AuthReauthenticateCodeConfirmPostResponse400
+  | allauthBrowserV1AuthReauthenticateCodeConfirmPostResponse401
+  | allauthBrowserV1AuthReauthenticateCodeConfirmPostResponse403
+  | allauthBrowserV1AuthReauthenticateCodeConfirmPostResponse409
+) & {
+  headers: Headers
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeConfirmPostResponse =
+  | allauthBrowserV1AuthReauthenticateCodeConfirmPostResponseSuccess
+  | allauthBrowserV1AuthReauthenticateCodeConfirmPostResponseError
+
+export const getAllauthBrowserV1AuthReauthenticateCodeConfirmPostUrl = () => {
+  return `/api/v2/allauth/browser/v1/auth/reauthenticate/code/confirm`
+}
+
+/**
+ * Complete the pending `reauthenticate_by_code` flow using the code sent
+ * to the selected email address or phone number.
+ * @summary Confirm a reauthentication code
+ */
+export const allauthBrowserV1AuthReauthenticateCodeConfirmPost = async (
+  confirmLoginCodeBody: ConfirmLoginCodeBody,
+  options?: Parameters<typeof fetchAllauth>[1],
+): Promise<allauthBrowserV1AuthReauthenticateCodeConfirmPostResponse> => {
+  const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {}
+    if (h instanceof Headers) return Object.fromEntries(h.entries())
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      )
+    }
+    const headers: Record<string, string | readonly string[]> = {}
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value
+    }
+    return headers
+  }
+  return fetchAllauth<allauthBrowserV1AuthReauthenticateCodeConfirmPostResponse>(
+    getAllauthBrowserV1AuthReauthenticateCodeConfirmPostUrl(),
+    {
+      ...options,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      body: JSON.stringify(confirmLoginCodeBody),
+    },
+  )
+}
+
+export const getAllauthBrowserV1AuthReauthenticateCodeConfirmPostMutationKey = () =>
+  ['allauthBrowserV1AuthReauthenticateCodeConfirmPost'] as const
+
+export const getAllauthBrowserV1AuthReauthenticateCodeConfirmPostMutationOptions = <
+  TError = ErrorResponse | AuthenticationResponse | ForbiddenResponse | ConflictResponse,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeConfirmPost>>,
+    TError,
+    AllauthBrowserV1AuthReauthenticateCodeConfirmPostMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof fetchAllauth>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeConfirmPost>>,
+  TError,
+  AllauthBrowserV1AuthReauthenticateCodeConfirmPostMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAllauthBrowserV1AuthReauthenticateCodeConfirmPostMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeConfirmPost>>,
+    AllauthBrowserV1AuthReauthenticateCodeConfirmPostMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return allauthBrowserV1AuthReauthenticateCodeConfirmPost(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AllauthBrowserV1AuthReauthenticateCodeConfirmPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeConfirmPost>>
+>
+export type AllauthBrowserV1AuthReauthenticateCodeConfirmPostMutationBody = ConfirmLoginCodeBody
+export type AllauthBrowserV1AuthReauthenticateCodeConfirmPostMutationError =
+  | ErrorResponse
+  | AuthenticationResponse
+  | ForbiddenResponse
+  | ConflictResponse
+export type AllauthBrowserV1AuthReauthenticateCodeConfirmPostMutationVariables = { data: ConfirmLoginCodeBody }
+
+/**
+ * @summary Confirm a reauthentication code
+ */
+export const useAllauthBrowserV1AuthReauthenticateCodeConfirmPost = <
+  TError = ErrorResponse | AuthenticationResponse | ForbiddenResponse | ConflictResponse,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeConfirmPost>>,
+      TError,
+      AllauthBrowserV1AuthReauthenticateCodeConfirmPostMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeConfirmPost>>,
+  TError,
+  AllauthBrowserV1AuthReauthenticateCodeConfirmPostMutationVariables,
+  TContext
+> => {
+  return useMutation(getAllauthBrowserV1AuthReauthenticateCodeConfirmPostMutationOptions(options), queryClient)
+}
+export type allauthBrowserV1AuthReauthenticateCodeResendPostResponse200 = {
+  data: StatusOKResponse
+  status: 200
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeResendPostResponse401 = {
+  data: AuthenticationResponse
+  status: 401
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeResendPostResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeResendPostResponse409 = {
+  data: ConflictResponse
+  status: 409
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeResendPostResponse429 = {
+  data: TooManyRequestsResponse
+  status: 429
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeResendPostResponseSuccess =
+  allauthBrowserV1AuthReauthenticateCodeResendPostResponse200 & {
+    headers: Headers
+  }
+export type allauthBrowserV1AuthReauthenticateCodeResendPostResponseError = (
+  | allauthBrowserV1AuthReauthenticateCodeResendPostResponse401
+  | allauthBrowserV1AuthReauthenticateCodeResendPostResponse403
+  | allauthBrowserV1AuthReauthenticateCodeResendPostResponse409
+  | allauthBrowserV1AuthReauthenticateCodeResendPostResponse429
+) & {
+  headers: Headers
+}
+
+export type allauthBrowserV1AuthReauthenticateCodeResendPostResponse =
+  | allauthBrowserV1AuthReauthenticateCodeResendPostResponseSuccess
+  | allauthBrowserV1AuthReauthenticateCodeResendPostResponseError
+
+export const getAllauthBrowserV1AuthReauthenticateCodeResendPostUrl = () => {
+  return `/api/v2/allauth/browser/v1/auth/reauthenticate/code/resend`
+}
+
+/**
+ * Send a new code for the pending `reauthenticate_by_code` flow.
+ * Requires `ACCOUNT_LOGIN_BY_CODE_SUPPORTS_RESEND` to be enabled.
+ * @summary Resend a reauthentication code
+ */
+export const allauthBrowserV1AuthReauthenticateCodeResendPost = async (
+  options?: Parameters<typeof fetchAllauth>[1],
+): Promise<allauthBrowserV1AuthReauthenticateCodeResendPostResponse> => {
+  return fetchAllauth<allauthBrowserV1AuthReauthenticateCodeResendPostResponse>(
+    getAllauthBrowserV1AuthReauthenticateCodeResendPostUrl(),
+    {
+      ...options,
+      method: 'POST',
+    },
+  )
+}
+
+export const getAllauthBrowserV1AuthReauthenticateCodeResendPostMutationKey = () =>
+  ['allauthBrowserV1AuthReauthenticateCodeResendPost'] as const
+
+export const getAllauthBrowserV1AuthReauthenticateCodeResendPostMutationOptions = <
+  TError = AuthenticationResponse | ForbiddenResponse | ConflictResponse | TooManyRequestsResponse,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeResendPost>>,
+    TError,
+    void,
+    TContext
+  >
+  request?: SecondParameter<typeof fetchAllauth>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeResendPost>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getAllauthBrowserV1AuthReauthenticateCodeResendPostMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeResendPost>>,
+    void
+  > = () => {
+    return allauthBrowserV1AuthReauthenticateCodeResendPost(requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AllauthBrowserV1AuthReauthenticateCodeResendPostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeResendPost>>
+>
+
+export type AllauthBrowserV1AuthReauthenticateCodeResendPostMutationError =
+  | AuthenticationResponse
+  | ForbiddenResponse
+  | ConflictResponse
+  | TooManyRequestsResponse
+
+/**
+ * @summary Resend a reauthentication code
+ */
+export const useAllauthBrowserV1AuthReauthenticateCodeResendPost = <
+  TError = AuthenticationResponse | ForbiddenResponse | ConflictResponse | TooManyRequestsResponse,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeResendPost>>,
+      TError,
+      void,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchAllauth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof allauthBrowserV1AuthReauthenticateCodeResendPost>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getAllauthBrowserV1AuthReauthenticateCodeResendPostMutationOptions(options), queryClient)
 }
 export type allauthBrowserV1AuthPasswordRequestPostResponse200 = {
   data: StatusOKResponse
@@ -1864,14 +2330,21 @@ export type allauthBrowserV1Auth2faReauthenticatePostResponse400 = {
   status: 400
 }
 
+export type allauthBrowserV1Auth2faReauthenticatePostResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
 export type allauthBrowserV1Auth2faReauthenticatePostResponseSuccess =
   allauthBrowserV1Auth2faReauthenticatePostResponse200 & {
     headers: Headers
   }
-export type allauthBrowserV1Auth2faReauthenticatePostResponseError =
-  allauthBrowserV1Auth2faReauthenticatePostResponse400 & {
-    headers: Headers
-  }
+export type allauthBrowserV1Auth2faReauthenticatePostResponseError = (
+  | allauthBrowserV1Auth2faReauthenticatePostResponse400
+  | allauthBrowserV1Auth2faReauthenticatePostResponse403
+) & {
+  headers: Headers
+}
 
 export type allauthBrowserV1Auth2faReauthenticatePostResponse =
   | allauthBrowserV1Auth2faReauthenticatePostResponseSuccess
@@ -1924,7 +2397,7 @@ export const getAllauthBrowserV1Auth2faReauthenticatePostMutationKey = () =>
   ['allauthBrowserV1Auth2faReauthenticatePost'] as const
 
 export const getAllauthBrowserV1Auth2faReauthenticatePostMutationOptions = <
-  TError = ErrorResponse,
+  TError = ErrorResponse | ForbiddenResponse,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -1963,13 +2436,16 @@ export type AllauthBrowserV1Auth2faReauthenticatePostMutationResult = NonNullabl
   Awaited<ReturnType<typeof allauthBrowserV1Auth2faReauthenticatePost>>
 >
 export type AllauthBrowserV1Auth2faReauthenticatePostMutationBody = MFAAuthenticateBody
-export type AllauthBrowserV1Auth2faReauthenticatePostMutationError = ErrorResponse
+export type AllauthBrowserV1Auth2faReauthenticatePostMutationError = ErrorResponse | ForbiddenResponse
 export type AllauthBrowserV1Auth2faReauthenticatePostMutationVariables = { data: MFAAuthenticateBody }
 
 /**
  * @summary Reauthenticate using 2FA
  */
-export const useAllauthBrowserV1Auth2faReauthenticatePost = <TError = ErrorResponse, TContext = unknown>(
+export const useAllauthBrowserV1Auth2faReauthenticatePost = <
+  TError = ErrorResponse | ForbiddenResponse,
+  TContext = unknown,
+>(
   options?: {
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof allauthBrowserV1Auth2faReauthenticatePost>>,

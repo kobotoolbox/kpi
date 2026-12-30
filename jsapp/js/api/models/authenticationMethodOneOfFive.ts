@@ -17,4 +17,5 @@ export type AuthenticationMethodOneOfFive = {
   method: AuthenticationMethodOneOfFiveMethod
   at: Timestamp
   email: Email
+  reauthenticated?: true
 }
