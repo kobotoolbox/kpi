@@ -10,7 +10,17 @@
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
 import { useQuery } from '@tanstack/react-query'
-import type { QueryFunction, QueryKey, UseQueryOptions, UseQueryResult } from '@tanstack/react-query'
+import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
+  QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
+  UseQueryOptions,
+  UseQueryResult,
+} from '@tanstack/react-query'
 
 import type { EnvironmentResponse } from '../../models/environmentResponse'
 
@@ -82,7 +92,7 @@ export const getEnvironmentRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof environmentRetrieve>>,
   TError = unknown,
 >(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof environmentRetrieve>>, TError, TData>
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof environmentRetrieve>>, TError, TData>>
   request?: SecondParameter<typeof fetchWithAuth>
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {}
@@ -96,22 +106,62 @@ export const getEnvironmentRetrieveQueryOptions = <
     Awaited<ReturnType<typeof environmentRetrieve>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type EnvironmentRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof environmentRetrieve>>>
 export type EnvironmentRetrieveQueryError = unknown
 
-export function useEnvironmentRetrieve<
-  TData = Awaited<ReturnType<typeof environmentRetrieve>>,
-  TError = unknown,
->(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof environmentRetrieve>>, TError, TData>
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+export function useEnvironmentRetrieve<TData = Awaited<ReturnType<typeof environmentRetrieve>>, TError = unknown>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof environmentRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof environmentRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof environmentRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEnvironmentRetrieve<TData = Awaited<ReturnType<typeof environmentRetrieve>>, TError = unknown>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof environmentRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof environmentRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof environmentRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEnvironmentRetrieve<TData = Awaited<ReturnType<typeof environmentRetrieve>>, TError = unknown>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof environmentRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useEnvironmentRetrieve<TData = Awaited<ReturnType<typeof environmentRetrieve>>, TError = unknown>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof environmentRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getEnvironmentRetrieveQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -189,7 +239,7 @@ export const getSocialAppsRetrieveQueryOptions = <
 >(
   providerId: string | undefined | null,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof socialAppsRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof socialAppsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -205,22 +255,68 @@ export const getSocialAppsRetrieveQueryOptions = <
     queryFn,
     enabled: providerId !== null && providerId !== undefined,
     ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof socialAppsRetrieve>>, TError, TData> & { queryKey: QueryKey }
+  } as UseQueryOptions<Awaited<ReturnType<typeof socialAppsRetrieve>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 }
 
 export type SocialAppsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof socialAppsRetrieve>>>
 export type SocialAppsRetrieveQueryError = ErrorDetail
 
 export function useSocialAppsRetrieve<TData = Awaited<ReturnType<typeof socialAppsRetrieve>>, TError = ErrorDetail>(
-  providerId: string | undefined | null,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof socialAppsRetrieve>>, TError, TData>
+  providerId: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof socialAppsRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof socialAppsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof socialAppsRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSocialAppsRetrieve<TData = Awaited<ReturnType<typeof socialAppsRetrieve>>, TError = ErrorDetail>(
+  providerId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof socialAppsRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof socialAppsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof socialAppsRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSocialAppsRetrieve<TData = Awaited<ReturnType<typeof socialAppsRetrieve>>, TError = ErrorDetail>(
+  providerId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof socialAppsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useSocialAppsRetrieve<TData = Awaited<ReturnType<typeof socialAppsRetrieve>>, TError = ErrorDetail>(
+  providerId: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof socialAppsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getSocialAppsRetrieveQueryOptions(providerId, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }

@@ -11,9 +11,14 @@
  */
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
+  QueryClient,
   QueryFunction,
   QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
@@ -142,7 +147,7 @@ export const getAssetsHooksListQueryOptions = <
   uidAsset: string | undefined | null,
   params?: AssetsHooksListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetsHooksList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -158,23 +163,72 @@ export const getAssetsHooksListQueryOptions = <
     queryFn,
     enabled: uidAsset !== null && uidAsset !== undefined,
     ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof assetsHooksList>>, TError, TData> & { queryKey: QueryKey }
+  } as UseQueryOptions<Awaited<ReturnType<typeof assetsHooksList>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 }
 
 export type AssetsHooksListQueryResult = NonNullable<Awaited<ReturnType<typeof assetsHooksList>>>
 export type AssetsHooksListQueryError = ErrorDetail
 
 export function useAssetsHooksList<TData = Awaited<ReturnType<typeof assetsHooksList>>, TError = ErrorDetail>(
-  uidAsset: string | undefined | null,
-  params?: AssetsHooksListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetsHooksList>>, TError, TData>
+  uidAsset: string,
+  params: undefined | AssetsHooksListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetsHooksList>>,
+          TError,
+          Awaited<ReturnType<typeof assetsHooksList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetsHooksList<TData = Awaited<ReturnType<typeof assetsHooksList>>, TError = ErrorDetail>(
+  uidAsset: string,
+  params?: AssetsHooksListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetsHooksList>>,
+          TError,
+          Awaited<ReturnType<typeof assetsHooksList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetsHooksList<TData = Awaited<ReturnType<typeof assetsHooksList>>, TError = ErrorDetail>(
+  uidAsset: string,
+  params?: AssetsHooksListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useAssetsHooksList<TData = Awaited<ReturnType<typeof assetsHooksList>>, TError = ErrorDetail>(
+  uidAsset: string,
+  params?: AssetsHooksListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAssetsHooksListQueryOptions(uidAsset, params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -310,21 +364,24 @@ export type AssetsHooksCreateMutationBody = NonReadonly<Hook>
 export type AssetsHooksCreateMutationError = ErrorValidation | ErrorDetail
 export type AssetsHooksCreateMutationVariables = { uidAsset: string | undefined | null; data: NonReadonly<Hook> }
 
-export const useAssetsHooksCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof assetsHooksCreate>>,
-    TError,
-    AssetsHooksCreateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useAssetsHooksCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof assetsHooksCreate>>,
+      TError,
+      AssetsHooksCreateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof assetsHooksCreate>>,
   TError,
   AssetsHooksCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getAssetsHooksCreateMutationOptions(options))
+  return useMutation(getAssetsHooksCreateMutationOptions(options), queryClient)
 }
 export type assetsHooksRetrieveResponse200 = {
   data: Hook
@@ -377,7 +434,7 @@ export const getAssetsHooksRetrieveQueryOptions = <
   uidAsset: string | undefined | null,
   uidHook: string | undefined | null,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetsHooksRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -393,23 +450,72 @@ export const getAssetsHooksRetrieveQueryOptions = <
     queryFn,
     enabled: uidAsset !== null && uidAsset !== undefined && uidHook !== null && uidHook !== undefined,
     ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof assetsHooksRetrieve>>, TError, TData> & { queryKey: QueryKey }
+  } as UseQueryOptions<Awaited<ReturnType<typeof assetsHooksRetrieve>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 }
 
 export type AssetsHooksRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof assetsHooksRetrieve>>>
 export type AssetsHooksRetrieveQueryError = ErrorDetail
 
 export function useAssetsHooksRetrieve<TData = Awaited<ReturnType<typeof assetsHooksRetrieve>>, TError = ErrorDetail>(
-  uidAsset: string | undefined | null,
-  uidHook: string | undefined | null,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetsHooksRetrieve>>, TError, TData>
+  uidAsset: string,
+  uidHook: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetsHooksRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof assetsHooksRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetsHooksRetrieve<TData = Awaited<ReturnType<typeof assetsHooksRetrieve>>, TError = ErrorDetail>(
+  uidAsset: string,
+  uidHook: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetsHooksRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof assetsHooksRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetsHooksRetrieve<TData = Awaited<ReturnType<typeof assetsHooksRetrieve>>, TError = ErrorDetail>(
+  uidAsset: string,
+  uidHook: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useAssetsHooksRetrieve<TData = Awaited<ReturnType<typeof assetsHooksRetrieve>>, TError = ErrorDetail>(
+  uidAsset: string,
+  uidHook: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAssetsHooksRetrieveQueryOptions(uidAsset, uidHook, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -528,21 +634,24 @@ export type AssetsHooksPartialUpdateMutationVariables = {
   data?: NonReadonly<PatchedHook>
 }
 
-export const useAssetsHooksPartialUpdate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof assetsHooksPartialUpdate>>,
-    TError,
-    AssetsHooksPartialUpdateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useAssetsHooksPartialUpdate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof assetsHooksPartialUpdate>>,
+      TError,
+      AssetsHooksPartialUpdateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof assetsHooksPartialUpdate>>,
   TError,
   AssetsHooksPartialUpdateMutationVariables,
   TContext
 > => {
-  return useMutation(getAssetsHooksPartialUpdateMutationOptions(options))
+  return useMutation(getAssetsHooksPartialUpdateMutationOptions(options), queryClient)
 }
 export type assetsHooksDestroyResponse204 = {
   data: void
@@ -624,21 +733,24 @@ export type AssetsHooksDestroyMutationVariables = {
   uidHook: string | undefined | null
 }
 
-export const useAssetsHooksDestroy = <TError = ErrorDetail, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof assetsHooksDestroy>>,
-    TError,
-    AssetsHooksDestroyMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useAssetsHooksDestroy = <TError = ErrorDetail, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof assetsHooksDestroy>>,
+      TError,
+      AssetsHooksDestroyMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof assetsHooksDestroy>>,
   TError,
   AssetsHooksDestroyMutationVariables,
   TContext
 > => {
-  return useMutation(getAssetsHooksDestroyMutationOptions(options))
+  return useMutation(getAssetsHooksDestroyMutationOptions(options), queryClient)
 }
 export type assetsHooksLogsListResponse200 = {
   data: PaginatedHookLogList
@@ -735,7 +847,7 @@ export const getAssetsHooksLogsListQueryOptions = <
   uidHook: string | undefined | null,
   params?: AssetsHooksLogsListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -751,24 +863,76 @@ export const getAssetsHooksLogsListQueryOptions = <
     queryFn,
     enabled: uidAsset !== null && uidAsset !== undefined && uidHook !== null && uidHook !== undefined,
     ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsList>>, TError, TData> & { queryKey: QueryKey }
+  } as UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsList>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 }
 
 export type AssetsHooksLogsListQueryResult = NonNullable<Awaited<ReturnType<typeof assetsHooksLogsList>>>
 export type AssetsHooksLogsListQueryError = ErrorDetail
 
 export function useAssetsHooksLogsList<TData = Awaited<ReturnType<typeof assetsHooksLogsList>>, TError = ErrorDetail>(
-  uidAsset: string | undefined | null,
-  uidHook: string | undefined | null,
-  params?: AssetsHooksLogsListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsList>>, TError, TData>
+  uidAsset: string,
+  uidHook: string,
+  params: undefined | AssetsHooksLogsListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetsHooksLogsList>>,
+          TError,
+          Awaited<ReturnType<typeof assetsHooksLogsList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetsHooksLogsList<TData = Awaited<ReturnType<typeof assetsHooksLogsList>>, TError = ErrorDetail>(
+  uidAsset: string,
+  uidHook: string,
+  params?: AssetsHooksLogsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetsHooksLogsList>>,
+          TError,
+          Awaited<ReturnType<typeof assetsHooksLogsList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetsHooksLogsList<TData = Awaited<ReturnType<typeof assetsHooksLogsList>>, TError = ErrorDetail>(
+  uidAsset: string,
+  uidHook: string,
+  params?: AssetsHooksLogsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useAssetsHooksLogsList<TData = Awaited<ReturnType<typeof assetsHooksLogsList>>, TError = ErrorDetail>(
+  uidAsset: string,
+  uidHook: string,
+  params?: AssetsHooksLogsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAssetsHooksLogsListQueryOptions(uidAsset, uidHook, params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -841,7 +1005,7 @@ export const getAssetsHooksLogsRetrieveQueryOptions = <
   uidHook: string | undefined | null,
   uidLog: string | undefined | null,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -863,7 +1027,9 @@ export const getAssetsHooksLogsRetrieveQueryOptions = <
       uidLog !== null &&
       uidLog !== undefined,
     ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>, TError, TData> & { queryKey: QueryKey }
+  } as UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 }
 
 export type AssetsHooksLogsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>>
@@ -873,17 +1039,76 @@ export function useAssetsHooksLogsRetrieve<
   TData = Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string | undefined | null,
-  uidHook: string | undefined | null,
-  uidLog: string | undefined | null,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>, TError, TData>
+  uidAsset: string,
+  uidHook: string,
+  uidLog: string,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetsHooksLogsRetrieve<
+  TData = Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>,
+  TError = ErrorDetail,
+>(
+  uidAsset: string,
+  uidHook: string,
+  uidLog: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetsHooksLogsRetrieve<
+  TData = Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>,
+  TError = ErrorDetail,
+>(
+  uidAsset: string,
+  uidHook: string,
+  uidLog: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useAssetsHooksLogsRetrieve<
+  TData = Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>,
+  TError = ErrorDetail,
+>(
+  uidAsset: string,
+  uidHook: string,
+  uidLog: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHooksLogsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAssetsHooksLogsRetrieveQueryOptions(uidAsset, uidHook, uidLog, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1010,21 +1235,24 @@ export type AssetsHooksLogsRetryPartialUpdateMutationVariables = {
   data?: NonReadonly<PatchedHookLog>
 }
 
-export const useAssetsHooksLogsRetryPartialUpdate = <TError = ErrorDetail, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof assetsHooksLogsRetryPartialUpdate>>,
-    TError,
-    AssetsHooksLogsRetryPartialUpdateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useAssetsHooksLogsRetryPartialUpdate = <TError = ErrorDetail, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof assetsHooksLogsRetryPartialUpdate>>,
+      TError,
+      AssetsHooksLogsRetryPartialUpdateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof assetsHooksLogsRetryPartialUpdate>>,
   TError,
   AssetsHooksLogsRetryPartialUpdateMutationVariables,
   TContext
 > => {
-  return useMutation(getAssetsHooksLogsRetryPartialUpdateMutationOptions(options))
+  return useMutation(getAssetsHooksLogsRetryPartialUpdateMutationOptions(options), queryClient)
 }
 export type assetsHooksRetryPartialUpdateResponse200 = {
   data: HookRetryResponse
@@ -1117,19 +1345,22 @@ export type AssetsHooksRetryPartialUpdateMutationVariables = {
   uidHook: string | undefined | null
 }
 
-export const useAssetsHooksRetryPartialUpdate = <TError = ErrorDetail, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof assetsHooksRetryPartialUpdate>>,
-    TError,
-    AssetsHooksRetryPartialUpdateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useAssetsHooksRetryPartialUpdate = <TError = ErrorDetail, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof assetsHooksRetryPartialUpdate>>,
+      TError,
+      AssetsHooksRetryPartialUpdateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof assetsHooksRetryPartialUpdate>>,
   TError,
   AssetsHooksRetryPartialUpdateMutationVariables,
   TContext
 > => {
-  return useMutation(getAssetsHooksRetryPartialUpdateMutationOptions(options))
+  return useMutation(getAssetsHooksRetryPartialUpdateMutationOptions(options), queryClient)
 }

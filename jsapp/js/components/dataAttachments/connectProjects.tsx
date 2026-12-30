@@ -11,7 +11,6 @@ import { useAssetsList, useAssetsPartialUpdate } from '#/api/react-query/manage-
 import { useAssetsPairedDataDestroy, useAssetsPairedDataList } from '#/api/react-query/survey-data'
 import {
   getOrganizationsAssetsMinimalListRetrieveQueryKey,
-  getOrganizationsRetrieveQueryKey,
   useOrganizationsAssetsMinimalListRetrieve,
   useOrganizationsRetrieve,
 } from '#/api/react-query/user-team-organization-usage'
@@ -77,7 +76,6 @@ function ConnectProjects({ asset }: { asset: AssetResponse }) {
   const organizationId = profile.isPending ? undefined : profile.currentLoggedAccount?.organization?.uid
   const { data: organizationResponse, isFetched: isOrganizationFetched } = useOrganizationsRetrieve(organizationId!, {
     query: {
-      queryKey: getOrganizationsRetrieveQueryKey(organizationId!), // Note: see Orval issue https://github.com/orval-labs/orval/issues/2396
       staleTime: Number.POSITIVE_INFINITY,
     },
   })

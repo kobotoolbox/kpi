@@ -4,10 +4,7 @@ import { Cookies } from 'react-cookie'
 import { UsageLimitTypes } from '#/account/stripe.types'
 import { useOrganizationsServiceUsageSummary } from '#/account/usage/useOrganizationsServiceUsageSummary'
 import { MemberRoleEnum } from '#/api/models/memberRoleEnum'
-import {
-  getOrganizationsRetrieveQueryKey,
-  useOrganizationsRetrieve,
-} from '#/api/react-query/user-team-organization-usage'
+import { useOrganizationsRetrieve } from '#/api/react-query/user-team-organization-usage'
 import LimitBanner from '#/components/usageLimits/overLimitBanner.component'
 import LimitModal from '#/components/usageLimits/overLimitModal.component'
 import useWhenStripeIsEnabled from '#/hooks/useWhenStripeIsEnabled.hook'
@@ -31,7 +28,6 @@ const LimitNotifications = ({ pageCanShowModal = false, accountPage = false }: L
   const organizationId = profile.isPending ? undefined : profile.currentLoggedAccount?.organization?.uid
   const orgQuery = useOrganizationsRetrieve(organizationId!, {
     query: {
-      queryKey: getOrganizationsRetrieveQueryKey(organizationId!), // Note: see Orval issue https://github.com/orval-labs/orval/issues/2396
       staleTime: Number.POSITIVE_INFINITY,
     },
   })
