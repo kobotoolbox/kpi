@@ -37,7 +37,7 @@ module.exports = {
         },
         query: {
           shouldSplitQueryKey: true,
-          // Fixes https://github.com/orval-labs/orval/issues/2396
+          // Fixes https://github.com/orval-labs/orval/issues/2396 and https://github.com/orval-labs/orval/issues/2397
           version: 5
         },
         tags: {
