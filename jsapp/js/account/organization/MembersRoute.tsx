@@ -28,6 +28,7 @@ import Avatar from '#/components/common/avatar'
 import Badge from '#/components/common/badge'
 import { MIN_SEARCH_PHRASE_LENGTH, TOO_SHORT_SEARCH_WARNING } from '#/components/common/searchPhrase.constants'
 import envStore from '#/envStore'
+import { FeatureFlag, useFeatureFlag } from '#/featureFlags'
 import SortableProjectColumnHeader, {
   type SortableColumnOrder,
 } from '#/projects/projectsTable/sortableProjectColumnHeader'
@@ -69,6 +70,8 @@ function MembersRoute() {
   const [organization] = useOrganizationAssumed()
   const isUserAdminOrOwner =
     organization.request_user_role === MemberRoleEnum.owner || organization.request_user_role === MemberRoleEnum.admin
+
+  const isMemberActivityEnabled = useFeatureFlag(FeatureFlag.membersActivityEnabled)
 
   const [opened, { open, close }] = useDisclosure(false)
   const mmoLabel = getSimpleMMOLabel(envStore.data, subscriptionStore.activeSubscriptions[0])
@@ -328,22 +331,31 @@ function MembersRoute() {
     ? t('No members match "##SEARCH_PHRASE##"').replace('##SEARCH_PHRASE##', appliedSearchPhrase)
     : t('There are no members to display.')
 
-  return (
-    <div className={styles.membersRouteRoot}>
-      <Group component='header' className={styles.header} justify='space-between' gap='md'>
-        <h2 className={styles.headerText}>{t('Members')}</h2>
+  const searchInput = (
+    <DebouncedTextInput
+      value={searchPhrase}
+      onChange={updateSearchPhrase}
+      onKeyDown={onSearchKeyDown}
+      placeholder={t('Search members')}
+      leftSection={<KoboIcon icon={IconSearch} size='sm' />}
+      // The input has no visible label, and the placeholder alone isn't announced reliably.
+      aria-label={t('Search members')}
+      w={260}
+    />
+  )
 
-        <DebouncedTextInput
-          value={searchPhrase}
-          onChange={updateSearchPhrase}
-          onKeyDown={onSearchKeyDown}
-          placeholder={t('Search members')}
-          leftSection={<KoboIcon icon={IconSearch} size='sm' />}
-          // The input has no visible label, and the placeholder alone isn't announced reliably.
-          aria-label={t('Search members')}
-          w={260}
-        />
-      </Group>
+  return (
+    <div className={isMemberActivityEnabled ? styles.root : styles.membersRouteRoot}>
+      {isMemberActivityEnabled ? (
+        <Group component='header' className={styles.header} justify='end'>
+          {searchInput}
+        </Group>
+      ) : (
+        <Group component='header' className={styles.header} justify='space-between' gap='md'>
+          <h2 className={styles.headerText}>{t('Members')}</h2>
+          {searchInput}
+        </Group>
+      )}
 
       {isUserAdminOrOwner && (
         <Box>
