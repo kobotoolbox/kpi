@@ -6,6 +6,7 @@ import { recordValues } from './utils'
  */
 export enum FeatureFlag {
   // exampleFeatureEnabled = 'exampleFeatureEnabled', //Comment out when we have active FFs
+  // TODO: Drop this flag when the feature is ready DEV-3765
   membersActivityEnabled = 'membersActivityEnabled',
 }
 
