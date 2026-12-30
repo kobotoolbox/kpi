@@ -18,22 +18,22 @@ const membersTopTabs = ({ activeRoute }: MembersTabsProps) => {
     navigate(route)
   }
 
+  if (!isMembersActivityEnabled) {
+    return <MembersRoute />
+  }
+
   return (
     <Tabs size='lg' value={activeRoute} onChange={handleTabChange} pt={20} ml={40} mr={40} keepMounted={false}>
       <Tabs.List ml={10} mr={10}>
         <Tabs.Tab value={ACCOUNT_ROUTES.ORGANIZATION_MEMBERS}>{t('Members')}</Tabs.Tab>
-        {isMembersActivityEnabled && (
-          <Tabs.Tab value={ACCOUNT_ROUTES.ORGANIZATION_MEMBERS_ACTIVITY}>{t('Activity')}</Tabs.Tab>
-        )}
+        <Tabs.Tab value={ACCOUNT_ROUTES.ORGANIZATION_MEMBERS_ACTIVITY}>{t('Activity')}</Tabs.Tab>
       </Tabs.List>
       <Tabs.Panel value={ACCOUNT_ROUTES.ORGANIZATION_MEMBERS}>
         <MembersRoute />
       </Tabs.Panel>
-      {isMembersActivityEnabled && (
-        <Tabs.Panel value={ACCOUNT_ROUTES.ORGANIZATION_MEMBERS_ACTIVITY}>
-          <MembersActivity />
-        </Tabs.Panel>
-      )}
+      <Tabs.Panel value={ACCOUNT_ROUTES.ORGANIZATION_MEMBERS_ACTIVITY}>
+        <MembersActivity />
+      </Tabs.Panel>
     </Tabs>
   )
 }
