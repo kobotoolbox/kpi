@@ -75,6 +75,30 @@ export const Default: Story = {
   },
 }
 
+export const DisabledReason: Story = {
+  args: {
+    width: 220,
+    withinPortal: false,
+  },
+  render: (args) => {
+    return (
+      <Menu {...args}>
+        <Menu.Target>
+          <ActionIcon iconName='more' size='md' variant='transparent' aria-label='Open menu' />
+        </Menu.Target>
+
+        <Menu.Dropdown>
+          <Menu.Item leftSection={<Icon name='edit' size='s' />}>Edit</Menu.Item>
+          <Menu.Item leftSection={<Icon name='user' size='s' />} disabledReason='Team transfer in progress'>
+            Make owner
+          </Menu.Item>
+          <Menu.Item leftSection={<Icon name='close' size='s' />}>Delete</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    )
+  },
+}
+
 export const TestDangerAction: Story = {
   args: {
     width: 220,
