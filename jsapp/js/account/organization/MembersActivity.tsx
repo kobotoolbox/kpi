@@ -1,5 +1,5 @@
 const MembersActivity = () => {
-  return <p>Member Activity Placeholder</p>
+  return <p>{t('Member Activity Placeholder')}</p>
 }
 
 export default MembersActivity
