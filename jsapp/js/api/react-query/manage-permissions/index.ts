@@ -142,7 +142,7 @@ export function useAssetsPermissionAssignmentsList<
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>, TError, TData>> &
       Pick<
@@ -161,7 +161,7 @@ export function useAssetsPermissionAssignmentsList<
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>, TError, TData>> &
       Pick<
@@ -180,7 +180,7 @@ export function useAssetsPermissionAssignmentsList<
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -192,7 +192,7 @@ export function useAssetsPermissionAssignmentsList<
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -451,8 +451,8 @@ export function useAssetsPermissionAssignmentsRetrieve<
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
-  uidPermissionAssignment: string,
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>, TError, TData>> &
       Pick<
@@ -471,8 +471,8 @@ export function useAssetsPermissionAssignmentsRetrieve<
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
-  uidPermissionAssignment: string,
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>, TError, TData>> &
       Pick<
@@ -491,8 +491,8 @@ export function useAssetsPermissionAssignmentsRetrieve<
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
-  uidPermissionAssignment: string,
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -504,8 +504,8 @@ export function useAssetsPermissionAssignmentsRetrieve<
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
-  uidPermissionAssignment: string,
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>

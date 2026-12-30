@@ -650,7 +650,7 @@ export type AssetsHistoryListQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type AssetsHistoryListQueryError = ErrorDetail
 
 export function useAssetsHistoryList<TData = Awaited<ReturnType<typeof assetsHistoryList>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params: undefined | AssetsHistoryListParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHistoryList>>, TError, TData>> &
@@ -667,7 +667,7 @@ export function useAssetsHistoryList<TData = Awaited<ReturnType<typeof assetsHis
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useAssetsHistoryList<TData = Awaited<ReturnType<typeof assetsHistoryList>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsHistoryListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHistoryList>>, TError, TData>> &
@@ -684,7 +684,7 @@ export function useAssetsHistoryList<TData = Awaited<ReturnType<typeof assetsHis
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useAssetsHistoryList<TData = Awaited<ReturnType<typeof assetsHistoryList>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsHistoryListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHistoryList>>, TError, TData>>
@@ -694,7 +694,7 @@ export function useAssetsHistoryList<TData = Awaited<ReturnType<typeof assetsHis
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useAssetsHistoryList<TData = Awaited<ReturnType<typeof assetsHistoryList>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsHistoryListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHistoryList>>, TError, TData>>
@@ -797,7 +797,7 @@ export function useAssetsHistoryActionsRetrieve<
   TData = Awaited<ReturnType<typeof assetsHistoryActionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHistoryActionsRetrieve>>, TError, TData>> &
       Pick<
@@ -816,7 +816,7 @@ export function useAssetsHistoryActionsRetrieve<
   TData = Awaited<ReturnType<typeof assetsHistoryActionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHistoryActionsRetrieve>>, TError, TData>> &
       Pick<
@@ -835,7 +835,7 @@ export function useAssetsHistoryActionsRetrieve<
   TData = Awaited<ReturnType<typeof assetsHistoryActionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHistoryActionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -847,7 +847,7 @@ export function useAssetsHistoryActionsRetrieve<
   TData = Awaited<ReturnType<typeof assetsHistoryActionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsHistoryActionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>

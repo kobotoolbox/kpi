@@ -376,7 +376,7 @@ export function useAssetSubscriptionsRetrieve<
   TData = Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAssetSubscription: string,
+  uidAssetSubscription: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>> &
       Pick<
@@ -395,7 +395,7 @@ export function useAssetSubscriptionsRetrieve<
   TData = Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAssetSubscription: string,
+  uidAssetSubscription: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>> &
       Pick<
@@ -414,7 +414,7 @@ export function useAssetSubscriptionsRetrieve<
   TData = Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAssetSubscription: string,
+  uidAssetSubscription: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -426,7 +426,7 @@ export function useAssetSubscriptionsRetrieve<
   TData = Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAssetSubscription: string,
+  uidAssetSubscription: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>

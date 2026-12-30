@@ -201,7 +201,7 @@ export type ScimV2GroupsListQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type ScimV2GroupsListQueryError = ScimError
 
 export function useScimV2GroupsList<TData = Awaited<ReturnType<typeof scimV2GroupsList>>, TError = ScimError>(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   params: undefined | ScimV2GroupsListParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsList>>, TError, TData>> &
@@ -218,7 +218,7 @@ export function useScimV2GroupsList<TData = Awaited<ReturnType<typeof scimV2Grou
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useScimV2GroupsList<TData = Awaited<ReturnType<typeof scimV2GroupsList>>, TError = ScimError>(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   params?: ScimV2GroupsListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsList>>, TError, TData>> &
@@ -235,7 +235,7 @@ export function useScimV2GroupsList<TData = Awaited<ReturnType<typeof scimV2Grou
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useScimV2GroupsList<TData = Awaited<ReturnType<typeof scimV2GroupsList>>, TError = ScimError>(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   params?: ScimV2GroupsListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsList>>, TError, TData>>
@@ -245,7 +245,7 @@ export function useScimV2GroupsList<TData = Awaited<ReturnType<typeof scimV2Grou
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useScimV2GroupsList<TData = Awaited<ReturnType<typeof scimV2GroupsList>>, TError = ScimError>(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   params?: ScimV2GroupsListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsList>>, TError, TData>>
@@ -503,8 +503,8 @@ export type ScimV2GroupsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typ
 export type ScimV2GroupsRetrieveQueryError = ScimError
 
 export function useScimV2GroupsRetrieve<TData = Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError = ScimError>(
-  idpSlug: string,
-  id: string,
+  idpSlug: string | undefined | null,
+  id: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError, TData>> &
       Pick<
@@ -520,8 +520,8 @@ export function useScimV2GroupsRetrieve<TData = Awaited<ReturnType<typeof scimV2
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useScimV2GroupsRetrieve<TData = Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError = ScimError>(
-  idpSlug: string,
-  id: string,
+  idpSlug: string | undefined | null,
+  id: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError, TData>> &
       Pick<
@@ -537,8 +537,8 @@ export function useScimV2GroupsRetrieve<TData = Awaited<ReturnType<typeof scimV2
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useScimV2GroupsRetrieve<TData = Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError = ScimError>(
-  idpSlug: string,
-  id: string,
+  idpSlug: string | undefined | null,
+  id: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -547,8 +547,8 @@ export function useScimV2GroupsRetrieve<TData = Awaited<ReturnType<typeof scimV2
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useScimV2GroupsRetrieve<TData = Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError = ScimError>(
-  idpSlug: string,
-  id: string,
+  idpSlug: string | undefined | null,
+  id: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1055,7 +1055,7 @@ export function useScimV2ResourceTypesRetrieve<
   TData = Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>,
   TError = ScimError,
 >(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>, TError, TData>> &
       Pick<
@@ -1074,7 +1074,7 @@ export function useScimV2ResourceTypesRetrieve<
   TData = Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>,
   TError = ScimError,
 >(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>, TError, TData>> &
       Pick<
@@ -1093,7 +1093,7 @@ export function useScimV2ResourceTypesRetrieve<
   TData = Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>,
   TError = ScimError,
 >(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1105,7 +1105,7 @@ export function useScimV2ResourceTypesRetrieve<
   TData = Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>,
   TError = ScimError,
 >(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1197,7 +1197,7 @@ export type ScimV2SchemasRetrieveQueryResult = NonNullable<Awaited<ReturnType<ty
 export type ScimV2SchemasRetrieveQueryError = ScimError
 
 export function useScimV2SchemasRetrieve<TData = Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError = ScimError>(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError, TData>> &
       Pick<
@@ -1213,7 +1213,7 @@ export function useScimV2SchemasRetrieve<TData = Awaited<ReturnType<typeof scimV
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useScimV2SchemasRetrieve<TData = Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError = ScimError>(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError, TData>> &
       Pick<
@@ -1229,7 +1229,7 @@ export function useScimV2SchemasRetrieve<TData = Awaited<ReturnType<typeof scimV
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useScimV2SchemasRetrieve<TData = Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError = ScimError>(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1238,7 +1238,7 @@ export function useScimV2SchemasRetrieve<TData = Awaited<ReturnType<typeof scimV
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useScimV2SchemasRetrieve<TData = Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError = ScimError>(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1340,7 +1340,7 @@ export function useScimV2ServiceProviderConfigRetrieve<
   TData = Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>,
   TError = ScimError,
 >(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>, TError, TData>> &
       Pick<
@@ -1359,7 +1359,7 @@ export function useScimV2ServiceProviderConfigRetrieve<
   TData = Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>,
   TError = ScimError,
 >(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>, TError, TData>> &
       Pick<
@@ -1378,7 +1378,7 @@ export function useScimV2ServiceProviderConfigRetrieve<
   TData = Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>,
   TError = ScimError,
 >(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1390,7 +1390,7 @@ export function useScimV2ServiceProviderConfigRetrieve<
   TData = Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>,
   TError = ScimError,
 >(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1490,7 +1490,7 @@ export type ScimV2UsersListQueryResult = NonNullable<Awaited<ReturnType<typeof s
 export type ScimV2UsersListQueryError = ScimError
 
 export function useScimV2UsersList<TData = Awaited<ReturnType<typeof scimV2UsersList>>, TError = ScimError>(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   params: undefined | ScimV2UsersListParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersList>>, TError, TData>> &
@@ -1507,7 +1507,7 @@ export function useScimV2UsersList<TData = Awaited<ReturnType<typeof scimV2Users
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useScimV2UsersList<TData = Awaited<ReturnType<typeof scimV2UsersList>>, TError = ScimError>(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   params?: ScimV2UsersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersList>>, TError, TData>> &
@@ -1524,7 +1524,7 @@ export function useScimV2UsersList<TData = Awaited<ReturnType<typeof scimV2Users
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useScimV2UsersList<TData = Awaited<ReturnType<typeof scimV2UsersList>>, TError = ScimError>(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   params?: ScimV2UsersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersList>>, TError, TData>>
@@ -1534,7 +1534,7 @@ export function useScimV2UsersList<TData = Awaited<ReturnType<typeof scimV2Users
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useScimV2UsersList<TData = Awaited<ReturnType<typeof scimV2UsersList>>, TError = ScimError>(
-  idpSlug: string,
+  idpSlug: string | undefined | null,
   params?: ScimV2UsersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersList>>, TError, TData>>
@@ -1767,8 +1767,8 @@ export type ScimV2UsersRetrieveQueryResult = NonNullable<Awaited<ReturnType<type
 export type ScimV2UsersRetrieveQueryError = ScimError
 
 export function useScimV2UsersRetrieve<TData = Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError = ScimError>(
-  idpSlug: string,
-  id: number,
+  idpSlug: string | undefined | null,
+  id: number | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError, TData>> &
       Pick<
@@ -1784,8 +1784,8 @@ export function useScimV2UsersRetrieve<TData = Awaited<ReturnType<typeof scimV2U
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useScimV2UsersRetrieve<TData = Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError = ScimError>(
-  idpSlug: string,
-  id: number,
+  idpSlug: string | undefined | null,
+  id: number | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError, TData>> &
       Pick<
@@ -1801,8 +1801,8 @@ export function useScimV2UsersRetrieve<TData = Awaited<ReturnType<typeof scimV2U
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useScimV2UsersRetrieve<TData = Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError = ScimError>(
-  idpSlug: string,
-  id: number,
+  idpSlug: string | undefined | null,
+  id: number | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1811,8 +1811,8 @@ export function useScimV2UsersRetrieve<TData = Awaited<ReturnType<typeof scimV2U
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useScimV2UsersRetrieve<TData = Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError = ScimError>(
-  idpSlug: string,
-  id: number,
+  idpSlug: string | undefined | null,
+  id: number | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>

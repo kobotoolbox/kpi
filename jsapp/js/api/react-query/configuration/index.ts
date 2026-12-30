@@ -264,7 +264,7 @@ export type SocialAppsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeo
 export type SocialAppsRetrieveQueryError = ErrorDetail
 
 export function useSocialAppsRetrieve<TData = Awaited<ReturnType<typeof socialAppsRetrieve>>, TError = ErrorDetail>(
-  providerId: string,
+  providerId: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof socialAppsRetrieve>>, TError, TData>> &
       Pick<
@@ -280,7 +280,7 @@ export function useSocialAppsRetrieve<TData = Awaited<ReturnType<typeof socialAp
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useSocialAppsRetrieve<TData = Awaited<ReturnType<typeof socialAppsRetrieve>>, TError = ErrorDetail>(
-  providerId: string,
+  providerId: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof socialAppsRetrieve>>, TError, TData>> &
       Pick<
@@ -296,7 +296,7 @@ export function useSocialAppsRetrieve<TData = Awaited<ReturnType<typeof socialAp
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useSocialAppsRetrieve<TData = Awaited<ReturnType<typeof socialAppsRetrieve>>, TError = ErrorDetail>(
-  providerId: string,
+  providerId: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof socialAppsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -305,7 +305,7 @@ export function useSocialAppsRetrieve<TData = Awaited<ReturnType<typeof socialAp
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useSocialAppsRetrieve<TData = Awaited<ReturnType<typeof socialAppsRetrieve>>, TError = ErrorDetail>(
-  providerId: string,
+  providerId: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof socialAppsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>

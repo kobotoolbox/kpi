@@ -693,7 +693,7 @@ export function useOrganizationsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsRetrieve>>, TError, TData>> &
       Pick<
@@ -712,7 +712,7 @@ export function useOrganizationsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsRetrieve>>, TError, TData>> &
       Pick<
@@ -731,7 +731,7 @@ export function useOrganizationsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -743,7 +743,7 @@ export function useOrganizationsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -994,7 +994,7 @@ export function useOrganizationsAssetUsageList<
   TData = Awaited<ReturnType<typeof organizationsAssetUsageList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params: undefined | OrganizationsAssetUsageListParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetUsageList>>, TError, TData>> &
@@ -1014,7 +1014,7 @@ export function useOrganizationsAssetUsageList<
   TData = Awaited<ReturnType<typeof organizationsAssetUsageList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetUsageListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetUsageList>>, TError, TData>> &
@@ -1034,7 +1034,7 @@ export function useOrganizationsAssetUsageList<
   TData = Awaited<ReturnType<typeof organizationsAssetUsageList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetUsageListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetUsageList>>, TError, TData>>
@@ -1047,7 +1047,7 @@ export function useOrganizationsAssetUsageList<
   TData = Awaited<ReturnType<typeof organizationsAssetUsageList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetUsageListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetUsageList>>, TError, TData>>
@@ -1151,7 +1151,7 @@ export function useOrganizationsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsRetrieve>>, TError, TData>> &
       Pick<
@@ -1170,7 +1170,7 @@ export function useOrganizationsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsRetrieve>>, TError, TData>> &
       Pick<
@@ -1189,7 +1189,7 @@ export function useOrganizationsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1201,7 +1201,7 @@ export function useOrganizationsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1298,7 +1298,7 @@ export function useOrganizationsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>, TError, TData>> &
       Pick<
@@ -1317,7 +1317,7 @@ export function useOrganizationsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>, TError, TData>> &
       Pick<
@@ -1336,7 +1336,7 @@ export function useOrganizationsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1348,7 +1348,7 @@ export function useOrganizationsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1472,7 +1472,7 @@ export function useOrganizationsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params: undefined | OrganizationsAssetsMinimalListRetrieveParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>, TError, TData>> &
@@ -1492,7 +1492,7 @@ export function useOrganizationsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetsMinimalListRetrieveParams,
   options?: {
     query?: Partial<
@@ -1514,7 +1514,7 @@ export function useOrganizationsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetsMinimalListRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>, TError, TData>>
@@ -1527,7 +1527,7 @@ export function useOrganizationsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetsMinimalListRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>, TError, TData>>
@@ -1640,7 +1640,7 @@ export function useOrganizationsInvitesList<
   TData = Awaited<ReturnType<typeof organizationsInvitesList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params: undefined | OrganizationsInvitesListParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesList>>, TError, TData>> &
@@ -1660,7 +1660,7 @@ export function useOrganizationsInvitesList<
   TData = Awaited<ReturnType<typeof organizationsInvitesList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsInvitesListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesList>>, TError, TData>> &
@@ -1680,7 +1680,7 @@ export function useOrganizationsInvitesList<
   TData = Awaited<ReturnType<typeof organizationsInvitesList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsInvitesListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesList>>, TError, TData>>
@@ -1693,7 +1693,7 @@ export function useOrganizationsInvitesList<
   TData = Awaited<ReturnType<typeof organizationsInvitesList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsInvitesListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesList>>, TError, TData>>
@@ -1933,8 +1933,8 @@ export function useOrganizationsInvitesRetrieve<
   TData = Awaited<ReturnType<typeof organizationsInvitesRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  guid: string,
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesRetrieve>>, TError, TData>> &
       Pick<
@@ -1953,8 +1953,8 @@ export function useOrganizationsInvitesRetrieve<
   TData = Awaited<ReturnType<typeof organizationsInvitesRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  guid: string,
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesRetrieve>>, TError, TData>> &
       Pick<
@@ -1973,8 +1973,8 @@ export function useOrganizationsInvitesRetrieve<
   TData = Awaited<ReturnType<typeof organizationsInvitesRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  guid: string,
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1986,8 +1986,8 @@ export function useOrganizationsInvitesRetrieve<
   TData = Awaited<ReturnType<typeof organizationsInvitesRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  guid: string,
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -2395,7 +2395,7 @@ export function useOrganizationsMembersList<
   TData = Awaited<ReturnType<typeof organizationsMembersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params: undefined | OrganizationsMembersListParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>> &
@@ -2415,7 +2415,7 @@ export function useOrganizationsMembersList<
   TData = Awaited<ReturnType<typeof organizationsMembersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsMembersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>> &
@@ -2435,7 +2435,7 @@ export function useOrganizationsMembersList<
   TData = Awaited<ReturnType<typeof organizationsMembersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsMembersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>>
@@ -2448,7 +2448,7 @@ export function useOrganizationsMembersList<
   TData = Awaited<ReturnType<typeof organizationsMembersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsMembersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>>
@@ -2556,8 +2556,8 @@ export function useOrganizationsMembersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsMembersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  username: string,
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersRetrieve>>, TError, TData>> &
       Pick<
@@ -2576,8 +2576,8 @@ export function useOrganizationsMembersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsMembersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  username: string,
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersRetrieve>>, TError, TData>> &
       Pick<
@@ -2596,8 +2596,8 @@ export function useOrganizationsMembersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsMembersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  username: string,
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -2609,8 +2609,8 @@ export function useOrganizationsMembersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsMembersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  username: string,
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -3006,7 +3006,7 @@ export function useOrganizationsOwnershipTransfersList<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params: undefined | OrganizationsOwnershipTransfersListParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>, TError, TData>> &
@@ -3026,7 +3026,7 @@ export function useOrganizationsOwnershipTransfersList<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsOwnershipTransfersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>, TError, TData>> &
@@ -3046,7 +3046,7 @@ export function useOrganizationsOwnershipTransfersList<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsOwnershipTransfersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>, TError, TData>>
@@ -3059,7 +3059,7 @@ export function useOrganizationsOwnershipTransfersList<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsOwnershipTransfersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>, TError, TData>>
@@ -3309,8 +3309,8 @@ export function useOrganizationsOwnershipTransfersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  uid: string,
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
   options: {
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>, TError, TData>
@@ -3331,8 +3331,8 @@ export function useOrganizationsOwnershipTransfersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  uid: string,
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>, TError, TData>
@@ -3353,8 +3353,8 @@ export function useOrganizationsOwnershipTransfersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  uid: string,
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -3366,8 +3366,8 @@ export function useOrganizationsOwnershipTransfersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  uid: string,
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4029,7 +4029,7 @@ export function useOrganizationsServiceUsageRetrieve<
   TData = Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>, TError, TData>> &
       Pick<
@@ -4048,7 +4048,7 @@ export function useOrganizationsServiceUsageRetrieve<
   TData = Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>, TError, TData>> &
       Pick<
@@ -4067,7 +4067,7 @@ export function useOrganizationsServiceUsageRetrieve<
   TData = Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4079,7 +4079,7 @@ export function useOrganizationsServiceUsageRetrieve<
   TData = Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4306,7 +4306,7 @@ export type ProjectViewsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typ
 export type ProjectViewsRetrieveQueryError = ErrorDetail
 
 export function useProjectViewsRetrieve<TData = Awaited<ReturnType<typeof projectViewsRetrieve>>, TError = ErrorDetail>(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsRetrieve>>, TError, TData>> &
       Pick<
@@ -4322,7 +4322,7 @@ export function useProjectViewsRetrieve<TData = Awaited<ReturnType<typeof projec
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useProjectViewsRetrieve<TData = Awaited<ReturnType<typeof projectViewsRetrieve>>, TError = ErrorDetail>(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsRetrieve>>, TError, TData>> &
       Pick<
@@ -4338,7 +4338,7 @@ export function useProjectViewsRetrieve<TData = Awaited<ReturnType<typeof projec
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useProjectViewsRetrieve<TData = Awaited<ReturnType<typeof projectViewsRetrieve>>, TError = ErrorDetail>(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4347,7 +4347,7 @@ export function useProjectViewsRetrieve<TData = Awaited<ReturnType<typeof projec
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useProjectViewsRetrieve<TData = Awaited<ReturnType<typeof projectViewsRetrieve>>, TError = ErrorDetail>(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4469,8 +4469,8 @@ export function useProjectViewsExportRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsExportRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
-  objType: string,
+  uidProjectView: string | undefined | null,
+  objType: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsExportRetrieve>>, TError, TData>> &
       Pick<
@@ -4489,8 +4489,8 @@ export function useProjectViewsExportRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsExportRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
-  objType: string,
+  uidProjectView: string | undefined | null,
+  objType: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsExportRetrieve>>, TError, TData>> &
       Pick<
@@ -4509,8 +4509,8 @@ export function useProjectViewsExportRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsExportRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
-  objType: string,
+  uidProjectView: string | undefined | null,
+  objType: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsExportRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4522,8 +4522,8 @@ export function useProjectViewsExportRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsExportRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
-  objType: string,
+  uidProjectView: string | undefined | null,
+  objType: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsExportRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4780,7 +4780,7 @@ export function useProjectViewsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params: undefined | ProjectViewsAssetsRetrieveParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>, TError, TData>> &
@@ -4800,7 +4800,7 @@ export function useProjectViewsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>, TError, TData>> &
@@ -4820,7 +4820,7 @@ export function useProjectViewsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>, TError, TData>>
@@ -4833,7 +4833,7 @@ export function useProjectViewsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>, TError, TData>>
@@ -4931,7 +4931,7 @@ export function useProjectViewsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>, TError, TData>> &
       Pick<
@@ -4950,7 +4950,7 @@ export function useProjectViewsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>, TError, TData>> &
       Pick<
@@ -4969,7 +4969,7 @@ export function useProjectViewsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4981,7 +4981,7 @@ export function useProjectViewsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -5104,7 +5104,7 @@ export function useProjectViewsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params: undefined | ProjectViewsAssetsMinimalListRetrieveParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>, TError, TData>> &
@@ -5124,7 +5124,7 @@ export function useProjectViewsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsMinimalListRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>, TError, TData>> &
@@ -5144,7 +5144,7 @@ export function useProjectViewsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsMinimalListRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>, TError, TData>>
@@ -5157,7 +5157,7 @@ export function useProjectViewsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsMinimalListRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>, TError, TData>>
@@ -5278,7 +5278,7 @@ export function useProjectViewsUsersRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsUsersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params: undefined | ProjectViewsUsersRetrieveParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsUsersRetrieve>>, TError, TData>> &
@@ -5298,7 +5298,7 @@ export function useProjectViewsUsersRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsUsersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsUsersRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsUsersRetrieve>>, TError, TData>> &
@@ -5318,7 +5318,7 @@ export function useProjectViewsUsersRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsUsersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsUsersRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsUsersRetrieve>>, TError, TData>>
@@ -5331,7 +5331,7 @@ export function useProjectViewsUsersRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsUsersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsUsersRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsUsersRetrieve>>, TError, TData>>
@@ -5683,7 +5683,7 @@ export type UsersRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof use
 export type UsersRetrieveQueryError = ErrorDetail
 
 export function useUsersRetrieve<TData = Awaited<ReturnType<typeof usersRetrieve>>, TError = ErrorDetail>(
-  username: string,
+  username: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof usersRetrieve>>, TError, TData>> &
       Pick<
@@ -5699,7 +5699,7 @@ export function useUsersRetrieve<TData = Awaited<ReturnType<typeof usersRetrieve
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useUsersRetrieve<TData = Awaited<ReturnType<typeof usersRetrieve>>, TError = ErrorDetail>(
-  username: string,
+  username: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof usersRetrieve>>, TError, TData>> &
       Pick<
@@ -5715,7 +5715,7 @@ export function useUsersRetrieve<TData = Awaited<ReturnType<typeof usersRetrieve
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useUsersRetrieve<TData = Awaited<ReturnType<typeof usersRetrieve>>, TError = ErrorDetail>(
-  username: string,
+  username: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof usersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -5724,7 +5724,7 @@ export function useUsersRetrieve<TData = Awaited<ReturnType<typeof usersRetrieve
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useUsersRetrieve<TData = Awaited<ReturnType<typeof usersRetrieve>>, TError = ErrorDetail>(
-  username: string,
+  username: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof usersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -6224,8 +6224,8 @@ export function useMeAssetSettingsRetrieve<
   TData = Awaited<ReturnType<typeof meAssetSettingsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidAsset: string,
-  displayType: string,
+  uidAsset: string | undefined | null,
+  displayType: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof meAssetSettingsRetrieve>>, TError, TData>> &
       Pick<
@@ -6244,8 +6244,8 @@ export function useMeAssetSettingsRetrieve<
   TData = Awaited<ReturnType<typeof meAssetSettingsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidAsset: string,
-  displayType: string,
+  uidAsset: string | undefined | null,
+  displayType: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof meAssetSettingsRetrieve>>, TError, TData>> &
       Pick<
@@ -6264,8 +6264,8 @@ export function useMeAssetSettingsRetrieve<
   TData = Awaited<ReturnType<typeof meAssetSettingsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidAsset: string,
-  displayType: string,
+  uidAsset: string | undefined | null,
+  displayType: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof meAssetSettingsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -6277,8 +6277,8 @@ export function useMeAssetSettingsRetrieve<
   TData = Awaited<ReturnType<typeof meAssetSettingsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidAsset: string,
-  displayType: string,
+  uidAsset: string | undefined | null,
+  displayType: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof meAssetSettingsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -7004,8 +7004,8 @@ export function useMeSocialAccountsRetrieve<
   TData = Awaited<ReturnType<typeof meSocialAccountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  provider: string,
-  uidSocialAccount: string,
+  provider: string | undefined | null,
+  uidSocialAccount: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof meSocialAccountsRetrieve>>, TError, TData>> &
       Pick<
@@ -7024,8 +7024,8 @@ export function useMeSocialAccountsRetrieve<
   TData = Awaited<ReturnType<typeof meSocialAccountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  provider: string,
-  uidSocialAccount: string,
+  provider: string | undefined | null,
+  uidSocialAccount: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof meSocialAccountsRetrieve>>, TError, TData>> &
       Pick<
@@ -7044,8 +7044,8 @@ export function useMeSocialAccountsRetrieve<
   TData = Awaited<ReturnType<typeof meSocialAccountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  provider: string,
-  uidSocialAccount: string,
+  provider: string | undefined | null,
+  uidSocialAccount: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof meSocialAccountsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -7057,8 +7057,8 @@ export function useMeSocialAccountsRetrieve<
   TData = Awaited<ReturnType<typeof meSocialAccountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  provider: string,
-  uidSocialAccount: string,
+  provider: string | undefined | null,
+  uidSocialAccount: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof meSocialAccountsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>

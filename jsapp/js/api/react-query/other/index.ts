@@ -329,7 +329,7 @@ export type LanguagesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type LanguagesRetrieveQueryError = ErrorDetail
 
 export function useLanguagesRetrieve<TData = Awaited<ReturnType<typeof languagesRetrieve>>, TError = ErrorDetail>(
-  code: string,
+  code: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof languagesRetrieve>>, TError, TData>> &
       Pick<
@@ -345,7 +345,7 @@ export function useLanguagesRetrieve<TData = Awaited<ReturnType<typeof languages
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useLanguagesRetrieve<TData = Awaited<ReturnType<typeof languagesRetrieve>>, TError = ErrorDetail>(
-  code: string,
+  code: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof languagesRetrieve>>, TError, TData>> &
       Pick<
@@ -361,7 +361,7 @@ export function useLanguagesRetrieve<TData = Awaited<ReturnType<typeof languages
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useLanguagesRetrieve<TData = Awaited<ReturnType<typeof languagesRetrieve>>, TError = ErrorDetail>(
-  code: string,
+  code: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof languagesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -370,7 +370,7 @@ export function useLanguagesRetrieve<TData = Awaited<ReturnType<typeof languages
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useLanguagesRetrieve<TData = Awaited<ReturnType<typeof languagesRetrieve>>, TError = ErrorDetail>(
-  code: string,
+  code: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof languagesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -580,7 +580,7 @@ export type PermissionsRetrieveQueryResult = NonNullable<Awaited<ReturnType<type
 export type PermissionsRetrieveQueryError = unknown
 
 export function usePermissionsRetrieve<TData = Awaited<ReturnType<typeof permissionsRetrieve>>, TError = unknown>(
-  codename: string,
+  codename: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData>> &
       Pick<
@@ -596,7 +596,7 @@ export function usePermissionsRetrieve<TData = Awaited<ReturnType<typeof permiss
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function usePermissionsRetrieve<TData = Awaited<ReturnType<typeof permissionsRetrieve>>, TError = unknown>(
-  codename: string,
+  codename: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData>> &
       Pick<
@@ -612,7 +612,7 @@ export function usePermissionsRetrieve<TData = Awaited<ReturnType<typeof permiss
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function usePermissionsRetrieve<TData = Awaited<ReturnType<typeof permissionsRetrieve>>, TError = unknown>(
-  codename: string,
+  codename: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -621,7 +621,7 @@ export function usePermissionsRetrieve<TData = Awaited<ReturnType<typeof permiss
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function usePermissionsRetrieve<TData = Awaited<ReturnType<typeof permissionsRetrieve>>, TError = unknown>(
-  codename: string,
+  codename: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -821,7 +821,7 @@ export type StripeAddonsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typ
 export type StripeAddonsRetrieveQueryError = unknown
 
 export function useStripeAddonsRetrieve<TData = Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError = unknown>(
-  id: string,
+  id: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError, TData>> &
       Pick<
@@ -837,7 +837,7 @@ export function useStripeAddonsRetrieve<TData = Awaited<ReturnType<typeof stripe
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useStripeAddonsRetrieve<TData = Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError = unknown>(
-  id: string,
+  id: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError, TData>> &
       Pick<
@@ -853,7 +853,7 @@ export function useStripeAddonsRetrieve<TData = Awaited<ReturnType<typeof stripe
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useStripeAddonsRetrieve<TData = Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError = unknown>(
-  id: string,
+  id: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -862,7 +862,7 @@ export function useStripeAddonsRetrieve<TData = Awaited<ReturnType<typeof stripe
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useStripeAddonsRetrieve<TData = Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError = unknown>(
-  id: string,
+  id: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1228,7 +1228,7 @@ export function useStripeCustomerPortalRetrieve<
   TData = Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  params: StripeCustomerPortalRetrieveParams,
+  params: undefined | StripeCustomerPortalRetrieveParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>, TError, TData>> &
       Pick<
@@ -1247,7 +1247,7 @@ export function useStripeCustomerPortalRetrieve<
   TData = Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  params: StripeCustomerPortalRetrieveParams,
+  params?: StripeCustomerPortalRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>, TError, TData>> &
       Pick<
@@ -1266,7 +1266,7 @@ export function useStripeCustomerPortalRetrieve<
   TData = Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  params: StripeCustomerPortalRetrieveParams,
+  params?: StripeCustomerPortalRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1278,7 +1278,7 @@ export function useStripeCustomerPortalRetrieve<
   TData = Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  params: StripeCustomerPortalRetrieveParams,
+  params?: StripeCustomerPortalRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1807,7 +1807,7 @@ export function useStripeSubscriptionsRetrieve<
   TData = Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>,
   TError = unknown,
 >(
-  id: string,
+  id: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>, TError, TData>> &
       Pick<
@@ -1826,7 +1826,7 @@ export function useStripeSubscriptionsRetrieve<
   TData = Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>,
   TError = unknown,
 >(
-  id: string,
+  id: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>, TError, TData>> &
       Pick<
@@ -1845,7 +1845,7 @@ export function useStripeSubscriptionsRetrieve<
   TData = Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>,
   TError = unknown,
 >(
-  id: string,
+  id: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1857,7 +1857,7 @@ export function useStripeSubscriptionsRetrieve<
   TData = Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>,
   TError = unknown,
 >(
-  id: string,
+  id: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -2069,7 +2069,7 @@ export function useTermsOfServiceRetrieve<
   TData = Awaited<ReturnType<typeof termsOfServiceRetrieve>>,
   TError = ErrorDetail,
 >(
-  slug: string,
+  slug: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceRetrieve>>, TError, TData>> &
       Pick<
@@ -2088,7 +2088,7 @@ export function useTermsOfServiceRetrieve<
   TData = Awaited<ReturnType<typeof termsOfServiceRetrieve>>,
   TError = ErrorDetail,
 >(
-  slug: string,
+  slug: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceRetrieve>>, TError, TData>> &
       Pick<
@@ -2107,7 +2107,7 @@ export function useTermsOfServiceRetrieve<
   TData = Awaited<ReturnType<typeof termsOfServiceRetrieve>>,
   TError = ErrorDetail,
 >(
-  slug: string,
+  slug: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -2119,7 +2119,7 @@ export function useTermsOfServiceRetrieve<
   TData = Awaited<ReturnType<typeof termsOfServiceRetrieve>>,
   TError = ErrorDetail,
 >(
-  slug: string,
+  slug: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -2377,7 +2377,7 @@ export function useTranscriptionServicesRetrieve<
   TData = Awaited<ReturnType<typeof transcriptionServicesRetrieve>>,
   TError = ErrorDetail,
 >(
-  code: string,
+  code: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesRetrieve>>, TError, TData>> &
       Pick<
@@ -2396,7 +2396,7 @@ export function useTranscriptionServicesRetrieve<
   TData = Awaited<ReturnType<typeof transcriptionServicesRetrieve>>,
   TError = ErrorDetail,
 >(
-  code: string,
+  code: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesRetrieve>>, TError, TData>> &
       Pick<
@@ -2415,7 +2415,7 @@ export function useTranscriptionServicesRetrieve<
   TData = Awaited<ReturnType<typeof transcriptionServicesRetrieve>>,
   TError = ErrorDetail,
 >(
-  code: string,
+  code: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -2427,7 +2427,7 @@ export function useTranscriptionServicesRetrieve<
   TData = Awaited<ReturnType<typeof transcriptionServicesRetrieve>>,
   TError = ErrorDetail,
 >(
-  code: string,
+  code: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -2693,7 +2693,7 @@ export function useTranslationServicesRetrieve<
   TData = Awaited<ReturnType<typeof translationServicesRetrieve>>,
   TError = ErrorDetail,
 >(
-  code: string,
+  code: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof translationServicesRetrieve>>, TError, TData>> &
       Pick<
@@ -2712,7 +2712,7 @@ export function useTranslationServicesRetrieve<
   TData = Awaited<ReturnType<typeof translationServicesRetrieve>>,
   TError = ErrorDetail,
 >(
-  code: string,
+  code: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof translationServicesRetrieve>>, TError, TData>> &
       Pick<
@@ -2731,7 +2731,7 @@ export function useTranslationServicesRetrieve<
   TData = Awaited<ReturnType<typeof translationServicesRetrieve>>,
   TError = ErrorDetail,
 >(
-  code: string,
+  code: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof translationServicesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -2743,7 +2743,7 @@ export function useTranslationServicesRetrieve<
   TData = Awaited<ReturnType<typeof translationServicesRetrieve>>,
   TError = ErrorDetail,
 >(
-  code: string,
+  code: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof translationServicesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
