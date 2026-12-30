@@ -20,6 +20,8 @@ function InlineDatePicker({ label, ...props }: InlineDatePickerProps) {
         aria-labelledby={`${id}-label ${id}-target`}
         placeholder={t('Select date')}
         clearable
+        // Fits the longest date in all our interface languages, so picking one doesn't resize the field.
+        miw={176}
       />
     </Group>
   )
