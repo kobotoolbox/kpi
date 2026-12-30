@@ -58,6 +58,10 @@ const preview: Preview = {
     ),
   ],
   loaders: [mswAddon.mswLoader],
+  // Waits for MSW before any story file loads, since stores like `envStore` fetch on import.
+  beforeAll: async () => {
+    await mswAddon.mswLoader({ parameters: {} })
+  },
   // `profileStore` is a singleton that kicks off its `/me/` request on import,
   // which can lose the race against the MSW worker starting up. Re-apply a
   // settled logged-in state before each story so components gated on the session
