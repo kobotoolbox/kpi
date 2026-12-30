@@ -37,6 +37,7 @@ for (const stories of readStoriesByFile().values()) {
       test(story.name, async () => {
         browserLogs = []
         const failures = await page.evaluate(renderStory, { storyId: story.id, timeout: STORY_TIMEOUT })
+        failures.push(...browserLogs.filter((entry) => entry.startsWith('[pageerror]')))
         if (failures.length > 0) {
           throw new Error(formatFailures(story, failures, browserLogs))
         }
