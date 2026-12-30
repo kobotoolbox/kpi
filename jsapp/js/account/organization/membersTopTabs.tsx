@@ -1,5 +1,4 @@
 import { Tabs } from '@mantine/core'
-import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FeatureFlag, useFeatureFlag } from '#/featureFlags'
 import { ACCOUNT_ROUTES } from '../routes.constants'
@@ -11,18 +10,16 @@ interface MembersTabsProps {
 }
 
 const membersTopTabs = ({ activeRoute }: MembersTabsProps) => {
-  const [activeTab, setActiveTab] = useState<string | null>(activeRoute)
   const navigate = useNavigate()
   const isMembersActivityEnabled = useFeatureFlag(FeatureFlag.membersActivityEnabled)
 
   const handleTabChange = (route: string | null) => {
     if (!route) return
-    setActiveTab(route)
     navigate(route)
   }
 
   return (
-    <Tabs size='lg' value={activeTab} onChange={handleTabChange} pt={20} ml={40} mr={40} keepMounted={false}>
+    <Tabs size='lg' value={activeRoute} onChange={handleTabChange} pt={20} ml={40} mr={40} keepMounted={false}>
       <Tabs.List ml={10} mr={10}>
         <Tabs.Tab value={ACCOUNT_ROUTES.ORGANIZATION_MEMBERS}>{t('Members')}</Tabs.Tab>
         {isMembersActivityEnabled && (
