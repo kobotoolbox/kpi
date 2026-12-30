@@ -58,7 +58,11 @@ jobs:
     # entry), otherwise makemessages fails to import the base's settings.
     - name: Install base Python dependencies
       if: ${{ !!inputs.base }}
-      run: uv pip sync --system requirements/dev_requirements.txt
+      run: |
+        requirements=requirements/dev_requirements.txt
+        # Older base commits keep it in `dependencies/pip/`.
+        [ -f "$requirements" ] || requirements=dependencies/pip/dev_requirements.txt
+        uv pip sync --system "$requirements"
 
     - name: Extract translatable strings from Python code.
       if: ${{ !!inputs.base }}
