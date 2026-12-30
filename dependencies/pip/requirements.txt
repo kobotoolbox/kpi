@@ -123,7 +123,7 @@ django==5.2.20
     #   drf-extensions
     #   drf-spectacular
     #   jsonfield
-django-allauth[mfa]==65.21.0
+django-allauth[mfa]==65.23.4
     # via -r dependencies/pip/requirements.in
 django-amazon-ses==4.0.1
     # via -r dependencies/pip/requirements.in
