@@ -4,6 +4,7 @@ import { Navigate, Route, createHashRouter, createRoutesFromElements } from 'rea
 import accountRoutes from '#/account/routes'
 import App from '#/app'
 import AuthAppProviders from '#/auth/AuthAppProviders'
+import AuthChangeRedirector from '#/auth/AuthChangeRedirector'
 import authRoutes from '#/auth/routes'
 import { FormPage, LibraryAssetEditor } from '#/components/formEditors'
 import LibraryItemRoute from '#/components/library/LibraryItemRoute'
@@ -326,6 +327,8 @@ export const router = createHashRouter(
         path='*'
         element={
           <AuthAppProviders>
+            {/* Reloads on a sign-in from another tab, as the app can't take on a new session without a page load */}
+            <AuthChangeRedirector />
             <NotFoundRoute />
           </AuthAppProviders>
         }

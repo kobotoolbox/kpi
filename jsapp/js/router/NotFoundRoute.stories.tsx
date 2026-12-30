@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
-import { Link, Outlet } from 'react-router-dom'
-import { reactRouterOutlets, reactRouterParameters, withRouter } from 'storybook-addon-remix-react-router'
+import { Link, RouterProvider, createHashRouter } from 'react-router-dom'
 import { expect, userEvent, within } from 'storybook/test'
 import { AuthThemeEnum } from '#/api/models/authThemeEnum'
 import { setLoginBackgroundMetaForStories } from '#/auth/AuthContainer/authContainer.mocks'
@@ -27,20 +26,19 @@ const PreviousPageStub = () => (
   </>
 )
 
-/** The addon renders the story at the parent route, so this is what the matched route lands in. */
-const RouteHost = () => <Outlet />
-
 /** The router's catch-all, plus stubs for every place the button can lead to. */
-const routingFrom = (path: string) =>
-  reactRouterParameters({
-    location: { path },
-    routing: reactRouterOutlets({ path: '/' }, [
-      { path: ROUTES.MY_LIBRARY, element: <PreviousPageStub /> },
-      { path: PROJECTS_ROUTES.MY_PROJECTS, element: <h1>Project list</h1> },
-      { path: AUTH_ROUTES.LOGIN, element: <h1>Login screen</h1> },
-      { path: '*', element: <NotFoundRoute /> },
-    ]),
-  })
+const createStoryRouter = () =>
+  createHashRouter([
+    { path: ROUTES.MY_LIBRARY, element: <PreviousPageStub /> },
+    { path: PROJECTS_ROUTES.MY_PROJECTS, element: <h1>Project list</h1> },
+    { path: AUTH_ROUTES.LOGIN, element: <h1>Login screen</h1> },
+    { path: '*', element: <NotFoundRoute /> },
+  ])
+
+/** Made in `beforeEach`, once the address is set */
+let storyRouter: ReturnType<typeof createStoryRouter> | undefined
+
+const RouteHost = () => (storyRouter ? <RouterProvider router={storyRouter} /> : null)
 
 const meta: Meta<typeof RouteHost> = {
   title: 'Features/NotFoundRoute',
@@ -50,9 +48,21 @@ const meta: Meta<typeof RouteHost> = {
   parameters: {
     layout: 'fullscreen',
     msw: { handlers: [sessionAuthenticatedMock()] },
-    reactRouter: routingFrom(MISSING_PATH),
+    startPath: MISSING_PATH,
   },
-  decorators: [withRouter, queryClientDecorator],
+  // A real hash router, not the addon's memory one, as "Go back" reads the browser history it writes
+  beforeEach: ({ parameters }) => {
+    // No state, so the router starts this entry as the first page of a visit
+    window.history.replaceState(null, '', `#${parameters.startPath}`)
+    storyRouter = createStoryRouter()
+
+    return () => {
+      storyRouter?.dispose()
+      storyRouter = undefined
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    }
+  },
+  decorators: [queryClientDecorator],
 }
 
 export default meta
@@ -76,7 +86,7 @@ export const SignedOut: Story = {
     const canvas = within(canvasElement)
 
     const loginLink = await canvas.findByRole('link', { name: 'Log in' })
-    expect(loginLink).toHaveAttribute('href', AUTH_ROUTES.LOGIN)
+    expect(loginLink).toHaveAttribute('href', `#${AUTH_ROUTES.LOGIN}`)
     expect(canvas.queryByRole('button', { name: 'Go back' })).not.toBeInTheDocument()
   },
 }
@@ -103,11 +113,25 @@ export const GoBackWithoutHistory: Story = {
 
 /** Followed a broken link, so "Go back" returns to the page it was on */
 export const GoBackToPreviousPage: Story = {
-  parameters: { reactRouter: routingFrom(ROUTES.MY_LIBRARY) },
+  parameters: { startPath: ROUTES.MY_LIBRARY },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
     await userEvent.click(await canvas.findByRole('link', { name: 'Broken link' }))
+    await userEvent.click(await canvas.findByRole('button', { name: 'Go back' }))
+    await canvas.findByRole('heading', { level: 1, name: 'My library' })
+  },
+}
+
+/** Edited the address by hand, which gives the entry no router state, but "Go back" still returns to the page before */
+export const GoBackFromTypedAddress: Story = {
+  parameters: { startPath: ROUTES.MY_LIBRARY },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await canvas.findByRole('heading', { level: 1, name: 'My library' })
+    // What typing in the address bar does
+    window.location.hash = MISSING_PATH
     await userEvent.click(await canvas.findByRole('button', { name: 'Go back' }))
     await canvas.findByRole('heading', { level: 1, name: 'My library' })
   },

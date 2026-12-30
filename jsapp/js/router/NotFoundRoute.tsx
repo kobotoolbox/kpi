@@ -1,6 +1,6 @@
 import { Image, Stack, Text } from '@mantine/core'
 import DocumentTitle from 'react-document-title'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import AuthCard from '#/auth/AuthContainer/AuthCard'
 import AuthPageFrame from '#/auth/AuthContainer/AuthPageFrame'
 import AuthTitle from '#/auth/AuthContainer/AuthTitle'
@@ -9,12 +9,17 @@ import ButtonNew from '#/components/common/ButtonNew'
 import { AUTH_ROUTES, PROJECTS_ROUTES } from '#/router/routerConstants'
 import errorIllustration from '../../img/error-illustration.svg'
 
+/** Whether Back stays in the app. react-router numbers its history entries in `idx`, from 0 on each page load. */
+function hasPreviousAppPage() {
+  const historyState: { idx?: number } | null = window.history.state
+  // An address typed into the address bar gets no state, but the page before it is ours
+  return historyState === null || (historyState.idx ?? 0) > 0
+}
+
 /** "Log in" without a session, "Go back" otherwise, a failed session check included. */
 function NotFoundAction() {
   const { data: authStatus, isLoading } = useAuthStatus()
   const navigate = useNavigate()
-  // react-router keys the first page of a visit `default`, so there's no page of ours to go back to
-  const isFirstPage = useLocation().key === 'default'
 
   if (isLoading) {
     return (
@@ -33,11 +38,11 @@ function NotFoundAction() {
   }
 
   const goBack = () => {
-    if (isFirstPage) {
+    if (hasPreviousAppPage()) {
+      navigate(-1)
+    } else {
       // `replace`, so Back doesn't return to the missing page
       navigate(PROJECTS_ROUTES.MY_PROJECTS, { replace: true })
-    } else {
-      navigate(-1)
     }
   }
 
