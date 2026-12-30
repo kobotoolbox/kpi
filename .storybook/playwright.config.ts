@@ -8,7 +8,7 @@ export default defineConfig({
   outputDir: '../node_modules/.cache/storybook-playwright/test-results',
   workers: 2,
   reporter: process.env.CI ? 'dot' : 'line',
-  // Two WebKits at once starve CI's runner and flake play functions. Listed first, it runs beside the other browsers.
+  // Two WebKits at once starve the CI runner and make play functions flaky. Listed first, it runs beside the others.
   projects: [
     { name: 'webkit', use: { browserName: 'webkit' }, workers: 1 },
     { name: 'chromium', use: { browserName: 'chromium' } },
