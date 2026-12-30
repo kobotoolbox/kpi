@@ -7,7 +7,7 @@ import {
   AddOnsRoute,
   ChangePasswordRoute,
   DataStorage,
-  MembersRoute,
+  MembersDetails,
   OrganizationSettingsRoute,
   PlansRoute,
   SecurityRoute,
@@ -98,7 +98,17 @@ export default function routes() {
         element={
           <RequireAuth>
             <RequireOrgPermissions mmoOnly redirectRoute={ACCOUNT_ROUTES.ACCOUNT_SETTINGS}>
-              <MembersRoute />
+              <MembersDetails activeRoute={ACCOUNT_ROUTES.ORGANIZATION_MEMBERS} />
+            </RequireOrgPermissions>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path={ACCOUNT_ROUTES.ORGANIZATION_MEMBERS_ACTIVITY}
+        element={
+          <RequireAuth>
+            <RequireOrgPermissions mmoOnly redirectRoute={ACCOUNT_ROUTES.ACCOUNT_SETTINGS}>
+              <MembersDetails activeRoute={ACCOUNT_ROUTES.ORGANIZATION_MEMBERS_ACTIVITY} />
             </RequireOrgPermissions>
           </RequireAuth>
         }
