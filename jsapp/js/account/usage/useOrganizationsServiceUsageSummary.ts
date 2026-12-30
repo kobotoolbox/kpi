@@ -104,7 +104,8 @@ export const useOrganizationsServiceUsageSummary = (
   const profile = useProfile()
   const organizationId = profile.isPending ? undefined : profile.currentLoggedAccount?.organization?.uid
 
-  const query = useOrganizationsServiceUsageRetrieve(organizationId, {
+  // Note: for "!" see https://github.com/orval-labs/orval/issues/2397
+  const query = useOrganizationsServiceUsageRetrieve(organizationId!, {
     query: {
       staleTime: 1000 * 60, // 1 minute stale time
       ...options,

@@ -300,10 +300,7 @@ export type assetSnapshotsRetrieveResponseError = (
 
 export type assetSnapshotsRetrieveResponse = assetSnapshotsRetrieveResponseSuccess | assetSnapshotsRetrieveResponseError
 
-export const getAssetSnapshotsRetrieveUrl = (
-  uidAssetSnapshot: string | undefined | null,
-  params?: AssetSnapshotsRetrieveParams,
-) => {
+export const getAssetSnapshotsRetrieveUrl = (uidAssetSnapshot: string, params?: AssetSnapshotsRetrieveParams) => {
   const normalizedParams = new URLSearchParams()
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -327,7 +324,7 @@ export const getAssetSnapshotsRetrieveUrl = (
  * snapshot.
  */
 export const assetSnapshotsRetrieve = async (
-  uidAssetSnapshot: string | undefined | null,
+  uidAssetSnapshot: string,
   params?: AssetSnapshotsRetrieveParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetSnapshotsRetrieveResponse> => {
@@ -337,10 +334,7 @@ export const assetSnapshotsRetrieve = async (
   })
 }
 
-export const getAssetSnapshotsRetrieveQueryKey = (
-  uidAssetSnapshot: string | undefined | null,
-  params?: AssetSnapshotsRetrieveParams,
-) => {
+export const getAssetSnapshotsRetrieveQueryKey = (uidAssetSnapshot: string, params?: AssetSnapshotsRetrieveParams) => {
   return ['api', 'v2', 'asset_snapshots', uidAssetSnapshot, ...(params ? [params] : [])] as const
 }
 
@@ -348,7 +342,7 @@ export const getAssetSnapshotsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetSnapshotsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAssetSnapshot: string | undefined | null,
+  uidAssetSnapshot: string,
   params?: AssetSnapshotsRetrieveParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetSnapshotsRetrieve>>, TError, TData>
@@ -377,7 +371,7 @@ export function useAssetSnapshotsRetrieve<
   TData = Awaited<ReturnType<typeof assetSnapshotsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAssetSnapshot: string | undefined | null,
+  uidAssetSnapshot: string,
   params?: AssetSnapshotsRetrieveParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetSnapshotsRetrieve>>, TError, TData>
@@ -418,7 +412,7 @@ export type assetSnapshotsDestroyResponseError = (
 
 export type assetSnapshotsDestroyResponse = assetSnapshotsDestroyResponseSuccess | assetSnapshotsDestroyResponseError
 
-export const getAssetSnapshotsDestroyUrl = (uidAssetSnapshot: string | undefined | null) => {
+export const getAssetSnapshotsDestroyUrl = (uidAssetSnapshot: string) => {
   return `/api/v2/asset_snapshots/${encodeURIComponent(String(uidAssetSnapshot))}/`
 }
 
@@ -426,7 +420,7 @@ export const getAssetSnapshotsDestroyUrl = (uidAssetSnapshot: string | undefined
  * ## Delete an asset snapshot
  */
 export const assetSnapshotsDestroy = async (
-  uidAssetSnapshot: string | undefined | null,
+  uidAssetSnapshot: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetSnapshotsDestroyResponse> => {
   return fetchWithAuth<assetSnapshotsDestroyResponse>(getAssetSnapshotsDestroyUrl(uidAssetSnapshot), {
@@ -473,7 +467,7 @@ export const getAssetSnapshotsDestroyMutationOptions = <TError = ErrorDetail, TC
 export type AssetSnapshotsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof assetSnapshotsDestroy>>>
 
 export type AssetSnapshotsDestroyMutationError = ErrorDetail
-export type AssetSnapshotsDestroyMutationVariables = { uidAssetSnapshot: string | undefined | null }
+export type AssetSnapshotsDestroyMutationVariables = { uidAssetSnapshot: string }
 
 export const useAssetSnapshotsDestroy = <TError = ErrorDetail, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<
@@ -509,7 +503,7 @@ export type assetSnapshotsPreviewRetrieveResponseError = (
 
 export type assetSnapshotsPreviewRetrieveResponse = assetSnapshotsPreviewRetrieveResponseError
 
-export const getAssetSnapshotsPreviewRetrieveUrl = (uidAssetSnapshot: string | undefined | null) => {
+export const getAssetSnapshotsPreviewRetrieveUrl = (uidAssetSnapshot: string) => {
   return `/api/v2/asset_snapshots/${encodeURIComponent(String(uidAssetSnapshot))}/preview/`
 }
 
@@ -519,7 +513,7 @@ export const getAssetSnapshotsPreviewRetrieveUrl = (uidAssetSnapshot: string | u
  * Returns a `302 Found` redirect to the Enketo preview page associated with the asset.
  */
 export const assetSnapshotsPreviewRetrieve = async (
-  uidAssetSnapshot: string | undefined | null,
+  uidAssetSnapshot: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetSnapshotsPreviewRetrieveResponse> => {
   return fetchWithAuth<assetSnapshotsPreviewRetrieveResponse>(getAssetSnapshotsPreviewRetrieveUrl(uidAssetSnapshot), {
@@ -528,7 +522,7 @@ export const assetSnapshotsPreviewRetrieve = async (
   })
 }
 
-export const getAssetSnapshotsPreviewRetrieveQueryKey = (uidAssetSnapshot: string | undefined | null) => {
+export const getAssetSnapshotsPreviewRetrieveQueryKey = (uidAssetSnapshot: string) => {
   return ['api', 'v2', 'asset_snapshots', uidAssetSnapshot, 'preview'] as const
 }
 
@@ -536,7 +530,7 @@ export const getAssetSnapshotsPreviewRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetSnapshotsPreviewRetrieve>>,
   TError = void | ErrorDetail,
 >(
-  uidAssetSnapshot: string | undefined | null,
+  uidAssetSnapshot: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetSnapshotsPreviewRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -568,7 +562,7 @@ export function useAssetSnapshotsPreviewRetrieve<
   TData = Awaited<ReturnType<typeof assetSnapshotsPreviewRetrieve>>,
   TError = void | ErrorDetail,
 >(
-  uidAssetSnapshot: string | undefined | null,
+  uidAssetSnapshot: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetSnapshotsPreviewRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -602,7 +596,7 @@ export type assetSnapshotsXformRetrieveResponse =
   | assetSnapshotsXformRetrieveResponseSuccess
   | assetSnapshotsXformRetrieveResponseError
 
-export const getAssetSnapshotsXformRetrieveUrl = (uidAssetSnapshot: string | undefined | null) => {
+export const getAssetSnapshotsXformRetrieveUrl = (uidAssetSnapshot: string) => {
   return `/api/v2/asset_snapshots/${encodeURIComponent(String(uidAssetSnapshot))}/xform/`
 }
 
@@ -612,7 +606,7 @@ export const getAssetSnapshotsXformRetrieveUrl = (uidAssetSnapshot: string | und
  * It is useful for debugging pyxform transformations
  */
 export const assetSnapshotsXformRetrieve = async (
-  uidAssetSnapshot: string | undefined | null,
+  uidAssetSnapshot: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetSnapshotsXformRetrieveResponse> => {
   return fetchWithAuth<assetSnapshotsXformRetrieveResponse>(getAssetSnapshotsXformRetrieveUrl(uidAssetSnapshot), {
@@ -621,7 +615,7 @@ export const assetSnapshotsXformRetrieve = async (
   })
 }
 
-export const getAssetSnapshotsXformRetrieveQueryKey = (uidAssetSnapshot: string | undefined | null) => {
+export const getAssetSnapshotsXformRetrieveQueryKey = (uidAssetSnapshot: string) => {
   return ['api', 'v2', 'asset_snapshots', uidAssetSnapshot, 'xform'] as const
 }
 
@@ -629,7 +623,7 @@ export const getAssetSnapshotsXformRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetSnapshotsXformRetrieve>>,
   TError = void,
 >(
-  uidAssetSnapshot: string | undefined | null,
+  uidAssetSnapshot: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetSnapshotsXformRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -659,7 +653,7 @@ export function useAssetSnapshotsXformRetrieve<
   TData = Awaited<ReturnType<typeof assetSnapshotsXformRetrieve>>,
   TError = void,
 >(
-  uidAssetSnapshot: string | undefined | null,
+  uidAssetSnapshot: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetSnapshotsXformRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -695,7 +689,7 @@ export type assetSnapshotsXmlWithDisclaimerRetrieveResponse =
   | assetSnapshotsXmlWithDisclaimerRetrieveResponseSuccess
   | assetSnapshotsXmlWithDisclaimerRetrieveResponseError
 
-export const getAssetSnapshotsXmlWithDisclaimerRetrieveUrl = (uidAssetSnapshot: string | undefined | null) => {
+export const getAssetSnapshotsXmlWithDisclaimerRetrieveUrl = (uidAssetSnapshot: string) => {
   return `/api/v2/asset_snapshots/${encodeURIComponent(String(uidAssetSnapshot))}/xml_with_disclaimer/`
 }
 
@@ -707,7 +701,7 @@ export const getAssetSnapshotsXmlWithDisclaimerRetrieveUrl = (uidAssetSnapshot: 
  * node containing the disclaimer, if one exists.
  */
 export const assetSnapshotsXmlWithDisclaimerRetrieve = async (
-  uidAssetSnapshot: string | undefined | null,
+  uidAssetSnapshot: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetSnapshotsXmlWithDisclaimerRetrieveResponse> => {
   return fetchWithAuth<assetSnapshotsXmlWithDisclaimerRetrieveResponse>(
@@ -719,7 +713,7 @@ export const assetSnapshotsXmlWithDisclaimerRetrieve = async (
   )
 }
 
-export const getAssetSnapshotsXmlWithDisclaimerRetrieveQueryKey = (uidAssetSnapshot: string | undefined | null) => {
+export const getAssetSnapshotsXmlWithDisclaimerRetrieveQueryKey = (uidAssetSnapshot: string) => {
   return ['api', 'v2', 'asset_snapshots', uidAssetSnapshot, 'xml_with_disclaimer'] as const
 }
 
@@ -727,7 +721,7 @@ export const getAssetSnapshotsXmlWithDisclaimerRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetSnapshotsXmlWithDisclaimerRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAssetSnapshot: string | undefined | null,
+  uidAssetSnapshot: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetSnapshotsXmlWithDisclaimerRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -759,7 +753,7 @@ export function useAssetSnapshotsXmlWithDisclaimerRetrieve<
   TData = Awaited<ReturnType<typeof assetSnapshotsXmlWithDisclaimerRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAssetSnapshot: string | undefined | null,
+  uidAssetSnapshot: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetSnapshotsXmlWithDisclaimerRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -791,7 +785,7 @@ export type assetsContentRetrieveResponseError = assetsContentRetrieveResponse40
 
 export type assetsContentRetrieveResponse = assetsContentRetrieveResponseSuccess | assetsContentRetrieveResponseError
 
-export const getAssetsContentRetrieveUrl = (uidAsset: string | undefined | null) => {
+export const getAssetsContentRetrieveUrl = (uidAsset: string) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/content/`
 }
 
@@ -799,7 +793,7 @@ export const getAssetsContentRetrieveUrl = (uidAsset: string | undefined | null)
  * ## Return the content of a user's asset.
  */
 export const assetsContentRetrieve = async (
-  uidAsset: string | undefined | null,
+  uidAsset: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsContentRetrieveResponse> => {
   return fetchWithAuth<assetsContentRetrieveResponse>(getAssetsContentRetrieveUrl(uidAsset), {
@@ -808,7 +802,7 @@ export const assetsContentRetrieve = async (
   })
 }
 
-export const getAssetsContentRetrieveQueryKey = (uidAsset: string | undefined | null) => {
+export const getAssetsContentRetrieveQueryKey = (uidAsset: string) => {
   return ['api', 'v2', 'assets', uidAsset, 'content'] as const
 }
 
@@ -816,7 +810,7 @@ export const getAssetsContentRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsContentRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string | undefined | null,
+  uidAsset: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsContentRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -844,7 +838,7 @@ export function useAssetsContentRetrieve<
   TData = Awaited<ReturnType<typeof assetsContentRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string | undefined | null,
+  uidAsset: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsContentRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -878,7 +872,7 @@ export type assetsTableViewRetrieveResponse =
   | assetsTableViewRetrieveResponseSuccess
   | assetsTableViewRetrieveResponseError
 
-export const getAssetsTableViewRetrieveUrl = (uidAsset: string | undefined | null) => {
+export const getAssetsTableViewRetrieveUrl = (uidAsset: string) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/table_view/`
 }
 
@@ -886,7 +880,7 @@ export const getAssetsTableViewRetrieveUrl = (uidAsset: string | undefined | nul
  * ## Return plain HTML of survey in tabular format
  */
 export const assetsTableViewRetrieve = async (
-  uidAsset: string | undefined | null,
+  uidAsset: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsTableViewRetrieveResponse> => {
   return fetchWithAuth<assetsTableViewRetrieveResponse>(getAssetsTableViewRetrieveUrl(uidAsset), {
@@ -895,7 +889,7 @@ export const assetsTableViewRetrieve = async (
   })
 }
 
-export const getAssetsTableViewRetrieveQueryKey = (uidAsset: string | undefined | null) => {
+export const getAssetsTableViewRetrieveQueryKey = (uidAsset: string) => {
   return ['api', 'v2', 'assets', uidAsset, 'table_view'] as const
 }
 
@@ -903,7 +897,7 @@ export const getAssetsTableViewRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsTableViewRetrieve>>,
   TError = void,
 >(
-  uidAsset: string | undefined | null,
+  uidAsset: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsTableViewRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -928,7 +922,7 @@ export type AssetsTableViewRetrieveQueryResult = NonNullable<Awaited<ReturnType<
 export type AssetsTableViewRetrieveQueryError = void
 
 export function useAssetsTableViewRetrieve<TData = Awaited<ReturnType<typeof assetsTableViewRetrieve>>, TError = void>(
-  uidAsset: string | undefined | null,
+  uidAsset: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsTableViewRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -962,7 +956,7 @@ export type assetsValidContentRetrieveResponse =
   | assetsValidContentRetrieveResponseSuccess
   | assetsValidContentRetrieveResponseError
 
-export const getAssetsValidContentRetrieveUrl = (uidAsset: string | undefined | null) => {
+export const getAssetsValidContentRetrieveUrl = (uidAsset: string) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/valid_content/`
 }
 
@@ -970,7 +964,7 @@ export const getAssetsValidContentRetrieveUrl = (uidAsset: string | undefined | 
  * ## Return valid content for user's asset
  */
 export const assetsValidContentRetrieve = async (
-  uidAsset: string | undefined | null,
+  uidAsset: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsValidContentRetrieveResponse> => {
   return fetchWithAuth<assetsValidContentRetrieveResponse>(getAssetsValidContentRetrieveUrl(uidAsset), {
@@ -979,7 +973,7 @@ export const assetsValidContentRetrieve = async (
   })
 }
 
-export const getAssetsValidContentRetrieveQueryKey = (uidAsset: string | undefined | null) => {
+export const getAssetsValidContentRetrieveQueryKey = (uidAsset: string) => {
   return ['api', 'v2', 'assets', uidAsset, 'valid_content'] as const
 }
 
@@ -987,7 +981,7 @@ export const getAssetsValidContentRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsValidContentRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string | undefined | null,
+  uidAsset: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsValidContentRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1015,7 +1009,7 @@ export function useAssetsValidContentRetrieve<
   TData = Awaited<ReturnType<typeof assetsValidContentRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string | undefined | null,
+  uidAsset: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsValidContentRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1047,7 +1041,7 @@ export type assetsXlsRetrieveResponseError = assetsXlsRetrieveResponse404 & {
 
 export type assetsXlsRetrieveResponse = assetsXlsRetrieveResponseSuccess | assetsXlsRetrieveResponseError
 
-export const getAssetsXlsRetrieveUrl = (uidAsset: string | undefined | null) => {
+export const getAssetsXlsRetrieveUrl = (uidAsset: string) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/xls/`
 }
 
@@ -1055,7 +1049,7 @@ export const getAssetsXlsRetrieveUrl = (uidAsset: string | undefined | null) => 
  * ## Return plain HTML of survey in tabular format
  */
 export const assetsXlsRetrieve = async (
-  uidAsset: string | undefined | null,
+  uidAsset: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsXlsRetrieveResponse> => {
   return fetchWithAuth<assetsXlsRetrieveResponse>(getAssetsXlsRetrieveUrl(uidAsset), {
@@ -1064,12 +1058,12 @@ export const assetsXlsRetrieve = async (
   })
 }
 
-export const getAssetsXlsRetrieveQueryKey = (uidAsset: string | undefined | null) => {
+export const getAssetsXlsRetrieveQueryKey = (uidAsset: string) => {
   return ['api', 'v2', 'assets', uidAsset, 'xls'] as const
 }
 
 export const getAssetsXlsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof assetsXlsRetrieve>>, TError = void>(
-  uidAsset: string | undefined | null,
+  uidAsset: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsXlsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1094,7 +1088,7 @@ export type AssetsXlsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type AssetsXlsRetrieveQueryError = void
 
 export function useAssetsXlsRetrieve<TData = Awaited<ReturnType<typeof assetsXlsRetrieve>>, TError = void>(
-  uidAsset: string | undefined | null,
+  uidAsset: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof assetsXlsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>

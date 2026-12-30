@@ -227,7 +227,7 @@ export type languagesRetrieveResponseError = (languagesRetrieveResponse401 | lan
 
 export type languagesRetrieveResponse = languagesRetrieveResponseSuccess | languagesRetrieveResponseError
 
-export const getLanguagesRetrieveUrl = (code: string | undefined | null) => {
+export const getLanguagesRetrieveUrl = (code: string) => {
   return `/api/v2/languages/${encodeURIComponent(String(code))}/`
 }
 
@@ -239,7 +239,7 @@ export const getLanguagesRetrieveUrl = (code: string | undefined | null) => {
  * The services of a language are ordered by `priority` (lower values first), then by name.
  */
 export const languagesRetrieve = async (
-  code: string | undefined | null,
+  code: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<languagesRetrieveResponse> => {
   return fetchWithAuth<languagesRetrieveResponse>(getLanguagesRetrieveUrl(code), {
@@ -248,7 +248,7 @@ export const languagesRetrieve = async (
   })
 }
 
-export const getLanguagesRetrieveQueryKey = (code: string | undefined | null) => {
+export const getLanguagesRetrieveQueryKey = (code: string) => {
   return ['api', 'v2', 'languages', code] as const
 }
 
@@ -256,7 +256,7 @@ export const getLanguagesRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof languagesRetrieve>>,
   TError = ErrorDetail,
 >(
-  code: string | undefined | null,
+  code: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof languagesRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -280,7 +280,7 @@ export type LanguagesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type LanguagesRetrieveQueryError = ErrorDetail
 
 export function useLanguagesRetrieve<TData = Awaited<ReturnType<typeof languagesRetrieve>>, TError = ErrorDetail>(
-  code: string | undefined | null,
+  code: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof languagesRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -391,7 +391,7 @@ export type permissionsRetrieveResponseSuccess = permissionsRetrieveResponse200 
 
 export type permissionsRetrieveResponse = permissionsRetrieveResponseSuccess
 
-export const getPermissionsRetrieveUrl = (codename: string | undefined | null) => {
+export const getPermissionsRetrieveUrl = (codename: string) => {
   return `/api/v2/permissions/${encodeURIComponent(String(codename))}/`
 }
 
@@ -399,7 +399,7 @@ export const getPermissionsRetrieveUrl = (codename: string | undefined | null) =
  * ## Retrieve a codename's permissions
  */
 export const permissionsRetrieve = async (
-  codename: string | undefined | null,
+  codename: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<permissionsRetrieveResponse> => {
   return fetchWithAuth<permissionsRetrieveResponse>(getPermissionsRetrieveUrl(codename), {
@@ -408,7 +408,7 @@ export const permissionsRetrieve = async (
   })
 }
 
-export const getPermissionsRetrieveQueryKey = (codename: string | undefined | null) => {
+export const getPermissionsRetrieveQueryKey = (codename: string) => {
   return ['api', 'v2', 'permissions', codename] as const
 }
 
@@ -416,7 +416,7 @@ export const getPermissionsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof permissionsRetrieve>>,
   TError = unknown,
 >(
-  codename: string | undefined | null,
+  codename: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -441,7 +441,7 @@ export type PermissionsRetrieveQueryResult = NonNullable<Awaited<ReturnType<type
 export type PermissionsRetrieveQueryError = unknown
 
 export function usePermissionsRetrieve<TData = Awaited<ReturnType<typeof permissionsRetrieve>>, TError = unknown>(
-  codename: string | undefined | null,
+  codename: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -545,7 +545,7 @@ export type stripeAddonsRetrieveResponseSuccess = stripeAddonsRetrieveResponse20
 
 export type stripeAddonsRetrieveResponse = stripeAddonsRetrieveResponseSuccess
 
-export const getStripeAddonsRetrieveUrl = (id: string | undefined | null) => {
+export const getStripeAddonsRetrieveUrl = (id: string) => {
   return `/api/v2/stripe/addons/${encodeURIComponent(String(id))}/`
 }
 
@@ -553,7 +553,7 @@ export const getStripeAddonsRetrieveUrl = (id: string | undefined | null) => {
  * Lists the one-time add-ons for the authenticated user's organization.
  */
 export const stripeAddonsRetrieve = async (
-  id: string | undefined | null,
+  id: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<stripeAddonsRetrieveResponse> => {
   return fetchWithAuth<stripeAddonsRetrieveResponse>(getStripeAddonsRetrieveUrl(id), {
@@ -562,7 +562,7 @@ export const stripeAddonsRetrieve = async (
   })
 }
 
-export const getStripeAddonsRetrieveQueryKey = (id: string | undefined | null) => {
+export const getStripeAddonsRetrieveQueryKey = (id: string) => {
   return ['api', 'v2', 'stripe', 'addons', id] as const
 }
 
@@ -570,7 +570,7 @@ export const getStripeAddonsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof stripeAddonsRetrieve>>,
   TError = unknown,
 >(
-  id: string | undefined | null,
+  id: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -594,7 +594,7 @@ export type StripeAddonsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typ
 export type StripeAddonsRetrieveQueryError = unknown
 
 export function useStripeAddonsRetrieve<TData = Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError = unknown>(
-  id: string | undefined | null,
+  id: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -839,7 +839,7 @@ export type stripeCustomerPortalRetrieveResponse =
   | stripeCustomerPortalRetrieveResponseSuccess
   | stripeCustomerPortalRetrieveResponseError
 
-export const getStripeCustomerPortalRetrieveUrl = (params?: StripeCustomerPortalRetrieveParams) => {
+export const getStripeCustomerPortalRetrieveUrl = (params: StripeCustomerPortalRetrieveParams) => {
   const normalizedParams = new URLSearchParams()
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -856,7 +856,7 @@ export const getStripeCustomerPortalRetrieveUrl = (params?: StripeCustomerPortal
 }
 
 export const stripeCustomerPortalRetrieve = async (
-  params?: StripeCustomerPortalRetrieveParams,
+  params: StripeCustomerPortalRetrieveParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<stripeCustomerPortalRetrieveResponse> => {
   return fetchWithAuth<stripeCustomerPortalRetrieveResponse>(getStripeCustomerPortalRetrieveUrl(params), {
@@ -873,7 +873,7 @@ export const getStripeCustomerPortalRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  params?: StripeCustomerPortalRetrieveParams,
+  params: StripeCustomerPortalRetrieveParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -902,7 +902,7 @@ export function useStripeCustomerPortalRetrieve<
   TData = Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  params?: StripeCustomerPortalRetrieveParams,
+  params: StripeCustomerPortalRetrieveParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1277,12 +1277,12 @@ export type stripeSubscriptionsRetrieveResponseSuccess = stripeSubscriptionsRetr
 
 export type stripeSubscriptionsRetrieveResponse = stripeSubscriptionsRetrieveResponseSuccess
 
-export const getStripeSubscriptionsRetrieveUrl = (id: string | undefined | null) => {
+export const getStripeSubscriptionsRetrieveUrl = (id: string) => {
   return `/api/v2/stripe/subscriptions/${encodeURIComponent(String(id))}/`
 }
 
 export const stripeSubscriptionsRetrieve = async (
-  id: string | undefined | null,
+  id: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<stripeSubscriptionsRetrieveResponse> => {
   return fetchWithAuth<stripeSubscriptionsRetrieveResponse>(getStripeSubscriptionsRetrieveUrl(id), {
@@ -1291,7 +1291,7 @@ export const stripeSubscriptionsRetrieve = async (
   })
 }
 
-export const getStripeSubscriptionsRetrieveQueryKey = (id: string | undefined | null) => {
+export const getStripeSubscriptionsRetrieveQueryKey = (id: string) => {
   return ['api', 'v2', 'stripe', 'subscriptions', id] as const
 }
 
@@ -1299,7 +1299,7 @@ export const getStripeSubscriptionsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>,
   TError = unknown,
 >(
-  id: string | undefined | null,
+  id: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1328,7 +1328,7 @@ export function useStripeSubscriptionsRetrieve<
   TData = Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>,
   TError = unknown,
 >(
-  id: string | undefined | null,
+  id: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1445,7 +1445,7 @@ export type termsOfServiceRetrieveResponseError = (
 
 export type termsOfServiceRetrieveResponse = termsOfServiceRetrieveResponseSuccess | termsOfServiceRetrieveResponseError
 
-export const getTermsOfServiceRetrieveUrl = (slug: string | undefined | null) => {
+export const getTermsOfServiceRetrieveUrl = (slug: string) => {
   return `/api/v2/terms-of-service/${encodeURIComponent(String(slug))}/`
 }
 
@@ -1453,7 +1453,7 @@ export const getTermsOfServiceRetrieveUrl = (slug: string | undefined | null) =>
  * ## Retrieve a specific terms of service
  */
 export const termsOfServiceRetrieve = async (
-  slug: string | undefined | null,
+  slug: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<termsOfServiceRetrieveResponse> => {
   return fetchWithAuth<termsOfServiceRetrieveResponse>(getTermsOfServiceRetrieveUrl(slug), {
@@ -1462,7 +1462,7 @@ export const termsOfServiceRetrieve = async (
   })
 }
 
-export const getTermsOfServiceRetrieveQueryKey = (slug: string | undefined | null) => {
+export const getTermsOfServiceRetrieveQueryKey = (slug: string) => {
   return ['api', 'v2', 'terms-of-service', slug] as const
 }
 
@@ -1470,7 +1470,7 @@ export const getTermsOfServiceRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof termsOfServiceRetrieve>>,
   TError = ErrorDetail,
 >(
-  slug: string | undefined | null,
+  slug: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1497,7 +1497,7 @@ export function useTermsOfServiceRetrieve<
   TData = Awaited<ReturnType<typeof termsOfServiceRetrieve>>,
   TError = ErrorDetail,
 >(
-  slug: string | undefined | null,
+  slug: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1643,7 +1643,7 @@ export type transcriptionServicesRetrieveResponse =
   | transcriptionServicesRetrieveResponseSuccess
   | transcriptionServicesRetrieveResponseError
 
-export const getTranscriptionServicesRetrieveUrl = (code: string | undefined | null) => {
+export const getTranscriptionServicesRetrieveUrl = (code: string) => {
   return `/api/v2/transcription-services/${encodeURIComponent(String(code))}/`
 }
 
@@ -1653,7 +1653,7 @@ export const getTranscriptionServicesRetrieveUrl = (code: string | undefined | n
  * * `code` - is the unique identifier of a specific language
  */
 export const transcriptionServicesRetrieve = async (
-  code: string | undefined | null,
+  code: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<transcriptionServicesRetrieveResponse> => {
   return fetchWithAuth<transcriptionServicesRetrieveResponse>(getTranscriptionServicesRetrieveUrl(code), {
@@ -1662,7 +1662,7 @@ export const transcriptionServicesRetrieve = async (
   })
 }
 
-export const getTranscriptionServicesRetrieveQueryKey = (code: string | undefined | null) => {
+export const getTranscriptionServicesRetrieveQueryKey = (code: string) => {
   return ['api', 'v2', 'transcription-services', code] as const
 }
 
@@ -1670,7 +1670,7 @@ export const getTranscriptionServicesRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof transcriptionServicesRetrieve>>,
   TError = ErrorDetail,
 >(
-  code: string | undefined | null,
+  code: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1699,7 +1699,7 @@ export function useTranscriptionServicesRetrieve<
   TData = Awaited<ReturnType<typeof transcriptionServicesRetrieve>>,
   TError = ErrorDetail,
 >(
-  code: string | undefined | null,
+  code: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1853,7 +1853,7 @@ export type translationServicesRetrieveResponse =
   | translationServicesRetrieveResponseSuccess
   | translationServicesRetrieveResponseError
 
-export const getTranslationServicesRetrieveUrl = (code: string | undefined | null) => {
+export const getTranslationServicesRetrieveUrl = (code: string) => {
   return `/api/v2/translation-services/${encodeURIComponent(String(code))}/`
 }
 
@@ -1863,7 +1863,7 @@ export const getTranslationServicesRetrieveUrl = (code: string | undefined | nul
  * * `code` - is the unique identifier of a specific language
  */
 export const translationServicesRetrieve = async (
-  code: string | undefined | null,
+  code: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<translationServicesRetrieveResponse> => {
   return fetchWithAuth<translationServicesRetrieveResponse>(getTranslationServicesRetrieveUrl(code), {
@@ -1872,7 +1872,7 @@ export const translationServicesRetrieve = async (
   })
 }
 
-export const getTranslationServicesRetrieveQueryKey = (code: string | undefined | null) => {
+export const getTranslationServicesRetrieveQueryKey = (code: string) => {
   return ['api', 'v2', 'translation-services', code] as const
 }
 
@@ -1880,7 +1880,7 @@ export const getTranslationServicesRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof translationServicesRetrieve>>,
   TError = ErrorDetail,
 >(
-  code: string | undefined | null,
+  code: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof translationServicesRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1909,7 +1909,7 @@ export function useTranslationServicesRetrieve<
   TData = Awaited<ReturnType<typeof translationServicesRetrieve>>,
   TError = ErrorDetail,
 >(
-  code: string | undefined | null,
+  code: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof translationServicesRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>

@@ -133,7 +133,7 @@ export type scimV2GroupsListResponseError = (
 
 export type scimV2GroupsListResponse = scimV2GroupsListResponseSuccess | scimV2GroupsListResponseError
 
-export const getScimV2GroupsListUrl = (idpSlug: string | undefined | null, params?: ScimV2GroupsListParams) => {
+export const getScimV2GroupsListUrl = (idpSlug: string, params?: ScimV2GroupsListParams) => {
   const normalizedParams = new URLSearchParams()
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -153,7 +153,7 @@ export const getScimV2GroupsListUrl = (idpSlug: string | undefined | null, param
  * Returns a list of SCIM groups.
  */
 export const scimV2GroupsList = async (
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   params?: ScimV2GroupsListParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<scimV2GroupsListResponse> => {
@@ -163,7 +163,7 @@ export const scimV2GroupsList = async (
   })
 }
 
-export const getScimV2GroupsListQueryKey = (idpSlug: string | undefined | null, params?: ScimV2GroupsListParams) => {
+export const getScimV2GroupsListQueryKey = (idpSlug: string, params?: ScimV2GroupsListParams) => {
   return ['api', 'v2', 'scim', 'v2', idpSlug, 'Groups', ...(params ? [params] : [])] as const
 }
 
@@ -171,7 +171,7 @@ export const getScimV2GroupsListQueryOptions = <
   TData = Awaited<ReturnType<typeof scimV2GroupsList>>,
   TError = ScimError,
 >(
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   params?: ScimV2GroupsListParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsList>>, TError, TData>
@@ -196,7 +196,7 @@ export type ScimV2GroupsListQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type ScimV2GroupsListQueryError = ScimError
 
 export function useScimV2GroupsList<TData = Awaited<ReturnType<typeof scimV2GroupsList>>, TError = ScimError>(
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   params?: ScimV2GroupsListParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsList>>, TError, TData>
@@ -257,7 +257,7 @@ export type scimV2GroupsCreateResponseError = (
 
 export type scimV2GroupsCreateResponse = scimV2GroupsCreateResponseSuccess | scimV2GroupsCreateResponseError
 
-export const getScimV2GroupsCreateUrl = (idpSlug: string | undefined | null) => {
+export const getScimV2GroupsCreateUrl = (idpSlug: string) => {
   return `/api/v2/scim/v2/${encodeURIComponent(String(idpSlug))}/Groups`
 }
 
@@ -265,7 +265,7 @@ export const getScimV2GroupsCreateUrl = (idpSlug: string | undefined | null) => 
  * Creates a new SCIM group.
  */
 export const scimV2GroupsCreate = async (
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   scimGroup: NonReadonly<ScimGroup>,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<scimV2GroupsCreateResponse> => {
@@ -329,7 +329,7 @@ export const getScimV2GroupsCreateMutationOptions = <TError = ScimError, TContex
 export type ScimV2GroupsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof scimV2GroupsCreate>>>
 export type ScimV2GroupsCreateMutationBody = NonReadonly<ScimGroup>
 export type ScimV2GroupsCreateMutationError = ScimError
-export type ScimV2GroupsCreateMutationVariables = { idpSlug: string | undefined | null; data: NonReadonly<ScimGroup> }
+export type ScimV2GroupsCreateMutationVariables = { idpSlug: string; data: NonReadonly<ScimGroup> }
 
 export const useScimV2GroupsCreate = <TError = ScimError, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<
@@ -394,7 +394,7 @@ export type scimV2GroupsRetrieveResponseError = (
 
 export type scimV2GroupsRetrieveResponse = scimV2GroupsRetrieveResponseSuccess | scimV2GroupsRetrieveResponseError
 
-export const getScimV2GroupsRetrieveUrl = (idpSlug: string | undefined | null, id: string | undefined | null) => {
+export const getScimV2GroupsRetrieveUrl = (idpSlug: string, id: string) => {
   return `/api/v2/scim/v2/${encodeURIComponent(String(idpSlug))}/Groups/${encodeURIComponent(String(id))}`
 }
 
@@ -402,8 +402,8 @@ export const getScimV2GroupsRetrieveUrl = (idpSlug: string | undefined | null, i
  * Returns a specific SCIM group.
  */
 export const scimV2GroupsRetrieve = async (
-  idpSlug: string | undefined | null,
-  id: string | undefined | null,
+  idpSlug: string,
+  id: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<scimV2GroupsRetrieveResponse> => {
   return fetchWithAuth<scimV2GroupsRetrieveResponse>(getScimV2GroupsRetrieveUrl(idpSlug, id), {
@@ -412,7 +412,7 @@ export const scimV2GroupsRetrieve = async (
   })
 }
 
-export const getScimV2GroupsRetrieveQueryKey = (idpSlug: string | undefined | null, id: string | undefined | null) => {
+export const getScimV2GroupsRetrieveQueryKey = (idpSlug: string, id: string) => {
   return ['api', 'v2', 'scim', 'v2', idpSlug, 'Groups', id] as const
 }
 
@@ -420,8 +420,8 @@ export const getScimV2GroupsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof scimV2GroupsRetrieve>>,
   TError = ScimError,
 >(
-  idpSlug: string | undefined | null,
-  id: string | undefined | null,
+  idpSlug: string,
+  id: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -446,8 +446,8 @@ export type ScimV2GroupsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typ
 export type ScimV2GroupsRetrieveQueryError = ScimError
 
 export function useScimV2GroupsRetrieve<TData = Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError = ScimError>(
-  idpSlug: string | undefined | null,
-  id: string | undefined | null,
+  idpSlug: string,
+  id: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -507,7 +507,7 @@ export type scimV2GroupsUpdateResponseError = (
 
 export type scimV2GroupsUpdateResponse = scimV2GroupsUpdateResponseSuccess | scimV2GroupsUpdateResponseError
 
-export const getScimV2GroupsUpdateUrl = (idpSlug: string | undefined | null, id: string | undefined | null) => {
+export const getScimV2GroupsUpdateUrl = (idpSlug: string, id: string) => {
   return `/api/v2/scim/v2/${encodeURIComponent(String(idpSlug))}/Groups/${encodeURIComponent(String(id))}`
 }
 
@@ -515,8 +515,8 @@ export const getScimV2GroupsUpdateUrl = (idpSlug: string | undefined | null, id:
  * Replaces a SCIM group entirely.
  */
 export const scimV2GroupsUpdate = async (
-  idpSlug: string | undefined | null,
-  id: string | undefined | null,
+  idpSlug: string,
+  id: string,
   scimGroup: NonReadonly<ScimGroup>,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<scimV2GroupsUpdateResponse> => {
@@ -580,11 +580,7 @@ export const getScimV2GroupsUpdateMutationOptions = <TError = ScimError, TContex
 export type ScimV2GroupsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof scimV2GroupsUpdate>>>
 export type ScimV2GroupsUpdateMutationBody = NonReadonly<ScimGroup>
 export type ScimV2GroupsUpdateMutationError = ScimError
-export type ScimV2GroupsUpdateMutationVariables = {
-  idpSlug: string | undefined | null
-  id: string | undefined | null
-  data: NonReadonly<ScimGroup>
-}
+export type ScimV2GroupsUpdateMutationVariables = { idpSlug: string; id: string; data: NonReadonly<ScimGroup> }
 
 export const useScimV2GroupsUpdate = <TError = ScimError, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<
@@ -651,7 +647,7 @@ export type scimV2GroupsPartialUpdateResponse =
   | scimV2GroupsPartialUpdateResponseSuccess
   | scimV2GroupsPartialUpdateResponseError
 
-export const getScimV2GroupsPartialUpdateUrl = (idpSlug: string | undefined | null, id: string | undefined | null) => {
+export const getScimV2GroupsPartialUpdateUrl = (idpSlug: string, id: string) => {
   return `/api/v2/scim/v2/${encodeURIComponent(String(idpSlug))}/Groups/${encodeURIComponent(String(id))}`
 }
 
@@ -659,8 +655,8 @@ export const getScimV2GroupsPartialUpdateUrl = (idpSlug: string | undefined | nu
  * Updates a SCIM group. Supports adding/removing members via patch operations.
  */
 export const scimV2GroupsPartialUpdate = async (
-  idpSlug: string | undefined | null,
-  id: string | undefined | null,
+  idpSlug: string,
+  id: string,
   patchedScimGroup?: NonReadonly<PatchedScimGroup>,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<scimV2GroupsPartialUpdateResponse> => {
@@ -725,8 +721,8 @@ export type ScimV2GroupsPartialUpdateMutationResult = NonNullable<Awaited<Return
 export type ScimV2GroupsPartialUpdateMutationBody = NonReadonly<PatchedScimGroup> | undefined
 export type ScimV2GroupsPartialUpdateMutationError = ScimError
 export type ScimV2GroupsPartialUpdateMutationVariables = {
-  idpSlug: string | undefined | null
-  id: string | undefined | null
+  idpSlug: string
+  id: string
   data?: NonReadonly<PatchedScimGroup>
 }
 
@@ -785,7 +781,7 @@ export type scimV2GroupsDestroyResponseError = (
 
 export type scimV2GroupsDestroyResponse = scimV2GroupsDestroyResponseSuccess | scimV2GroupsDestroyResponseError
 
-export const getScimV2GroupsDestroyUrl = (idpSlug: string | undefined | null, id: string | undefined | null) => {
+export const getScimV2GroupsDestroyUrl = (idpSlug: string, id: string) => {
   return `/api/v2/scim/v2/${encodeURIComponent(String(idpSlug))}/Groups/${encodeURIComponent(String(id))}`
 }
 
@@ -793,8 +789,8 @@ export const getScimV2GroupsDestroyUrl = (idpSlug: string | undefined | null, id
  * Deletes a SCIM group.
  */
 export const scimV2GroupsDestroy = async (
-  idpSlug: string | undefined | null,
-  id: string | undefined | null,
+  idpSlug: string,
+  id: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<scimV2GroupsDestroyResponse> => {
   return fetchWithAuth<scimV2GroupsDestroyResponse>(getScimV2GroupsDestroyUrl(idpSlug, id), {
@@ -841,7 +837,7 @@ export const getScimV2GroupsDestroyMutationOptions = <TError = ScimError, TConte
 export type ScimV2GroupsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof scimV2GroupsDestroy>>>
 
 export type ScimV2GroupsDestroyMutationError = ScimError
-export type ScimV2GroupsDestroyMutationVariables = { idpSlug: string | undefined | null; id: string | undefined | null }
+export type ScimV2GroupsDestroyMutationVariables = { idpSlug: string; id: string }
 
 export const useScimV2GroupsDestroy = <TError = ScimError, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<
@@ -888,7 +884,7 @@ export type scimV2ResourceTypesRetrieveResponse =
   | scimV2ResourceTypesRetrieveResponseSuccess
   | scimV2ResourceTypesRetrieveResponseError
 
-export const getScimV2ResourceTypesRetrieveUrl = (idpSlug: string | undefined | null) => {
+export const getScimV2ResourceTypesRetrieveUrl = (idpSlug: string) => {
   return `/api/v2/scim/v2/${encodeURIComponent(String(idpSlug))}/ResourceTypes`
 }
 
@@ -896,7 +892,7 @@ export const getScimV2ResourceTypesRetrieveUrl = (idpSlug: string | undefined | 
  * Returns the SCIM supported ResourceTypes.
  */
 export const scimV2ResourceTypesRetrieve = async (
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<scimV2ResourceTypesRetrieveResponse> => {
   return fetchWithAuth<scimV2ResourceTypesRetrieveResponse>(getScimV2ResourceTypesRetrieveUrl(idpSlug), {
@@ -905,7 +901,7 @@ export const scimV2ResourceTypesRetrieve = async (
   })
 }
 
-export const getScimV2ResourceTypesRetrieveQueryKey = (idpSlug: string | undefined | null) => {
+export const getScimV2ResourceTypesRetrieveQueryKey = (idpSlug: string) => {
   return ['api', 'v2', 'scim', 'v2', idpSlug, 'ResourceTypes'] as const
 }
 
@@ -913,7 +909,7 @@ export const getScimV2ResourceTypesRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>,
   TError = ScimError,
 >(
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -942,7 +938,7 @@ export function useScimV2ResourceTypesRetrieve<
   TData = Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>,
   TError = ScimError,
 >(
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -982,7 +978,7 @@ export type scimV2SchemasRetrieveResponseError = (
 
 export type scimV2SchemasRetrieveResponse = scimV2SchemasRetrieveResponseSuccess | scimV2SchemasRetrieveResponseError
 
-export const getScimV2SchemasRetrieveUrl = (idpSlug: string | undefined | null) => {
+export const getScimV2SchemasRetrieveUrl = (idpSlug: string) => {
   return `/api/v2/scim/v2/${encodeURIComponent(String(idpSlug))}/Schemas`
 }
 
@@ -990,7 +986,7 @@ export const getScimV2SchemasRetrieveUrl = (idpSlug: string | undefined | null) 
  * Returns the SCIM supported Schemas.
  */
 export const scimV2SchemasRetrieve = async (
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<scimV2SchemasRetrieveResponse> => {
   return fetchWithAuth<scimV2SchemasRetrieveResponse>(getScimV2SchemasRetrieveUrl(idpSlug), {
@@ -999,7 +995,7 @@ export const scimV2SchemasRetrieve = async (
   })
 }
 
-export const getScimV2SchemasRetrieveQueryKey = (idpSlug: string | undefined | null) => {
+export const getScimV2SchemasRetrieveQueryKey = (idpSlug: string) => {
   return ['api', 'v2', 'scim', 'v2', idpSlug, 'Schemas'] as const
 }
 
@@ -1007,7 +1003,7 @@ export const getScimV2SchemasRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof scimV2SchemasRetrieve>>,
   TError = ScimError,
 >(
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1031,7 +1027,7 @@ export type ScimV2SchemasRetrieveQueryResult = NonNullable<Awaited<ReturnType<ty
 export type ScimV2SchemasRetrieveQueryError = ScimError
 
 export function useScimV2SchemasRetrieve<TData = Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError = ScimError>(
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1073,7 +1069,7 @@ export type scimV2ServiceProviderConfigRetrieveResponse =
   | scimV2ServiceProviderConfigRetrieveResponseSuccess
   | scimV2ServiceProviderConfigRetrieveResponseError
 
-export const getScimV2ServiceProviderConfigRetrieveUrl = (idpSlug: string | undefined | null) => {
+export const getScimV2ServiceProviderConfigRetrieveUrl = (idpSlug: string) => {
   return `/api/v2/scim/v2/${encodeURIComponent(String(idpSlug))}/ServiceProviderConfig`
 }
 
@@ -1081,7 +1077,7 @@ export const getScimV2ServiceProviderConfigRetrieveUrl = (idpSlug: string | unde
  * Returns the SCIM Service Provider Configuration.
  */
 export const scimV2ServiceProviderConfigRetrieve = async (
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<scimV2ServiceProviderConfigRetrieveResponse> => {
   return fetchWithAuth<scimV2ServiceProviderConfigRetrieveResponse>(
@@ -1093,7 +1089,7 @@ export const scimV2ServiceProviderConfigRetrieve = async (
   )
 }
 
-export const getScimV2ServiceProviderConfigRetrieveQueryKey = (idpSlug: string | undefined | null) => {
+export const getScimV2ServiceProviderConfigRetrieveQueryKey = (idpSlug: string) => {
   return ['api', 'v2', 'scim', 'v2', idpSlug, 'ServiceProviderConfig'] as const
 }
 
@@ -1101,7 +1097,7 @@ export const getScimV2ServiceProviderConfigRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>,
   TError = ScimError,
 >(
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1130,7 +1126,7 @@ export function useScimV2ServiceProviderConfigRetrieve<
   TData = Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>,
   TError = ScimError,
 >(
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1167,7 +1163,7 @@ export type scimV2UsersListResponseError = (scimV2UsersListResponse401 | scimV2U
 
 export type scimV2UsersListResponse = scimV2UsersListResponseSuccess | scimV2UsersListResponseError
 
-export const getScimV2UsersListUrl = (idpSlug: string | undefined | null, params?: ScimV2UsersListParams) => {
+export const getScimV2UsersListUrl = (idpSlug: string, params?: ScimV2UsersListParams) => {
   const normalizedParams = new URLSearchParams()
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -1187,7 +1183,7 @@ export const getScimV2UsersListUrl = (idpSlug: string | undefined | null, params
  * Returns a list of SCIM users matching the optional query
  */
 export const scimV2UsersList = async (
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   params?: ScimV2UsersListParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<scimV2UsersListResponse> => {
@@ -1197,12 +1193,12 @@ export const scimV2UsersList = async (
   })
 }
 
-export const getScimV2UsersListQueryKey = (idpSlug: string | undefined | null, params?: ScimV2UsersListParams) => {
+export const getScimV2UsersListQueryKey = (idpSlug: string, params?: ScimV2UsersListParams) => {
   return ['api', 'v2', 'scim', 'v2', idpSlug, 'Users', ...(params ? [params] : [])] as const
 }
 
 export const getScimV2UsersListQueryOptions = <TData = Awaited<ReturnType<typeof scimV2UsersList>>, TError = ScimError>(
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   params?: ScimV2UsersListParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersList>>, TError, TData>
@@ -1227,7 +1223,7 @@ export type ScimV2UsersListQueryResult = NonNullable<Awaited<ReturnType<typeof s
 export type ScimV2UsersListQueryError = ScimError
 
 export function useScimV2UsersList<TData = Awaited<ReturnType<typeof scimV2UsersList>>, TError = ScimError>(
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   params?: ScimV2UsersListParams,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersList>>, TError, TData>
@@ -1280,7 +1276,7 @@ export type scimV2UsersCreateResponseError = (
 
 export type scimV2UsersCreateResponse = scimV2UsersCreateResponseSuccess | scimV2UsersCreateResponseError
 
-export const getScimV2UsersCreateUrl = (idpSlug: string | undefined | null) => {
+export const getScimV2UsersCreateUrl = (idpSlug: string) => {
   return `/api/v2/scim/v2/${encodeURIComponent(String(idpSlug))}/Users`
 }
 
@@ -1288,7 +1284,7 @@ export const getScimV2UsersCreateUrl = (idpSlug: string | undefined | null) => {
  * Handle POST requests (user provisioning from IdP).
  */
 export const scimV2UsersCreate = async (
-  idpSlug: string | undefined | null,
+  idpSlug: string,
   scimUser: NonReadonly<ScimUser>,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<scimV2UsersCreateResponse> => {
@@ -1355,7 +1351,7 @@ export const getScimV2UsersCreateMutationOptions = <
 export type ScimV2UsersCreateMutationResult = NonNullable<Awaited<ReturnType<typeof scimV2UsersCreate>>>
 export type ScimV2UsersCreateMutationBody = NonReadonly<ScimUser>
 export type ScimV2UsersCreateMutationError = ScimV2UsersCreate400 | ScimError | ScimV2UsersCreate409
-export type ScimV2UsersCreateMutationVariables = { idpSlug: string | undefined | null; data: NonReadonly<ScimUser> }
+export type ScimV2UsersCreateMutationVariables = { idpSlug: string; data: NonReadonly<ScimUser> }
 
 export const useScimV2UsersCreate = <
   TError = ScimV2UsersCreate400 | ScimError | ScimV2UsersCreate409,
@@ -1400,7 +1396,7 @@ export type scimV2UsersRetrieveResponseError = (scimV2UsersRetrieveResponse401 |
 
 export type scimV2UsersRetrieveResponse = scimV2UsersRetrieveResponseSuccess | scimV2UsersRetrieveResponseError
 
-export const getScimV2UsersRetrieveUrl = (idpSlug: string | undefined | null, id: number | undefined | null) => {
+export const getScimV2UsersRetrieveUrl = (idpSlug: string, id: number) => {
   return `/api/v2/scim/v2/${encodeURIComponent(String(idpSlug))}/Users/${encodeURIComponent(String(id))}`
 }
 
@@ -1408,8 +1404,8 @@ export const getScimV2UsersRetrieveUrl = (idpSlug: string | undefined | null, id
  * Returns a specific SCIM user.
  */
 export const scimV2UsersRetrieve = async (
-  idpSlug: string | undefined | null,
-  id: number | undefined | null,
+  idpSlug: string,
+  id: number,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<scimV2UsersRetrieveResponse> => {
   return fetchWithAuth<scimV2UsersRetrieveResponse>(getScimV2UsersRetrieveUrl(idpSlug, id), {
@@ -1418,7 +1414,7 @@ export const scimV2UsersRetrieve = async (
   })
 }
 
-export const getScimV2UsersRetrieveQueryKey = (idpSlug: string | undefined | null, id: number | undefined | null) => {
+export const getScimV2UsersRetrieveQueryKey = (idpSlug: string, id: number) => {
   return ['api', 'v2', 'scim', 'v2', idpSlug, 'Users', id] as const
 }
 
@@ -1426,8 +1422,8 @@ export const getScimV2UsersRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof scimV2UsersRetrieve>>,
   TError = ScimError,
 >(
-  idpSlug: string | undefined | null,
-  id: number | undefined | null,
+  idpSlug: string,
+  id: number,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1452,8 +1448,8 @@ export type ScimV2UsersRetrieveQueryResult = NonNullable<Awaited<ReturnType<type
 export type ScimV2UsersRetrieveQueryError = ScimError
 
 export function useScimV2UsersRetrieve<TData = Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError = ScimError>(
-  idpSlug: string | undefined | null,
-  id: number | undefined | null,
+  idpSlug: string,
+  id: number,
   options?: {
     query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError, TData>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1499,7 +1495,7 @@ export type scimV2UsersUpdateResponseError = (
 
 export type scimV2UsersUpdateResponse = scimV2UsersUpdateResponseSuccess | scimV2UsersUpdateResponseError
 
-export const getScimV2UsersUpdateUrl = (idpSlug: string | undefined | null, id: number | undefined | null) => {
+export const getScimV2UsersUpdateUrl = (idpSlug: string, id: number) => {
   return `/api/v2/scim/v2/${encodeURIComponent(String(idpSlug))}/Users/${encodeURIComponent(String(id))}`
 }
 
@@ -1510,8 +1506,8 @@ export const getScimV2UsersUpdateUrl = (idpSlug: string | undefined | null, id: 
  * account, we intercept the IntegrityError and return a SCIM 409 Conflict.
  */
 export const scimV2UsersUpdate = async (
-  idpSlug: string | undefined | null,
-  id: number | undefined | null,
+  idpSlug: string,
+  id: number,
   scimUser: NonReadonly<ScimUser>,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<scimV2UsersUpdateResponse> => {
@@ -1578,11 +1574,7 @@ export const getScimV2UsersUpdateMutationOptions = <
 export type ScimV2UsersUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof scimV2UsersUpdate>>>
 export type ScimV2UsersUpdateMutationBody = NonReadonly<ScimUser>
 export type ScimV2UsersUpdateMutationError = ScimError | ScimV2UsersUpdate409
-export type ScimV2UsersUpdateMutationVariables = {
-  idpSlug: string | undefined | null
-  id: number | undefined | null
-  data: NonReadonly<ScimUser>
-}
+export type ScimV2UsersUpdateMutationVariables = { idpSlug: string; id: number; data: NonReadonly<ScimUser> }
 
 export const useScimV2UsersUpdate = <TError = ScimError | ScimV2UsersUpdate409, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<
@@ -1629,7 +1621,7 @@ export type scimV2UsersPartialUpdateResponse =
   | scimV2UsersPartialUpdateResponseSuccess
   | scimV2UsersPartialUpdateResponseError
 
-export const getScimV2UsersPartialUpdateUrl = (idpSlug: string | undefined | null, id: number | undefined | null) => {
+export const getScimV2UsersPartialUpdateUrl = (idpSlug: string, id: number) => {
   return `/api/v2/scim/v2/${encodeURIComponent(String(idpSlug))}/Users/${encodeURIComponent(String(id))}`
 }
 
@@ -1637,8 +1629,8 @@ export const getScimV2UsersPartialUpdateUrl = (idpSlug: string | undefined | nul
  * Updates a SCIM user. Currently only supports deactivation via the `active` attribute.
  */
 export const scimV2UsersPartialUpdate = async (
-  idpSlug: string | undefined | null,
-  id: number | undefined | null,
+  idpSlug: string,
+  id: number,
   patchedScimUser?: NonReadonly<PatchedScimUser>,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<scimV2UsersPartialUpdateResponse> => {
@@ -1703,8 +1695,8 @@ export type ScimV2UsersPartialUpdateMutationResult = NonNullable<Awaited<ReturnT
 export type ScimV2UsersPartialUpdateMutationBody = NonReadonly<PatchedScimUser> | undefined
 export type ScimV2UsersPartialUpdateMutationError = ScimError
 export type ScimV2UsersPartialUpdateMutationVariables = {
-  idpSlug: string | undefined | null
-  id: number | undefined | null
+  idpSlug: string
+  id: number
   data?: NonReadonly<PatchedScimUser>
 }
 
@@ -1748,7 +1740,7 @@ export type scimV2UsersDestroyResponseError = (scimV2UsersDestroyResponse401 | s
 
 export type scimV2UsersDestroyResponse = scimV2UsersDestroyResponseSuccess | scimV2UsersDestroyResponseError
 
-export const getScimV2UsersDestroyUrl = (idpSlug: string | undefined | null, id: number | undefined | null) => {
+export const getScimV2UsersDestroyUrl = (idpSlug: string, id: number) => {
   return `/api/v2/scim/v2/${encodeURIComponent(String(idpSlug))}/Users/${encodeURIComponent(String(id))}`
 }
 
@@ -1756,8 +1748,8 @@ export const getScimV2UsersDestroyUrl = (idpSlug: string | undefined | null, id:
  * Deactivates all Kobo accounts linked to the user's email address.
  */
 export const scimV2UsersDestroy = async (
-  idpSlug: string | undefined | null,
-  id: number | undefined | null,
+  idpSlug: string,
+  id: number,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<scimV2UsersDestroyResponse> => {
   return fetchWithAuth<scimV2UsersDestroyResponse>(getScimV2UsersDestroyUrl(idpSlug, id), {
@@ -1804,7 +1796,7 @@ export const getScimV2UsersDestroyMutationOptions = <TError = ScimError, TContex
 export type ScimV2UsersDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof scimV2UsersDestroy>>>
 
 export type ScimV2UsersDestroyMutationError = ScimError
-export type ScimV2UsersDestroyMutationVariables = { idpSlug: string | undefined | null; id: number | undefined | null }
+export type ScimV2UsersDestroyMutationVariables = { idpSlug: string; id: number }
 
 export const useScimV2UsersDestroy = <TError = ScimError, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<
