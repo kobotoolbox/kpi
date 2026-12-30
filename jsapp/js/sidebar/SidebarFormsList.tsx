@@ -124,14 +124,12 @@ export default function SidebarFormsList() {
 
   const countsQueryOrgProjects = useOrganizationsAssetsCountsRetrieve(orgUid ?? '', {
     query: {
-      queryKey: getOrganizationsAssetsCountsRetrieveQueryKey(orgUid ?? ''),
       enabled: sidebarContext === 'my-org-projects' && !!orgUid,
     },
   })
 
   const countsQueryCustomView = useProjectViewsAssetsCountsRetrieve(preservedCustomViewUid ?? '', {
     query: {
-      queryKey: getProjectViewsAssetsCountsRetrieveQueryKey(preservedCustomViewUid ?? ''),
       enabled: sidebarContext === 'custom-view-projects' && !!preservedCustomViewUid,
     },
   })
