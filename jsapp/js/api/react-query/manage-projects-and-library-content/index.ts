@@ -669,10 +669,7 @@ export const getAssetsPartialUpdateMutationOptions = <
 export type AssetsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof assetsPartialUpdate>>>
 export type AssetsPartialUpdateMutationBody = PatchedAssetPatchRequest | undefined
 export type AssetsPartialUpdateMutationError = ErrorValidation | ErrorDetail
-export type AssetsPartialUpdateMutationVariables = {
-  uidAsset: string | undefined | null
-  data?: PatchedAssetPatchRequest
-}
+export type AssetsPartialUpdateMutationVariables = { uidAsset: string; data?: PatchedAssetPatchRequest }
 
 export const useAssetsPartialUpdate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
   options?: {
@@ -766,7 +763,7 @@ export const getAssetsDestroyMutationOptions = <TError = ErrorDetail, TContext =
 export type AssetsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof assetsDestroy>>>
 
 export type AssetsDestroyMutationError = ErrorDetail
-export type AssetsDestroyMutationVariables = { uidAsset: string | undefined | null }
+export type AssetsDestroyMutationVariables = { uidAsset: string }
 
 export const useAssetsDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {
@@ -1196,10 +1193,7 @@ export const getAssetsDeploymentCreateMutationOptions = <
 export type AssetsDeploymentCreateMutationResult = NonNullable<Awaited<ReturnType<typeof assetsDeploymentCreate>>>
 export type AssetsDeploymentCreateMutationBody = DeploymentCreateRequest
 export type AssetsDeploymentCreateMutationError = ErrorValidation | ErrorDetail
-export type AssetsDeploymentCreateMutationVariables = {
-  uidAsset: string | undefined | null
-  data: DeploymentCreateRequest
-}
+export type AssetsDeploymentCreateMutationVariables = { uidAsset: string; data: DeploymentCreateRequest }
 
 export const useAssetsDeploymentCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
   options?: {
@@ -1336,10 +1330,7 @@ export type AssetsDeploymentPartialUpdateMutationResult = NonNullable<
 >
 export type AssetsDeploymentPartialUpdateMutationBody = PatchedDeploymentPatchRequest | undefined
 export type AssetsDeploymentPartialUpdateMutationError = ErrorValidation | ErrorDetail
-export type AssetsDeploymentPartialUpdateMutationVariables = {
-  uidAsset: string | undefined | null
-  data?: PatchedDeploymentPatchRequest
-}
+export type AssetsDeploymentPartialUpdateMutationVariables = { uidAsset: string; data?: PatchedDeploymentPatchRequest }
 
 export const useAssetsDeploymentPartialUpdate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
   options?: {
@@ -3361,7 +3352,7 @@ export type ProjectOwnershipInvitesPartialUpdateMutationResult = NonNullable<
 export type ProjectOwnershipInvitesPartialUpdateMutationBody = PatchedInviteUpdatePayload | undefined
 export type ProjectOwnershipInvitesPartialUpdateMutationError = ErrorValidation | ErrorDetail
 export type ProjectOwnershipInvitesPartialUpdateMutationVariables = {
-  uidInvite: string | undefined | null
+  uidInvite: string
   data?: PatchedInviteUpdatePayload
 }
 
@@ -3470,7 +3461,7 @@ export type ProjectOwnershipInvitesDestroyMutationResult = NonNullable<
 >
 
 export type ProjectOwnershipInvitesDestroyMutationError = ErrorDetail
-export type ProjectOwnershipInvitesDestroyMutationVariables = { uidInvite: string | undefined | null }
+export type ProjectOwnershipInvitesDestroyMutationVariables = { uidInvite: string }
 
 export const useProjectOwnershipInvitesDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {

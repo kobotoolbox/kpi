@@ -99,7 +99,7 @@ describe('useDataTableBulkActions', () => {
   beforeEach(() => {
     jest.resetAllMocks()
     getBulkActionsListQueryKeyMock.mockImplementation(
-      (uidAsset: string, params?: AssetsAdvancedFeaturesBulkActionsListParams) =>
+      (uidAsset: string | undefined | null, params?: AssetsAdvancedFeaturesBulkActionsListParams) =>
         ['api', 'v2', 'assets', uidAsset, 'advanced-features', 'bulk-actions', ...(params ? [params] : [])] as const,
     )
     envStore.data.asr_mt_features_enabled = true

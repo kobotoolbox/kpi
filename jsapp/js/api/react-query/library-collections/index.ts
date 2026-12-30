@@ -520,7 +520,7 @@ export const getAssetSubscriptionsDestroyMutationOptions = <TError = ErrorDetail
 export type AssetSubscriptionsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof assetSubscriptionsDestroy>>>
 
 export type AssetSubscriptionsDestroyMutationError = ErrorDetail
-export type AssetSubscriptionsDestroyMutationVariables = { uidAssetSubscription: string | undefined | null }
+export type AssetSubscriptionsDestroyMutationVariables = { uidAssetSubscription: string }
 
 export const useAssetSubscriptionsDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {

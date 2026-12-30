@@ -326,7 +326,7 @@ export type AssetsPermissionAssignmentsCreateMutationResult = NonNullable<
 export type AssetsPermissionAssignmentsCreateMutationBody = PermissionAssignmentCreateRequest | undefined
 export type AssetsPermissionAssignmentsCreateMutationError = ErrorValidation | ErrorDetail
 export type AssetsPermissionAssignmentsCreateMutationVariables = {
-  uidAsset: string | undefined | null
+  uidAsset: string
   data?: PermissionAssignmentCreateRequest
 }
 
@@ -617,10 +617,7 @@ export type AssetsPermissionAssignmentsDestroyMutationResult = NonNullable<
 >
 
 export type AssetsPermissionAssignmentsDestroyMutationError = ErrorDetail
-export type AssetsPermissionAssignmentsDestroyMutationVariables = {
-  uidAsset: string | undefined | null
-  uidPermissionAssignment: string | undefined | null
-}
+export type AssetsPermissionAssignmentsDestroyMutationVariables = { uidAsset: string; uidPermissionAssignment: string }
 
 export const useAssetsPermissionAssignmentsDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {
@@ -760,7 +757,7 @@ export type AssetsPermissionAssignmentsBulkCreateMutationResult = NonNullable<
 export type AssetsPermissionAssignmentsBulkCreateMutationBody = PermissionAssignmentBulkRequest[]
 export type AssetsPermissionAssignmentsBulkCreateMutationError = ErrorValidation | ErrorDetail
 export type AssetsPermissionAssignmentsBulkCreateMutationVariables = {
-  uidAsset: string | undefined | null
+  uidAsset: string
   data: PermissionAssignmentBulkRequest[]
 }
 
@@ -896,7 +893,7 @@ export type AssetsPermissionAssignmentsBulkDestroyMutationResult = NonNullable<
 >
 
 export type AssetsPermissionAssignmentsBulkDestroyMutationError = ErrorValidation | ErrorDetail
-export type AssetsPermissionAssignmentsBulkDestroyMutationVariables = { uidAsset: string | undefined | null }
+export type AssetsPermissionAssignmentsBulkDestroyMutationVariables = { uidAsset: string }
 
 export const useAssetsPermissionAssignmentsBulkDestroy = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
   options?: {
@@ -1039,7 +1036,7 @@ export type AssetsPermissionAssignmentsClonePartialUpdateMutationBody =
   | undefined
 export type AssetsPermissionAssignmentsClonePartialUpdateMutationError = ErrorValidation | ErrorDetail
 export type AssetsPermissionAssignmentsClonePartialUpdateMutationVariables = {
-  uidAsset: string | undefined | null
+  uidAsset: string
   data?: PatchedPermissionAssignmentCloneRequest
 }
 

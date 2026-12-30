@@ -362,7 +362,7 @@ export const getAssetsHooksCreateMutationOptions = <
 export type AssetsHooksCreateMutationResult = NonNullable<Awaited<ReturnType<typeof assetsHooksCreate>>>
 export type AssetsHooksCreateMutationBody = NonReadonly<Hook>
 export type AssetsHooksCreateMutationError = ErrorValidation | ErrorDetail
-export type AssetsHooksCreateMutationVariables = { uidAsset: string | undefined | null; data: NonReadonly<Hook> }
+export type AssetsHooksCreateMutationVariables = { uidAsset: string; data: NonReadonly<Hook> }
 
 export const useAssetsHooksCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
   options?: {
@@ -629,8 +629,8 @@ export type AssetsHooksPartialUpdateMutationResult = NonNullable<Awaited<ReturnT
 export type AssetsHooksPartialUpdateMutationBody = NonReadonly<PatchedHook> | undefined
 export type AssetsHooksPartialUpdateMutationError = ErrorValidation | ErrorDetail
 export type AssetsHooksPartialUpdateMutationVariables = {
-  uidAsset: string | undefined | null
-  uidHook: string | undefined | null
+  uidAsset: string
+  uidHook: string
   data?: NonReadonly<PatchedHook>
 }
 
@@ -728,10 +728,7 @@ export const getAssetsHooksDestroyMutationOptions = <TError = ErrorDetail, TCont
 export type AssetsHooksDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof assetsHooksDestroy>>>
 
 export type AssetsHooksDestroyMutationError = ErrorDetail
-export type AssetsHooksDestroyMutationVariables = {
-  uidAsset: string | undefined | null
-  uidHook: string | undefined | null
-}
+export type AssetsHooksDestroyMutationVariables = { uidAsset: string; uidHook: string }
 
 export const useAssetsHooksDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {
@@ -1229,9 +1226,9 @@ export type AssetsHooksLogsRetryPartialUpdateMutationResult = NonNullable<
 export type AssetsHooksLogsRetryPartialUpdateMutationBody = NonReadonly<PatchedHookLog> | undefined
 export type AssetsHooksLogsRetryPartialUpdateMutationError = ErrorDetail
 export type AssetsHooksLogsRetryPartialUpdateMutationVariables = {
-  uidAsset: string | undefined | null
-  uidHook: string | undefined | null
-  uidLog: string | undefined | null
+  uidAsset: string
+  uidHook: string
+  uidLog: string
   data?: NonReadonly<PatchedHookLog>
 }
 
@@ -1340,10 +1337,7 @@ export type AssetsHooksRetryPartialUpdateMutationResult = NonNullable<
 >
 
 export type AssetsHooksRetryPartialUpdateMutationError = ErrorDetail
-export type AssetsHooksRetryPartialUpdateMutationVariables = {
-  uidAsset: string | undefined | null
-  uidHook: string | undefined | null
-}
+export type AssetsHooksRetryPartialUpdateMutationVariables = { uidAsset: string; uidHook: string }
 
 export const useAssetsHooksRetryPartialUpdate = <TError = ErrorDetail, TContext = unknown>(
   options?: {

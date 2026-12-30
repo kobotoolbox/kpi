@@ -432,10 +432,7 @@ export type AssetsAdvancedFeaturesCreateMutationResult = NonNullable<
 >
 export type AssetsAdvancedFeaturesCreateMutationBody = AdvancedFeaturePostRequest
 export type AssetsAdvancedFeaturesCreateMutationError = ErrorValidation | ErrorDetail
-export type AssetsAdvancedFeaturesCreateMutationVariables = {
-  uidAsset: string | undefined | null
-  data: AdvancedFeaturePostRequest
-}
+export type AssetsAdvancedFeaturesCreateMutationVariables = { uidAsset: string; data: AdvancedFeaturePostRequest }
 
 export const useAssetsAdvancedFeaturesCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
   options?: {
@@ -744,8 +741,8 @@ export type AssetsAdvancedFeaturesPartialUpdateMutationResult = NonNullable<
 export type AssetsAdvancedFeaturesPartialUpdateMutationBody = PatchedAdvancedFeaturePatchRequest | undefined
 export type AssetsAdvancedFeaturesPartialUpdateMutationError = ErrorValidation | ErrorDetail
 export type AssetsAdvancedFeaturesPartialUpdateMutationVariables = {
-  uidAsset: string | undefined | null
-  uidAdvancedFeature: string | undefined | null
+  uidAsset: string
+  uidAdvancedFeature: string
   data?: PatchedAdvancedFeaturePatchRequest
 }
 
@@ -1105,7 +1102,7 @@ export type AssetsAdvancedFeaturesBulkActionsCreateMutationResult = NonNullable<
 export type AssetsAdvancedFeaturesBulkActionsCreateMutationBody = BulkActionCreateRequest
 export type AssetsAdvancedFeaturesBulkActionsCreateMutationError = ErrorValidation | ErrorDetail
 export type AssetsAdvancedFeaturesBulkActionsCreateMutationVariables = {
-  uidAsset: string | undefined | null
+  uidAsset: string
   data: BulkActionCreateRequest
 }
 
@@ -1433,8 +1430,8 @@ export type AssetsAdvancedFeaturesBulkActionsPartialUpdateMutationResult = NonNu
 export type AssetsAdvancedFeaturesBulkActionsPartialUpdateMutationBody = PatchedBulkActionPatchRequest | undefined
 export type AssetsAdvancedFeaturesBulkActionsPartialUpdateMutationError = ErrorDetail
 export type AssetsAdvancedFeaturesBulkActionsPartialUpdateMutationVariables = {
-  uidAsset: string | undefined | null
-  actionUid: string | undefined | null
+  uidAsset: string
+  actionUid: string
   data?: PatchedBulkActionPatchRequest
 }
 
@@ -1547,10 +1544,7 @@ export const getAssetsAttachmentsDestroyMutationOptions = <
 export type AssetsAttachmentsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof assetsAttachmentsDestroy>>>
 
 export type AssetsAttachmentsDestroyMutationError = ErrorValidation | ErrorDetail
-export type AssetsAttachmentsDestroyMutationVariables = {
-  uidAsset: string | undefined | null
-  id: number | undefined | null
-}
+export type AssetsAttachmentsDestroyMutationVariables = { uidAsset: string; id: number }
 
 export const useAssetsAttachmentsDestroy = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
   options?: {
@@ -1703,7 +1697,7 @@ export type AssetsAttachmentsAudioDurationCreateMutationResult = NonNullable<
 export type AssetsAttachmentsAudioDurationCreateMutationBody = AssetAttachmentAudioDurationRequest
 export type AssetsAttachmentsAudioDurationCreateMutationError = unknown
 export type AssetsAttachmentsAudioDurationCreateMutationVariables = {
-  uidAsset: string | undefined | null
+  uidAsset: string
   data: AssetAttachmentAudioDurationRequest
 }
 
@@ -1843,7 +1837,7 @@ export type AssetsAttachmentsBulkDestroyMutationResult = NonNullable<
 >
 
 export type AssetsAttachmentsBulkDestroyMutationError = ErrorValidation | ErrorDetail
-export type AssetsAttachmentsBulkDestroyMutationVariables = { uidAsset: string | undefined | null }
+export type AssetsAttachmentsBulkDestroyMutationVariables = { uidAsset: string }
 
 export const useAssetsAttachmentsBulkDestroy = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
   options?: {
@@ -2374,7 +2368,7 @@ export const getAssetsDataDestroyMutationOptions = <TError = ErrorDetail, TConte
 export type AssetsDataDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof assetsDataDestroy>>>
 
 export type AssetsDataDestroyMutationError = ErrorDetail
-export type AssetsDataDestroyMutationVariables = { uidAsset: string | undefined | null; id: string | undefined | null }
+export type AssetsDataDestroyMutationVariables = { uidAsset: string; id: string }
 
 export const useAssetsDataDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {
@@ -2500,11 +2494,7 @@ export const getAssetsDataDuplicateCreateMutationOptions = <TError = ErrorDetail
 export type AssetsDataDuplicateCreateMutationResult = NonNullable<Awaited<ReturnType<typeof assetsDataDuplicateCreate>>>
 export type AssetsDataDuplicateCreateMutationBody = DataBulkDelete
 export type AssetsDataDuplicateCreateMutationError = ErrorDetail
-export type AssetsDataDuplicateCreateMutationVariables = {
-  uidAsset: string | undefined | null
-  id: string | undefined | null
-  data: DataBulkDelete
-}
+export type AssetsDataDuplicateCreateMutationVariables = { uidAsset: string; id: string; data: DataBulkDelete }
 
 export const useAssetsDataDuplicateCreate = <TError = ErrorDetail, TContext = unknown>(
   options?: {
@@ -3700,8 +3690,8 @@ export type AssetsDataValidationStatusPartialUpdateMutationResult = NonNullable<
 export type AssetsDataValidationStatusPartialUpdateMutationBody = PatchedDataValidationStatusUpdatePayload | undefined
 export type AssetsDataValidationStatusPartialUpdateMutationError = ErrorDetail
 export type AssetsDataValidationStatusPartialUpdateMutationVariables = {
-  uidAsset: string | undefined | null
-  id: string | undefined | null
+  uidAsset: string
+  id: string
   data?: PatchedDataValidationStatusUpdatePayload
 }
 
@@ -3812,10 +3802,7 @@ export type AssetsDataValidationStatusDestroyMutationResult = NonNullable<
 >
 
 export type AssetsDataValidationStatusDestroyMutationError = ErrorDetail
-export type AssetsDataValidationStatusDestroyMutationVariables = {
-  uidAsset: string | undefined | null
-  id: string | undefined | null
-}
+export type AssetsDataValidationStatusDestroyMutationVariables = { uidAsset: string; id: string }
 
 export const useAssetsDataValidationStatusDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {
@@ -4184,8 +4171,8 @@ export type AssetsDataSupplementPartialUpdateMutationResult = NonNullable<
 export type AssetsDataSupplementPartialUpdateMutationBody = PatchedDataSupplementPayload
 export type AssetsDataSupplementPartialUpdateMutationError = ErrorValidation | ErrorDetail
 export type AssetsDataSupplementPartialUpdateMutationVariables = {
-  uidAsset: string | undefined | null
-  rootUuid: string | undefined | null
+  uidAsset: string
+  rootUuid: string
   data: PatchedDataSupplementPayload
 }
 
@@ -4909,10 +4896,7 @@ export type AssetsDataBulkPartialUpdateMutationResult = NonNullable<
 >
 export type AssetsDataBulkPartialUpdateMutationBody = PatchedDataBulkUpdate | undefined
 export type AssetsDataBulkPartialUpdateMutationError = ErrorDetail
-export type AssetsDataBulkPartialUpdateMutationVariables = {
-  uidAsset: string | undefined | null
-  data?: PatchedDataBulkUpdate
-}
+export type AssetsDataBulkPartialUpdateMutationVariables = { uidAsset: string; data?: PatchedDataBulkUpdate }
 
 export const useAssetsDataBulkPartialUpdate = <TError = ErrorDetail, TContext = unknown>(
   options?: {
@@ -5035,7 +5019,7 @@ export const getAssetsDataBulkDestroyMutationOptions = <TError = ErrorDetail, TC
 export type AssetsDataBulkDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof assetsDataBulkDestroy>>>
 
 export type AssetsDataBulkDestroyMutationError = ErrorDetail
-export type AssetsDataBulkDestroyMutationVariables = { uidAsset: string | undefined | null }
+export type AssetsDataBulkDestroyMutationVariables = { uidAsset: string }
 
 export const useAssetsDataBulkDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {
@@ -5207,10 +5191,7 @@ export type AssetsDataSupplementsBulkCreateMutationResult = NonNullable<
 >
 export type AssetsDataSupplementsBulkCreateMutationBody = BulkAcceptRequest
 export type AssetsDataSupplementsBulkCreateMutationError = ErrorValidation | ErrorDetail
-export type AssetsDataSupplementsBulkCreateMutationVariables = {
-  uidAsset: string | undefined | null
-  data: BulkAcceptRequest
-}
+export type AssetsDataSupplementsBulkCreateMutationVariables = { uidAsset: string; data: BulkAcceptRequest }
 
 export const useAssetsDataSupplementsBulkCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
   options?: {
@@ -5352,7 +5333,7 @@ export type AssetsDataValidationStatusesPartialUpdateMutationBody =
   | undefined
 export type AssetsDataValidationStatusesPartialUpdateMutationError = ErrorDetail
 export type AssetsDataValidationStatusesPartialUpdateMutationVariables = {
-  uidAsset: string | undefined | null
+  uidAsset: string
   data?: PatchedDataValidationStatusesUpdatePayload
 }
 
@@ -5492,7 +5473,7 @@ export type AssetsDataValidationStatusesDestroyMutationResult = NonNullable<
 >
 
 export type AssetsDataValidationStatusesDestroyMutationError = ErrorDetail
-export type AssetsDataValidationStatusesDestroyMutationVariables = { uidAsset: string | undefined | null }
+export type AssetsDataValidationStatusesDestroyMutationVariables = { uidAsset: string }
 
 export const useAssetsDataValidationStatusesDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {
@@ -5826,10 +5807,7 @@ export type AssetsExportSettingsCreateMutationResult = NonNullable<
 >
 export type AssetsExportSettingsCreateMutationBody = ExportSettingCreatePayload
 export type AssetsExportSettingsCreateMutationError = ErrorValidation | ErrorDetail
-export type AssetsExportSettingsCreateMutationVariables = {
-  uidAsset: string | undefined | null
-  data: ExportSettingCreatePayload
-}
+export type AssetsExportSettingsCreateMutationVariables = { uidAsset: string; data: ExportSettingCreatePayload }
 
 export const useAssetsExportSettingsCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
   options?: {
@@ -6127,8 +6105,8 @@ export type AssetsExportSettingsPartialUpdateMutationResult = NonNullable<
 export type AssetsExportSettingsPartialUpdateMutationBody = PatchedExportSettingUpdatePayload | undefined
 export type AssetsExportSettingsPartialUpdateMutationError = ErrorValidation | ErrorDetail
 export type AssetsExportSettingsPartialUpdateMutationVariables = {
-  uidAsset: string | undefined | null
-  uidExportSetting: string | undefined | null
+  uidAsset: string
+  uidExportSetting: string
   data?: PatchedExportSettingUpdatePayload
 }
 
@@ -6238,10 +6216,7 @@ export type AssetsExportSettingsDestroyMutationResult = NonNullable<
 >
 
 export type AssetsExportSettingsDestroyMutationError = ErrorDetail
-export type AssetsExportSettingsDestroyMutationVariables = {
-  uidAsset: string | undefined | null
-  uidExportSetting: string | undefined | null
-}
+export type AssetsExportSettingsDestroyMutationVariables = { uidAsset: string; uidExportSetting: string }
 
 export const useAssetsExportSettingsDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {
@@ -6767,7 +6742,7 @@ export const getAssetsExportsCreateMutationOptions = <
 export type AssetsExportsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof assetsExportsCreate>>>
 export type AssetsExportsCreateMutationBody = ExportCreatePayload
 export type AssetsExportsCreateMutationError = ErrorValidation | ErrorDetail
-export type AssetsExportsCreateMutationVariables = { uidAsset: string | undefined | null; data: ExportCreatePayload }
+export type AssetsExportsCreateMutationVariables = { uidAsset: string; data: ExportCreatePayload }
 
 export const useAssetsExportsCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
   options?: {
@@ -7031,10 +7006,7 @@ export const getAssetsExportsDestroyMutationOptions = <TError = ErrorDetail, TCo
 export type AssetsExportsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof assetsExportsDestroy>>>
 
 export type AssetsExportsDestroyMutationError = ErrorDetail
-export type AssetsExportsDestroyMutationVariables = {
-  uidAsset: string | undefined | null
-  uidExport: string | undefined | null
-}
+export type AssetsExportsDestroyMutationVariables = { uidAsset: string; uidExport: string }
 
 export const useAssetsExportsDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {
@@ -7329,7 +7301,7 @@ export const getAssetsFilesCreateMutationOptions = <
 export type AssetsFilesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof assetsFilesCreate>>>
 export type AssetsFilesCreateMutationBody = CreateFilePayload | undefined
 export type AssetsFilesCreateMutationError = ErrorValidation | ErrorDetail
-export type AssetsFilesCreateMutationVariables = { uidAsset: string | undefined | null; data?: CreateFilePayload }
+export type AssetsFilesCreateMutationVariables = { uidAsset: string; data?: CreateFilePayload }
 
 export const useAssetsFilesCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
   options?: {
@@ -7562,10 +7534,7 @@ export const getAssetsFilesDestroyMutationOptions = <TError = ErrorDetail, TCont
 export type AssetsFilesDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof assetsFilesDestroy>>>
 
 export type AssetsFilesDestroyMutationError = ErrorDetail
-export type AssetsFilesDestroyMutationVariables = {
-  uidAsset: string | undefined | null
-  uidFile: string | undefined | null
-}
+export type AssetsFilesDestroyMutationVariables = { uidAsset: string; uidFile: string }
 
 export const useAssetsFilesDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {
@@ -8004,10 +7973,7 @@ export const getAssetsPairedDataCreateMutationOptions = <
 export type AssetsPairedDataCreateMutationResult = NonNullable<Awaited<ReturnType<typeof assetsPairedDataCreate>>>
 export type AssetsPairedDataCreateMutationBody = NonReadonly<PairedData>
 export type AssetsPairedDataCreateMutationError = ErrorValidation | ErrorDetail
-export type AssetsPairedDataCreateMutationVariables = {
-  uidAsset: string | undefined | null
-  data: NonReadonly<PairedData>
-}
+export type AssetsPairedDataCreateMutationVariables = { uidAsset: string; data: NonReadonly<PairedData> }
 
 export const useAssetsPairedDataCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
   options?: {
@@ -8298,8 +8264,8 @@ export type AssetsPairedDataPartialUpdateMutationResult = NonNullable<
 export type AssetsPairedDataPartialUpdateMutationBody = PatchedPairedDataPatchPayload | undefined
 export type AssetsPairedDataPartialUpdateMutationError = ErrorValidation | ErrorDetail
 export type AssetsPairedDataPartialUpdateMutationVariables = {
-  uidAsset: string | undefined | null
-  uidPairedData: string | undefined | null
+  uidAsset: string
+  uidPairedData: string
   data?: PatchedPairedDataPatchPayload
 }
 
@@ -8402,10 +8368,7 @@ export const getAssetsPairedDataDestroyMutationOptions = <TError = ErrorDetail, 
 export type AssetsPairedDataDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof assetsPairedDataDestroy>>>
 
 export type AssetsPairedDataDestroyMutationError = ErrorDetail
-export type AssetsPairedDataDestroyMutationVariables = {
-  uidAsset: string | undefined | null
-  uidPairedData: string | undefined | null
-}
+export type AssetsPairedDataDestroyMutationVariables = { uidAsset: string; uidPairedData: string }
 
 export const useAssetsPairedDataDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {

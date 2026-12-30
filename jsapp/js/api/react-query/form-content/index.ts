@@ -583,7 +583,7 @@ export const getAssetSnapshotsDestroyMutationOptions = <TError = ErrorDetail, TC
 export type AssetSnapshotsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof assetSnapshotsDestroy>>>
 
 export type AssetSnapshotsDestroyMutationError = ErrorDetail
-export type AssetSnapshotsDestroyMutationVariables = { uidAssetSnapshot: string | undefined | null }
+export type AssetSnapshotsDestroyMutationVariables = { uidAssetSnapshot: string }
 
 export const useAssetSnapshotsDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {

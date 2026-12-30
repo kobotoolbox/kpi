@@ -949,7 +949,7 @@ export const getAssetsHistoryExportCreateMutationOptions = <TError = ErrorDetail
 export type AssetsHistoryExportCreateMutationResult = NonNullable<Awaited<ReturnType<typeof assetsHistoryExportCreate>>>
 
 export type AssetsHistoryExportCreateMutationError = ErrorDetail
-export type AssetsHistoryExportCreateMutationVariables = { uidAsset: string | undefined | null }
+export type AssetsHistoryExportCreateMutationVariables = { uidAsset: string }
 
 export const useAssetsHistoryExportCreate = <TError = ErrorDetail, TContext = unknown>(
   options?: {

@@ -67,6 +67,7 @@ module.exports = {
       // Run Biome last to format and organize imports after all modifications
       afterAllFilesWrite: [
         'node scripts/orval-rename-to-index.js',
+        'node scripts/orval-require-mutation-params.js',
         'node scripts/orval-fix-referenced-additional-properties.js',
         'node scripts/orval-fix-mock-factory-type-assertions.js',
         'node scripts/orval-make-trailing-slash-optional.js',

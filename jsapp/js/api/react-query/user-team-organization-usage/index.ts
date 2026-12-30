@@ -866,7 +866,7 @@ export type OrganizationsPartialUpdateMutationResult = NonNullable<
 export type OrganizationsPartialUpdateMutationBody = PatchedOrganizationPatchPayload | undefined
 export type OrganizationsPartialUpdateMutationError = ErrorValidation | ErrorDetail
 export type OrganizationsPartialUpdateMutationVariables = {
-  uidOrganization: string | undefined | null
+  uidOrganization: string
   data?: PatchedOrganizationPatchPayload
 }
 
@@ -1820,10 +1820,7 @@ export type OrganizationsInvitesCreateMutationResult = NonNullable<
 >
 export type OrganizationsInvitesCreateMutationBody = InviteCreatePayload
 export type OrganizationsInvitesCreateMutationError = ErrorValidation | ErrorDetail
-export type OrganizationsInvitesCreateMutationVariables = {
-  uidOrganization: string | undefined | null
-  data: InviteCreatePayload
-}
+export type OrganizationsInvitesCreateMutationVariables = { uidOrganization: string; data: InviteCreatePayload }
 
 export const useOrganizationsInvitesCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
   options?: {
@@ -2126,8 +2123,8 @@ export type OrganizationsInvitesPartialUpdateMutationResult = NonNullable<
 export type OrganizationsInvitesPartialUpdateMutationBody = PatchedInvitePatchPayload | undefined
 export type OrganizationsInvitesPartialUpdateMutationError = ErrorValidation | ErrorDetail
 export type OrganizationsInvitesPartialUpdateMutationVariables = {
-  uidOrganization: string | undefined | null
-  guid: string | undefined | null
+  uidOrganization: string
+  guid: string
   data?: PatchedInvitePatchPayload
 }
 
@@ -2242,10 +2239,7 @@ export type OrganizationsInvitesDestroyMutationResult = NonNullable<
 >
 
 export type OrganizationsInvitesDestroyMutationError = ErrorDetail
-export type OrganizationsInvitesDestroyMutationVariables = {
-  uidOrganization: string | undefined | null
-  guid: string | undefined | null
-}
+export type OrganizationsInvitesDestroyMutationVariables = { uidOrganization: string; guid: string }
 
 export const useOrganizationsInvitesDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {
@@ -2752,8 +2746,8 @@ export type OrganizationsMembersPartialUpdateMutationResult = NonNullable<
 export type OrganizationsMembersPartialUpdateMutationBody = PatchedMemberPatchRequest | undefined
 export type OrganizationsMembersPartialUpdateMutationError = ErrorValidation | ErrorDetail
 export type OrganizationsMembersPartialUpdateMutationVariables = {
-  uidOrganization: string | undefined | null
-  username: string | undefined | null
+  uidOrganization: string
+  username: string
   data?: PatchedMemberPatchRequest
 }
 
@@ -2877,10 +2871,7 @@ export type OrganizationsMembersDestroyMutationResult = NonNullable<
 >
 
 export type OrganizationsMembersDestroyMutationError = ErrorDetail
-export type OrganizationsMembersDestroyMutationVariables = {
-  uidOrganization: string | undefined | null
-  username: string | undefined | null
-}
+export type OrganizationsMembersDestroyMutationVariables = { uidOrganization: string; username: string }
 
 export const useOrganizationsMembersDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {
@@ -3192,7 +3183,7 @@ export type OrganizationsOwnershipTransfersCreateMutationResult = NonNullable<
 export type OrganizationsOwnershipTransfersCreateMutationBody = NonReadonly<OrganizationOwnershipTransfer>
 export type OrganizationsOwnershipTransfersCreateMutationError = ErrorValidation | ErrorDetail
 export type OrganizationsOwnershipTransfersCreateMutationVariables = {
-  uidOrganization: string | undefined | null
+  uidOrganization: string
   data: NonReadonly<OrganizationOwnershipTransfer>
 }
 
@@ -3499,8 +3490,8 @@ export type OrganizationsOwnershipTransfersAcceptPartialUpdateMutationResult = N
 
 export type OrganizationsOwnershipTransfersAcceptPartialUpdateMutationError = ErrorDetail
 export type OrganizationsOwnershipTransfersAcceptPartialUpdateMutationVariables = {
-  uidOrganization: string | undefined | null
-  uid: string | undefined | null
+  uidOrganization: string
+  uid: string
 }
 
 export const useOrganizationsOwnershipTransfersAcceptPartialUpdate = <TError = ErrorDetail, TContext = unknown>(
@@ -3636,8 +3627,8 @@ export type OrganizationsOwnershipTransfersCancelPartialUpdateMutationResult = N
 
 export type OrganizationsOwnershipTransfersCancelPartialUpdateMutationError = ErrorDetail
 export type OrganizationsOwnershipTransfersCancelPartialUpdateMutationVariables = {
-  uidOrganization: string | undefined | null
-  uid: string | undefined | null
+  uidOrganization: string
+  uid: string
 }
 
 export const useOrganizationsOwnershipTransfersCancelPartialUpdate = <TError = ErrorDetail, TContext = unknown>(
@@ -3773,8 +3764,8 @@ export type OrganizationsOwnershipTransfersDeclinePartialUpdateMutationResult = 
 
 export type OrganizationsOwnershipTransfersDeclinePartialUpdateMutationError = ErrorDetail
 export type OrganizationsOwnershipTransfersDeclinePartialUpdateMutationVariables = {
-  uidOrganization: string | undefined | null
-  uid: string | undefined | null
+  uidOrganization: string
+  uid: string
 }
 
 export const useOrganizationsOwnershipTransfersDeclinePartialUpdate = <TError = ErrorDetail, TContext = unknown>(
@@ -3916,10 +3907,7 @@ export type OrganizationsOwnershipTransfersResendCreateMutationResult = NonNulla
 >
 
 export type OrganizationsOwnershipTransfersResendCreateMutationError = ErrorDetail
-export type OrganizationsOwnershipTransfersResendCreateMutationVariables = {
-  uidOrganization: string | undefined | null
-  uid: string | undefined | null
-}
+export type OrganizationsOwnershipTransfersResendCreateMutationVariables = { uidOrganization: string; uid: string }
 
 export const useOrganizationsOwnershipTransfersResendCreate = <TError = ErrorDetail, TContext = unknown>(
   options?: {
@@ -4644,10 +4632,7 @@ export const getProjectViewsExportCreateMutationOptions = <
 export type ProjectViewsExportCreateMutationResult = NonNullable<Awaited<ReturnType<typeof projectViewsExportCreate>>>
 
 export type ProjectViewsExportCreateMutationError = ErrorValidation | ErrorDetail
-export type ProjectViewsExportCreateMutationVariables = {
-  uidProjectView: string | undefined | null
-  objType: string | undefined | null
-}
+export type ProjectViewsExportCreateMutationVariables = { uidProjectView: string; objType: string }
 
 export const useProjectViewsExportCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
   options?: {
@@ -6415,8 +6400,8 @@ export type MeAssetSettingsUpdateMutationResult = NonNullable<Awaited<ReturnType
 export type MeAssetSettingsUpdateMutationBody = UserAssetSettingsCreateRequest
 export type MeAssetSettingsUpdateMutationError = ErrorValidation | ErrorDetail
 export type MeAssetSettingsUpdateMutationVariables = {
-  uidAsset: string | undefined | null
-  displayType: string | undefined | null
+  uidAsset: string
+  displayType: string
   data: UserAssetSettingsCreateRequest
 }
 
@@ -7168,10 +7153,7 @@ export const getMeSocialAccountsDestroyMutationOptions = <TError = ErrorDetail, 
 export type MeSocialAccountsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof meSocialAccountsDestroy>>>
 
 export type MeSocialAccountsDestroyMutationError = ErrorDetail
-export type MeSocialAccountsDestroyMutationVariables = {
-  provider: string | undefined | null
-  uidSocialAccount: string | undefined | null
-}
+export type MeSocialAccountsDestroyMutationVariables = { provider: string; uidSocialAccount: string }
 
 export const useMeSocialAccountsDestroy = <TError = ErrorDetail, TContext = unknown>(
   options?: {

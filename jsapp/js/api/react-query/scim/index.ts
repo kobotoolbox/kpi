@@ -381,7 +381,7 @@ export const getScimV2GroupsCreateMutationOptions = <TError = ScimError, TContex
 export type ScimV2GroupsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof scimV2GroupsCreate>>>
 export type ScimV2GroupsCreateMutationBody = NonReadonly<ScimGroup>
 export type ScimV2GroupsCreateMutationError = ScimError
-export type ScimV2GroupsCreateMutationVariables = { idpSlug: string | undefined | null; data: NonReadonly<ScimGroup> }
+export type ScimV2GroupsCreateMutationVariables = { idpSlug: string; data: NonReadonly<ScimGroup> }
 
 export const useScimV2GroupsCreate = <TError = ScimError, TContext = unknown>(
   options?: {
@@ -684,11 +684,7 @@ export const getScimV2GroupsUpdateMutationOptions = <TError = ScimError, TContex
 export type ScimV2GroupsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof scimV2GroupsUpdate>>>
 export type ScimV2GroupsUpdateMutationBody = NonReadonly<ScimGroup>
 export type ScimV2GroupsUpdateMutationError = ScimError
-export type ScimV2GroupsUpdateMutationVariables = {
-  idpSlug: string | undefined | null
-  id: string | undefined | null
-  data: NonReadonly<ScimGroup>
-}
+export type ScimV2GroupsUpdateMutationVariables = { idpSlug: string; id: string; data: NonReadonly<ScimGroup> }
 
 export const useScimV2GroupsUpdate = <TError = ScimError, TContext = unknown>(
   options?: {
@@ -832,8 +828,8 @@ export type ScimV2GroupsPartialUpdateMutationResult = NonNullable<Awaited<Return
 export type ScimV2GroupsPartialUpdateMutationBody = NonReadonly<PatchedScimGroup> | undefined
 export type ScimV2GroupsPartialUpdateMutationError = ScimError
 export type ScimV2GroupsPartialUpdateMutationVariables = {
-  idpSlug: string | undefined | null
-  id: string | undefined | null
+  idpSlug: string
+  id: string
   data?: NonReadonly<PatchedScimGroup>
 }
 
@@ -951,7 +947,7 @@ export const getScimV2GroupsDestroyMutationOptions = <TError = ScimError, TConte
 export type ScimV2GroupsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof scimV2GroupsDestroy>>>
 
 export type ScimV2GroupsDestroyMutationError = ScimError
-export type ScimV2GroupsDestroyMutationVariables = { idpSlug: string | undefined | null; id: string | undefined | null }
+export type ScimV2GroupsDestroyMutationVariables = { idpSlug: string; id: string }
 
 export const useScimV2GroupsDestroy = <TError = ScimError, TContext = unknown>(
   options?: {
@@ -1665,7 +1661,7 @@ export const getScimV2UsersCreateMutationOptions = <
 export type ScimV2UsersCreateMutationResult = NonNullable<Awaited<ReturnType<typeof scimV2UsersCreate>>>
 export type ScimV2UsersCreateMutationBody = NonReadonly<ScimUser>
 export type ScimV2UsersCreateMutationError = ScimV2UsersCreate400 | ScimError | ScimV2UsersCreate409
-export type ScimV2UsersCreateMutationVariables = { idpSlug: string | undefined | null; data: NonReadonly<ScimUser> }
+export type ScimV2UsersCreateMutationVariables = { idpSlug: string; data: NonReadonly<ScimUser> }
 
 export const useScimV2UsersCreate = <
   TError = ScimV2UsersCreate400 | ScimError | ScimV2UsersCreate409,
@@ -1940,11 +1936,7 @@ export const getScimV2UsersUpdateMutationOptions = <
 export type ScimV2UsersUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof scimV2UsersUpdate>>>
 export type ScimV2UsersUpdateMutationBody = NonReadonly<ScimUser>
 export type ScimV2UsersUpdateMutationError = ScimError | ScimV2UsersUpdate409
-export type ScimV2UsersUpdateMutationVariables = {
-  idpSlug: string | undefined | null
-  id: number | undefined | null
-  data: NonReadonly<ScimUser>
-}
+export type ScimV2UsersUpdateMutationVariables = { idpSlug: string; id: number; data: NonReadonly<ScimUser> }
 
 export const useScimV2UsersUpdate = <TError = ScimError | ScimV2UsersUpdate409, TContext = unknown>(
   options?: {
@@ -2068,8 +2060,8 @@ export type ScimV2UsersPartialUpdateMutationResult = NonNullable<Awaited<ReturnT
 export type ScimV2UsersPartialUpdateMutationBody = NonReadonly<PatchedScimUser> | undefined
 export type ScimV2UsersPartialUpdateMutationError = ScimError
 export type ScimV2UsersPartialUpdateMutationVariables = {
-  idpSlug: string | undefined | null
-  id: number | undefined | null
+  idpSlug: string
+  id: number
   data?: NonReadonly<PatchedScimUser>
 }
 
@@ -2172,7 +2164,7 @@ export const getScimV2UsersDestroyMutationOptions = <TError = ScimError, TContex
 export type ScimV2UsersDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof scimV2UsersDestroy>>>
 
 export type ScimV2UsersDestroyMutationError = ScimError
-export type ScimV2UsersDestroyMutationVariables = { idpSlug: string | undefined | null; id: number | undefined | null }
+export type ScimV2UsersDestroyMutationVariables = { idpSlug: string; id: number }
 
 export const useScimV2UsersDestroy = <TError = ScimError, TContext = unknown>(
   options?: {
