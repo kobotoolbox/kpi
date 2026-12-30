@@ -203,7 +203,7 @@
     "changelog": "TMPFILE=$(mktemp) && GITHUB_OUTPUT=$TMPFILE ./scripts/find_releases.sh && . $TMPFILE && npx git-cliff -u $(git log --format=format:%H origin/$prev_branch..origin/$current_branch | tail -1)..origin/$CURRENT_BRANCH --tag $current_patch",
     "test": "npm run test:unit && npm run test:storybook",
     "test:storybook": "npm run build:storybook-with-playwright && npx concurrently -k -s first --raw npm:storybook:launch npm:test:storybook:launch",
-    "test:storybook:launch": "npx wait-on tcp:6006 && playwright test --config .storybook/playwright.config.ts",
+    "test:storybook:launch": "npx wait-on \"${STORYBOOK_URL:-http://127.0.0.1:6006}\" && playwright test --config .storybook/playwright.config.ts",
     "test:storybook:watch": "npm run test:storybook:launch -- --ui",
     "test:unit": "jest --config ./jsapp/jest/unit.config.ts",
     "test-watch": "jest --config ./jsapp/jest/unit.config.ts --watch",
