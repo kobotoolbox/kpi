@@ -10,10 +10,10 @@ import '#/bemComponents'
 import { FeatureFlag } from '../jsapp/js/featureFlags'
 import { MantineProvider, useMantineColorScheme } from '@mantine/core'
 import { Notifications } from '@mantine/notifications';
+import { DARK_MODE_EVENT_NAME } from '@storybook-community/storybook-dark-mode'
 import type { Preview } from '@storybook/react'
 import * as mswAddon from 'msw-storybook-addon'
 import { useEffect } from 'react'
-import { DARK_MODE_EVENT_NAME } from 'storybook-dark-mode'
 import { addons } from 'storybook/preview-api'
 import environmentMock from '#/endpoints/environment.mocks'
 import meMock from '#/endpoints/me.mocks'
@@ -67,12 +67,6 @@ const preview: Preview = {
   },
   tags: ['autodocs'],
   parameters: {
-    options: {
-      storySort: {
-        method: 'alphabetical',
-        order: ['Design system', 'Design system old', 'Components', '*'],
-      },
-    },
     actions: { argTypesRegex: '^on[A-Z].*' },
     controls: {
       matchers: {

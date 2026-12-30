@@ -21,7 +21,6 @@ const meta: Meta<typeof NumberInput> = {
     },
     size: {
       description: 'Changes the size of the component',
-      defaultValue: 'md',
       options: inputSizes,
       control: { type: 'radio' },
     },
