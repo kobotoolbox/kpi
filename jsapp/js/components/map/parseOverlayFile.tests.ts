@@ -67,6 +67,23 @@ describe('parseOverlayFile', () => {
     })
   }
 
+  for (const [description, geoJson] of [
+    ['text that is not JSON', 'not json'],
+    ['a FeatureCollection without features', '{"type":"FeatureCollection"}'],
+    ['an unknown geometry type', '{"type":"Feature","properties":{},"geometry":{"type":"Nope"}}'],
+    ['non-numeric coordinates', '{"type":"Point","coordinates":["a","b"]}'],
+  ]) {
+    it(`should reject ${description} as invalid GeoJSON`, async () => {
+      let message = ''
+      try {
+        await parseOverlayFile(blob(geoJson), 'geojson')
+      } catch (err) {
+        message = (err as Error).message
+      }
+      chai.expect(message).to.equal('Invalid GeoJSON')
+    })
+  }
+
   it('should accept a GeoJSON with something to draw', async () => {
     const geoJson = '{"type":"Point","coordinates":[1,2]}'
     const result = await parseOverlayFile(blob(geoJson), 'geojson')

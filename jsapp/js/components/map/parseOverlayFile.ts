@@ -1,4 +1,3 @@
-import { check } from '@placemarkio/check-geojson'
 import { kml as toGeoJsonKml } from '@tmcw/togeojson'
 import JSZip from 'jszip'
 import L from 'leaflet'
@@ -79,15 +78,18 @@ function parseCsv(text: string): GeoJSON.GeoJsonObject {
 }
 
 function parseGeoJson(text: string): GeoJSON.GeoJsonObject {
+  let geoJson: GeoJSON.GeoJsonObject
+  let bounds: L.LatLngBounds
+  // A full GeoJSON spec check freezes the page for on large files, so rely on Leaflet rejecting what it can't draw
   try {
-    check(text)
+    geoJson = JSON.parse(text) as GeoJSON.GeoJsonObject
+    bounds = L.geoJSON(geoJson).getBounds()
   } catch (err) {
     console.error(err)
     throw new Error(t('Invalid GeoJSON'))
   }
-  const geoJson = JSON.parse(text) as GeoJSON.GeoJsonObject
   // Valid GeoJSON can still have nothing to draw, which leaves the layer without bounds
-  if (!L.geoJSON(geoJson).getBounds().isValid()) {
+  if (!bounds.isValid()) {
     throw new Error(t('No valid coordinates found'))
   }
   return geoJson

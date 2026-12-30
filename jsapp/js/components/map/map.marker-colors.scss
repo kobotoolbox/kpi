@@ -14,12 +14,6 @@
   &.unselected {
     visibility: hidden;
   }
-
-  &.default-overlay-marker {
-    background: rgba(colors.$kobo-gray-800, 0.7);
-    border: none;
-    border-radius: 0;
-  }
 }
 
 /*****************************************************   */

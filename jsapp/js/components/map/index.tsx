@@ -45,6 +45,7 @@ import { queryClient } from '#/api/queryClient'
 import { getAssetsDataListQueryKey } from '#/api/react-query/survey-data'
 import SubmissionPreviewModal from '#/components/submissions/single/submissionPreviewModal'
 import { getBackToCurrentScreen, goToSubmission } from '#/components/submissions/single/submissionRouting'
+import { KOBO_COLORS } from '#/theme/kobo/colors'
 
 /** Room left around the plotted points, so that the outermost markers aren't drawn half way off the map. */
 const FIT_BOUNDS_PADDING: L.PointTuple = [32, 32]
@@ -78,16 +79,6 @@ const BASE_LAYERS = {
 
 type IconNoValue = '-novalue'
 
-// We need to extend the types (which are not perfect), to make sure the internal properties are accessible. It is true
-// that we should not access those, but this file is quite old, and I am only migrating it to TypeScript without changing.
-interface CustomLayerControl extends L.Control.Layers {
-  _layers: Array<{
-    name: string
-    layer: L.Layer
-    overlay: boolean
-  }>
-}
-
 interface LayerExtended extends L.Layer {
   feature: {
     // This is coming from the external file, so we should expect anything
@@ -113,6 +104,31 @@ type MarkerMap = Array<{
 }>
 
 type MapValueCounts = Record<string, { count: number; id: number }>
+
+/** Leaflet calls this with the clicked feature's layer when the overlay group's popup opens. */
+function buildOverlayFeaturePopup(layer: L.Layer): HTMLElement {
+  const fprops = (layer as L.Layer & { feature?: GeoJSON.Feature }).feature?.properties ?? {}
+  const name = fprops.name || fprops.title || fprops.NAME || fprops.TITLE
+  const el = document.createElement('div')
+  if (name) {
+    el.textContent = String(name)
+  } else {
+    const pre = document.createElement('pre')
+    pre.textContent = Object.entries(fprops)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join('\n')
+    el.appendChild(pre)
+  }
+  return el
+}
+
+// The map renders paths on canvas (`preferCanvas`), so these can't be styled with CSS classes.
+const OVERLAY_POINT_STYLE: L.CircleMarkerOptions = {
+  radius: 6,
+  stroke: false,
+  fillColor: KOBO_COLORS.gray[8],
+  fillOpacity: 0.7,
+}
 
 const OVERLAY_ERROR = t('Error loading overlay layer "##name##"')
 
@@ -155,7 +171,9 @@ interface FormMapState {
 }
 
 class FormMap extends React.Component<FormMapProps, FormMapState> {
-  controls: CustomLayerControl = L.control.layers(BASE_LAYERS) as CustomLayerControl
+  controls = L.control.layers(BASE_LAYERS)
+  /** Overlay layers by asset file uid. `undefined` while loading, or for good if loading failed. */
+  private overlayLayers = new Map<string, L.GeoJSON | undefined>()
   private legendControlRef = React.createRef<HTMLDivElement>()
   private isTouchDevice = false
   private readonly onViewportChange = () => {
@@ -259,11 +277,6 @@ class FormMap extends React.Component<FormMapProps, FormMapState> {
       }
     })
 
-    L.Marker.prototype.options.icon = L.divIcon({
-      className: 'map-marker default-overlay-marker',
-      iconSize: [12, 12],
-    })
-
     const map = L.map('data-map', {
       maxZoom: 17,
       scrollWheelZoom: !this.isTouchDevice,
@@ -306,30 +319,28 @@ class FormMap extends React.Component<FormMapProps, FormMapState> {
    * Removes layers from controls if they are no longer in asset files
    */
   removeUnknownLayers(files: AssetFileResponse[]) {
-    this.controls._layers.forEach((controlLayer) => {
-      if (controlLayer.overlay) {
-        const layerMatch = files.filter((file) => file.description === controlLayer.name)
-        if (!layerMatch.length) {
-          this.controls.removeLayer(controlLayer.layer)
-          this.state.map?.removeLayer(controlLayer.layer)
-        }
+    const fileUids = new Set(files.map((file) => file.uid))
+    this.overlayLayers.forEach((overlayLayer, uid) => {
+      if (fileUids.has(uid)) {
+        return
       }
+      if (overlayLayer) {
+        this.controls.removeLayer(overlayLayer)
+        this.state.map?.removeLayer(overlayLayer)
+      }
+      this.overlayLayers.delete(uid)
     })
   }
 
   /**
-   * Adds new layers to controls (if they haven't been added already)
+   * Starts loading layers that aren't loading or loaded yet. Failed layers aren't retried.
    */
   addNewLayers(files: AssetFileResponse[]) {
     files.forEach((layer) => {
-      if (layer.file_type !== 'map_layer') {
+      if (layer.file_type !== 'map_layer' || this.overlayLayers.has(layer.uid)) {
         return
       }
-
-      const hasLayer = this.controls._layers.some((controlLayer) => controlLayer.name === layer.description)
-      if (hasLayer) {
-        return
-      }
+      this.overlayLayers.set(layer.uid, undefined)
 
       this.loadOverlayLayer(layer).catch((err) => {
         console.error(err)
@@ -346,31 +357,17 @@ class FormMap extends React.Component<FormMapProps, FormMapState> {
       throw new Error(response.statusText)
     }
     const geoJson = await parseOverlayFile(await response.blob(), layer.metadata.type)
-    this.onOverlayLayerReady(L.geoJSON(geoJson), layer.description)
-  }
-
-  onOverlayLayerReady(overlayLayer: L.GeoJSON, description: string) {
-    if (this.state.map) {
-      this.controls.addOverlay(overlayLayer, description)
-      overlayLayer.addTo(this.state.map)
-
-      // Add popups to each layer feature (i.e. each point)
-      overlayLayer.eachLayer((l) => {
-        const fprops = (l as LayerExtended).feature.properties ?? {}
-        const name = fprops.name || fprops.title || fprops.NAME || fprops.TITLE
-        const el = document.createElement('div')
-        if (name) {
-          el.textContent = String(name)
-        } else {
-          const pre = document.createElement('pre')
-          pre.textContent = Object.entries(fprops)
-            .map(([k, v]) => `${k}: ${v}`)
-            .join('\n')
-          el.appendChild(pre)
-        }
-        l.bindPopup(el)
-      })
+    // The file may have been deleted while it was loading
+    if (!this.state.map || !this.overlayLayers.has(layer.uid)) {
+      return
     }
+    const overlayLayer = L.geoJSON(geoJson, {
+      pointToLayer: (_feature, latlng) => L.circleMarker(latlng, OVERLAY_POINT_STYLE),
+    })
+    this.overlayLayers.set(layer.uid, overlayLayer)
+    this.controls.addOverlay(overlayLayer, layer.description)
+    overlayLayer.addTo(this.state.map)
+    overlayLayer.bindPopup(buildOverlayFeaturePopup)
   }
 
   onSetMapStylesCompleted() {
