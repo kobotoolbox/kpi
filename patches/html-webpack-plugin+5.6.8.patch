@@ -1,0 +1,16 @@
+diff --git a/node_modules/html-webpack-plugin/index.js b/node_modules/html-webpack-plugin/index.js
+index 34df47f..41548cf 100644
+--- a/node_modules/html-webpack-plugin/index.js
++++ b/node_modules/html-webpack-plugin/index.js
+@@ -926,7 +926,10 @@ class HtmlWebpackPlugin {
+           };
+ 
+     try {
+-      html = require("html-minifier-terser").minify(html, minifyOptions);
++      // Overridden with the ESM-only html-minifier, which require() can't load
++      return import("html-minifier-terser").then(({ minify }) =>
++        minify(html, minifyOptions),
++      );
+     } catch (e) {
+       const isParseError = String(e.message).indexOf("Parse Error") === 0;
+ 
