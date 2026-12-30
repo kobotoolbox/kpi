@@ -27,7 +27,7 @@ import type {
   LabelValuePair,
   PaginatedResponse,
 } from '#/dataInterface'
-import { findFirstGeopoint, notify } from '#/utils'
+import { findFirstGeopoint } from '#/utils'
 
 enum MapSettingsTabNames {
   colors = 'colors',
@@ -98,6 +98,7 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
   const [isFileValidating, setIsFileValidating] = useState<boolean>(false)
   const [isFileUploading, setIsFileUploading] = useState<boolean>(false)
   const [files, setFiles] = useState<AssetFileResponse[]>([])
+  const [importError, setImportError] = useState<string | null>(null)
   const [mapSettings, setMapSettings] = useState<AssetMapStyles>(() => {
     const styles = { ...asset.map_styles, ...overridenStyles }
 
@@ -214,18 +215,19 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
       .fail((error: FailResponse) => {
         setIsFileUploading(false)
         var errMsg = t('Upload error: ##error_message##.').replace('##error_message##', error.statusText)
-        notify.error(errMsg)
+        setImportError(errMsg)
       })
   }
 
   const onFileDropped = async (file: FileWithPath) => {
     setIsFileValidating(true)
     try {
+      setImportError(null)
       await parseOverlayFile(file, getOverlayFileType(file.name))
     } catch (err) {
       console.error(err)
       const detail = err instanceof Error ? err.message : ''
-      notify.error(t('Upload error: ##error_message##.').replace('##error_message##', detail))
+      setImportError(t('Upload error: ##error_message##.').replace('##error_message##', detail))
       return
     } finally {
       setIsFileValidating(false)
@@ -236,10 +238,10 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
 
   const onFilesRejected = (rejectedFiles: FileRejection[]) => {
     if (rejectedFiles.length > 1) {
-      notify.error(t('Upload error: upload only one file at a time.'))
+      setImportError(t('Upload error: upload only one file at a time.'))
     } else {
       rejectedFiles.forEach(() => {
-        notify.error(t('Upload error: not a valid map overlay format.'))
+        setImportError(t('Upload error: not a valid map overlay format.'))
       })
     }
   }
@@ -332,6 +334,11 @@ const MapSettings = ({ asset, toggleMapSettings, overrideStyles, overridenStyles
                     'Use the form below to upload files with map data in one of these formats: CSV, KML, KMZ or GEOJSON. The data will be made available as layers for display on the map.',
                   )}
                 </Text>
+                {importError && (
+                  <Alert iconName='alert' type='error' mb='md'>
+                    {importError}
+                  </Alert>
+                )}
                 {pendingFile ? (
                   <TextInput
                     type='text'
