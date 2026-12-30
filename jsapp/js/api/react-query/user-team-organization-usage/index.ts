@@ -2319,9 +2319,9 @@ export const getOrganizationsMembershipLogsListUrl = (
  * ### Fields
  *
  * * `user`, `username` and `user_uid` identify the user who performed the action. `user` is `null` if their account has been deleted.
- * * `metadata.affected_username` is the affected user. It is `null` for an `invite-member` event sent to an email address.
- * * `metadata.affected_email` is the invited email address. It is `null` if the invite was sent to a username.
- * * `metadata.previous_role` and `metadata.new_role` are `null` where they do not apply.
+ * * `metadata.modified_user_username` is the user who was invited, joined, changed role or was removed. It is left out of an `invite-member` event sent to an email address.
+ * * `metadata.recipient_email` is the invited email address. It is left out if the invite was sent to a username.
+ * * `metadata.previous_role` and `metadata.new_role` are left out where they do not apply.
  */
 export const organizationsMembershipLogsList = async (
   uidOrganization: string,

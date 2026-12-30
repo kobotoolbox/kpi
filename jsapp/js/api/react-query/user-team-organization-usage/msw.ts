@@ -1188,10 +1188,13 @@ export const getOrganizationsMembershipLogsListResponseMock = (
     action: faker.helpers.arrayElement(Object.values(OrganizationMembershipLogResponseActionEnum)),
     metadata: {
       username: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      affected_username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
-      affected_email: faker.helpers.arrayElement([faker.internet.email(), null]),
-      previous_role: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(MemberRoleEnum)), null]),
-      new_role: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(MemberRoleEnum)), null]),
+      modified_user_username: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
+      recipient_email: faker.helpers.arrayElement([faker.internet.email(), undefined]),
+      previous_role: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(MemberRoleEnum)), undefined]),
+      new_role: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(MemberRoleEnum)), undefined]),
     },
     date_created: faker.date.past().toISOString().slice(0, 19) + 'Z',
   })),

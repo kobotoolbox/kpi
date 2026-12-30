@@ -1229,8 +1229,8 @@ class OrganizationMembershipLog(AuditLog):
         *,
         organization_id: str,
         performed_by: 'User',
-        affected_username: Optional[str] = None,
-        affected_email: Optional[str] = None,
+        modified_user_username: Optional[str] = None,
+        recipient_email: Optional[str] = None,
         previous_role: Optional[str] = None,
         new_role: Optional[str] = None,
     ) -> 'OrganizationMembershipLog':
@@ -1238,18 +1238,22 @@ class OrganizationMembershipLog(AuditLog):
         Record a membership event. Call it in the same transaction as the change.
 
         Usernames are copied to the metadata to stay readable after the accounts
-        are deleted. `affected_email` is only for invites sent to an email address.
+        are deleted. `recipient_email` is only for invites sent to an email address.
+        Fields without a value are left out of the metadata.
         """
 
+        optional_metadata = {
+            'modified_user_username': modified_user_username,
+            'recipient_email': recipient_email,
+            'previous_role': previous_role,
+            'new_role': new_role,
+        }
         return cls.objects.create(
             action=action,
             object_id=organization_id,
             user=performed_by,
             metadata={
                 'username': performed_by.username,
-                'affected_username': affected_username,
-                'affected_email': affected_email,
-                'previous_role': previous_role,
-                'new_role': new_role,
+                **{k: v for k, v in optional_metadata.items() if v is not None},
             },
         )

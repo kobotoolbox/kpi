@@ -13207,7 +13207,7 @@
         "/api/v2/organizations/{uid_organization}/membership-logs/": {
             "get": {
                 "operationId": "api_v2_organizations_membership_logs_list",
-                "description": "## List organization membership logs\n\nLists the membership events of an organization, most recent first.\n\n* Only accessible by the organization's owner and admins.\n* Events older than the log history included in the organization's plan are not returned.\n\n### Actions\n\n* `invite-member`: a user was invited. Resending an invite is not an event.\n* `accept-member-invite`: a user accepted an invite and joined the organization.\n* `update-member-role`: the role of a member changed. When a team ownership transfer is accepted, there is one event for each of the two members whose role changed.\n* `remove-member`: a member was removed.\n\n### Fields\n\n* `user`, `username` and `user_uid` identify the user who performed the action. `user` is `null` if their account has been deleted.\n* `metadata.affected_username` is the affected user. It is `null` for an `invite-member` event sent to an email address.\n* `metadata.affected_email` is the invited email address. It is `null` if the invite was sent to a username.\n* `metadata.previous_role` and `metadata.new_role` are `null` where they do not apply.\n",
+                "description": "## List organization membership logs\n\nLists the membership events of an organization, most recent first.\n\n* Only accessible by the organization's owner and admins.\n* Events older than the log history included in the organization's plan are not returned.\n\n### Actions\n\n* `invite-member`: a user was invited. Resending an invite is not an event.\n* `accept-member-invite`: a user accepted an invite and joined the organization.\n* `update-member-role`: the role of a member changed. When a team ownership transfer is accepted, there is one event for each of the two members whose role changed.\n* `remove-member`: a member was removed.\n\n### Fields\n\n* `user`, `username` and `user_uid` identify the user who performed the action. `user` is `null` if their account has been deleted.\n* `metadata.modified_user_username` is the user who was invited, joined, changed role or was removed. It is left out of an `invite-member` event sent to an email address.\n* `metadata.recipient_email` is the invited email address. It is left out if the invite was sent to a username.\n* `metadata.previous_role` and `metadata.new_role` are left out where they do not apply.\n",
                 "parameters": [
                     {
                         "name": "limit",
@@ -27247,53 +27247,21 @@
                     "username": {
                         "type": "string"
                     },
-                    "affected_username": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
+                    "modified_user_username": {
+                        "type": "string"
                     },
-                    "affected_email": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
+                    "recipient_email": {
+                        "type": "string",
                         "format": "email"
                     },
                     "previous_role": {
-                        "oneOf": [
-                            {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/MemberRoleEnum"
-                                    }
-                                ]
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ]
+                        "$ref": "#/components/schemas/MemberRoleEnum"
                     },
                     "new_role": {
-                        "oneOf": [
-                            {
-                                "allOf": [
-                                    {
-                                        "$ref": "#/components/schemas/MemberRoleEnum"
-                                    }
-                                ]
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ]
+                        "$ref": "#/components/schemas/MemberRoleEnum"
                     }
                 },
                 "required": [
-                    "affected_email",
-                    "affected_username",
-                    "new_role",
-                    "previous_role",
                     "username"
                 ]
             },

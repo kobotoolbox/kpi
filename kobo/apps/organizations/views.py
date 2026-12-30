@@ -905,7 +905,7 @@ class OrganizationMemberViewSet(viewsets.ModelViewSet):
                 AuditAction.REMOVE_MEMBER,
                 organization_id=member.organization_id,
                 performed_by=self.request.user,
-                affected_username=member.user.username,
+                modified_user_username=member.user.username,
                 previous_role=ORG_ADMIN_ROLE if member.is_admin else ORG_MEMBER_ROLE,
             )
 
@@ -1380,7 +1380,7 @@ class OrganizationOwnershipTransferViewSet(
                     AuditAction.UPDATE_MEMBER_ROLE,
                     organization_id=org_id,
                     performed_by=request.user,
-                    affected_username=outgoing_org_user.user.username,
+                    modified_user_username=outgoing_org_user.user.username,
                     previous_role=ORG_OWNER_ROLE,
                     new_role=ORG_ADMIN_ROLE,
                 )
@@ -1388,7 +1388,7 @@ class OrganizationOwnershipTransferViewSet(
                     AuditAction.UPDATE_MEMBER_ROLE,
                     organization_id=org_id,
                     performed_by=request.user,
-                    affected_username=new_org_user.user.username,
+                    modified_user_username=new_org_user.user.username,
                     previous_role=ORG_ADMIN_ROLE,
                     new_role=ORG_OWNER_ROLE,
                 )

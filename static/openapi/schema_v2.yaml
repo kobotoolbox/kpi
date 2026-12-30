@@ -9746,9 +9746,9 @@ paths:
         ### Fields
 
         * `user`, `username` and `user_uid` identify the user who performed the action. `user` is `null` if their account has been deleted.
-        * `metadata.affected_username` is the affected user. It is `null` for an `invite-member` event sent to an email address.
-        * `metadata.affected_email` is the invited email address. It is `null` if the invite was sent to a username.
-        * `metadata.previous_role` and `metadata.new_role` are `null` where they do not apply.
+        * `metadata.modified_user_username` is the user who was invited, joined, changed role or was removed. It is left out of an `invite-member` event sent to an email address.
+        * `metadata.recipient_email` is the invited email address. It is left out if the invite was sent to a username.
+        * `metadata.previous_role` and `metadata.new_role` are left out where they do not apply.
       parameters:
       - name: limit
         required: false
@@ -19733,30 +19733,16 @@ components:
       properties:
         username:
           type: string
-        affected_username:
-          type:
-          - string
-          - 'null'
-        affected_email:
-          type:
-          - string
-          - 'null'
+        modified_user_username:
+          type: string
+        recipient_email:
+          type: string
           format: email
         previous_role:
-          oneOf:
-          - allOf:
-            - $ref: '#/components/schemas/MemberRoleEnum'
-          - type: 'null'
+          $ref: '#/components/schemas/MemberRoleEnum'
         new_role:
-          oneOf:
-          - allOf:
-            - $ref: '#/components/schemas/MemberRoleEnum'
-          - type: 'null'
+          $ref: '#/components/schemas/MemberRoleEnum'
       required:
-      - affected_email
-      - affected_username
-      - new_role
-      - previous_role
       - username
     OrganizationMembershipLogResponse:
       type: object

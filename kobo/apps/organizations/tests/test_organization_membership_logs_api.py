@@ -50,7 +50,7 @@ class OrganizationMembershipLogTestCase(BaseOrganizationAssetApiTestCase):
             OrganizationMembershipLog.objects.get(),
             AuditAction.INVITE_MEMBER,
             self.owner_user,
-            affected_username='bob',
+            modified_user_username='bob',
             new_role=ORG_ADMIN_ROLE,
         )
 
@@ -60,11 +60,11 @@ class OrganizationMembershipLogTestCase(BaseOrganizationAssetApiTestCase):
             OrganizationMembershipLog.objects.get(),
             AuditAction.INVITE_MEMBER,
             self.owner_user,
-            affected_email='new@example.com',
+            recipient_email='new@example.com',
             new_role=ORG_MEMBER_ROLE,
         )
 
-    def test_rejected_invite_is_not_logged(self):
+    def test_unauthorized_invite_attempt_is_not_logged(self):
         self.client.force_login(self.member_user)
         response = self.client.post(
             self._org_url('organization-invites-list'), data={'invitees': ['bob']}
@@ -73,11 +73,11 @@ class OrganizationMembershipLogTestCase(BaseOrganizationAssetApiTestCase):
         assert not OrganizationMembershipLog.objects.exists()
 
     @data(
-        ('bob', None),
-        ('bob@bob.com', 'bob@bob.com'),
+        ('bob', {}),
+        ('bob@bob.com', {'recipient_email': 'bob@bob.com'}),
     )
     @unpack
-    def test_accept_invite(self, invitee, expected_email):
+    def test_accept_invite(self, invitee, expected_metadata):
         invite = self._invite(invitee, role=ORG_ADMIN_ROLE)
         response = self._patch_invite(self.bob, invite, status='accepted')
         assert response.status_code == status.HTTP_200_OK
@@ -86,9 +86,9 @@ class OrganizationMembershipLogTestCase(BaseOrganizationAssetApiTestCase):
             OrganizationMembershipLog.objects.latest('id'),
             AuditAction.ACCEPT_MEMBER_INVITE,
             self.bob,
-            affected_username='bob',
-            affected_email=expected_email,
+            modified_user_username='bob',
             new_role=ORG_ADMIN_ROLE,
+            **expected_metadata,
         )
 
     def test_resent_and_declined_invites_are_not_logged(self):
@@ -115,7 +115,7 @@ class OrganizationMembershipLogTestCase(BaseOrganizationAssetApiTestCase):
             OrganizationMembershipLog.objects.get(),
             AuditAction.UPDATE_MEMBER_ROLE,
             self.owner_user,
-            affected_username=username,
+            modified_user_username=username,
             previous_role=previous_role,
             new_role=new_role,
         )
@@ -140,7 +140,7 @@ class OrganizationMembershipLogTestCase(BaseOrganizationAssetApiTestCase):
             OrganizationMembershipLog.objects.get(),
             AuditAction.REMOVE_MEMBER,
             self.owner_user,
-            affected_username=username,
+            modified_user_username=username,
             previous_role=previous_role,
         )
 
@@ -179,7 +179,7 @@ class OrganizationMembershipLogTestCase(BaseOrganizationAssetApiTestCase):
             previous_owner_log,
             AuditAction.UPDATE_MEMBER_ROLE,
             self.admin_user,
-            affected_username='someuser',
+            modified_user_username='someuser',
             previous_role=ORG_OWNER_ROLE,
             new_role=ORG_ADMIN_ROLE,
         )
@@ -187,7 +187,7 @@ class OrganizationMembershipLogTestCase(BaseOrganizationAssetApiTestCase):
             new_owner_log,
             AuditAction.UPDATE_MEMBER_ROLE,
             self.admin_user,
-            affected_username='anotheruser',
+            modified_user_username='anotheruser',
             previous_role=ORG_ADMIN_ROLE,
             new_role=ORG_OWNER_ROLE,
         )
@@ -329,7 +329,7 @@ class OrganizationMembershipLogTestCase(BaseOrganizationAssetApiTestCase):
         result = self.client.get(self.logs_url).data['results'][0]
         assert result['user'] is None
         assert result['username'] == 'former'
-        assert result['metadata']['affected_username'] == 'jane'
+        assert result['metadata']['modified_user_username'] == 'jane'
 
     def _assert_cannot_list(self, user, expected_status):
         self.client.force_login(user)
@@ -345,10 +345,6 @@ class OrganizationMembershipLogTestCase(BaseOrganizationAssetApiTestCase):
         assert log.user_uid == performed_by.extra_details.uid
         assert log.metadata == {
             'username': performed_by.username,
-            'affected_username': None,
-            'affected_email': None,
-            'previous_role': None,
-            'new_role': None,
             **metadata,
         }
 
@@ -357,7 +353,7 @@ class OrganizationMembershipLogTestCase(BaseOrganizationAssetApiTestCase):
             AuditAction.REMOVE_MEMBER,
             organization_id=organization_id or self.organization.id,
             performed_by=kwargs.pop('performed_by', self.owner_user),
-            affected_username='jane',
+            modified_user_username='jane',
             previous_role=ORG_MEMBER_ROLE,
         )
 

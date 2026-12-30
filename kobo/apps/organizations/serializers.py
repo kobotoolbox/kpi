@@ -244,7 +244,7 @@ class OrganizationUserSerializer(serializers.ModelSerializer):
                         AuditAction.UPDATE_MEMBER_ROLE,
                         organization_id=org_user.organization_id,
                         performed_by=self.context['request'].user,
-                        affected_username=org_user.user.username,
+                        modified_user_username=org_user.user.username,
                         previous_role=previous_role,
                         new_role=role,
                     )
@@ -436,7 +436,7 @@ class OrgMembershipInviteSerializer(serializers.ModelSerializer):
                     AuditAction.INVITE_MEMBER,
                     organization_id=invite.organization_id,
                     performed_by=invited_by,
-                    affected_username=user.username,
+                    modified_user_username=user.username,
                     new_role=role,
                 )
             invites.append(invite)
@@ -455,7 +455,7 @@ class OrgMembershipInviteSerializer(serializers.ModelSerializer):
                     AuditAction.INVITE_MEMBER,
                     organization_id=invite.organization_id,
                     performed_by=invited_by,
-                    affected_email=email,
+                    recipient_email=email,
                     new_role=role,
                 )
             invites.append(invite)
@@ -767,8 +767,8 @@ class OrgMembershipInviteSerializer(serializers.ModelSerializer):
             AuditAction.ACCEPT_MEMBER_INVITE,
             organization_id=org_user.organization_id,
             performed_by=self.context['request'].user,
-            affected_username=instance.invitee.username,
-            affected_email=instance.invitee_identifier or None,
+            modified_user_username=instance.invitee.username,
+            recipient_email=instance.invitee_identifier or None,
             new_role=instance.invitee_role,
         )
 
