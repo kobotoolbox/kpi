@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5'
 import type { RequestHandler } from 'msw'
 import { getWorker } from 'msw-storybook-addon'
 import { reactRouterOutlet, reactRouterParameters, withRouter } from 'storybook-addon-remix-react-router'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import AuthContainer from '#/auth/AuthContainer/AuthContainer'
 import { type Canvas, field } from '#/auth/authStoryHelpers'
 import {
@@ -71,6 +71,8 @@ const nothingPendingHandlers = (...session: RequestHandler[]): RequestHandler[] 
 
 /** Stands in for the page load a finished signup ends with, so no story navigates Storybook away. */
 const onAuthenticated = fn()
+// The route leaves from an effect, which a slow browser runs only after the "Signing you in…" panel shows.
+const waitForSignIn = () => waitFor(() => expect(onAuthenticated).toHaveBeenCalledTimes(1))
 
 const Subject = () => <ProviderSignupRoute onAuthenticated={onAuthenticated} />
 
@@ -181,7 +183,7 @@ export const SubmitAuthenticated: Story = {
 
     await canvas.findByRole('heading', { level: 1, name: 'Signing you in…' })
     // The real route hands this to `window.location.assign` - see `ProviderSignupRouteProps`.
-    expect(onAuthenticated).toHaveBeenCalledTimes(1)
+    await waitForSignIn()
     expect(onAuthenticated).toHaveBeenCalledWith(`${window.location.origin}/`)
   },
 }
@@ -223,7 +225,7 @@ export const LoginAlreadyComplete: Story = {
     const canvas = within(canvasElement)
 
     await canvas.findByRole('heading', { level: 1, name: 'Signing you in…' })
-    expect(onAuthenticated).toHaveBeenCalledTimes(1)
+    await waitForSignIn()
   },
 }
 
@@ -274,7 +276,7 @@ export const SessionLookupFails: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Retry' }))
 
     await canvas.findByRole('heading', { level: 1, name: 'Signing you in…' })
-    expect(onAuthenticated).toHaveBeenCalledTimes(1)
+    await waitForSignIn()
   },
 }
 
