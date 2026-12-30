@@ -1,6 +1,5 @@
 import { isAutomaticTranscriptionAction } from '#/components/processing/common/utils'
-import { getTextContentOnly } from '#/utils'
-import Avatar from '../common/avatar'
+import AvatarMessage from './AvatarMessage'
 import { BulkProcessingActivityMessage } from './BulkProcessingActivityMessage'
 import {
   AUDIT_ACTION_TYPES,
@@ -8,7 +7,6 @@ import {
   BULK_PROCESSING_ACTION_IDS,
   FALLBACK_MESSAGE,
 } from './activity.constants'
-import styles from './activityMessage.module.scss'
 
 /**
  * An inline message that starts with avatar and username, and then is followed
@@ -63,18 +61,5 @@ export function ActivityMessage(props: {
     message = message.replace('##username2##', `<strong>${props.data.metadata.permissions.username}</strong>`)
   }
 
-  return (
-    <>
-      <div className={styles.activityMessage} title={getTextContentOnly(message)}>
-        <Avatar size='s' username={props.data.username} />
-        <span dangerouslySetInnerHTML={{ __html: message }} />
-      </div>
-
-      {props.onShowDetails && (
-        <button className={styles.seeDetailsButton} onClick={props.onShowDetails}>
-          {t('See details')}
-        </button>
-      )}
-    </>
-  )
+  return <AvatarMessage message={message} username={props.data.username} onShowDetails={props.onShowDetails} />
 }

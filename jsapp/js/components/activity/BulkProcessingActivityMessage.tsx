@@ -6,8 +6,8 @@ import { isAutomaticTranscriptionAction } from '#/components/processing/common/u
 import { QueryKeys } from '#/query/queryKeys'
 import ButtonNew from '../common/ButtonNew'
 import Avatar from '../common/avatar'
+import styles from './AvatarMessage.module.scss'
 import { type ActivityLogsItem, BULK_PROCESSING_ACTION_IDS } from './activity.constants'
-import styles from './activityMessage.module.scss'
 
 interface BulkProcessingActivityMessageProps {
   data: ActivityLogsItem
