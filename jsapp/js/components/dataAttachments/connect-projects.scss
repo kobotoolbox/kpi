@@ -128,7 +128,7 @@
 }
 
 @include breakpoints.breakpoint(mediumAndUp) {
-  .connect-projects__export .connect-projects__export-option .checkbox {
+  .connect-projects__export .connect-projects__export-options .checkbox {
     max-width: 50%;
   }
 }
