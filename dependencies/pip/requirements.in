@@ -2,7 +2,7 @@
 # https://github.com/bndr/pipreqs is a handy utility, too.
 
 # formpack
-git+https://github.com/kobotoolbox/formpack.git@8b899b276d33dfc8485c65ff48e8da1454de3128#egg=formpack
+git+https://github.com/kobotoolbox/formpack.git@83a87fb9d29ea5c212c1e198c667b584eeeae05f#egg=formpack
 
 # More up-to-date version of django-digest than PyPI seems to have.
 # Also, python-digest is an unlisted dependency thereof.
@@ -78,7 +78,7 @@ pillow-heif
 psycopg
 pymongo
 python-dateutil
-pyxform==3.0.0
+pyxform==4.5.0
 psutil
 requests
 regex

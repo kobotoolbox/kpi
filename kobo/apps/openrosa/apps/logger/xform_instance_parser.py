@@ -12,6 +12,7 @@ import dateutil.parser
 import six
 from django.utils.encoding import smart_str
 from django.utils.translation import gettext as t
+from pyxform.question import MultipleChoiceQuestion, Option
 from pyxform.survey_element import SurveyElement
 
 from kobo.apps.openrosa.apps.logger.exceptions import InstanceEmptyError
@@ -537,3 +538,23 @@ def get_abbreviated_xpath(element: SurveyElement) -> str:
         return '/'.join([n.name for n in lineage[1:]])
     else:
         return lineage[0].name
+
+
+def get_choice_xpaths(question: SurveyElement) -> list[str]:
+    """
+    Return the abbreviated xpath of every choice of `question`.
+
+    `get_abbreviated_xpath()` cannot be used on a choice: it has no parent.
+    """
+    question_xpath = get_abbreviated_xpath(question)
+    return [f'{question_xpath}/{choice.name}' for choice in get_choices(question)]
+
+
+def get_choices(question: SurveyElement) -> tuple[Option, ...]:
+    """
+    Return the choices of a select question, or an empty tuple for any other
+    element.
+    """
+    if isinstance(question, MultipleChoiceQuestion) and question.choices:
+        return question.choices.options
+    return ()

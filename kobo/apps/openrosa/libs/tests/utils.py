@@ -1,6 +1,5 @@
 from django.conf import settings
 from django.utils.encoding import smart_str
-from pyxform.xform2json import create_survey_element_from_xml
 
 from kobo.apps.openrosa.apps.viewer.models.data_dictionary import DataDictionary
 from kobo.apps.openrosa.libs.utils.image_tools import resize
@@ -9,6 +8,7 @@ from kobo.apps.openrosa.libs.utils.viewer_tools import get_optimized_image_path
 from kpi.deployment_backends.kc_access.storage import (
     default_kobocat_storage as default_storage,
 )
+from kpi.utils.pyxform_compatibility import create_survey_from_xml
 
 
 def image_url(attachment, suffix):
@@ -45,7 +45,7 @@ def publish_xml_form(xml_file, user) -> DataDictionary:
     """
 
     xml = smart_str(xml_file.read())
-    survey = create_survey_element_from_xml(xml)
+    survey = create_survey_from_xml(xml)
     xform = DataDictionary(user=user, xml=xml, json=survey.to_json())
     xform.mark_start_time_boolean()
     set_uuid(xform)

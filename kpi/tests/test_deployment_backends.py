@@ -24,6 +24,7 @@ from kpi.models.asset import Asset, AssetFile
 from kpi.models.asset_version import AssetVersion
 from kpi.utils.storage import is_filesystem_storage
 from kpi.utils.submission import get_attachment_filenames_and_xpaths
+from kpi.utils.xml import fromstring_preserve_root_xmlns
 
 
 class CreateDeployment(TestCase):
@@ -484,10 +485,67 @@ class TestOpenRosaDeploymentBackend(TestCase):
         )
         return patched_redis, patched_enketo
 
+    def _get_itemset_nodesets(self, xml: str) -> dict[str, str]:
+        """
+        Return the `nodeset` of the `<itemset>` of each `<input>`, by question name.
+        """
+        return {
+            input_.get('ref').split('/')[-1]: itemset.get('nodeset')
+            for input_ in fromstring_preserve_root_xmlns(xml).iter('input')
+            for itemset in input_.iter('itemset')
+        }
+
     def _get_url_from_redis(self, enketo_id=None):
         return self.redis_client.hget(f'id:{enketo_id}', 'openRosaServer').decode(
             'utf-8'
         )
+
+    def test_deploy_reference_geometry_and_csv_external(self):
+        content = {
+            'survey': [
+                {
+                    'type': 'geopoint',
+                    'name': 'point',
+                    'label': ['Point'],
+                    'parameters': 'reference-geometry=regions',
+                },
+                {
+                    'type': 'begin_repeat',
+                    'name': 'Buildings',
+                    'label': ['Buildings'],
+                },
+                {
+                    'type': 'geoshape',
+                    'name': 'shape',
+                    'label': ['Shape'],
+                    'parameters': 'reference-geometry=${Buildings}',
+                },
+                {'type': 'end_repeat'},
+                {'type': 'csv-external', 'name': 'places'},
+            ],
+            'choices': [
+                {
+                    'list_name': 'regions',
+                    'name': 'r1',
+                    'label': ['Region 1'],
+                    'geometry': '1.0 2.0 0 0',
+                },
+            ],
+            'translations': [None],
+            'translated': ['label'],
+        }
+        asset = Asset.objects.create(content=content, owner=self.asset.owner)
+
+        asset.deploy(backend='openrosa')
+
+        xform = asset.deployment.xform
+        nodesets = {
+            'point': "instance('regions')/root/item",
+            'shape': f"/{asset.uid}/Buildings[./geometry != '']",
+        }
+        assert self._get_itemset_nodesets(xform.xml) == nodesets
+        assert 'src="jr://file-csv/places.csv"' in xform.xml
+        assert self._get_itemset_nodesets(asset.snapshot().xml) == nodesets
 
     def test_get_enketo_survey_links_caches_fetch_results(self):
         with patch(
