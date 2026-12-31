@@ -9,7 +9,7 @@ import {
 } from '@tabler/icons-react'
 import React from 'react'
 import ActionIcon from '#/components/common/ActionIcon'
-import CheckboxNew from '#/components/common/CheckboxNew'
+import Checkbox from '#/components/common/Checkbox'
 import { userCan, userHasPermForSubmission } from '#/components/permissions/utils'
 import type { ValidationStatusOptionName } from '#/components/submissions/validationStatus.constants'
 import { ROOT_URL } from '#/constants'
@@ -104,7 +104,7 @@ export default function SubmissionActions({
         // Pushed to the end, so the row keeps its shape when there is no
         // validation status dropdown to sit opposite it.
         <Group gap='xs' ml='auto'>
-          <CheckboxNew
+          <Checkbox
             checked={showXMLNames}
             onChange={(evt) => onShowXMLNamesChange(evt.currentTarget.checked)}
             label={t('Display question names')}

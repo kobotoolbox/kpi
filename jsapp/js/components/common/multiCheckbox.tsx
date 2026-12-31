@@ -2,7 +2,7 @@ import { Box, Divider, Group, Stack } from '@mantine/core'
 import cx from 'classnames'
 import { type ReactNode, useId } from 'react'
 import ButtonNew from '#/components/common/ButtonNew'
-import CheckboxNew from '#/components/common/CheckboxNew'
+import Checkbox from '#/components/common/Checkbox'
 import styles from './multiCheckbox.module.scss'
 
 export type MultiCheckboxType = 'bare' | 'frame'
@@ -122,7 +122,7 @@ export default function MultiCheckbox(props: MultiCheckboxProps) {
 
           return (
             <Box component='li' key={itemIndex}>
-              <CheckboxNew
+              <Checkbox
                 checked={item.checked}
                 disabled={props.disabled || item.disabled}
                 onChange={(evt) => onChange(itemIndex, evt.currentTarget.checked)}

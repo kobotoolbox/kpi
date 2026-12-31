@@ -12,7 +12,7 @@ import {
 } from '#/api/react-query/survey-data'
 import { getFlatQuestionsList, getSurveyFlatPaths, injectSupplementalRowsIntoListOfRows } from '#/assetUtils'
 import bem from '#/bem'
-import CheckboxNew from '#/components/common/CheckboxNew'
+import Checkbox from '#/components/common/Checkbox'
 import DateRangeInputs from '#/components/common/DateRangeInputs'
 import Select from '#/components/common/Select'
 import TextInput from '#/components/common/TextInput'
@@ -549,7 +549,7 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
           </label>
 
           <bem.ProjectDownloads__columnRow>
-            <CheckboxNew
+            <Checkbox
               checked={state.isIncludeAllVersionsEnabled}
               onChange={(newValue) => {
                 clearSelectedDefinedExport()
@@ -560,7 +560,7 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
           </bem.ProjectDownloads__columnRow>
 
           <bem.ProjectDownloads__columnRow>
-            <CheckboxNew
+            <Checkbox
               checked={state.isIncludeGroupsEnabled}
               onChange={(newValue) => {
                 clearSelectedDefinedExport()
@@ -592,7 +592,7 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
 
           {state.selectedExportType.value === EXPORT_TYPES.geojson.value && (
             <bem.ProjectDownloads__columnRow>
-              <CheckboxNew
+              <Checkbox
                 checked={state.isFlattenGeoJsonEnabled}
                 onChange={(newValue) => {
                   clearSelectedDefinedExport()
@@ -605,7 +605,7 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
 
           {state.selectedExportType.value === EXPORT_TYPES.xls.value && (
             <bem.ProjectDownloads__columnRow>
-              <CheckboxNew
+              <Checkbox
                 checked={state.isXlsTypesAsTextEnabled}
                 onChange={(newValue) => {
                   clearSelectedDefinedExport()
@@ -620,7 +620,7 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
             state.selectedExportType.value === EXPORT_TYPES.csv.value ||
             state.selectedExportType.value === EXPORT_TYPES.geojson.value) && (
             <bem.ProjectDownloads__columnRow>
-              <CheckboxNew
+              <Checkbox
                 checked={state.isIncludeMediaUrlEnabled}
                 onChange={(newValue) => {
                   clearSelectedDefinedExport()
@@ -632,7 +632,7 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
           )}
 
           <bem.ProjectDownloads__columnRow>
-            <CheckboxNew
+            <Checkbox
               checked={state.isDateEnabled}
               onChange={(newValue) => {
                 clearSelectedDefinedExport()

@@ -4,7 +4,7 @@ import { Group, Stack } from '@mantine/core'
 import { modals } from '@mantine/modals'
 import { actions } from '#/actions'
 import ButtonNew from '#/components/common/ButtonNew'
-import CheckboxNew from '#/components/common/CheckboxNew'
+import Checkbox from '#/components/common/Checkbox'
 import type { BulkSubmissionsRequest } from '#/dataInterface'
 import { generateUuid } from '#/utils'
 
@@ -37,11 +37,7 @@ function BulkDeleteSubmissionsModal({ assetUid, request, message, modalId }: Bul
 
   return (
     <Stack gap='md'>
-      <CheckboxNew
-        checked={isConfirmed}
-        onChange={(evt) => setIsConfirmed(evt.currentTarget.checked)}
-        label={message}
-      />
+      <Checkbox checked={isConfirmed} onChange={(evt) => setIsConfirmed(evt.currentTarget.checked)} label={message} />
 
       <Group justify='flex-end' mt='lg'>
         <ButtonNew variant='light' size='md' onClick={() => modals.close(modalId)} disabled={isPending}>

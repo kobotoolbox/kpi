@@ -13,7 +13,7 @@ import { type LimitedCount, formatCount, getKnownPageCount, getPageCount, isExac
 import type { BulkActionResponse } from '#/api/models/bulkActionResponse'
 import { renderQuestionTypeIcon } from '#/assetUtils'
 import bem from '#/bem'
-import CheckboxNew from '#/components/common/CheckboxNew'
+import Checkbox from '#/components/common/Checkbox'
 import Alert from '#/components/common/alert'
 import Button from '#/components/common/button'
 import CenteredMessage from '#/components/common/centeredMessage.component'
@@ -688,7 +688,7 @@ export class DataTable extends React.Component<DataTableProps, DataTableState> {
         Cell: (row: CellInfo) => (
           <div className='table-submission-actions'>
             {userCanSeeCheckbox && (
-              <CheckboxNew
+              <Checkbox
                 checked={Boolean(this.state.selectedRows[row.original._id])}
                 onClick={(evt: React.MouseEvent<HTMLInputElement> | React.TouchEvent<HTMLInputElement>) => {
                   this.onRowCheckboxClick(evt, row.original._id)

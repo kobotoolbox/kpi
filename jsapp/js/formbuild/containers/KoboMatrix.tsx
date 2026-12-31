@@ -3,7 +3,7 @@ import { List, Map, type OrderedMap } from 'immutable'
 import { orderBy } from 'lodash-es'
 import React from 'react'
 import autoBind from 'react-autobind'
-import CheckboxNew from '#/components/common/CheckboxNew'
+import Checkbox from '#/components/common/Checkbox'
 import Select from '#/components/common/Select'
 import type { AnyRowTypeName } from '#/constants'
 import type { LabelValuePair, SurveyChoice } from '#/dataInterface'
@@ -699,7 +699,7 @@ class KoboMatrix extends React.Component<KoboMatrixProps, KoboMatrixState> {
               </label>
               <label>
                 <span>{t('Mandatory response')}</span>
-                <CheckboxNew
+                <Checkbox
                   checked={this.getRequiredStatus(expandedCol)}
                   onChange={(evt) => this.requiredChange(evt.currentTarget.checked)}
                   className='js-cancel-sort'

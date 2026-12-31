@@ -1,5 +1,5 @@
 import { Switch } from '@mantine/core'
-import CheckboxNew from '#/components/common/CheckboxNew'
+import Checkbox from '#/components/common/Checkbox'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import MultiCheckbox, { type MultiCheckboxItem } from '#/components/common/multiCheckbox'
 import type { ColumnFilter } from '#/components/dataAttachments/dataAttachmentsUtils'
@@ -33,7 +33,7 @@ export default function ConnectProjectsExports({
             checked={isShared}
           />
 
-          <CheckboxNew
+          <Checkbox
             name='sharing'
             checked={isSharingAnyQuestions}
             onChange={(evt) => onSharingCheckboxChange(evt.currentTarget.checked)}

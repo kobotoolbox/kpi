@@ -3,7 +3,7 @@ import React from 'react'
 import cx from 'classnames'
 import { Link } from 'react-router-dom'
 import assetUtils from '#/assetUtils'
-import CheckboxNew from '#/components/common/CheckboxNew'
+import Checkbox from '#/components/common/Checkbox'
 import AssetName from '#/components/common/assetName'
 import AssetStatusBadge from '#/components/common/assetStatusBadge'
 import Avatar from '#/components/common/avatar'
@@ -99,10 +99,7 @@ export default function ProjectsTableRow(props: ProjectsTableRowProps) {
         data-field='checkbox'
         onClick={toggleCheckbox} // Treat whole cell as checkbox
       >
-        <CheckboxNew
-          checked={props.isSelected}
-          onChange={(evt) => props.onSelectRequested(evt.currentTarget.checked)}
-        />
+        <Checkbox checked={props.isSelected} onChange={(evt) => props.onSelectRequested(evt.currentTarget.checked)} />
       </div>
 
       {recordValues(PROJECT_FIELDS).map((field: ProjectFieldDefinition) => {

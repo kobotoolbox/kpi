@@ -4,7 +4,7 @@ import { Group, Stack, Text } from '@mantine/core'
 import { modals } from '@mantine/modals'
 import { deleteAsset } from '#/assetQuickActions'
 import ButtonNew from '#/components/common/ButtonNew'
-import CheckboxNew from '#/components/common/CheckboxNew'
+import Checkbox from '#/components/common/Checkbox'
 import { ASSET_TYPES } from '#/constants'
 import type { AssetResponse, ProjectViewAsset } from '#/dataInterface'
 
@@ -66,20 +66,20 @@ export function DeleteAssetModal({ asset, name, onDeleted, onFailed, modalId, on
         <Text>{t('You are about to permanently delete this form.')}</Text>
 
         {shouldConfirmDataDeletion && (
-          <CheckboxNew
+          <Checkbox
             checked={isDataChecked}
             onChange={(evt) => setIsDataChecked(evt.currentTarget.checked)}
             label={t('All data gathered for this form will be deleted.')}
           />
         )}
-        <CheckboxNew
+        <Checkbox
           checked={isFormChecked}
           onChange={(evt) => setIsFormChecked(evt.currentTarget.checked)}
           label={t('The form associated with this project will be deleted.')}
         />
 
         <strong>
-          <CheckboxNew
+          <Checkbox
             checked={isRecoverChecked}
             onChange={(evt) => setIsRecoverChecked(evt.currentTarget.checked)}
             label={t('I understand that if I delete this project I will not be able to recover it.')}
