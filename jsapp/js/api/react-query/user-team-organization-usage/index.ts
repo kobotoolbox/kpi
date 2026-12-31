@@ -638,7 +638,7 @@ export type organizationsRetrieveResponseError = organizationsRetrieveResponse40
 
 export type organizationsRetrieveResponse = organizationsRetrieveResponseSuccess | organizationsRetrieveResponseError
 
-export const getOrganizationsRetrieveUrl = (uidOrganization: string) => {
+export const getOrganizationsRetrieveUrl = (uidOrganization: string | undefined | null) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/`
 }
 
@@ -646,7 +646,7 @@ export const getOrganizationsRetrieveUrl = (uidOrganization: string) => {
  * ## Retrieve organization's details
  */
 export const organizationsRetrieve = async (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsRetrieveResponse> => {
   return fetchWithAuth<organizationsRetrieveResponse>(getOrganizationsRetrieveUrl(uidOrganization), {
@@ -655,7 +655,7 @@ export const organizationsRetrieve = async (
   })
 }
 
-export const getOrganizationsRetrieveQueryKey = (uidOrganization: string) => {
+export const getOrganizationsRetrieveQueryKey = (uidOrganization: string | undefined | null) => {
   return ['api', 'v2', 'organizations', uidOrganization] as const
 }
 
@@ -663,7 +663,7 @@ export const getOrganizationsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof organizationsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -693,7 +693,7 @@ export function useOrganizationsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsRetrieve>>, TError, TData>> &
       Pick<
@@ -712,7 +712,7 @@ export function useOrganizationsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsRetrieve>>, TError, TData>> &
       Pick<
@@ -731,7 +731,7 @@ export function useOrganizationsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -743,7 +743,7 @@ export function useOrganizationsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -788,7 +788,7 @@ export type organizationsPartialUpdateResponse =
   | organizationsPartialUpdateResponseSuccess
   | organizationsPartialUpdateResponseError
 
-export const getOrganizationsPartialUpdateUrl = (uidOrganization: string) => {
+export const getOrganizationsPartialUpdateUrl = (uidOrganization: string | undefined | null) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/`
 }
 
@@ -796,7 +796,7 @@ export const getOrganizationsPartialUpdateUrl = (uidOrganization: string) => {
  * ## Update organization's details
  */
 export const organizationsPartialUpdate = async (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   patchedOrganizationPatchPayload?: PatchedOrganizationPatchPayload,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsPartialUpdateResponse> => {
@@ -911,7 +911,7 @@ export type organizationsAssetUsageListResponse =
   | organizationsAssetUsageListResponseError
 
 export const getOrganizationsAssetUsageListUrl = (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetUsageListParams,
 ) => {
   const normalizedParams = new URLSearchParams()
@@ -937,7 +937,7 @@ export const getOrganizationsAssetUsageListUrl = (
  * Use the `q` query parameter to filter by project name (e.g. `?q=household survey`). Bare search terms must be at least 3 characters long and match anywhere in the name, case-insensitively. The standard query syntax is also supported: `?q=name__icontains:household` for a contains match, while `?q=name:Household survey` is an exact name match.
  */
 export const organizationsAssetUsageList = async (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetUsageListParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsAssetUsageListResponse> => {
@@ -951,7 +951,7 @@ export const organizationsAssetUsageList = async (
 }
 
 export const getOrganizationsAssetUsageListQueryKey = (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetUsageListParams,
 ) => {
   return ['api', 'v2', 'organizations', uidOrganization, 'asset_usage', ...(params ? [params] : [])] as const
@@ -961,7 +961,7 @@ export const getOrganizationsAssetUsageListQueryOptions = <
   TData = Awaited<ReturnType<typeof organizationsAssetUsageList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetUsageListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetUsageList>>, TError, TData>>
@@ -994,7 +994,7 @@ export function useOrganizationsAssetUsageList<
   TData = Awaited<ReturnType<typeof organizationsAssetUsageList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params: undefined | OrganizationsAssetUsageListParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetUsageList>>, TError, TData>> &
@@ -1014,7 +1014,7 @@ export function useOrganizationsAssetUsageList<
   TData = Awaited<ReturnType<typeof organizationsAssetUsageList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetUsageListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetUsageList>>, TError, TData>> &
@@ -1034,7 +1034,7 @@ export function useOrganizationsAssetUsageList<
   TData = Awaited<ReturnType<typeof organizationsAssetUsageList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetUsageListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetUsageList>>, TError, TData>>
@@ -1047,7 +1047,7 @@ export function useOrganizationsAssetUsageList<
   TData = Awaited<ReturnType<typeof organizationsAssetUsageList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetUsageListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetUsageList>>, TError, TData>>
@@ -1085,7 +1085,7 @@ export type organizationsAssetsRetrieveResponse =
   | organizationsAssetsRetrieveResponseSuccess
   | organizationsAssetsRetrieveResponseError
 
-export const getOrganizationsAssetsRetrieveUrl = (uidOrganization: string) => {
+export const getOrganizationsAssetsRetrieveUrl = (uidOrganization: string | undefined | null) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/assets/`
 }
 
@@ -1102,7 +1102,7 @@ export const getOrganizationsAssetsRetrieveUrl = (uidOrganization: string) => {
  * For more details, please refer to `/api/v2/assets/`.
  */
 export const organizationsAssetsRetrieve = async (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsAssetsRetrieveResponse> => {
   return fetchWithAuth<organizationsAssetsRetrieveResponse>(getOrganizationsAssetsRetrieveUrl(uidOrganization), {
@@ -1111,7 +1111,7 @@ export const organizationsAssetsRetrieve = async (
   })
 }
 
-export const getOrganizationsAssetsRetrieveQueryKey = (uidOrganization: string) => {
+export const getOrganizationsAssetsRetrieveQueryKey = (uidOrganization: string | undefined | null) => {
   return ['api', 'v2', 'organizations', uidOrganization, 'assets'] as const
 }
 
@@ -1119,7 +1119,7 @@ export const getOrganizationsAssetsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof organizationsAssetsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1151,7 +1151,7 @@ export function useOrganizationsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsRetrieve>>, TError, TData>> &
       Pick<
@@ -1170,7 +1170,7 @@ export function useOrganizationsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsRetrieve>>, TError, TData>> &
       Pick<
@@ -1189,7 +1189,7 @@ export function useOrganizationsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1201,7 +1201,7 @@ export function useOrganizationsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1238,7 +1238,7 @@ export type organizationsAssetsCountsRetrieveResponse =
   | organizationsAssetsCountsRetrieveResponseSuccess
   | organizationsAssetsCountsRetrieveResponseError
 
-export const getOrganizationsAssetsCountsRetrieveUrl = (uidOrganization: string) => {
+export const getOrganizationsAssetsCountsRetrieveUrl = (uidOrganization: string | undefined | null) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/assets/counts/`
 }
 
@@ -1246,7 +1246,7 @@ export const getOrganizationsAssetsCountsRetrieveUrl = (uidOrganization: string)
  * ## Return counts of deployed, archived, and draft assets owned by the organization
  */
 export const organizationsAssetsCountsRetrieve = async (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsAssetsCountsRetrieveResponse> => {
   return fetchWithAuth<organizationsAssetsCountsRetrieveResponse>(
@@ -1258,7 +1258,7 @@ export const organizationsAssetsCountsRetrieve = async (
   )
 }
 
-export const getOrganizationsAssetsCountsRetrieveQueryKey = (uidOrganization: string) => {
+export const getOrganizationsAssetsCountsRetrieveQueryKey = (uidOrganization: string | undefined | null) => {
   return ['api', 'v2', 'organizations', uidOrganization, 'assets', 'counts'] as const
 }
 
@@ -1266,7 +1266,7 @@ export const getOrganizationsAssetsCountsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1298,7 +1298,7 @@ export function useOrganizationsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>, TError, TData>> &
       Pick<
@@ -1317,7 +1317,7 @@ export function useOrganizationsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>, TError, TData>> &
       Pick<
@@ -1336,7 +1336,7 @@ export function useOrganizationsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1348,7 +1348,7 @@ export function useOrganizationsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsCountsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1387,7 +1387,7 @@ export type organizationsAssetsMinimalListRetrieveResponse =
   | organizationsAssetsMinimalListRetrieveResponseError
 
 export const getOrganizationsAssetsMinimalListRetrieveUrl = (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetsMinimalListRetrieveParams,
 ) => {
   const normalizedParams = new URLSearchParams()
@@ -1415,7 +1415,7 @@ export const getOrganizationsAssetsMinimalListRetrieveUrl = (
  * Responses do not include a `count` field. Use the `next` and `previous` links to paginate through results.
  */
 export const organizationsAssetsMinimalListRetrieve = async (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetsMinimalListRetrieveParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsAssetsMinimalListRetrieveResponse> => {
@@ -1429,7 +1429,7 @@ export const organizationsAssetsMinimalListRetrieve = async (
 }
 
 export const getOrganizationsAssetsMinimalListRetrieveQueryKey = (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetsMinimalListRetrieveParams,
 ) => {
   return ['api', 'v2', 'organizations', uidOrganization, 'assets', 'minimal-list', ...(params ? [params] : [])] as const
@@ -1439,7 +1439,7 @@ export const getOrganizationsAssetsMinimalListRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetsMinimalListRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>, TError, TData>>
@@ -1472,7 +1472,7 @@ export function useOrganizationsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params: undefined | OrganizationsAssetsMinimalListRetrieveParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>, TError, TData>> &
@@ -1492,7 +1492,7 @@ export function useOrganizationsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetsMinimalListRetrieveParams,
   options?: {
     query?: Partial<
@@ -1514,7 +1514,7 @@ export function useOrganizationsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetsMinimalListRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>, TError, TData>>
@@ -1527,7 +1527,7 @@ export function useOrganizationsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsAssetsMinimalListRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsAssetsMinimalListRetrieve>>, TError, TData>>
@@ -1565,7 +1565,10 @@ export type organizationsInvitesListResponse =
   | organizationsInvitesListResponseSuccess
   | organizationsInvitesListResponseError
 
-export const getOrganizationsInvitesListUrl = (uidOrganization: string, params?: OrganizationsInvitesListParams) => {
+export const getOrganizationsInvitesListUrl = (
+  uidOrganization: string | undefined | null,
+  params?: OrganizationsInvitesListParams,
+) => {
   const normalizedParams = new URLSearchParams()
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -1585,7 +1588,7 @@ export const getOrganizationsInvitesListUrl = (uidOrganization: string, params?:
  * ## List organization invites
  */
 export const organizationsInvitesList = async (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsInvitesListParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsInvitesListResponse> => {
@@ -1596,7 +1599,7 @@ export const organizationsInvitesList = async (
 }
 
 export const getOrganizationsInvitesListQueryKey = (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsInvitesListParams,
 ) => {
   return ['api', 'v2', 'organizations', uidOrganization, 'invites', ...(params ? [params] : [])] as const
@@ -1606,7 +1609,7 @@ export const getOrganizationsInvitesListQueryOptions = <
   TData = Awaited<ReturnType<typeof organizationsInvitesList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsInvitesListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesList>>, TError, TData>>
@@ -1637,7 +1640,7 @@ export function useOrganizationsInvitesList<
   TData = Awaited<ReturnType<typeof organizationsInvitesList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params: undefined | OrganizationsInvitesListParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesList>>, TError, TData>> &
@@ -1657,7 +1660,7 @@ export function useOrganizationsInvitesList<
   TData = Awaited<ReturnType<typeof organizationsInvitesList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsInvitesListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesList>>, TError, TData>> &
@@ -1677,7 +1680,7 @@ export function useOrganizationsInvitesList<
   TData = Awaited<ReturnType<typeof organizationsInvitesList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsInvitesListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesList>>, TError, TData>>
@@ -1690,7 +1693,7 @@ export function useOrganizationsInvitesList<
   TData = Awaited<ReturnType<typeof organizationsInvitesList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsInvitesListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesList>>, TError, TData>>
@@ -1736,7 +1739,7 @@ export type organizationsInvitesCreateResponse =
   | organizationsInvitesCreateResponseSuccess
   | organizationsInvitesCreateResponseError
 
-export const getOrganizationsInvitesCreateUrl = (uidOrganization: string) => {
+export const getOrganizationsInvitesCreateUrl = (uidOrganization: string | undefined | null) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/invites/`
 }
 
@@ -1748,7 +1751,7 @@ export const getOrganizationsInvitesCreateUrl = (uidOrganization: string) => {
  * (Choices: `member`, `admin`). Default is `member`.
  */
 export const organizationsInvitesCreate = async (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   inviteCreatePayload: InviteCreatePayload,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsInvitesCreateResponse> => {
@@ -1859,7 +1862,10 @@ export type organizationsInvitesRetrieveResponse =
   | organizationsInvitesRetrieveResponseSuccess
   | organizationsInvitesRetrieveResponseError
 
-export const getOrganizationsInvitesRetrieveUrl = (uidOrganization: string, guid: string) => {
+export const getOrganizationsInvitesRetrieveUrl = (
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
+) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/invites/${encodeURIComponent(String(guid))}/`
 }
 
@@ -1867,8 +1873,8 @@ export const getOrganizationsInvitesRetrieveUrl = (uidOrganization: string, guid
  * ## Retrieve organization invite
  */
 export const organizationsInvitesRetrieve = async (
-  uidOrganization: string,
-  guid: string,
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsInvitesRetrieveResponse> => {
   return fetchWithAuth<organizationsInvitesRetrieveResponse>(
@@ -1880,7 +1886,10 @@ export const organizationsInvitesRetrieve = async (
   )
 }
 
-export const getOrganizationsInvitesRetrieveQueryKey = (uidOrganization: string, guid: string) => {
+export const getOrganizationsInvitesRetrieveQueryKey = (
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
+) => {
   return ['api', 'v2', 'organizations', uidOrganization, 'invites', guid] as const
 }
 
@@ -1888,8 +1897,8 @@ export const getOrganizationsInvitesRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof organizationsInvitesRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  guid: string,
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1921,8 +1930,8 @@ export function useOrganizationsInvitesRetrieve<
   TData = Awaited<ReturnType<typeof organizationsInvitesRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  guid: string,
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesRetrieve>>, TError, TData>> &
       Pick<
@@ -1941,8 +1950,8 @@ export function useOrganizationsInvitesRetrieve<
   TData = Awaited<ReturnType<typeof organizationsInvitesRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  guid: string,
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesRetrieve>>, TError, TData>> &
       Pick<
@@ -1961,8 +1970,8 @@ export function useOrganizationsInvitesRetrieve<
   TData = Awaited<ReturnType<typeof organizationsInvitesRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  guid: string,
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1974,8 +1983,8 @@ export function useOrganizationsInvitesRetrieve<
   TData = Awaited<ReturnType<typeof organizationsInvitesRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  guid: string,
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsInvitesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -2026,7 +2035,10 @@ export type organizationsInvitesPartialUpdateResponse =
   | organizationsInvitesPartialUpdateResponseSuccess
   | organizationsInvitesPartialUpdateResponseError
 
-export const getOrganizationsInvitesPartialUpdateUrl = (uidOrganization: string, guid: string) => {
+export const getOrganizationsInvitesPartialUpdateUrl = (
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
+) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/invites/${encodeURIComponent(String(guid))}/`
 }
 
@@ -2037,8 +2049,8 @@ export const getOrganizationsInvitesPartialUpdateUrl = (uidOrganization: string,
  * * Update the role of the invitee to `admin` or `member`. Only the owner or admin can update the role.
  */
 export const organizationsInvitesPartialUpdate = async (
-  uidOrganization: string,
-  guid: string,
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
   patchedInvitePatchPayload?: PatchedInvitePatchPayload,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsInvitesPartialUpdateResponse> => {
@@ -2164,7 +2176,10 @@ export type organizationsInvitesDestroyResponse =
   | organizationsInvitesDestroyResponseSuccess
   | organizationsInvitesDestroyResponseError
 
-export const getOrganizationsInvitesDestroyUrl = (uidOrganization: string, guid: string) => {
+export const getOrganizationsInvitesDestroyUrl = (
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
+) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/invites/${encodeURIComponent(String(guid))}/`
 }
 
@@ -2174,8 +2189,8 @@ export const getOrganizationsInvitesDestroyUrl = (uidOrganization: string, guid:
  * * Organization owner or admin can delete an organization invite.
  */
 export const organizationsInvitesDestroy = async (
-  uidOrganization: string,
-  guid: string,
+  uidOrganization: string | undefined | null,
+  guid: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsInvitesDestroyResponse> => {
   return fetchWithAuth<organizationsInvitesDestroyResponse>(getOrganizationsInvitesDestroyUrl(uidOrganization, guid), {
@@ -2266,7 +2281,10 @@ export type organizationsMembersListResponse =
   | organizationsMembersListResponseSuccess
   | organizationsMembersListResponseError
 
-export const getOrganizationsMembersListUrl = (uidOrganization: string, params?: OrganizationsMembersListParams) => {
+export const getOrganizationsMembersListUrl = (
+  uidOrganization: string | undefined | null,
+  params?: OrganizationsMembersListParams,
+) => {
   const normalizedParams = new URLSearchParams()
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -2319,7 +2337,7 @@ export const getOrganizationsMembersListUrl = (uidOrganization: string, params?:
  * Prefix field names with `-` for descending sort.
  */
 export const organizationsMembersList = async (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsMembersListParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsMembersListResponse> => {
@@ -2330,7 +2348,7 @@ export const organizationsMembersList = async (
 }
 
 export const getOrganizationsMembersListQueryKey = (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsMembersListParams,
 ) => {
   return ['api', 'v2', 'organizations', uidOrganization, 'members', ...(params ? [params] : [])] as const
@@ -2340,7 +2358,7 @@ export const getOrganizationsMembersListQueryOptions = <
   TData = Awaited<ReturnType<typeof organizationsMembersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsMembersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>>
@@ -2371,7 +2389,7 @@ export function useOrganizationsMembersList<
   TData = Awaited<ReturnType<typeof organizationsMembersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params: undefined | OrganizationsMembersListParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>> &
@@ -2391,7 +2409,7 @@ export function useOrganizationsMembersList<
   TData = Awaited<ReturnType<typeof organizationsMembersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsMembersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>> &
@@ -2411,7 +2429,7 @@ export function useOrganizationsMembersList<
   TData = Awaited<ReturnType<typeof organizationsMembersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsMembersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>>
@@ -2424,7 +2442,7 @@ export function useOrganizationsMembersList<
   TData = Awaited<ReturnType<typeof organizationsMembersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsMembersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersList>>, TError, TData>>
@@ -2462,7 +2480,10 @@ export type organizationsMembersRetrieveResponse =
   | organizationsMembersRetrieveResponseSuccess
   | organizationsMembersRetrieveResponseError
 
-export const getOrganizationsMembersRetrieveUrl = (uidOrganization: string, username: string) => {
+export const getOrganizationsMembersRetrieveUrl = (
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
+) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/members/${encodeURIComponent(String(username))}/`
 }
 
@@ -2472,8 +2493,8 @@ export const getOrganizationsMembersRetrieveUrl = (uidOrganization: string, user
  * Retrieves the details of a specific member within an organization by username.
  */
 export const organizationsMembersRetrieve = async (
-  uidOrganization: string,
-  username: string,
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsMembersRetrieveResponse> => {
   return fetchWithAuth<organizationsMembersRetrieveResponse>(
@@ -2485,7 +2506,10 @@ export const organizationsMembersRetrieve = async (
   )
 }
 
-export const getOrganizationsMembersRetrieveQueryKey = (uidOrganization: string, username: string) => {
+export const getOrganizationsMembersRetrieveQueryKey = (
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
+) => {
   return ['api', 'v2', 'organizations', uidOrganization, 'members', username] as const
 }
 
@@ -2493,8 +2517,8 @@ export const getOrganizationsMembersRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof organizationsMembersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  username: string,
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -2526,8 +2550,8 @@ export function useOrganizationsMembersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsMembersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  username: string,
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersRetrieve>>, TError, TData>> &
       Pick<
@@ -2546,8 +2570,8 @@ export function useOrganizationsMembersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsMembersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  username: string,
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersRetrieve>>, TError, TData>> &
       Pick<
@@ -2566,8 +2590,8 @@ export function useOrganizationsMembersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsMembersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  username: string,
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -2579,8 +2603,8 @@ export function useOrganizationsMembersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsMembersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  username: string,
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -2631,7 +2655,10 @@ export type organizationsMembersPartialUpdateResponse =
   | organizationsMembersPartialUpdateResponseSuccess
   | organizationsMembersPartialUpdateResponseError
 
-export const getOrganizationsMembersPartialUpdateUrl = (uidOrganization: string, username: string) => {
+export const getOrganizationsMembersPartialUpdateUrl = (
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
+) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/members/${encodeURIComponent(String(username))}/`
 }
 
@@ -2645,8 +2672,8 @@ export const getOrganizationsMembersPartialUpdateUrl = (uidOrganization: string,
  * - **member**: Revokes admin privileges, setting the member as a regular user
  */
 export const organizationsMembersPartialUpdate = async (
-  uidOrganization: string,
-  username: string,
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
   patchedMemberPatchRequest?: PatchedMemberPatchRequest,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsMembersPartialUpdateResponse> => {
@@ -2778,7 +2805,10 @@ export type organizationsMembersDestroyResponse =
   | organizationsMembersDestroyResponseSuccess
   | organizationsMembersDestroyResponseError
 
-export const getOrganizationsMembersDestroyUrl = (uidOrganization: string, username: string) => {
+export const getOrganizationsMembersDestroyUrl = (
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
+) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/members/${encodeURIComponent(String(username))}/`
 }
 
@@ -2788,8 +2818,8 @@ export const getOrganizationsMembersDestroyUrl = (uidOrganization: string, usern
  * Delete an organization member.
  */
 export const organizationsMembersDestroy = async (
-  uidOrganization: string,
-  username: string,
+  uidOrganization: string | undefined | null,
+  username: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsMembersDestroyResponse> => {
   return fetchWithAuth<organizationsMembersDestroyResponse>(
@@ -2884,7 +2914,7 @@ export type organizationsOwnershipTransfersListResponse =
   | organizationsOwnershipTransfersListResponseError
 
 export const getOrganizationsOwnershipTransfersListUrl = (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsOwnershipTransfersListParams,
 ) => {
   const normalizedParams = new URLSearchParams()
@@ -2910,7 +2940,7 @@ export const getOrganizationsOwnershipTransfersListUrl = (
  * * Transfers can be filtered by `status` query parameter (e.g. `pending`, `accepted`, `declined`, `cancelled`).
  */
 export const organizationsOwnershipTransfersList = async (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsOwnershipTransfersListParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsOwnershipTransfersListResponse> => {
@@ -2924,7 +2954,7 @@ export const organizationsOwnershipTransfersList = async (
 }
 
 export const getOrganizationsOwnershipTransfersListQueryKey = (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsOwnershipTransfersListParams,
 ) => {
   return ['api', 'v2', 'organizations', uidOrganization, 'ownership-transfers', ...(params ? [params] : [])] as const
@@ -2934,7 +2964,7 @@ export const getOrganizationsOwnershipTransfersListQueryOptions = <
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsOwnershipTransfersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>, TError, TData>>
@@ -2967,7 +2997,7 @@ export function useOrganizationsOwnershipTransfersList<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params: undefined | OrganizationsOwnershipTransfersListParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>, TError, TData>> &
@@ -2987,7 +3017,7 @@ export function useOrganizationsOwnershipTransfersList<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsOwnershipTransfersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>, TError, TData>> &
@@ -3007,7 +3037,7 @@ export function useOrganizationsOwnershipTransfersList<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsOwnershipTransfersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>, TError, TData>>
@@ -3020,7 +3050,7 @@ export function useOrganizationsOwnershipTransfersList<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsOwnershipTransfersListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersList>>, TError, TData>>
@@ -3066,7 +3096,7 @@ export type organizationsOwnershipTransfersCreateResponse =
   | organizationsOwnershipTransfersCreateResponseSuccess
   | organizationsOwnershipTransfersCreateResponseError
 
-export const getOrganizationsOwnershipTransfersCreateUrl = (uidOrganization: string) => {
+export const getOrganizationsOwnershipTransfersCreateUrl = (uidOrganization: string | undefined | null) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/ownership-transfers/`
 }
 
@@ -3079,7 +3109,7 @@ export const getOrganizationsOwnershipTransfersCreateUrl = (uidOrganization: str
  * * The recipient can be identified by username or email.
  */
 export const organizationsOwnershipTransfersCreate = async (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   organizationOwnershipTransfer: NonReadonly<OrganizationOwnershipTransfer>,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsOwnershipTransfersCreateResponse> => {
@@ -3199,7 +3229,10 @@ export type organizationsOwnershipTransfersRetrieveResponse =
   | organizationsOwnershipTransfersRetrieveResponseSuccess
   | organizationsOwnershipTransfersRetrieveResponseError
 
-export const getOrganizationsOwnershipTransfersRetrieveUrl = (uidOrganization: string, uid: string) => {
+export const getOrganizationsOwnershipTransfersRetrieveUrl = (
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
+) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/ownership-transfers/${encodeURIComponent(String(uid))}/`
 }
 
@@ -3210,8 +3243,8 @@ export const getOrganizationsOwnershipTransfersRetrieveUrl = (uidOrganization: s
  * * Accessible by the sender (owner) or recipient (invitee).
  */
 export const organizationsOwnershipTransfersRetrieve = async (
-  uidOrganization: string,
-  uid: string,
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsOwnershipTransfersRetrieveResponse> => {
   return fetchWithAuth<organizationsOwnershipTransfersRetrieveResponse>(
@@ -3223,7 +3256,10 @@ export const organizationsOwnershipTransfersRetrieve = async (
   )
 }
 
-export const getOrganizationsOwnershipTransfersRetrieveQueryKey = (uidOrganization: string, uid: string) => {
+export const getOrganizationsOwnershipTransfersRetrieveQueryKey = (
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
+) => {
   return ['api', 'v2', 'organizations', uidOrganization, 'ownership-transfers', uid] as const
 }
 
@@ -3231,8 +3267,8 @@ export const getOrganizationsOwnershipTransfersRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  uid: string,
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -3264,8 +3300,8 @@ export function useOrganizationsOwnershipTransfersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  uid: string,
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
   options: {
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>, TError, TData>
@@ -3286,8 +3322,8 @@ export function useOrganizationsOwnershipTransfersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  uid: string,
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>, TError, TData>
@@ -3308,8 +3344,8 @@ export function useOrganizationsOwnershipTransfersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  uid: string,
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -3321,8 +3357,8 @@ export function useOrganizationsOwnershipTransfersRetrieve<
   TData = Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  uid: string,
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsOwnershipTransfersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -3380,7 +3416,10 @@ export type organizationsOwnershipTransfersAcceptPartialUpdateResponse =
   | organizationsOwnershipTransfersAcceptPartialUpdateResponseSuccess
   | organizationsOwnershipTransfersAcceptPartialUpdateResponseError
 
-export const getOrganizationsOwnershipTransfersAcceptPartialUpdateUrl = (uidOrganization: string, uid: string) => {
+export const getOrganizationsOwnershipTransfersAcceptPartialUpdateUrl = (
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
+) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/ownership-transfers/${encodeURIComponent(String(uid))}/accept/`
 }
 
@@ -3393,8 +3432,8 @@ export const getOrganizationsOwnershipTransfersAcceptPartialUpdateUrl = (uidOrga
  * * The sender must still be the current owner of the organization at the time of acceptance.
  */
 export const organizationsOwnershipTransfersAcceptPartialUpdate = async (
-  uidOrganization: string,
-  uid: string,
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsOwnershipTransfersAcceptPartialUpdateResponse> => {
   return fetchWithAuth<organizationsOwnershipTransfersAcceptPartialUpdateResponse>(
@@ -3516,7 +3555,10 @@ export type organizationsOwnershipTransfersCancelPartialUpdateResponse =
   | organizationsOwnershipTransfersCancelPartialUpdateResponseSuccess
   | organizationsOwnershipTransfersCancelPartialUpdateResponseError
 
-export const getOrganizationsOwnershipTransfersCancelPartialUpdateUrl = (uidOrganization: string, uid: string) => {
+export const getOrganizationsOwnershipTransfersCancelPartialUpdateUrl = (
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
+) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/ownership-transfers/${encodeURIComponent(String(uid))}/cancel/`
 }
 
@@ -3527,8 +3569,8 @@ export const getOrganizationsOwnershipTransfersCancelPartialUpdateUrl = (uidOrga
  * * Can only be cancelled by the sender (current organization owner).
  */
 export const organizationsOwnershipTransfersCancelPartialUpdate = async (
-  uidOrganization: string,
-  uid: string,
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsOwnershipTransfersCancelPartialUpdateResponse> => {
   return fetchWithAuth<organizationsOwnershipTransfersCancelPartialUpdateResponse>(
@@ -3650,7 +3692,10 @@ export type organizationsOwnershipTransfersDeclinePartialUpdateResponse =
   | organizationsOwnershipTransfersDeclinePartialUpdateResponseSuccess
   | organizationsOwnershipTransfersDeclinePartialUpdateResponseError
 
-export const getOrganizationsOwnershipTransfersDeclinePartialUpdateUrl = (uidOrganization: string, uid: string) => {
+export const getOrganizationsOwnershipTransfersDeclinePartialUpdateUrl = (
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
+) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/ownership-transfers/${encodeURIComponent(String(uid))}/decline/`
 }
 
@@ -3661,8 +3706,8 @@ export const getOrganizationsOwnershipTransfersDeclinePartialUpdateUrl = (uidOrg
  * * Can only be declined by the designated recipient (invitee).
  */
 export const organizationsOwnershipTransfersDeclinePartialUpdate = async (
-  uidOrganization: string,
-  uid: string,
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsOwnershipTransfersDeclinePartialUpdateResponse> => {
   return fetchWithAuth<organizationsOwnershipTransfersDeclinePartialUpdateResponse>(
@@ -3790,7 +3835,10 @@ export type organizationsOwnershipTransfersResendCreateResponse =
   | organizationsOwnershipTransfersResendCreateResponseSuccess
   | organizationsOwnershipTransfersResendCreateResponseError
 
-export const getOrganizationsOwnershipTransfersResendCreateUrl = (uidOrganization: string, uid: string) => {
+export const getOrganizationsOwnershipTransfersResendCreateUrl = (
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
+) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/ownership-transfers/${encodeURIComponent(String(uid))}/resend/`
 }
 
@@ -3802,8 +3850,8 @@ export const getOrganizationsOwnershipTransfersResendCreateUrl = (uidOrganizatio
  * * Rate-limited to prevent rapid repeated invitations.
  */
 export const organizationsOwnershipTransfersResendCreate = async (
-  uidOrganization: string,
-  uid: string,
+  uidOrganization: string | undefined | null,
+  uid: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsOwnershipTransfersResendCreateResponse> => {
   return fetchWithAuth<organizationsOwnershipTransfersResendCreateResponse>(
@@ -3901,7 +3949,7 @@ export type organizationsServiceUsageRetrieveResponse =
   | organizationsServiceUsageRetrieveResponseSuccess
   | organizationsServiceUsageRetrieveResponseError
 
-export const getOrganizationsServiceUsageRetrieveUrl = (uidOrganization: string) => {
+export const getOrganizationsServiceUsageRetrieveUrl = (uidOrganization: string | undefined | null) => {
   return `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/service_usage/`
 }
 
@@ -3917,7 +3965,7 @@ export const getOrganizationsServiceUsageRetrieveUrl = (uidOrganization: string)
  * **This endpoint is cached for an amount of time determined by ENDPOINT_CACHE_DURATION**
  */
 export const organizationsServiceUsageRetrieve = async (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsServiceUsageRetrieveResponse> => {
   return fetchWithAuth<organizationsServiceUsageRetrieveResponse>(
@@ -3929,7 +3977,7 @@ export const organizationsServiceUsageRetrieve = async (
   )
 }
 
-export const getOrganizationsServiceUsageRetrieveQueryKey = (uidOrganization: string) => {
+export const getOrganizationsServiceUsageRetrieveQueryKey = (uidOrganization: string | undefined | null) => {
   return ['api', 'v2', 'organizations', uidOrganization, 'service_usage'] as const
 }
 
@@ -3937,7 +3985,7 @@ export const getOrganizationsServiceUsageRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -3969,7 +4017,7 @@ export function useOrganizationsServiceUsageRetrieve<
   TData = Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>, TError, TData>> &
       Pick<
@@ -3988,7 +4036,7 @@ export function useOrganizationsServiceUsageRetrieve<
   TData = Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>, TError, TData>> &
       Pick<
@@ -4007,7 +4055,7 @@ export function useOrganizationsServiceUsageRetrieve<
   TData = Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4019,7 +4067,7 @@ export function useOrganizationsServiceUsageRetrieve<
   TData = Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsServiceUsageRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4194,7 +4242,7 @@ export type projectViewsRetrieveResponseError = (projectViewsRetrieveResponse403
 
 export type projectViewsRetrieveResponse = projectViewsRetrieveResponseSuccess | projectViewsRetrieveResponseError
 
-export const getProjectViewsRetrieveUrl = (uidProjectView: string) => {
+export const getProjectViewsRetrieveUrl = (uidProjectView: string | undefined | null) => {
   return `/api/v2/project-views/${encodeURIComponent(String(uidProjectView))}/`
 }
 
@@ -4202,7 +4250,7 @@ export const getProjectViewsRetrieveUrl = (uidProjectView: string) => {
  * ## Retrieve project view of a shared project to current user
  */
 export const projectViewsRetrieve = async (
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<projectViewsRetrieveResponse> => {
   return fetchWithAuth<projectViewsRetrieveResponse>(getProjectViewsRetrieveUrl(uidProjectView), {
@@ -4211,7 +4259,7 @@ export const projectViewsRetrieve = async (
   })
 }
 
-export const getProjectViewsRetrieveQueryKey = (uidProjectView: string) => {
+export const getProjectViewsRetrieveQueryKey = (uidProjectView: string | undefined | null) => {
   return ['api', 'v2', 'project-views', uidProjectView] as const
 }
 
@@ -4219,7 +4267,7 @@ export const getProjectViewsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof projectViewsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4246,7 +4294,7 @@ export type ProjectViewsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typ
 export type ProjectViewsRetrieveQueryError = ErrorDetail
 
 export function useProjectViewsRetrieve<TData = Awaited<ReturnType<typeof projectViewsRetrieve>>, TError = ErrorDetail>(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsRetrieve>>, TError, TData>> &
       Pick<
@@ -4262,7 +4310,7 @@ export function useProjectViewsRetrieve<TData = Awaited<ReturnType<typeof projec
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useProjectViewsRetrieve<TData = Awaited<ReturnType<typeof projectViewsRetrieve>>, TError = ErrorDetail>(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsRetrieve>>, TError, TData>> &
       Pick<
@@ -4278,7 +4326,7 @@ export function useProjectViewsRetrieve<TData = Awaited<ReturnType<typeof projec
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useProjectViewsRetrieve<TData = Awaited<ReturnType<typeof projectViewsRetrieve>>, TError = ErrorDetail>(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4287,7 +4335,7 @@ export function useProjectViewsRetrieve<TData = Awaited<ReturnType<typeof projec
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useProjectViewsRetrieve<TData = Awaited<ReturnType<typeof projectViewsRetrieve>>, TError = ErrorDetail>(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4344,7 +4392,10 @@ export type projectViewsExportRetrieveResponse =
   | projectViewsExportRetrieveResponseSuccess
   | projectViewsExportRetrieveResponseError
 
-export const getProjectViewsExportRetrieveUrl = (uidProjectView: string, objType: string) => {
+export const getProjectViewsExportRetrieveUrl = (
+  uidProjectView: string | undefined | null,
+  objType: string | undefined | null,
+) => {
   return `/api/v2/project-views/${encodeURIComponent(String(uidProjectView))}/${encodeURIComponent(String(objType))}/export/`
 }
 
@@ -4354,8 +4405,8 @@ export const getProjectViewsExportRetrieveUrl = (uidProjectView: string, objType
  * * Note: `{obj_type}` can either be `users` or `assets`
  */
 export const projectViewsExportRetrieve = async (
-  uidProjectView: string,
-  objType: string,
+  uidProjectView: string | undefined | null,
+  objType: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<projectViewsExportRetrieveResponse> => {
   return fetchWithAuth<projectViewsExportRetrieveResponse>(getProjectViewsExportRetrieveUrl(uidProjectView, objType), {
@@ -4364,7 +4415,10 @@ export const projectViewsExportRetrieve = async (
   })
 }
 
-export const getProjectViewsExportRetrieveQueryKey = (uidProjectView: string, objType: string) => {
+export const getProjectViewsExportRetrieveQueryKey = (
+  uidProjectView: string | undefined | null,
+  objType: string | undefined | null,
+) => {
   return ['api', 'v2', 'project-views', uidProjectView, objType, 'export'] as const
 }
 
@@ -4372,8 +4426,8 @@ export const getProjectViewsExportRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof projectViewsExportRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
-  objType: string,
+  uidProjectView: string | undefined | null,
+  objType: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsExportRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4403,8 +4457,8 @@ export function useProjectViewsExportRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsExportRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
-  objType: string,
+  uidProjectView: string | undefined | null,
+  objType: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsExportRetrieve>>, TError, TData>> &
       Pick<
@@ -4423,8 +4477,8 @@ export function useProjectViewsExportRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsExportRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
-  objType: string,
+  uidProjectView: string | undefined | null,
+  objType: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsExportRetrieve>>, TError, TData>> &
       Pick<
@@ -4443,8 +4497,8 @@ export function useProjectViewsExportRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsExportRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
-  objType: string,
+  uidProjectView: string | undefined | null,
+  objType: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsExportRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4456,8 +4510,8 @@ export function useProjectViewsExportRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsExportRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
-  objType: string,
+  uidProjectView: string | undefined | null,
+  objType: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsExportRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4514,7 +4568,10 @@ export type projectViewsExportCreateResponse =
   | projectViewsExportCreateResponseSuccess
   | projectViewsExportCreateResponseError
 
-export const getProjectViewsExportCreateUrl = (uidProjectView: string, objType: string) => {
+export const getProjectViewsExportCreateUrl = (
+  uidProjectView: string | undefined | null,
+  objType: string | undefined | null,
+) => {
   return `/api/v2/project-views/${encodeURIComponent(String(uidProjectView))}/${encodeURIComponent(String(objType))}/export/`
 }
 
@@ -4524,8 +4581,8 @@ export const getProjectViewsExportCreateUrl = (uidProjectView: string, objType: 
  * * Note: `{obj_type}` can either be `users` or `assets`
  */
 export const projectViewsExportCreate = async (
-  uidProjectView: string,
-  objType: string,
+  uidProjectView: string | undefined | null,
+  objType: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<projectViewsExportCreateResponse> => {
   return fetchWithAuth<projectViewsExportCreateResponse>(getProjectViewsExportCreateUrl(uidProjectView, objType), {
@@ -4631,7 +4688,10 @@ export type projectViewsAssetsRetrieveResponse =
   | projectViewsAssetsRetrieveResponseSuccess
   | projectViewsAssetsRetrieveResponseError
 
-export const getProjectViewsAssetsRetrieveUrl = (uidProjectView: string, params?: ProjectViewsAssetsRetrieveParams) => {
+export const getProjectViewsAssetsRetrieveUrl = (
+  uidProjectView: string | undefined | null,
+  params?: ProjectViewsAssetsRetrieveParams,
+) => {
   const normalizedParams = new URLSearchParams()
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -4653,7 +4713,7 @@ export const getProjectViewsAssetsRetrieveUrl = (uidProjectView: string, params?
  * Superusers can add `?extra_fields=on` to get, for each project, its sharing `status`, its `summary`, the uid and the content hash of its latest version (`version_id`, `version__content_hash`), the uid of its deployed version (`deployed_version_id`) and its number of versions (`version_count`). Comparing `version_id` with a previous crawl tells which forms changed, so that only those need `/api/v2/assets/{uid_asset}/content/`. The parameter is ignored for other users.
  */
 export const projectViewsAssetsRetrieve = async (
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsRetrieveParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<projectViewsAssetsRetrieveResponse> => {
@@ -4664,7 +4724,7 @@ export const projectViewsAssetsRetrieve = async (
 }
 
 export const getProjectViewsAssetsRetrieveQueryKey = (
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsRetrieveParams,
 ) => {
   return ['api', 'v2', 'project-views', uidProjectView, 'assets', ...(params ? [params] : [])] as const
@@ -4674,7 +4734,7 @@ export const getProjectViewsAssetsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>, TError, TData>>
@@ -4705,7 +4765,7 @@ export function useProjectViewsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params: undefined | ProjectViewsAssetsRetrieveParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>, TError, TData>> &
@@ -4725,7 +4785,7 @@ export function useProjectViewsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>, TError, TData>> &
@@ -4745,7 +4805,7 @@ export function useProjectViewsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>, TError, TData>>
@@ -4758,7 +4818,7 @@ export function useProjectViewsAssetsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsRetrieve>>, TError, TData>>
@@ -4796,7 +4856,7 @@ export type projectViewsAssetsCountsRetrieveResponse =
   | projectViewsAssetsCountsRetrieveResponseSuccess
   | projectViewsAssetsCountsRetrieveResponseError
 
-export const getProjectViewsAssetsCountsRetrieveUrl = (uidProjectView: string) => {
+export const getProjectViewsAssetsCountsRetrieveUrl = (uidProjectView: string | undefined | null) => {
   return `/api/v2/project-views/${encodeURIComponent(String(uidProjectView))}/assets/counts/`
 }
 
@@ -4804,7 +4864,7 @@ export const getProjectViewsAssetsCountsRetrieveUrl = (uidProjectView: string) =
  * ## Return counts of deployed, archived, and draft assets in the project view
  */
 export const projectViewsAssetsCountsRetrieve = async (
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<projectViewsAssetsCountsRetrieveResponse> => {
   return fetchWithAuth<projectViewsAssetsCountsRetrieveResponse>(
@@ -4816,7 +4876,7 @@ export const projectViewsAssetsCountsRetrieve = async (
   )
 }
 
-export const getProjectViewsAssetsCountsRetrieveQueryKey = (uidProjectView: string) => {
+export const getProjectViewsAssetsCountsRetrieveQueryKey = (uidProjectView: string | undefined | null) => {
   return ['api', 'v2', 'project-views', uidProjectView, 'assets', 'counts'] as const
 }
 
@@ -4824,7 +4884,7 @@ export const getProjectViewsAssetsCountsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4856,7 +4916,7 @@ export function useProjectViewsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>, TError, TData>> &
       Pick<
@@ -4875,7 +4935,7 @@ export function useProjectViewsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>, TError, TData>> &
       Pick<
@@ -4894,7 +4954,7 @@ export function useProjectViewsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4906,7 +4966,7 @@ export function useProjectViewsAssetsCountsRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsCountsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -4944,7 +5004,7 @@ export type projectViewsAssetsMinimalListRetrieveResponse =
   | projectViewsAssetsMinimalListRetrieveResponseError
 
 export const getProjectViewsAssetsMinimalListRetrieveUrl = (
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsMinimalListRetrieveParams,
 ) => {
   const normalizedParams = new URLSearchParams()
@@ -4972,7 +5032,7 @@ export const getProjectViewsAssetsMinimalListRetrieveUrl = (
  * Responses do not include a `count` field. Use the `next` and `previous` links to paginate through results.
  */
 export const projectViewsAssetsMinimalListRetrieve = async (
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsMinimalListRetrieveParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<projectViewsAssetsMinimalListRetrieveResponse> => {
@@ -4986,7 +5046,7 @@ export const projectViewsAssetsMinimalListRetrieve = async (
 }
 
 export const getProjectViewsAssetsMinimalListRetrieveQueryKey = (
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsMinimalListRetrieveParams,
 ) => {
   return ['api', 'v2', 'project-views', uidProjectView, 'assets', 'minimal-list', ...(params ? [params] : [])] as const
@@ -4996,7 +5056,7 @@ export const getProjectViewsAssetsMinimalListRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsMinimalListRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>, TError, TData>>
@@ -5029,7 +5089,7 @@ export function useProjectViewsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params: undefined | ProjectViewsAssetsMinimalListRetrieveParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>, TError, TData>> &
@@ -5049,7 +5109,7 @@ export function useProjectViewsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsMinimalListRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>, TError, TData>> &
@@ -5069,7 +5129,7 @@ export function useProjectViewsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsMinimalListRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>, TError, TData>>
@@ -5082,7 +5142,7 @@ export function useProjectViewsAssetsMinimalListRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsAssetsMinimalListRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsAssetsMinimalListRetrieve>>, TError, TData>>
@@ -5128,7 +5188,10 @@ export type projectViewsUsersRetrieveResponse =
   | projectViewsUsersRetrieveResponseSuccess
   | projectViewsUsersRetrieveResponseError
 
-export const getProjectViewsUsersRetrieveUrl = (uidProjectView: string, params?: ProjectViewsUsersRetrieveParams) => {
+export const getProjectViewsUsersRetrieveUrl = (
+  uidProjectView: string | undefined | null,
+  params?: ProjectViewsUsersRetrieveParams,
+) => {
   const normalizedParams = new URLSearchParams()
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -5148,7 +5211,7 @@ export const getProjectViewsUsersRetrieveUrl = (uidProjectView: string, params?:
  * ## Retrieve users available in project view
  */
 export const projectViewsUsersRetrieve = async (
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsUsersRetrieveParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<projectViewsUsersRetrieveResponse> => {
@@ -5159,7 +5222,7 @@ export const projectViewsUsersRetrieve = async (
 }
 
 export const getProjectViewsUsersRetrieveQueryKey = (
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsUsersRetrieveParams,
 ) => {
   return ['api', 'v2', 'project-views', uidProjectView, 'users', ...(params ? [params] : [])] as const
@@ -5169,7 +5232,7 @@ export const getProjectViewsUsersRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof projectViewsUsersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsUsersRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsUsersRetrieve>>, TError, TData>>
@@ -5200,7 +5263,7 @@ export function useProjectViewsUsersRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsUsersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params: undefined | ProjectViewsUsersRetrieveParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsUsersRetrieve>>, TError, TData>> &
@@ -5220,7 +5283,7 @@ export function useProjectViewsUsersRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsUsersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsUsersRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsUsersRetrieve>>, TError, TData>> &
@@ -5240,7 +5303,7 @@ export function useProjectViewsUsersRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsUsersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsUsersRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsUsersRetrieve>>, TError, TData>>
@@ -5253,7 +5316,7 @@ export function useProjectViewsUsersRetrieve<
   TData = Awaited<ReturnType<typeof projectViewsUsersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidProjectView: string,
+  uidProjectView: string | undefined | null,
   params?: ProjectViewsUsersRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectViewsUsersRetrieve>>, TError, TData>>
@@ -5554,7 +5617,7 @@ export type usersRetrieveResponseError = usersRetrieveResponse404 & {
 
 export type usersRetrieveResponse = usersRetrieveResponseSuccess | usersRetrieveResponseError
 
-export const getUsersRetrieveUrl = (username: string) => {
+export const getUsersRetrieveUrl = (username: string | undefined | null) => {
   return `/api/v2/users/${encodeURIComponent(String(username))}/`
 }
 
@@ -5564,7 +5627,7 @@ export const getUsersRetrieveUrl = (username: string) => {
  * ⚠️ _Regular users have access to active users only_
  */
 export const usersRetrieve = async (
-  username: string,
+  username: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<usersRetrieveResponse> => {
   return fetchWithAuth<usersRetrieveResponse>(getUsersRetrieveUrl(username), {
@@ -5573,12 +5636,12 @@ export const usersRetrieve = async (
   })
 }
 
-export const getUsersRetrieveQueryKey = (username: string) => {
+export const getUsersRetrieveQueryKey = (username: string | undefined | null) => {
   return ['api', 'v2', 'users', username] as const
 }
 
 export const getUsersRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof usersRetrieve>>, TError = ErrorDetail>(
-  username: string,
+  username: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof usersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -5605,7 +5668,7 @@ export type UsersRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof use
 export type UsersRetrieveQueryError = ErrorDetail
 
 export function useUsersRetrieve<TData = Awaited<ReturnType<typeof usersRetrieve>>, TError = ErrorDetail>(
-  username: string,
+  username: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof usersRetrieve>>, TError, TData>> &
       Pick<
@@ -5621,7 +5684,7 @@ export function useUsersRetrieve<TData = Awaited<ReturnType<typeof usersRetrieve
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useUsersRetrieve<TData = Awaited<ReturnType<typeof usersRetrieve>>, TError = ErrorDetail>(
-  username: string,
+  username: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof usersRetrieve>>, TError, TData>> &
       Pick<
@@ -5637,7 +5700,7 @@ export function useUsersRetrieve<TData = Awaited<ReturnType<typeof usersRetrieve
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useUsersRetrieve<TData = Awaited<ReturnType<typeof usersRetrieve>>, TError = ErrorDetail>(
-  username: string,
+  username: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof usersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -5646,7 +5709,7 @@ export function useUsersRetrieve<TData = Awaited<ReturnType<typeof usersRetrieve
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useUsersRetrieve<TData = Awaited<ReturnType<typeof usersRetrieve>>, TError = ErrorDetail>(
-  username: string,
+  username: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof usersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -6083,7 +6146,10 @@ export type meAssetSettingsRetrieveResponse =
   | meAssetSettingsRetrieveResponseSuccess
   | meAssetSettingsRetrieveResponseError
 
-export const getMeAssetSettingsRetrieveUrl = (uidAsset: string, displayType: string) => {
+export const getMeAssetSettingsRetrieveUrl = (
+  uidAsset: string | undefined | null,
+  displayType: string | undefined | null,
+) => {
   return `/me/asset-settings/${encodeURIComponent(String(uidAsset))}/${encodeURIComponent(String(displayType))}/`
 }
 
@@ -6091,8 +6157,8 @@ export const getMeAssetSettingsRetrieveUrl = (uidAsset: string, displayType: str
  * ## Retrieve frontend settings for current user. Create if none present.
  */
 export const meAssetSettingsRetrieve = async (
-  uidAsset: string,
-  displayType: string,
+  uidAsset: string | undefined | null,
+  displayType: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<meAssetSettingsRetrieveResponse> => {
   return fetchWithAuth<meAssetSettingsRetrieveResponse>(getMeAssetSettingsRetrieveUrl(uidAsset, displayType), {
@@ -6101,7 +6167,10 @@ export const meAssetSettingsRetrieve = async (
   })
 }
 
-export const getMeAssetSettingsRetrieveQueryKey = (uidAsset: string, displayType: string) => {
+export const getMeAssetSettingsRetrieveQueryKey = (
+  uidAsset: string | undefined | null,
+  displayType: string | undefined | null,
+) => {
   return ['me', 'asset-settings', uidAsset, displayType] as const
 }
 
@@ -6109,8 +6178,8 @@ export const getMeAssetSettingsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof meAssetSettingsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidAsset: string,
-  displayType: string,
+  uidAsset: string | undefined | null,
+  displayType: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof meAssetSettingsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -6140,8 +6209,8 @@ export function useMeAssetSettingsRetrieve<
   TData = Awaited<ReturnType<typeof meAssetSettingsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidAsset: string,
-  displayType: string,
+  uidAsset: string | undefined | null,
+  displayType: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof meAssetSettingsRetrieve>>, TError, TData>> &
       Pick<
@@ -6160,8 +6229,8 @@ export function useMeAssetSettingsRetrieve<
   TData = Awaited<ReturnType<typeof meAssetSettingsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidAsset: string,
-  displayType: string,
+  uidAsset: string | undefined | null,
+  displayType: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof meAssetSettingsRetrieve>>, TError, TData>> &
       Pick<
@@ -6180,8 +6249,8 @@ export function useMeAssetSettingsRetrieve<
   TData = Awaited<ReturnType<typeof meAssetSettingsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidAsset: string,
-  displayType: string,
+  uidAsset: string | undefined | null,
+  displayType: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof meAssetSettingsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -6193,8 +6262,8 @@ export function useMeAssetSettingsRetrieve<
   TData = Awaited<ReturnType<typeof meAssetSettingsRetrieve>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  uidAsset: string,
-  displayType: string,
+  uidAsset: string | undefined | null,
+  displayType: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof meAssetSettingsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -6251,7 +6320,10 @@ export type meAssetSettingsUpdateResponseError = (
 
 export type meAssetSettingsUpdateResponse = meAssetSettingsUpdateResponseSuccess | meAssetSettingsUpdateResponseError
 
-export const getMeAssetSettingsUpdateUrl = (uidAsset: string, displayType: string) => {
+export const getMeAssetSettingsUpdateUrl = (
+  uidAsset: string | undefined | null,
+  displayType: string | undefined | null,
+) => {
   return `/me/asset-settings/${encodeURIComponent(String(uidAsset))}/${encodeURIComponent(String(displayType))}/`
 }
 
@@ -6259,8 +6331,8 @@ export const getMeAssetSettingsUpdateUrl = (uidAsset: string, displayType: strin
  * ## Update frontend settings for current user. Create if none present.
  */
 export const meAssetSettingsUpdate = async (
-  uidAsset: string,
-  displayType: string,
+  uidAsset: string | undefined | null,
+  displayType: string | undefined | null,
   userAssetSettingsCreateRequest: UserAssetSettingsCreateRequest,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<meAssetSettingsUpdateResponse> => {
@@ -6854,7 +6926,10 @@ export type meSocialAccountsRetrieveResponse =
   | meSocialAccountsRetrieveResponseSuccess
   | meSocialAccountsRetrieveResponseError
 
-export const getMeSocialAccountsRetrieveUrl = (provider: string, uidSocialAccount: string) => {
+export const getMeSocialAccountsRetrieveUrl = (
+  provider: string | undefined | null,
+  uidSocialAccount: string | undefined | null,
+) => {
   return `/me/social-accounts/${encodeURIComponent(String(provider))}/${encodeURIComponent(String(uidSocialAccount))}/`
 }
 
@@ -6862,8 +6937,8 @@ export const getMeSocialAccountsRetrieveUrl = (provider: string, uidSocialAccoun
  * ## Retrieve a social account provider
  */
 export const meSocialAccountsRetrieve = async (
-  provider: string,
-  uidSocialAccount: string,
+  provider: string | undefined | null,
+  uidSocialAccount: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<meSocialAccountsRetrieveResponse> => {
   return fetchWithAuth<meSocialAccountsRetrieveResponse>(getMeSocialAccountsRetrieveUrl(provider, uidSocialAccount), {
@@ -6872,7 +6947,10 @@ export const meSocialAccountsRetrieve = async (
   })
 }
 
-export const getMeSocialAccountsRetrieveQueryKey = (provider: string, uidSocialAccount: string) => {
+export const getMeSocialAccountsRetrieveQueryKey = (
+  provider: string | undefined | null,
+  uidSocialAccount: string | undefined | null,
+) => {
   return ['me', 'social-accounts', provider, uidSocialAccount] as const
 }
 
@@ -6880,8 +6958,8 @@ export const getMeSocialAccountsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof meSocialAccountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  provider: string,
-  uidSocialAccount: string,
+  provider: string | undefined | null,
+  uidSocialAccount: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof meSocialAccountsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -6911,8 +6989,8 @@ export function useMeSocialAccountsRetrieve<
   TData = Awaited<ReturnType<typeof meSocialAccountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  provider: string,
-  uidSocialAccount: string,
+  provider: string | undefined | null,
+  uidSocialAccount: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof meSocialAccountsRetrieve>>, TError, TData>> &
       Pick<
@@ -6931,8 +7009,8 @@ export function useMeSocialAccountsRetrieve<
   TData = Awaited<ReturnType<typeof meSocialAccountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  provider: string,
-  uidSocialAccount: string,
+  provider: string | undefined | null,
+  uidSocialAccount: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof meSocialAccountsRetrieve>>, TError, TData>> &
       Pick<
@@ -6951,8 +7029,8 @@ export function useMeSocialAccountsRetrieve<
   TData = Awaited<ReturnType<typeof meSocialAccountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  provider: string,
-  uidSocialAccount: string,
+  provider: string | undefined | null,
+  uidSocialAccount: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof meSocialAccountsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -6964,8 +7042,8 @@ export function useMeSocialAccountsRetrieve<
   TData = Awaited<ReturnType<typeof meSocialAccountsRetrieve>>,
   TError = ErrorDetail,
 >(
-  provider: string,
-  uidSocialAccount: string,
+  provider: string | undefined | null,
+  uidSocialAccount: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof meSocialAccountsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -7016,7 +7094,10 @@ export type meSocialAccountsDestroyResponse =
   | meSocialAccountsDestroyResponseSuccess
   | meSocialAccountsDestroyResponseError
 
-export const getMeSocialAccountsDestroyUrl = (provider: string, uidSocialAccount: string) => {
+export const getMeSocialAccountsDestroyUrl = (
+  provider: string | undefined | null,
+  uidSocialAccount: string | undefined | null,
+) => {
   return `/me/social-accounts/${encodeURIComponent(String(provider))}/${encodeURIComponent(String(uidSocialAccount))}/`
 }
 
@@ -7024,8 +7105,8 @@ export const getMeSocialAccountsDestroyUrl = (provider: string, uidSocialAccount
  * ## Delete a social account provider
  */
 export const meSocialAccountsDestroy = async (
-  provider: string,
-  uidSocialAccount: string,
+  provider: string | undefined | null,
+  uidSocialAccount: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<meSocialAccountsDestroyResponse> => {
   return fetchWithAuth<meSocialAccountsDestroyResponse>(getMeSocialAccountsDestroyUrl(provider, uidSocialAccount), {
