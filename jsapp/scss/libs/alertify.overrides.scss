@@ -169,28 +169,6 @@
   }
 }
 
-.alertify-toggle {
-  display: block;
-  padding-bottom: 5px;
-  padding-top: 5px;
-
-  input {
-    margin-right: 5px;
-  }
-
-  &:first-child {
-    padding-top: 15px;
-  }
-
-  &.alertify-toggle-important {
-    margin-top: 20px;
-    padding-top: 20px;
-    padding-bottom: 20px;
-    border-top: 1px solid colors.$kobo-gray-300;
-    font-weight: bold;
-  }
-}
-
 .ajs-dialog.custom-alertify-dialog--dangerous-destroy {
   .ajs-buttons {
     .ajs-button.ajs-ok,

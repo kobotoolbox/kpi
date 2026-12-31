@@ -2,8 +2,8 @@
 @use 'scss/_variables';
 @use 'scss/mixins';
 
-// Note: we can't change this into a CSS Module, because some Data Table and
-// `utils.ts` code relies on `.checkbox__input` being available.
+// Note: we can't change this into a CSS Module, because the Form Builder's
+// `view.params.templates.coffee` and `projectsTableRow.module.scss` rely on these class names.
 
 .checkbox {
   .checkbox__wrapper {
