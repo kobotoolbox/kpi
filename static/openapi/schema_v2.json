@@ -11248,7 +11248,7 @@
         "/api/v2/audit-logs/": {
             "get": {
                 "operationId": "api_v2_audit_logs_list",
-                "description": "## List actions performed by users.\n\n⚠️ _Only available to superusers_\n\nResults from this endpoint can be filtered by a Boolean query specified in the `q` parameter.\n\n**Filterable fields:**\n\n* app_label\n* model_name\n* action\n  Available actions:\n   * create\n   * delete\n   * in-trash\n   * put-back\n   * remove\n   * update\n   * auth\n* log_type\n  Available log types:\n    * access\n    * project-history\n    * data-editing\n    * submission-management\n    * user-management\n    * asset-management\n* date_created\n* user_uid\n* user__username\n* user__email\n* user__is_superuser\n* metadata__asset_uid\n* metadata__auth_type\n\n*Notes: Some logs may have additional filterable fields in the metadata*\n\n**Some examples:**\n\n* All deleted submissions\n    `api/v2/audit-logs/?q=action:delete`\n* All deleted submissions of a specific project `aTJ3vi2KRGYj2NytSzBPp7`\n    `api/v2/audit-logs/?q=action:delete AND metadata__asset_uid:aTJ3vi2KRGYj2NytSzBPp7`\n* All submissions deleted by a specific user `my_username`\n    `api/v2/audit-logs/?q=action:delete AND user__username:my_username`\n* All deleted submissions submitted after a specific date\n    `/api/v2/audit-logs/?q=action:delete AND date_created__gte:2022-11-15`\n* All deleted submissions submitted after a specific date **and time**\n    `/api/v2/audit-logs/?q=action:delete AND date_created__gte:\"2022-11-15 20:34\"`\n* All authentications from superusers\n    `api/v2/audit-logs/?q=action:auth AND user__is_superuser:True`\n\n*Notes: Do not forget to wrap search terms in double-quotes if they contain spaces\n(e.g. date and time \"2022-11-15 20:34\")*\n",
+                "description": "## List actions performed by users.\n\n⚠️ _Only available to superusers_\n\nResults from this endpoint can be filtered by a Boolean query specified in the `q` parameter.\n\n**Filterable fields:**\n\n* app_label\n* model_name\n* action\n  Available actions:\n   * create\n   * delete\n   * in-trash\n   * put-back\n   * remove\n   * update\n   * auth\n* log_type\n  Available log types:\n    * access\n    * project-history\n    * data-editing\n    * submission-management\n    * user-management\n    * asset-management\n    * organization-membership\n* date_created\n* user_uid\n* user__username\n* user__email\n* user__is_superuser\n* metadata__asset_uid\n* metadata__auth_type\n\n*Notes: Some logs may have additional filterable fields in the metadata*\n\n**Some examples:**\n\n* All deleted submissions\n    `api/v2/audit-logs/?q=action:delete`\n* All deleted submissions of a specific project `aTJ3vi2KRGYj2NytSzBPp7`\n    `api/v2/audit-logs/?q=action:delete AND metadata__asset_uid:aTJ3vi2KRGYj2NytSzBPp7`\n* All submissions deleted by a specific user `my_username`\n    `api/v2/audit-logs/?q=action:delete AND user__username:my_username`\n* All deleted submissions submitted after a specific date\n    `/api/v2/audit-logs/?q=action:delete AND date_created__gte:2022-11-15`\n* All deleted submissions submitted after a specific date **and time**\n    `/api/v2/audit-logs/?q=action:delete AND date_created__gte:\"2022-11-15 20:34\"`\n* All authentications from superusers\n    `api/v2/audit-logs/?q=action:auth AND user__is_superuser:True`\n\n*Notes: Do not forget to wrap search terms in double-quotes if they contain spaces\n(e.g. date and time \"2022-11-15 20:34\")*\n",
                 "parameters": [
                     {
                         "name": "limit",
@@ -13195,6 +13195,127 @@
                                             "detail": "Invalid request"
                                         },
                                         "summary": "Bad request"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v2/organizations/{uid_organization}/membership-logs/": {
+            "get": {
+                "operationId": "api_v2_organizations_membership_logs_list",
+                "description": "## List organization membership logs\n\nLists the membership events of an organization, most recent first.\n\n* Only accessible by the organization's owner and admins.\n* Events older than the log history included in the organization's plan are not returned.\n\n### Actions\n\n* `invite-member`: a user was invited. Resending an invite is not an event.\n* `accept-member-invite`: a user accepted an invite and joined the organization.\n* `update-member-role`: the role of a member changed. When a team ownership transfer is accepted, there is one event for each of the two members whose role changed.\n* `remove-member`: a member was removed.\n\n### Fields\n\n* `user`, `username` and `user_uid` identify the user who performed the action. `user` is `null` if their account has been deleted.\n* `metadata.modified_user_username` is the user who was invited, joined, changed role or was removed. It is left out of an `invite-member` event sent to an email address.\n* `metadata.recipient_email` is the invited email address. It is left out if the invite was sent to a username.\n* `metadata.previous_role` and `metadata.new_role` are left out where they do not apply.\n",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "required": false,
+                        "in": "query",
+                        "description": "Number of results to return per page. Use with `start`.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "required": false,
+                        "in": "query",
+                        "description": "Deprecated alias of `start`.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "start",
+                        "required": false,
+                        "in": "query",
+                        "description": "The initial index from which to return the results. Use with `limit`.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "uid_organization",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "UID of the organization",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "User / team / organization / usage"
+                ],
+                "security": [
+                    {
+                        "BasicAuth": []
+                    },
+                    {
+                        "TokenAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PaginatedOrganizationMembershipLogResponseList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "NotAuthenticated": {
+                                        "value": {
+                                            "detail": "Authentication credentials were not provided."
+                                        },
+                                        "summary": "Not authenticated"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "AccessDenied": {
+                                        "value": {
+                                            "detail": "You do not have permission to perform this action."
+                                        },
+                                        "summary": "Access Denied"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorDetail"
+                                },
+                                "examples": {
+                                    "NotFound": {
+                                        "value": {
+                                            "detail": "Not found."
+                                        },
+                                        "summary": "Not Found"
                                     }
                                 }
                             }
@@ -27232,6 +27353,77 @@
                 "type": "string",
                 "description": "* `accept` - accept"
             },
+            "OrganizationMembershipLogMetadata": {
+                "type": "object",
+                "properties": {
+                    "username": {
+                        "type": "string"
+                    },
+                    "modified_user_username": {
+                        "type": "string"
+                    },
+                    "recipient_email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "previous_role": {
+                        "$ref": "#/components/schemas/MemberRoleEnum"
+                    },
+                    "new_role": {
+                        "$ref": "#/components/schemas/MemberRoleEnum"
+                    }
+                },
+                "required": [
+                    "username"
+                ]
+            },
+            "OrganizationMembershipLogResponse": {
+                "type": "object",
+                "properties": {
+                    "user": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uri",
+                        "example": "https://kf.kobotoolbox.org/api/v2/users/bob/"
+                    },
+                    "user_uid": {
+                        "type": "string"
+                    },
+                    "username": {
+                        "type": "string"
+                    },
+                    "action": {
+                        "$ref": "#/components/schemas/OrganizationMembershipLogResponseActionEnum"
+                    },
+                    "metadata": {
+                        "$ref": "#/components/schemas/OrganizationMembershipLogMetadata"
+                    },
+                    "date_created": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "action",
+                    "date_created",
+                    "metadata",
+                    "user",
+                    "user_uid",
+                    "username"
+                ]
+            },
+            "OrganizationMembershipLogResponseActionEnum": {
+                "enum": [
+                    "invite-member",
+                    "accept-member-invite",
+                    "update-member-role",
+                    "remove-member"
+                ],
+                "type": "string",
+                "description": "* `invite-member` - Invite Member\n* `accept-member-invite` - Accept Member Invite\n* `update-member-role` - Update Member Role\n* `remove-member` - Remove Member"
+            },
             "OrganizationOwnershipTransfer": {
                 "type": "object",
                 "properties": {
@@ -28648,6 +28840,55 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/OneTimeAddOn"
+                        }
+                    }
+                }
+            },
+            "PaginatedOrganizationMembershipLogResponseList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "oneOf": [
+                            {
+                                "type": "integer",
+                                "example": 123
+                            },
+                            {
+                                "type": "string",
+                                "enum": [
+                                    "many",
+                                    "unknown"
+                                ]
+                            }
+                        ],
+                        "description": "Exact number of results, or 'many' when it exceeds the server's configured row limit (exposed as `limited_count_max_rows` in `/environment`), or 'unknown' when counting timed out"
+                    },
+                    "next": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "https://kf.kobotoolbox.org/api-endpoint/?start=400&limit=100"
+                    },
+                    "previous": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "https://kf.kobotoolbox.org/api-endpoint/?start=200&limit=100"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OrganizationMembershipLogResponse"
                         }
                     }
                 }

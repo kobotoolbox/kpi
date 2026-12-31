@@ -25,6 +25,7 @@ Results from this endpoint can be filtered by a Boolean query specified in the `
     * submission-management
     * user-management
     * asset-management
+    * organization-membership
 * date_created
 * user_uid
 * user__username

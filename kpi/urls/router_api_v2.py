@@ -10,6 +10,7 @@ from kobo.apps.hook.views.v2.hook_log import HookLogViewSet
 from kobo.apps.kobo_scim.provisioning import SocialAccountProvisioningView
 from kobo.apps.languages.urls import router as language_router
 from kobo.apps.organizations.views import (
+    OrganizationMembershipLogViewSet,
     OrganizationMemberViewSet,
     OrganizationOwnershipTransferViewSet,
     OrganizationViewSet,
@@ -232,6 +233,11 @@ router_api_v2.register(
     r'organizations/(?P<uid_organization>[^/.]+)/ownership-transfers',
     OrganizationOwnershipTransferViewSet,
     basename='organization-ownership-transfers',
+)
+router_api_v2.register(
+    r'organizations/(?P<uid_organization>[^/.]+)/membership-logs',
+    OrganizationMembershipLogViewSet,
+    basename='organization-membership-logs',
 )
 
 router_api_v2.register(r'permissions', PermissionViewSet)

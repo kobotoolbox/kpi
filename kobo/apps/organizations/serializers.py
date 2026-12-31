@@ -13,6 +13,8 @@ from rest_framework import serializers
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.reverse import reverse
 
+from kobo.apps.audit_log.audit_actions import AuditAction
+from kobo.apps.audit_log.models import OrganizationMembershipLog
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.organizations.models import (
     Organization,
@@ -235,7 +237,18 @@ class OrganizationUserSerializer(serializers.ModelSerializer):
                 ).exists():
                     raise InvalidMembershipRequest(PENDING_TRANSFER_ROLE_LOCKED_ERROR)
 
+                previous_role = ORG_ADMIN_ROLE if org_user.is_admin else ORG_MEMBER_ROLE
                 updated_instance = super().update(org_user, validated_data)
+                if role != previous_role:
+                    OrganizationMembershipLog.log(
+                        AuditAction.UPDATE_MEMBER_ROLE,
+                        organization_id=org_user.organization_id,
+                        performed_by=self.context['request'].user,
+                        modified_user_username=org_user.user.username,
+                        previous_role=previous_role,
+                        new_role=role,
+                    )
+
                 updated_instance.has_mfa_enabled = getattr(
                     instance, 'has_mfa_enabled', False
                 )
@@ -412,23 +425,39 @@ class OrgMembershipInviteSerializer(serializers.ModelSerializer):
 
         # Create invites for existing users
         for user in valid_users:
-            invite = OrganizationInvitation.objects.create(
-                invited_by=invited_by,
-                invitee=user,
-                invitee_role=role,
-                organization=invited_by.organization,
-            )
+            with transaction.atomic():
+                invite = OrganizationInvitation.objects.create(
+                    invited_by=invited_by,
+                    invitee=user,
+                    invitee_role=role,
+                    organization=invited_by.organization,
+                )
+                OrganizationMembershipLog.log(
+                    AuditAction.INVITE_MEMBER,
+                    organization_id=invite.organization_id,
+                    performed_by=invited_by,
+                    modified_user_username=user.username,
+                    new_role=role,
+                )
             invites.append(invite)
             invite.send_invite_email()
 
         # Create invites for external emails
         for email in valid_emails:
-            invite = OrganizationInvitation.objects.create(
-                invited_by=invited_by,
-                invitee_identifier=email,
-                invitee_role=role,
-                organization=invited_by.organization,
-            )
+            with transaction.atomic():
+                invite = OrganizationInvitation.objects.create(
+                    invited_by=invited_by,
+                    invitee_identifier=email,
+                    invitee_role=role,
+                    organization=invited_by.organization,
+                )
+                OrganizationMembershipLog.log(
+                    AuditAction.INVITE_MEMBER,
+                    organization_id=invite.organization_id,
+                    performed_by=invited_by,
+                    recipient_email=email,
+                    new_role=role,
+                )
             invites.append(invite)
             invite.send_invite_email()
 
@@ -734,6 +763,14 @@ class OrgMembershipInviteSerializer(serializers.ModelSerializer):
         org_user.organization = instance.invited_by.organization
         org_user.is_admin = instance.invitee_role == ORG_ADMIN_ROLE
         org_user.save()
+        OrganizationMembershipLog.log(
+            AuditAction.ACCEPT_MEMBER_INVITE,
+            organization_id=org_user.organization_id,
+            performed_by=self.context['request'].user,
+            modified_user_username=instance.invitee.username,
+            recipient_email=instance.invitee_identifier or None,
+            new_role=instance.invitee_role,
+        )
 
 
 class OrganizationOwnershipTransferSerializer(serializers.ModelSerializer):

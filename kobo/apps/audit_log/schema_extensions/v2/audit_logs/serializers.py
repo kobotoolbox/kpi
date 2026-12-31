@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from kobo.apps.audit_log.audit_actions import AuditAction
+from kpi.schema_extensions.v2.members.schema import ROLE_CHOICES_ENUM
 from kpi.utils.schema_extensions.serializers import inline_serializer_class
 from .fields import AuditLogMetadataField, ProjectHistoryMetadataField, UserField
 
@@ -35,6 +37,44 @@ ProjectHistoryLogResponse = inline_serializer_class(
         'username': serializers.CharField(),
         'action': serializers.CharField(),
         'metadata': ProjectHistoryMetadataField(),
+        'date_created': serializers.DateTimeField(),
+    },
+)
+
+
+MEMBERSHIP_LOG_ACTION_CHOICES = [
+    (action.value, action.label)
+    for action in (
+        AuditAction.INVITE_MEMBER,
+        AuditAction.ACCEPT_MEMBER_INVITE,
+        AuditAction.UPDATE_MEMBER_ROLE,
+        AuditAction.REMOVE_MEMBER,
+    )
+]
+
+
+OrganizationMembershipLogMetadata = inline_serializer_class(
+    name='OrganizationMembershipLogMetadata',
+    fields={
+        'username': serializers.CharField(),
+        'modified_user_username': serializers.CharField(required=False),
+        'recipient_email': serializers.EmailField(required=False),
+        'previous_role': serializers.ChoiceField(
+            choices=ROLE_CHOICES_ENUM, required=False
+        ),
+        'new_role': serializers.ChoiceField(choices=ROLE_CHOICES_ENUM, required=False),
+    },
+)
+
+
+OrganizationMembershipLogResponse = inline_serializer_class(
+    name='OrganizationMembershipLogResponse',
+    fields={
+        'user': UserField(allow_null=True),
+        'user_uid': serializers.CharField(),
+        'username': serializers.CharField(),
+        'action': serializers.ChoiceField(choices=MEMBERSHIP_LOG_ACTION_CHOICES),
+        'metadata': OrganizationMembershipLogMetadata(),
         'date_created': serializers.DateTimeField(),
     },
 )

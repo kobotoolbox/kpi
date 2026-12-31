@@ -25,6 +25,13 @@ from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from kobo.apps.audit_log.audit_actions import AuditAction
+from kobo.apps.audit_log.models import OrganizationMembershipLog
+from kobo.apps.audit_log.schema_extensions.v2.audit_logs.serializers import (
+    OrganizationMembershipLogResponse,
+)
+from kobo.apps.audit_log.serializers import OrganizationMembershipLogSerializer
+from kobo.apps.audit_log.utils import get_lookback_date
 from kobo.apps.project_ownership.models import (
     InviteStatusChoices,
     OrgOwnershipTransferInvite,
@@ -39,7 +46,11 @@ from kpi.exceptions import (
 )
 from kpi.filters import AssetOrderingFilter, SearchFilter
 from kpi.models.asset import Asset
-from kpi.paginators import AssetPagination, NoCountPagination
+from kpi.paginators import (
+    AssetPagination,
+    LimitedCountPagination,
+    NoCountPagination,
+)
 from kpi.schema_extensions.v2.invites.schema import (
     INVITE_ROLE_SCHEMA,
     INVITE_STATUS_SCHEMA,
@@ -84,6 +95,9 @@ from .constants import (
     INVITE_ALREADY_ACCEPTED_ERROR,
     INVITE_CANNOT_BE_RESENT_ERROR,
     INVITE_RESENT_TOO_QUICKLY_ERROR,
+    ORG_ADMIN_ROLE,
+    ORG_MEMBER_ROLE,
+    ORG_OWNER_ROLE,
     OWNER_REMOVAL_ERROR,
     OWNERSHIP_TRANSFER_IN_PROGRESS_MEMBER_REMOVAL_ERROR,
     TRANSFER_EXPIRED_ERROR,
@@ -887,6 +901,13 @@ class OrganizationMemberViewSet(viewsets.ModelViewSet):
 
             revoke_org_asset_perms(member.organization, [member.user_id])
             super().perform_destroy(member)
+            OrganizationMembershipLog.log(
+                AuditAction.REMOVE_MEMBER,
+                organization_id=member.organization_id,
+                performed_by=self.request.user,
+                modified_user_username=member.user.username,
+                previous_role=ORG_ADMIN_ROLE if member.is_admin else ORG_MEMBER_ROLE,
+            )
 
         for transfer in pending_transfers:
             transfer.send_cancellation_email()
@@ -1353,6 +1374,25 @@ class OrganizationOwnershipTransferViewSet(
                     outgoing_org_user.is_admin = True
                     outgoing_org_user.save(update_fields=['is_admin'])
 
+                # Accepting a transfer changes two roles, so log both. The recipient
+                # performed both changes, since they accepted the transfer
+                OrganizationMembershipLog.log(
+                    AuditAction.UPDATE_MEMBER_ROLE,
+                    organization_id=org_id,
+                    performed_by=request.user,
+                    modified_user_username=outgoing_org_user.user.username,
+                    previous_role=ORG_OWNER_ROLE,
+                    new_role=ORG_ADMIN_ROLE,
+                )
+                OrganizationMembershipLog.log(
+                    AuditAction.UPDATE_MEMBER_ROLE,
+                    organization_id=org_id,
+                    performed_by=request.user,
+                    modified_user_username=new_org_user.user.username,
+                    previous_role=ORG_ADMIN_ROLE,
+                    new_role=ORG_OWNER_ROLE,
+                )
+
                 locked_transfer.status = InviteStatusChoices.ACCEPTED
                 locked_transfer.save(update_fields=['status', 'date_modified'])
                 transaction.on_commit(
@@ -1461,4 +1501,59 @@ class OrganizationOwnershipTransferViewSet(
         locked_transfer.send_invite_email()
         return Response(
             self.get_serializer(locked_transfer).data, status=status.HTTP_200_OK
+        )
+
+
+@extend_schema(
+    tags=['User / team / organization / usage'],
+    parameters=[
+        OpenApiParameter(
+            name='uid_organization',
+            type=str,
+            location=OpenApiParameter.PATH,
+            required=True,
+            description='UID of the organization',
+        )
+    ],
+)
+@extend_schema_view(
+    list=extend_schema(
+        description=read_md('organizations', 'membership_logs/list.md'),
+        responses=open_api_200_ok_response(
+            OrganizationMembershipLogResponse,
+            validate_payload=False,
+        ),
+    ),
+)
+class OrganizationMembershipLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """
+    Viewset for listing the membership events of an organization
+
+    Available actions:
+    - list → GET /api/v2/organizations/{uid_organization}/membership-logs/
+
+    Documentation:
+    - docs/api/v2/membership_logs/list.md
+    """
+
+    queryset = OrganizationMembershipLog.objects.none()
+    serializer_class = OrganizationMembershipLogSerializer
+    # Unlike the members list, regular members do not have access
+    permission_classes = [OrgMembershipCreateOrDeleteInvitePermission]
+    pagination_class = LimitedCountPagination
+    parent_lookup_field = 'uid_organization'
+
+    def get_queryset(self):
+        # `object_id` is the organization's id, but it has no database index.
+        # `app_label` and `model_name` do not change the results: they have an index,
+        # which avoids scanning the whole audit log table
+        return (
+            OrganizationMembershipLog.objects.filter(
+                app_label=Organization._meta.app_label,
+                model_name=Organization._meta.model_name,
+                object_id=self.kwargs[self.parent_lookup_field],
+                date_created__gte=get_lookback_date(self.request.user),
+            )
+            .select_related('user')
+            .order_by('-date_created', '-id')
         )

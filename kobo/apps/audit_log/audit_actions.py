@@ -2,6 +2,7 @@ from django.db import models
 
 
 class AuditAction(models.TextChoices):
+    ACCEPT_MEMBER_INVITE = 'accept-member-invite'
     ADD_MEDIA = 'add-media'
     ADD_SUBMISSION = 'add-submission'
     ADMIN_CREATE = 'admin-create'
@@ -27,6 +28,7 @@ class AuditAction(models.TextChoices):
     ENABLE_SHARING = 'enable-sharing'
     EXPORT = 'export'
     IN_TRASH = 'in-trash'
+    INVITE_MEMBER = 'invite-member'
     MODIFY_IMPORTED_FIELDS = 'modify-imported-fields'
     MODIFY_SERVICE = 'modify-service'
     MODIFY_SHARING = 'modify-sharing'
@@ -40,6 +42,7 @@ class AuditAction(models.TextChoices):
     REDEPLOY = 'redeploy'
     REGISTER_SERVICE = 'register-service'
     REMOVE = 'remove'
+    REMOVE_MEMBER = 'remove-member'
     REPLACE_FORM = 'replace-form'
     REPROVISIONING = 'reprovisioning'
     SHARE_FORM_PUBLICLY = 'share-form-publicly'
@@ -52,6 +55,7 @@ class AuditAction(models.TextChoices):
     UPDATE = 'update'
     UPDATE_CONSTANCE = 'update-constance'
     UPDATE_CONTENT = 'update-content'
+    UPDATE_MEMBER_ROLE = 'update-member-role'
     UPDATE_NAME = 'update-name'
     UPDATE_SETTINGS = 'update-settings'
     UPDATE_QA = 'update-qa'

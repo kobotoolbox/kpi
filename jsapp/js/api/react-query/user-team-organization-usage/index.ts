@@ -75,6 +75,8 @@ import type { OrganizationsListParams } from '../../models/organizationsListPara
 
 import type { OrganizationsMembersListParams } from '../../models/organizationsMembersListParams'
 
+import type { OrganizationsMembershipLogsListParams } from '../../models/organizationsMembershipLogsListParams'
+
 import type { OrganizationsOwnershipTransfersListParams } from '../../models/organizationsOwnershipTransfersListParams'
 
 import type { PaginatedAssetList } from '../../models/paginatedAssetList'
@@ -90,6 +92,8 @@ import type { PaginatedEmailAddressList } from '../../models/paginatedEmailAddre
 import type { PaginatedInviteResponseList } from '../../models/paginatedInviteResponseList'
 
 import type { PaginatedMemberListResponseList } from '../../models/paginatedMemberListResponseList'
+
+import type { PaginatedOrganizationMembershipLogResponseList } from '../../models/paginatedOrganizationMembershipLogResponseList'
 
 import type { PaginatedOrganizationOwnershipTransferList } from '../../models/paginatedOrganizationOwnershipTransferList'
 
@@ -2862,6 +2866,154 @@ export const useOrganizationsMembersDestroy = <TError = ErrorDetail, TContext = 
 > => {
   return useMutation(getOrganizationsMembersDestroyMutationOptions(options), queryClient)
 }
+export type organizationsMembershipLogsListResponse200 = {
+  data: PaginatedOrganizationMembershipLogResponseList
+  status: 200
+}
+
+export type organizationsMembershipLogsListResponse401 = {
+  data: ErrorDetail
+  status: 401
+}
+
+export type organizationsMembershipLogsListResponse403 = {
+  data: ErrorDetail
+  status: 403
+}
+
+export type organizationsMembershipLogsListResponse404 = {
+  data: ErrorDetail
+  status: 404
+}
+
+export type organizationsMembershipLogsListResponseSuccess = organizationsMembershipLogsListResponse200 & {
+  headers: Headers
+}
+export type organizationsMembershipLogsListResponseError = (
+  | organizationsMembershipLogsListResponse401
+  | organizationsMembershipLogsListResponse403
+  | organizationsMembershipLogsListResponse404
+) & {
+  headers: Headers
+}
+
+export type organizationsMembershipLogsListResponse =
+  | organizationsMembershipLogsListResponseSuccess
+  | organizationsMembershipLogsListResponseError
+
+export const getOrganizationsMembershipLogsListUrl = (
+  uidOrganization: string,
+  params?: OrganizationsMembershipLogsListParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/membership-logs/?${stringifiedParams}`
+    : `/api/v2/organizations/${encodeURIComponent(String(uidOrganization))}/membership-logs/`
+}
+
+/**
+ * ## List organization membership logs
+ *
+ * Lists the membership events of an organization, most recent first.
+ *
+ * * Only accessible by the organization's owner and admins.
+ * * Events older than the log history included in the organization's plan are not returned.
+ *
+ * ### Actions
+ *
+ * * `invite-member`: a user was invited. Resending an invite is not an event.
+ * * `accept-member-invite`: a user accepted an invite and joined the organization.
+ * * `update-member-role`: the role of a member changed. When a team ownership transfer is accepted, there is one event for each of the two members whose role changed.
+ * * `remove-member`: a member was removed.
+ *
+ * ### Fields
+ *
+ * * `user`, `username` and `user_uid` identify the user who performed the action. `user` is `null` if their account has been deleted.
+ * * `metadata.modified_user_username` is the user who was invited, joined, changed role or was removed. It is left out of an `invite-member` event sent to an email address.
+ * * `metadata.recipient_email` is the invited email address. It is left out if the invite was sent to a username.
+ * * `metadata.previous_role` and `metadata.new_role` are left out where they do not apply.
+ */
+export const organizationsMembershipLogsList = async (
+  uidOrganization: string,
+  params?: OrganizationsMembershipLogsListParams,
+  options?: Parameters<typeof fetchWithAuth>[1],
+): Promise<organizationsMembershipLogsListResponse> => {
+  return fetchWithAuth<organizationsMembershipLogsListResponse>(
+    getOrganizationsMembershipLogsListUrl(uidOrganization, params),
+    {
+      ...options,
+      method: 'GET',
+    },
+  )
+}
+
+export const getOrganizationsMembershipLogsListQueryKey = (
+  uidOrganization: string,
+  params?: OrganizationsMembershipLogsListParams,
+) => {
+  return ['api', 'v2', 'organizations', uidOrganization, 'membership-logs', ...(params ? [params] : [])] as const
+}
+
+export const getOrganizationsMembershipLogsListQueryOptions = <
+  TData = Awaited<ReturnType<typeof organizationsMembershipLogsList>>,
+  TError = ErrorDetail,
+>(
+  uidOrganization: string,
+  params?: OrganizationsMembershipLogsListParams,
+  options?: {
+    query?: UseQueryOptions<Awaited<ReturnType<typeof organizationsMembershipLogsList>>, TError, TData>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getOrganizationsMembershipLogsListQueryKey(uidOrganization, params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof organizationsMembershipLogsList>>> = ({ signal }) =>
+    organizationsMembershipLogsList(uidOrganization, params, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: uidOrganization !== null && uidOrganization !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof organizationsMembershipLogsList>>, TError, TData> & {
+    queryKey: QueryKey
+  }
+}
+
+export type OrganizationsMembershipLogsListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof organizationsMembershipLogsList>>
+>
+export type OrganizationsMembershipLogsListQueryError = ErrorDetail
+
+export function useOrganizationsMembershipLogsList<
+  TData = Awaited<ReturnType<typeof organizationsMembershipLogsList>>,
+  TError = ErrorDetail,
+>(
+  uidOrganization: string,
+  params?: OrganizationsMembershipLogsListParams,
+  options?: {
+    query?: UseQueryOptions<Awaited<ReturnType<typeof organizationsMembershipLogsList>>, TError, TData>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getOrganizationsMembershipLogsListQueryOptions(uidOrganization, params, options)
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
 export type organizationsOwnershipTransfersListResponse200 = {
   data: PaginatedOrganizationOwnershipTransferList
   status: 200
