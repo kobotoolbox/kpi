@@ -1,8 +1,8 @@
 import './tableBulkCheckbox.scss'
 import React from 'react'
 import { type LimitedCount, formatCount } from '#/api/limitedCount'
+import CheckboxNew from '#/components/common/CheckboxNew'
 import Menu from '#/components/common/Menu'
-import Checkbox from '#/components/common/checkbox'
 import Icon from '#/components/common/icon'
 
 interface TableBulkCheckboxProps {
@@ -37,7 +37,7 @@ export default function TableBulkCheckbox(props: TableBulkCheckboxProps) {
 
   return (
     <div className='table-bulk-checkbox'>
-      <Checkbox checked={props.selectedRowsCount === props.visibleRowsCount} onChange={onToggleCurrentPage} />
+      <CheckboxNew checked={props.selectedRowsCount === props.visibleRowsCount} onChange={onToggleCurrentPage} />
 
       <Menu>
         <Menu.Target>
