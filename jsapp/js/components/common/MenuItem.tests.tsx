@@ -1,5 +1,5 @@
 import { MantineProvider } from '@mantine/core'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import * as chai from 'chai'
 import { themeKobo } from '#/theme'
 import Menu from './Menu'
@@ -29,6 +29,9 @@ function renderMenu(disabledReason: string | undefined, onClick = jest.fn(), onC
           <Menu.Item component='a' href='#somewhere' disabledReason={disabledReason}>
             Link
           </Menu.Item>
+          <Menu.Item disabled disabledReason={disabledReason}>
+            Disabled
+          </Menu.Item>
         </Menu.Dropdown>
       </Menu>
     </MantineProvider>,
@@ -47,6 +50,15 @@ describe('MenuItem', () => {
 
     chai.expect(document.activeElement).to.equal(getItem('Make owner'))
     chai.expect((await screen.findByRole('tooltip')).textContent).to.equal(REASON)
+  })
+
+  it('should be reachable with the arrow keys when `disabled` is passed along with a reason', () => {
+    renderMenu(REASON)
+
+    act(() => getItem('Link').focus())
+    fireEvent.keyDown(getItem('Link'), { key: 'ArrowDown' })
+
+    chai.expect(document.activeElement).to.equal(getItem('Disabled'))
   })
 
   it('should be described by its reason before the tooltip opens', () => {

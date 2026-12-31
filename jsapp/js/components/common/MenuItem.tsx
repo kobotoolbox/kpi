@@ -21,15 +21,14 @@ const MenuItem = forwardRef<HTMLButtonElement, MenuItemProps>(({ disabledReason,
     <>
       <Tooltip
         label={disabledReason}
-        events={{ hover: true, focus: true, touch: false }}
+        events={{ hover: true, focus: true, touch: true }}
         zIndex={KOBO_Z_INDEX.dropdownTooltip}
       >
         <MenuMantine.Item
           {...props}
           ref={ref}
-          // Mantine's arrow-key navigation skips items with either of these
+          // In case it's passed along with a reason: arrow keys skip `disabled` items, so the reason would be unreachable
           disabled={undefined}
-          data-disabled={undefined}
           aria-disabled
           aria-describedby={reasonId}
           closeMenuOnClick={false}
