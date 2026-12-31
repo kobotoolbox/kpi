@@ -1,3 +1,4 @@
+// Storybook's own story tests (its Vitest addon) need a Vite builder and we use webpack, so this spec runs them.
 import { type Page, test } from '@playwright/test'
 import { STORYBOOK_URL, type StoryEntry, readStoriesByFile } from './storyIndex'
 
@@ -23,6 +24,9 @@ for (const stories of readStoriesByFile().values()) {
 
     test.beforeAll(async ({ browser }) => {
       page = await browser.newPage()
+      // Storybook reads this as a test run and pauses animations after each play, as it did for the old test runner,
+      // instead of waiting for them to end.
+      await page.addInitScript(() => Object.assign(globalThis, { __vitest_browser__: true }))
       page.on('console', (message) => logBrowser(message.type(), message.text().replaceAll('%c', '')))
       page.on('pageerror', (error) => logBrowser('pageerror', error.stack ?? error.message))
       await page.goto(new URL('iframe.html', STORYBOOK_URL).href)
