@@ -8,12 +8,12 @@ import autoBind from 'react-autobind'
 import bem, { makeBem } from '#/bem'
 import Select from '#/components/common/Select'
 import TextInput from '#/components/common/TextInput'
-import Checkbox from '#/components/common/checkbox'
 import Icon from '#/components/common/icon'
 import { META_QUESTION_TYPES, QuestionTypeName, SURVEY_DETAIL_ATTRIBUTES } from '#/constants'
 import { recordKeys } from '#/utils'
 import type { Survey } from '../../xlform/src/model.survey'
 import type { SurveyDetail } from '../../xlform/src/model.surveyDetail'
+import CheckboxNew from './common/CheckboxNew'
 
 bem.FormBuilderMeta = makeBem(null, 'form-builder-meta')
 bem.FormBuilderMeta__columns = makeBem(bem.FormBuilderMeta, 'columns')
@@ -169,12 +169,13 @@ export default class MetadataEditor extends React.Component<MetadataEditorProps,
     }
 
     return (
-      <Checkbox
+      <CheckboxNew
         key={`meta-${metaProp.name}`}
         label={metaProp.label}
         checked={metaProp.value}
         disabled={this.props.isDisabled}
-        onChange={this.onCheckboxChange.bind(this, metaProp.name)}
+        onChange={(evt) => this.onCheckboxChange(metaProp.name, evt.currentTarget.checked)}
+        mb='xs'
       />
     )
   }
