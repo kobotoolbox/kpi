@@ -178,14 +178,14 @@ $projects-table-row-height: 36px;
 
     // Hovering any cell  ->  Outline the checkbox
     &[data-field='checkbox'] {
-      :global .checkbox__input {
+      :global .mantine-Checkbox-input {
         outline: 2px solid colors.$kobo-mid-blue;
         outline-offset: 0 - 1px;
       }
 
       &:hover {
         // Do an even bigger outline if you're actually near the checkbox
-        :global .checkbox__input {
+        :global .mantine-Checkbox-input {
           outline-width: 3px;
           outline-offset: 0 - 1px;
 
@@ -201,8 +201,8 @@ $projects-table-row-height: 36px;
       }
     }
     // Specificity: Keep the keyboard focus styles, despite the pointer
-    &[data-field='checkbox'] :global .checkbox__input:focus-visible,
-    &[data-field='checkbox']:hover :global .checkbox__input:focus-visible {
+    &[data-field='checkbox'] :global .mantine-Checkbox-input:focus-visible,
+    &[data-field='checkbox']:hover :global .mantine-Checkbox-input:focus-visible {
       @include mixins.default-ui-focus;
     }
 
@@ -214,7 +214,7 @@ $projects-table-row-height: 36px;
     //  ->  De-emphasize the checkbox
     &[data-field='checkbox']:has(~ [data-field='name']:hover) {
       //  (Uses :has(), so not supported in Firefox yet)
-      :global .checkbox__input {
+      :global .mantine-Checkbox-input {
         outline: none;
       }
     }

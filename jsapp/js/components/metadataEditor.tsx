@@ -175,7 +175,6 @@ export default class MetadataEditor extends React.Component<MetadataEditorProps,
         checked={metaProp.value}
         disabled={this.props.isDisabled}
         onChange={(evt) => this.onCheckboxChange(metaProp.name, evt.currentTarget.checked)}
-        mb='xs'
       />
     )
   }

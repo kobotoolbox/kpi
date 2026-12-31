@@ -6,10 +6,6 @@ $submission-data-table-space: 12px;
 
 .submission-data-table {
   text-align: initial;
-
-  .checkbox + .submission-data-table__row {
-    margin-top: $submission-data-table-space;
-  }
 }
 
 .submission-data-table__row {
