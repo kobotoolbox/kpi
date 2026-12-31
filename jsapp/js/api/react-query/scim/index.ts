@@ -11,9 +11,14 @@
  */
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
+  QueryClient,
   QueryFunction,
   QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
@@ -174,7 +179,7 @@ export const getScimV2GroupsListQueryOptions = <
   idpSlug: string,
   params?: ScimV2GroupsListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -189,7 +194,7 @@ export const getScimV2GroupsListQueryOptions = <
     Awaited<ReturnType<typeof scimV2GroupsList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type ScimV2GroupsListQueryResult = NonNullable<Awaited<ReturnType<typeof scimV2GroupsList>>>
@@ -197,15 +202,62 @@ export type ScimV2GroupsListQueryError = ScimError
 
 export function useScimV2GroupsList<TData = Awaited<ReturnType<typeof scimV2GroupsList>>, TError = ScimError>(
   idpSlug: string,
-  params?: ScimV2GroupsListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsList>>, TError, TData>
+  params: undefined | ScimV2GroupsListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof scimV2GroupsList>>,
+          TError,
+          Awaited<ReturnType<typeof scimV2GroupsList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useScimV2GroupsList<TData = Awaited<ReturnType<typeof scimV2GroupsList>>, TError = ScimError>(
+  idpSlug: string,
+  params?: ScimV2GroupsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof scimV2GroupsList>>,
+          TError,
+          Awaited<ReturnType<typeof scimV2GroupsList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useScimV2GroupsList<TData = Awaited<ReturnType<typeof scimV2GroupsList>>, TError = ScimError>(
+  idpSlug: string,
+  params?: ScimV2GroupsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useScimV2GroupsList<TData = Awaited<ReturnType<typeof scimV2GroupsList>>, TError = ScimError>(
+  idpSlug: string,
+  params?: ScimV2GroupsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getScimV2GroupsListQueryOptions(idpSlug, params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -331,21 +383,24 @@ export type ScimV2GroupsCreateMutationBody = NonReadonly<ScimGroup>
 export type ScimV2GroupsCreateMutationError = ScimError
 export type ScimV2GroupsCreateMutationVariables = { idpSlug: string; data: NonReadonly<ScimGroup> }
 
-export const useScimV2GroupsCreate = <TError = ScimError, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof scimV2GroupsCreate>>,
-    TError,
-    ScimV2GroupsCreateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useScimV2GroupsCreate = <TError = ScimError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof scimV2GroupsCreate>>,
+      TError,
+      ScimV2GroupsCreateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof scimV2GroupsCreate>>,
   TError,
   ScimV2GroupsCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getScimV2GroupsCreateMutationOptions(options))
+  return useMutation(getScimV2GroupsCreateMutationOptions(options), queryClient)
 }
 export type scimV2GroupsRetrieveResponse200ApplicationScimJson = {
   data: ScimGroup
@@ -423,7 +478,7 @@ export const getScimV2GroupsRetrieveQueryOptions = <
   idpSlug: string,
   id: string,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -439,7 +494,9 @@ export const getScimV2GroupsRetrieveQueryOptions = <
     queryFn,
     enabled: idpSlug !== null && idpSlug !== undefined && id !== null && id !== undefined,
     ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError, TData> & { queryKey: QueryKey }
+  } as UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 }
 
 export type ScimV2GroupsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>>
@@ -448,14 +505,61 @@ export type ScimV2GroupsRetrieveQueryError = ScimError
 export function useScimV2GroupsRetrieve<TData = Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError = ScimError>(
   idpSlug: string,
   id: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError, TData>
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof scimV2GroupsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof scimV2GroupsRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useScimV2GroupsRetrieve<TData = Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError = ScimError>(
+  idpSlug: string,
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof scimV2GroupsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof scimV2GroupsRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useScimV2GroupsRetrieve<TData = Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError = ScimError>(
+  idpSlug: string,
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useScimV2GroupsRetrieve<TData = Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError = ScimError>(
+  idpSlug: string,
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2GroupsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getScimV2GroupsRetrieveQueryOptions(idpSlug, id, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -582,21 +686,24 @@ export type ScimV2GroupsUpdateMutationBody = NonReadonly<ScimGroup>
 export type ScimV2GroupsUpdateMutationError = ScimError
 export type ScimV2GroupsUpdateMutationVariables = { idpSlug: string; id: string; data: NonReadonly<ScimGroup> }
 
-export const useScimV2GroupsUpdate = <TError = ScimError, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof scimV2GroupsUpdate>>,
-    TError,
-    ScimV2GroupsUpdateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useScimV2GroupsUpdate = <TError = ScimError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof scimV2GroupsUpdate>>,
+      TError,
+      ScimV2GroupsUpdateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof scimV2GroupsUpdate>>,
   TError,
   ScimV2GroupsUpdateMutationVariables,
   TContext
 > => {
-  return useMutation(getScimV2GroupsUpdateMutationOptions(options))
+  return useMutation(getScimV2GroupsUpdateMutationOptions(options), queryClient)
 }
 export type scimV2GroupsPartialUpdateResponse200ApplicationScimJson = {
   data: ScimGroup
@@ -726,21 +833,24 @@ export type ScimV2GroupsPartialUpdateMutationVariables = {
   data?: NonReadonly<PatchedScimGroup>
 }
 
-export const useScimV2GroupsPartialUpdate = <TError = ScimError, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof scimV2GroupsPartialUpdate>>,
-    TError,
-    ScimV2GroupsPartialUpdateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useScimV2GroupsPartialUpdate = <TError = ScimError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof scimV2GroupsPartialUpdate>>,
+      TError,
+      ScimV2GroupsPartialUpdateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof scimV2GroupsPartialUpdate>>,
   TError,
   ScimV2GroupsPartialUpdateMutationVariables,
   TContext
 > => {
-  return useMutation(getScimV2GroupsPartialUpdateMutationOptions(options))
+  return useMutation(getScimV2GroupsPartialUpdateMutationOptions(options), queryClient)
 }
 export type scimV2GroupsDestroyResponse204 = {
   data: void
@@ -839,21 +949,24 @@ export type ScimV2GroupsDestroyMutationResult = NonNullable<Awaited<ReturnType<t
 export type ScimV2GroupsDestroyMutationError = ScimError
 export type ScimV2GroupsDestroyMutationVariables = { idpSlug: string; id: string }
 
-export const useScimV2GroupsDestroy = <TError = ScimError, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof scimV2GroupsDestroy>>,
-    TError,
-    ScimV2GroupsDestroyMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useScimV2GroupsDestroy = <TError = ScimError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof scimV2GroupsDestroy>>,
+      TError,
+      ScimV2GroupsDestroyMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof scimV2GroupsDestroy>>,
   TError,
   ScimV2GroupsDestroyMutationVariables,
   TContext
 > => {
-  return useMutation(getScimV2GroupsDestroyMutationOptions(options))
+  return useMutation(getScimV2GroupsDestroyMutationOptions(options), queryClient)
 }
 export type scimV2ResourceTypesRetrieveResponse200 = {
   data: ScimV2ResourceTypesRetrieve200
@@ -911,7 +1024,7 @@ export const getScimV2ResourceTypesRetrieveQueryOptions = <
 >(
   idpSlug: string,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -926,7 +1039,7 @@ export const getScimV2ResourceTypesRetrieveQueryOptions = <
     Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type ScimV2ResourceTypesRetrieveQueryResult = NonNullable<
@@ -939,14 +1052,67 @@ export function useScimV2ResourceTypesRetrieve<
   TError = ScimError,
 >(
   idpSlug: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>, TError, TData>
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useScimV2ResourceTypesRetrieve<
+  TData = Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>,
+  TError = ScimError,
+>(
+  idpSlug: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useScimV2ResourceTypesRetrieve<
+  TData = Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>,
+  TError = ScimError,
+>(
+  idpSlug: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useScimV2ResourceTypesRetrieve<
+  TData = Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>,
+  TError = ScimError,
+>(
+  idpSlug: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ResourceTypesRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getScimV2ResourceTypesRetrieveQueryOptions(idpSlug, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1005,7 +1171,7 @@ export const getScimV2SchemasRetrieveQueryOptions = <
 >(
   idpSlug: string,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -1020,7 +1186,7 @@ export const getScimV2SchemasRetrieveQueryOptions = <
     Awaited<ReturnType<typeof scimV2SchemasRetrieve>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type ScimV2SchemasRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof scimV2SchemasRetrieve>>>
@@ -1028,14 +1194,58 @@ export type ScimV2SchemasRetrieveQueryError = ScimError
 
 export function useScimV2SchemasRetrieve<TData = Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError = ScimError>(
   idpSlug: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError, TData>
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof scimV2SchemasRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof scimV2SchemasRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useScimV2SchemasRetrieve<TData = Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError = ScimError>(
+  idpSlug: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof scimV2SchemasRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof scimV2SchemasRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useScimV2SchemasRetrieve<TData = Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError = ScimError>(
+  idpSlug: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useScimV2SchemasRetrieve<TData = Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError = ScimError>(
+  idpSlug: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2SchemasRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getScimV2SchemasRetrieveQueryOptions(idpSlug, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1099,7 +1309,7 @@ export const getScimV2ServiceProviderConfigRetrieveQueryOptions = <
 >(
   idpSlug: string,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -1114,7 +1324,7 @@ export const getScimV2ServiceProviderConfigRetrieveQueryOptions = <
     Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type ScimV2ServiceProviderConfigRetrieveQueryResult = NonNullable<
@@ -1127,14 +1337,67 @@ export function useScimV2ServiceProviderConfigRetrieve<
   TError = ScimError,
 >(
   idpSlug: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>, TError, TData>
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useScimV2ServiceProviderConfigRetrieve<
+  TData = Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>,
+  TError = ScimError,
+>(
+  idpSlug: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useScimV2ServiceProviderConfigRetrieve<
+  TData = Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>,
+  TError = ScimError,
+>(
+  idpSlug: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useScimV2ServiceProviderConfigRetrieve<
+  TData = Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>,
+  TError = ScimError,
+>(
+  idpSlug: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2ServiceProviderConfigRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getScimV2ServiceProviderConfigRetrieveQueryOptions(idpSlug, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1201,7 +1464,7 @@ export const getScimV2UsersListQueryOptions = <TData = Awaited<ReturnType<typeof
   idpSlug: string,
   params?: ScimV2UsersListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -1216,7 +1479,7 @@ export const getScimV2UsersListQueryOptions = <TData = Awaited<ReturnType<typeof
     Awaited<ReturnType<typeof scimV2UsersList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type ScimV2UsersListQueryResult = NonNullable<Awaited<ReturnType<typeof scimV2UsersList>>>
@@ -1224,15 +1487,62 @@ export type ScimV2UsersListQueryError = ScimError
 
 export function useScimV2UsersList<TData = Awaited<ReturnType<typeof scimV2UsersList>>, TError = ScimError>(
   idpSlug: string,
-  params?: ScimV2UsersListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersList>>, TError, TData>
+  params: undefined | ScimV2UsersListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof scimV2UsersList>>,
+          TError,
+          Awaited<ReturnType<typeof scimV2UsersList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useScimV2UsersList<TData = Awaited<ReturnType<typeof scimV2UsersList>>, TError = ScimError>(
+  idpSlug: string,
+  params?: ScimV2UsersListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof scimV2UsersList>>,
+          TError,
+          Awaited<ReturnType<typeof scimV2UsersList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useScimV2UsersList<TData = Awaited<ReturnType<typeof scimV2UsersList>>, TError = ScimError>(
+  idpSlug: string,
+  params?: ScimV2UsersListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useScimV2UsersList<TData = Awaited<ReturnType<typeof scimV2UsersList>>, TError = ScimError>(
+  idpSlug: string,
+  params?: ScimV2UsersListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getScimV2UsersListQueryOptions(idpSlug, params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1356,21 +1666,24 @@ export type ScimV2UsersCreateMutationVariables = { idpSlug: string; data: NonRea
 export const useScimV2UsersCreate = <
   TError = ScimV2UsersCreate400 | ScimError | ScimV2UsersCreate409,
   TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof scimV2UsersCreate>>,
-    TError,
-    ScimV2UsersCreateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof scimV2UsersCreate>>,
+      TError,
+      ScimV2UsersCreateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof scimV2UsersCreate>>,
   TError,
   ScimV2UsersCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getScimV2UsersCreateMutationOptions(options))
+  return useMutation(getScimV2UsersCreateMutationOptions(options), queryClient)
 }
 export type scimV2UsersRetrieveResponse200 = {
   data: ScimUser
@@ -1425,7 +1738,7 @@ export const getScimV2UsersRetrieveQueryOptions = <
   idpSlug: string,
   id: number,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -1441,7 +1754,9 @@ export const getScimV2UsersRetrieveQueryOptions = <
     queryFn,
     enabled: idpSlug !== null && idpSlug !== undefined && id !== null && id !== undefined,
     ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError, TData> & { queryKey: QueryKey }
+  } as UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 }
 
 export type ScimV2UsersRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof scimV2UsersRetrieve>>>
@@ -1450,14 +1765,61 @@ export type ScimV2UsersRetrieveQueryError = ScimError
 export function useScimV2UsersRetrieve<TData = Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError = ScimError>(
   idpSlug: string,
   id: number,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError, TData>
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof scimV2UsersRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof scimV2UsersRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useScimV2UsersRetrieve<TData = Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError = ScimError>(
+  idpSlug: string,
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof scimV2UsersRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof scimV2UsersRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useScimV2UsersRetrieve<TData = Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError = ScimError>(
+  idpSlug: string,
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useScimV2UsersRetrieve<TData = Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError = ScimError>(
+  idpSlug: string,
+  id: number,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof scimV2UsersRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getScimV2UsersRetrieveQueryOptions(idpSlug, id, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1576,21 +1938,24 @@ export type ScimV2UsersUpdateMutationBody = NonReadonly<ScimUser>
 export type ScimV2UsersUpdateMutationError = ScimError | ScimV2UsersUpdate409
 export type ScimV2UsersUpdateMutationVariables = { idpSlug: string; id: number; data: NonReadonly<ScimUser> }
 
-export const useScimV2UsersUpdate = <TError = ScimError | ScimV2UsersUpdate409, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof scimV2UsersUpdate>>,
-    TError,
-    ScimV2UsersUpdateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useScimV2UsersUpdate = <TError = ScimError | ScimV2UsersUpdate409, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof scimV2UsersUpdate>>,
+      TError,
+      ScimV2UsersUpdateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof scimV2UsersUpdate>>,
   TError,
   ScimV2UsersUpdateMutationVariables,
   TContext
 > => {
-  return useMutation(getScimV2UsersUpdateMutationOptions(options))
+  return useMutation(getScimV2UsersUpdateMutationOptions(options), queryClient)
 }
 export type scimV2UsersPartialUpdateResponse200 = {
   data: ScimUser
@@ -1700,21 +2065,24 @@ export type ScimV2UsersPartialUpdateMutationVariables = {
   data?: NonReadonly<PatchedScimUser>
 }
 
-export const useScimV2UsersPartialUpdate = <TError = ScimError, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof scimV2UsersPartialUpdate>>,
-    TError,
-    ScimV2UsersPartialUpdateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useScimV2UsersPartialUpdate = <TError = ScimError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof scimV2UsersPartialUpdate>>,
+      TError,
+      ScimV2UsersPartialUpdateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof scimV2UsersPartialUpdate>>,
   TError,
   ScimV2UsersPartialUpdateMutationVariables,
   TContext
 > => {
-  return useMutation(getScimV2UsersPartialUpdateMutationOptions(options))
+  return useMutation(getScimV2UsersPartialUpdateMutationOptions(options), queryClient)
 }
 export type scimV2UsersDestroyResponse204 = {
   data: void
@@ -1798,19 +2166,22 @@ export type ScimV2UsersDestroyMutationResult = NonNullable<Awaited<ReturnType<ty
 export type ScimV2UsersDestroyMutationError = ScimError
 export type ScimV2UsersDestroyMutationVariables = { idpSlug: string; id: number }
 
-export const useScimV2UsersDestroy = <TError = ScimError, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof scimV2UsersDestroy>>,
-    TError,
-    ScimV2UsersDestroyMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useScimV2UsersDestroy = <TError = ScimError, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof scimV2UsersDestroy>>,
+      TError,
+      ScimV2UsersDestroyMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof scimV2UsersDestroy>>,
   TError,
   ScimV2UsersDestroyMutationVariables,
   TContext
 > => {
-  return useMutation(getScimV2UsersDestroyMutationOptions(options))
+  return useMutation(getScimV2UsersDestroyMutationOptions(options), queryClient)
 }

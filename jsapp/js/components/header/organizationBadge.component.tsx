@@ -1,7 +1,4 @@
-import {
-  getOrganizationsRetrieveQueryKey,
-  useOrganizationsRetrieve,
-} from '#/api/react-query/user-team-organization-usage'
+import { useOrganizationsRetrieve } from '#/api/react-query/user-team-organization-usage'
 import Badge, { type BadgeColor } from '#/components/common/badge'
 import { useProfile } from '#/stores/useProfile'
 import styles from './organizationBadge.module.scss'
@@ -24,7 +21,6 @@ export default function OrganizationBadge(props: OrganizationBadgeProps) {
   const organizationQuery = useOrganizationsRetrieve(organizationId!, {
     query: {
       staleTime: Number.POSITIVE_INFINITY, // Same as everywhere else the organization is read.
-      queryKey: getOrganizationsRetrieveQueryKey(organizationId!), // Note: see Orval issue https://github.com/orval-labs/orval/issues/2396
       // No error toast: a name we cannot read is handled inline by rendering nothing, the same way `RequireOrg`
       // swallows errors for this query. Otherwise every open of the account menu toasts, as an errored query refetches.
       throwOnError: () => false,

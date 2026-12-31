@@ -2,10 +2,7 @@ import type { UseQueryOptions } from '@tanstack/react-query'
 import type React from 'react'
 import type { ErrorDetail } from '#/api/models/errorDetail'
 import type { organizationsRetrieveResponse } from '#/api/react-query/user-team-organization-usage'
-import {
-  getOrganizationsRetrieveQueryKey,
-  useOrganizationsRetrieve,
-} from '#/api/react-query/user-team-organization-usage'
+import { useOrganizationsRetrieve } from '#/api/react-query/user-team-organization-usage'
 import { useProfile } from '#/stores/useProfile'
 
 /**
@@ -29,7 +26,6 @@ export const useOrganizationAssumed = (
     query: {
       staleTime: Number.POSITIVE_INFINITY, // dont refetch, let <RequireOrg /> deal with in one place.
       ...options,
-      queryKey: getOrganizationsRetrieveQueryKey(organizationId!), // Note: see Orval issue https://github.com/orval-labs/orval/issues/2396
     },
   })
 
