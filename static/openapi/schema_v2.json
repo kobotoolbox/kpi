@@ -17314,7 +17314,7 @@
                         "name": "username",
                         "schema": {
                             "type": "string",
-                            "description": "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only."
+                            "pattern": "^[^/]+$"
                         },
                         "required": true
                     }

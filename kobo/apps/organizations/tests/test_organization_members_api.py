@@ -79,6 +79,23 @@ class OrganizationMemberAPITestCase(BaseOrganizationAssetApiTestCase):
         self.client.force_login(user)
         return self.client.patch(detail_url, data={'status': status})
 
+    def test_member_with_dots_in_username(self):
+        username = 'john.doe@example.org'
+        self.organization.add_user(User.objects.create_user(username=username))
+        self.client.force_login(self.owner_user)
+
+        response = self.client.get(self.list_url)
+        assert response.status_code == status.HTTP_200_OK
+        assert username in [m['user__username'] for m in response.data['results']]
+
+        response = self.client.get(self.detail_url(username))
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['user__username'] == username
+
+        response = self.client.patch(self.detail_url(username), {'role': 'admin'})
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['role'] == 'admin'
+
     @data(
         ('owner', status.HTTP_200_OK),
         ('admin', status.HTTP_200_OK),

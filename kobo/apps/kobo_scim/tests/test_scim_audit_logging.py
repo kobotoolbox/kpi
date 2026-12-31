@@ -254,6 +254,32 @@ class ScimAuditLogTests(APITestCase):
         self.assertEqual(log.metadata['email'], 'newuser@example.com')
         self.assertEqual(log.metadata['status_code'], 201)
 
+    def test_provisioning_log_of_email_username_is_listed(self):
+        username = 'john.doe@example.org'
+        response = self.client.post(
+            self.url_base,
+            {
+                'schemas': [SCIM_SCHEMA_USER],
+                'userName': username,
+                'emails': [{'primary': True, 'value': username}],
+                'active': True,
+            },
+            format='json',
+            HTTP_ACCEPT='application/scim+json',
+        )
+        self.assertEqual(response.status_code, 201)
+
+        superuser = User.objects.create_superuser(username='boss')
+        self.client.credentials()
+        self.client.force_login(superuser)
+        response = self.client.get(
+            reverse('api_v2:audit-log-list'), {'q': 'action:provisioning'}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [log['username'] for log in response.data['results']], [username]
+        )
+
     def test_post_reactivate_multiple_users_same_email_logs_all(self):
         user1_alt = User.objects.create_user(
             username='jdoe_alt',

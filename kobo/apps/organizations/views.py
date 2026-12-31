@@ -573,6 +573,8 @@ class OrganizationMemberViewSet(viewsets.ModelViewSet):
     parent_lookup_field = 'uid_organization'
     lookup_field = 'user__username'
     lookup_url_kwarg = 'username'
+    # SCIM usernames can contain dots, which DRF's default pattern excludes
+    lookup_value_regex = '[^/]+'
 
     def paginate_queryset(self, queryset):
         page = super().paginate_queryset(queryset)

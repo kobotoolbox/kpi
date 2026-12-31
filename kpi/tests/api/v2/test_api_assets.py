@@ -1749,6 +1749,21 @@ class AssetDetailApiTests(PermissionsTestMixin, BaseAssetDetailTestCase):
         resp = self.client.get(self.asset_url, format='json')
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
 
+    def test_asset_of_owner_with_dots_in_username(self):
+        owner = User.objects.create_user(username='john.doe@example.org')
+        asset = Asset.objects.create(owner=owner, asset_type='survey')
+        self.client.force_login(owner)
+
+        list_response = self.client.get(reverse(self._get_endpoint('asset-list')))
+        assert list_response.status_code == status.HTTP_200_OK
+        assert [a['uid'] for a in list_response.data['results']] == [asset.uid]
+
+        detail_response = self.client.get(
+            reverse(self._get_endpoint('asset-detail'), args=[asset.uid])
+        )
+        assert detail_response.status_code == status.HTTP_200_OK
+        assert detail_response.data['owner__username'] == owner.username
+
     def test_summary_languages_with_unnamed_translation_match_schema(self):
         # A lone unnamed translation is saved as `[]`; it only stays `null`
         # next to a named one
