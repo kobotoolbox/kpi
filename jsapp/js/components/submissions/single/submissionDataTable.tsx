@@ -184,7 +184,7 @@ class SubmissionDataTable extends React.Component<SubmissionDataTableProps> {
           </ul>
         )
       case QUESTION_TYPES.date.id:
-        return <bem.SubmissionDataTable__value>{formatDate(item.data)}</bem.SubmissionDataTable__value>
+        return <bem.SubmissionDataTable__value>{formatDate(item.data, false)}</bem.SubmissionDataTable__value>
       case QUESTION_TYPES.datetime.id:
         return <bem.SubmissionDataTable__value>{formatTimeDate(item.data)}</bem.SubmissionDataTable__value>
       case QUESTION_TYPES.image.id:
