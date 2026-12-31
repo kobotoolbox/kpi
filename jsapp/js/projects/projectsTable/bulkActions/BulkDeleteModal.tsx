@@ -5,7 +5,7 @@ import { modals } from '@mantine/modals'
 import { fetchPost, handleApiFail } from '#/api'
 import { endpoints } from '#/api.endpoints'
 import ButtonNew from '#/components/common/ButtonNew'
-import Checkbox from '#/components/common/checkbox'
+import CheckboxNew from '#/components/common/CheckboxNew'
 import customViewStore from '#/projects/customViewStore'
 import { invalidateSidebarQueries } from '#/sidebar/SidebarFormsList'
 import { useProfile } from '#/stores/useProfile'
@@ -58,22 +58,22 @@ export function BulkDeleteModal({ assetUids, modalId, onRequestClose }: BulkModa
     <Stack gap='md'>
       <Text>{t('You are about to permanently delete ##count## projects').replace('##count##', count)}</Text>
 
-      <Checkbox
+      <CheckboxNew
         checked={isDataChecked}
-        onChange={setIsDataChecked}
+        onChange={(evt) => setIsDataChecked(evt.currentTarget.checked)}
         label={t('All data gathered for these projects will be deleted')}
       />
 
-      <Checkbox
+      <CheckboxNew
         checked={isFormChecked}
-        onChange={setIsFormChecked}
+        onChange={(evt) => setIsFormChecked(evt.currentTarget.checked)}
         label={t('Forms associated with these projects will be deleted')}
       />
 
       <strong>
-        <Checkbox
+        <CheckboxNew
           checked={isRecoverChecked}
-          onChange={setIsRecoverChecked}
+          onChange={(evt) => setIsRecoverChecked(evt.currentTarget.checked)}
           label={t('I understand that if I delete these projects I will not be able to recover them')}
         />
       </strong>
