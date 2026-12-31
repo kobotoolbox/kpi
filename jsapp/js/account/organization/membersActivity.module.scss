@@ -18,3 +18,12 @@ h2.headerText {
   font-weight: 700;
   margin: 0;
 }
+
+.detailsModalContent {
+  padding: 30px;
+  overflow-x: auto;
+}
+
+.detailsModalContent pre {
+  margin: 0;
+}

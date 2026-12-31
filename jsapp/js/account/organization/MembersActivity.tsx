@@ -7,6 +7,7 @@ import type { OrganizationMembershipLogResponse } from '#/api/models/organizatio
 import { useOrganizationsMembershipLogsList } from '#/api/react-query/user-team-organization-usage'
 import { useOrganizationAssumed } from '#/api/useOrganizationAssumed'
 import AvatarMessage from '#/components/activity/AvatarMessage'
+import Modal from '#/components/common/Modal'
 import { formatTime } from '#/utils'
 import styles from './membersActivity.module.scss'
 
@@ -16,6 +17,7 @@ const MembersActivity = () => {
     limit: DEFAULT_PAGE_SIZE,
     start: 0,
   })
+  const [detailsModalData, setDetailsModalData] = useState<OrganizationMembershipLogResponse | null>(null)
 
   const getMessage = (data: OrganizationMembershipLogResponse) => {
     const bold = (value = '') => `<strong>${escape(value)}</strong>`
@@ -50,7 +52,11 @@ const MembersActivity = () => {
       key: 'user_uid',
       label: 'Event Description',
       cellFormatter: (data: OrganizationMembershipLogResponse) => (
-        <AvatarMessage message={getMessage(data)} username={data.username} />
+        <AvatarMessage
+          message={getMessage(data)}
+          username={data.username}
+          onShowDetails={() => setDetailsModalData(data)}
+        />
       ),
     },
     {
@@ -74,6 +80,18 @@ const MembersActivity = () => {
       <Group component='header' className={styles.header} justify='space-between'>
         <h2 className={styles.headerText}>{t('Activity')}</h2>
       </Group>
+      {detailsModalData && (
+        <Modal
+          size='lg'
+          opened
+          onClose={() => setDetailsModalData(null)}
+          title={<AvatarMessage message={getMessage(detailsModalData)} username={detailsModalData.username} />}
+        >
+          <section className={styles.detailsModalContent}>
+            <pre>{JSON.stringify(detailsModalData, null, '  ')}</pre>
+          </section>
+        </Modal>
+      )}
       <UniversalTable<OrganizationMembershipLogResponse>
         pagination={pagination}
         setPagination={setPagination}
