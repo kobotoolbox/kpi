@@ -119,7 +119,15 @@ module.exports = do ->
 
     checkbox: (cid, key, key_label = key, input_label = t("Yes")) ->
       input_label = input_label
-      @field """<input type="checkbox" name="#{key}" id="#{cid}"/> <label for="#{cid}">#{input_label}</label>""", cid, key_label
+      input = """
+      <div class="checkbox">
+        <label class="checkbox__wrapper">
+          <input class="checkbox__input" type="checkbox" name="#{key}" id="#{cid}"/>
+          <span class="checkbox__label">#{input_label}</span>
+        </label>
+      </div>
+      """
+      @field input, cid, key_label
 
     dropdown: (cid, key, values, key_label = key) ->
       select = """<select id="#{cid}">"""
