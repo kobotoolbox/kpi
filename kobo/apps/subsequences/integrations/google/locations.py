@@ -43,10 +43,13 @@ TRANSLATE_LOCATION_BY_REGION = {
 def get_gemini_location() -> str:
     """
     Return the Agent Platform location Gemini is called in
+
+    `GEMINI_MODEL` is not served from the `global` location, only from the `us`
+    and `eu` multi-regions
     """
     if get_google_region() == GOOGLE_REGION_EU:
         return 'eu'
-    return 'global'
+    return 'us'
 
 
 def get_google_region() -> str:

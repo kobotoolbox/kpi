@@ -12,9 +12,9 @@ from kobo.apps.subsequences.integrations.google.locations import (
     'region, expected_location',
     [
         ('eu', 'eu'),
-        ('global', 'global'),
+        ('global', 'us'),
         # An invalid region falls back to the default one
-        ('mars', 'global'),
+        ('mars', 'us'),
     ],
 )
 @patch('kobo.apps.subsequences.integrations.google.locations.constance')
