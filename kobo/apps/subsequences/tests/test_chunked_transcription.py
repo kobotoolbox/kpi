@@ -3,11 +3,13 @@ from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+import httpx2
 import pytest
 from django.core.cache import cache
 from django.db import IntegrityError
 from django.test import TestCase, override_settings
 from django.utils import timezone
+from google.genai import types as genai_types
 
 from kpi.exceptions import AudioDurationUnknownError, FFMpegException
 from kpi.models import Asset
@@ -23,6 +25,7 @@ from ..exceptions import (
     ChunkStorageRefusedError,
     ServiceQuotaExceededError,
 )
+from ..integrations.gemini.gemini_transcribe import GeminiTranscriptionService
 from ..integrations.google.google_transcribe import GoogleTranscriptionService
 from ..models import TranscriptionChunk
 from ..utils.chunked_transcription import (
@@ -32,6 +35,8 @@ from ..utils.chunked_transcription import (
 )
 
 MODULE = 'kobo.apps.subsequences.utils.chunked_transcription'
+AUDIO_MODULE = 'kobo.apps.subsequences.integrations.google.audio'
+GEMINI_MODULE = 'kobo.apps.subsequences.integrations.gemini.gemini_transcribe'
 SERVICE_MODULE = 'kobo.apps.subsequences.integrations.google.google_transcribe'
 
 # A 110 min recording, cut at 52:10 and 104:30
@@ -789,7 +794,7 @@ class GoogleChunkedTranscriptionTestCase(TestCase):
         self.mocks.require_quota = self._patch(
             f'{SERVICE_MODULE}.require_service_quota'
         )
-        constance = self._patch(f'{SERVICE_MODULE}.constance')
+        constance = self._patch(f'{AUDIO_MODULE}.constance')
         constance.config.ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX = 'asr'
 
     def _patch(self, target: str, **kwargs) -> MagicMock:
@@ -858,6 +863,157 @@ class GoogleChunkedTranscriptionTestCase(TestCase):
                 'status', 'service_id'
             )
         ) == [('in_progress', 'operations/1'), ('pending', None), ('pending', None)]
+
+
+@override_settings(GS_BUCKET_NAME='kobo-bucket')
+class GeminiChunkedTranscriptionTestCase(TestCase):
+    """
+    The Gemini service and the chunked run together, from the launch to the
+    merge. Only ffmpeg, the attachment, the language settings, the bucket and
+    the request to Gemini are replaced
+    """
+
+    fixtures = ['test_data']
+
+    def setUp(self):
+        self.addCleanup(cache.clear)
+        service = object.__new__(GeminiTranscriptionService)
+        service.asset = Asset.objects.get(pk=2)
+        service.submission_root_uuid = 'submission-1'
+        service.bucket = MagicMock()
+        service._get_attachment = MagicMock(return_value=MagicMock(pk=7))
+        service._before_new_operation = MagicMock()
+        service.update_counters = MagicMock()
+        service._get_client = MagicMock()
+        self.generate_content = service._get_client.return_value.models.generate_content
+        self.service = service
+
+        def convert(attachment, source_path, hard_limit):
+            assert hard_limit == 55 * 60
+            _write_file(source_path)
+            return RANGES
+
+        self._patch(f'{MODULE}.convert_and_plan_chunks', side_effect=convert)
+        self._patch(
+            f'{MODULE}.cut_audio',
+            side_effect=lambda source, start, end, path, timeout: _write_file(path),
+        )
+        # The launch comes from a web request, each poll from a Celery worker
+        self.celery_apps = [
+            self._patch(f'{module}.celery_app') for module in (MODULE, GEMINI_MODULE)
+        ]
+        self._patch(f'{GEMINI_MODULE}.get_audio_duration', return_value=RANGES[-1].end)
+        self._patch(f'{GEMINI_MODULE}.get_gemini_location', return_value='us')
+        self._patch(f'{GEMINI_MODULE}.require_service_quota')
+        language_service = self._patch(
+            f'{GEMINI_MODULE}.TranscriptionService.objects.get'
+        ).return_value
+        language_service.get_configuration.return_value.language_code = 'fr-FR'
+        constance = self._patch(f'{AUDIO_MODULE}.constance')
+        constance.config.ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX = 'asr'
+
+    def _patch(self, target: str, **kwargs) -> MagicMock:
+        patcher = patch(target, **kwargs)
+        self.addCleanup(patcher.stop)
+        return patcher.start()
+
+    def _process(self, *, is_launch: bool) -> dict:
+        for celery_app in self.celery_apps:
+            celery_app.current_worker_task = None if is_launch else MagicMock()
+        return self.service.process_data(
+            'audio', {'language': 'fr'}, version_uuid='version-1', is_launch=is_launch
+        )
+
+    def _prepare(self) -> None:
+        assert self._process(is_launch=True) == IN_PROGRESS
+        assert self._process(is_launch=False) == IN_PROGRESS
+
+    @staticmethod
+    def _response(text: str, finish_reason: str = 'STOP'):
+        return genai_types.GenerateContentResponse(
+            candidates=[
+                genai_types.Candidate(
+                    content=genai_types.Content(parts=[genai_types.Part(text=text)]),
+                    finish_reason=finish_reason,
+                )
+            ]
+        )
+
+    def _statuses(self) -> list[tuple]:
+        return list(
+            TranscriptionChunk.objects.order_by('index').values_list(
+                'status', 'retry_count'
+            )
+        )
+
+    def test_a_long_recording_is_cut_sent_and_merged(self):
+        self._prepare()
+        self.generate_content.assert_not_called()
+        # Checked by the launch, not again by the poll that prepares the chunks
+        self.service._before_new_operation.assert_called_once()
+
+        self.generate_content.side_effect = [
+            self._response('one'),
+            self._response('two'),
+            self._response('three'),
+        ]
+        result = self._process(is_launch=False)
+
+        assert result == {'status': 'complete', 'value': 'one two three'}
+        assert [
+            call.kwargs['contents'][0].file_data.file_uri
+            for call in self.generate_content.call_args_list
+        ] == [
+            f'gs://kobo-bucket/asr/gemini/chunks/version-1/{index:03d}.flac'
+            for index in range(len(RANGES))
+        ]
+        # Charged once, for the whole recording
+        self.service.update_counters.assert_called_once_with(6600)
+        self.service.bucket.list_blobs.assert_called_once_with(
+            prefix='asr/gemini/chunks/version-1/'
+        )
+
+    def test_a_chunk_gemini_cannot_take_yet_is_sent_again_on_the_next_poll(self):
+        self._prepare()
+        self.generate_content.side_effect = [
+            self._response('one'),
+            httpx2.ConnectError('Unreachable'),
+        ]
+
+        assert self._process(is_launch=False) == IN_PROGRESS
+
+        # The first chunk is kept, and the second was not billed: same attempt
+        assert self._statuses() == [('complete', 0), ('pending', 0), ('pending', 0)]
+        self.service.update_counters.assert_not_called()
+
+        self.generate_content.side_effect = [
+            self._response('two'),
+            self._response('three'),
+        ]
+        assert self._process(is_launch=False)['value'] == 'one two three'
+
+    @override_settings(TRANSCRIPTION_CHUNK_MAX_RETRIES=2)
+    def test_a_chunk_never_answered_in_time_is_given_up_on(self):
+        self._prepare()
+        self.generate_content.side_effect = httpx2.ReadTimeout('Timed out')
+
+        results = [self._process(is_launch=False) for _ in range(3)]
+
+        assert results == [IN_PROGRESS, IN_PROGRESS, FAILED]
+        assert self.generate_content.call_count == 3
+        self.service.update_counters.assert_not_called()
+
+    def test_a_chunk_transcribed_in_part_fails_the_run(self):
+        self._prepare()
+        self.generate_content.side_effect = [
+            self._response('one'),
+            self._response('tw', finish_reason='MAX_TOKENS'),
+        ]
+
+        assert self._process(is_launch=False) == FAILED
+
+        assert self._statuses() == [('complete', 0), ('failed', 0), ('cancelled', 0)]
+        self.service.update_counters.assert_not_called()
 
 
 def test_an_engine_must_state_its_hard_limit():

@@ -1,20 +1,20 @@
-from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 import httpx2
 import pytest
 from django.core.cache import cache
 from django.test import override_settings
+from google.api_core.exceptions import RetryError
 from google.genai import errors as genai_errors
 from google.genai import types as genai_types
 
 from kobo.apps.kobo_auth.shortcuts import User
 from kobo.apps.languages.models.transcription import TranscriptionService
 from kobo.apps.organizations.constants import UsageType
+from kobo.apps.subsequences.constants import CANCELLED_ERROR, GCS_UPLOAD_CHUNK_SIZE
 from kobo.apps.subsequences.exceptions import ServiceQuotaExceededError
 from kobo.apps.subsequences.integrations.gemini.gemini_transcribe import (
     GOOGLE_CLOUD_SCOPES,
-    MAX_AUDIO_LENGTH,
     GeminiTranscriptionService,
 )
 from kobo.apps.subsequences.integrations.rate_limit import ServiceRateLimitExceeded
@@ -23,11 +23,12 @@ from kobo.apps.subsequences.models import (
     SubsequenceBulkAction,
     SubsequenceBulkActionItem,
 )
-from kobo.apps.subsequences.utils.chunked_transcription import CANCELLED_ERROR
-from kpi.exceptions import UsageLimitExceededException
+from kpi.exceptions import FFMpegException, UsageLimitExceededException
 from kpi.models import Asset
 
 MODULE = 'kobo.apps.subsequences.integrations.gemini.gemini_transcribe'
+
+HARD_LIMIT = GeminiTranscriptionService.CHUNK_HARD_LIMIT_SECONDS
 
 # The run a call belongs to, required by `process_data()`
 RUN = {'version_uuid': 'version-1', 'is_launch': True}
@@ -66,7 +67,8 @@ def _get_api_error(error_class, code, headers=None):
 def service():
     """
     A service with every outside call replaced: language lookup, audio
-    conversion, Cloud Storage, usage limit and counters, and the Gemini client
+    conversion, chunked run (without chunks), Cloud Storage, usage limit and
+    counters, and the Gemini client
 
     It runs as in a Celery worker, the only place a request is sent from
     """
@@ -76,9 +78,7 @@ def service():
     service.bucket = MagicMock()
     service.credentials = None
     service._get_attachment = MagicMock()
-    service.get_converted_audio = MagicMock(
-        return_value=(b'flac', timedelta(seconds=90))
-    )
+    service.convert_audio_to_file = MagicMock(return_value=90.4)
     service.update_counters = MagicMock()
     service.client = MagicMock()
     service.client.models.generate_content.return_value = _get_response(' Hello world ')
@@ -98,12 +98,19 @@ def service():
     ), patch(
         'kobo.apps.subsequences.integrations.google.audio.constance'
     ) as mock_constance, patch(
+        f'{MODULE}.get_audio_duration', return_value=90.4
+    ) as mock_get_audio_duration, patch(
+        f'{MODULE}.ChunkedTranscriptionRun'
+    ) as mock_chunked_run_class, patch(
         f'{MODULE}.celery_app'
     ) as mock_celery_app, override_settings(
         GS_BUCKET_NAME='bucket'
     ):
         mock_constance.config.ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX = 'prefix'
         service.mock_celery_app = mock_celery_app
+        service.mock_get_audio_duration = mock_get_audio_duration
+        service.mock_chunked_run = mock_chunked_run_class.return_value
+        service.mock_chunked_run.get_status.return_value = None
         service.mock_raise_if_exceeded = mock_raise_if_exceeded
         service.mock_require_quota = mock_require_quota
         yield service
@@ -140,9 +147,8 @@ def test_process_data_returns_the_transcript(service):
 
     assert result == {'status': 'complete', 'value': 'Hello world'}
     service._get_attachment.assert_called_once_with('audio')
-    service.get_converted_audio.assert_called_once_with(
-        service._get_attachment.return_value
-    )
+    attachment, flac_path = service.convert_audio_to_file.call_args.args
+    assert attachment is service._get_attachment.return_value
 
     service._get_client.assert_called_once_with('us')
     call = service.client.models.generate_content.call_args
@@ -154,10 +160,12 @@ def test_process_data_returns_the_transcript(service):
     assert call.kwargs['config'].audio_transcription_config.language_codes == ['fr-CA']
 
     # The audio is uploaded to the URI sent to Gemini
-    blob_path = service.bucket.blob.call_args.args[0]
+    (blob_path,), blob_kwargs = service.bucket.blob.call_args
     assert part.file_data.file_uri == f'gs://bucket/{blob_path}'
-    service.bucket.blob.return_value.upload_from_string.assert_called_once_with(
-        b'flac', content_type='audio/flac'
+    # From disk and in small pieces, not from memory
+    assert blob_kwargs == {'chunk_size': GCS_UPLOAD_CHUNK_SIZE}
+    service.bucket.blob.return_value.upload_from_filename.assert_called_once_with(
+        flac_path, content_type='audio/flac'
     )
 
 
@@ -312,8 +320,7 @@ def test_process_data_checks_usage_limit_before_converting_audio(service):
     with pytest.raises(UsageLimitExceededException):
         service.process_data('audio', {'language': 'fr'}, **RUN)
 
-    service._get_attachment.assert_not_called()
-    service.get_converted_audio.assert_not_called()
+    service.convert_audio_to_file.assert_not_called()
 
 
 def test_process_data_leaves_a_web_launch_to_the_poll(service):
@@ -327,7 +334,7 @@ def test_process_data_leaves_a_web_launch_to_the_poll(service):
 
     assert result == {'status': 'in_progress'}
     service.mock_raise_if_exceeded.assert_called_once()
-    service.get_converted_audio.assert_not_called()
+    service.convert_audio_to_file.assert_not_called()
     service.client.models.generate_content.assert_not_called()
 
     # The poll, in Celery, then sends the run the web request left alone
@@ -396,7 +403,8 @@ def test_process_data_does_not_send_a_cancelled_bulk_item(service):
     )
 
     assert result == {'status': 'failed', 'error': CANCELLED_ERROR}
-    service.get_converted_audio.assert_not_called()
+    service.mock_chunked_run.cancel.assert_called_once()
+    service.convert_audio_to_file.assert_not_called()
     service.client.models.generate_content.assert_not_called()
     service.update_counters.assert_not_called()
 
@@ -440,27 +448,127 @@ def test_process_data_keeps_a_transcript_back_before_the_cancel(service):
     service.client.models.generate_content.assert_called_once()
 
 
-def test_process_data_fails_when_audio_is_too_long(service):
-    service.get_converted_audio.return_value = (
-        b'flac',
-        MAX_AUDIO_LENGTH + timedelta(seconds=1),
+@pytest.mark.parametrize('is_launch', [True, False])
+def test_process_data_cuts_a_recording_over_the_limit(service, is_launch):
+    service.mock_get_audio_duration.return_value = HARD_LIMIT + 1
+    service.mock_chunked_run.start.return_value = {'status': 'in_progress'}
+
+    result = service.process_data(
+        'audio', {'language': 'fr'}, version_uuid='version-1', is_launch=is_launch
     )
+
+    assert result == {'status': 'in_progress'}
+    service.mock_chunked_run.start.assert_called_once_with(
+        service, service._get_attachment.return_value, is_launch=is_launch
+    )
+    # A run is only charged at its end: its limit is checked at its launch
+    assert service.mock_raise_if_exceeded.called is is_launch
+    service.convert_audio_to_file.assert_not_called()
+    service.client.models.generate_content.assert_not_called()
+
+
+@pytest.mark.parametrize('duration', [HARD_LIMIT, None])
+def test_process_data_sends_a_recording_whole_up_to_the_limit(service, duration):
+    """
+    Or when its duration is not known
+    """
+    service.mock_get_audio_duration.return_value = duration
 
     result = service.process_data('audio', {'language': 'fr'}, **RUN)
 
-    assert result['status'] == 'failed'
-    assert 'too long' in result['error']
-    service.bucket.blob.assert_not_called()
-    service.client.models.generate_content.assert_not_called()
+    assert result == {'status': 'complete', 'value': 'Hello world'}
+    service.mock_chunked_run.start.assert_not_called()
+
+
+def test_process_data_reports_on_a_run_already_cut(service):
+    service.mock_chunked_run.get_status.return_value = {'status': 'in_progress'}
+
+    result = service.process_data('audio', {'language': 'fr'}, **RUN)
+
+    assert result == {'status': 'in_progress'}
+    service.mock_chunked_run.get_status.assert_called_once_with(service, 'fr-CA')
+    service._get_attachment.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    'duration, expected',
+    [
+        # A short clip keeps room for its few words
+        (2, 2048),
+        (600.5, 9008),
+        (HARD_LIMIT, 49500),
+        # No more than the model accepts
+        (8 * 3600, 65536),
+    ],
+)
+def test_process_data_caps_the_output(service, duration, expected):
+    """
+    On unclear audio the model can run on, billed all along, without text
+    """
+    service.convert_audio_to_file.return_value = duration
+
+    service.process_data('audio', {'language': 'fr'}, **RUN)
+
+    call = service.client.models.generate_content.call_args
+    assert call.kwargs['config'].max_output_tokens == expected
+
+
+@pytest.mark.parametrize('finish_reason', ['MAX_TOKENS', 'CONTINUATION', 'SAFETY'])
+def test_process_data_fails_when_gemini_stops_before_the_end(service, finish_reason):
+    """
+    Part of a transcript must not be saved as if it were the whole
+    """
+    response = _get_response('Hello')
+    response.candidates[0].finish_reason = genai_types.FinishReason[finish_reason]
+    service.client.models.generate_content.return_value = response
+
+    result = service.process_data('audio', {'language': 'fr'}, **RUN)
+
+    assert result == {
+        'status': 'failed',
+        'error': 'Transcription failed: only part of the audio could be transcribed',
+    }
     service.update_counters.assert_not_called()
 
 
-def test_process_data_accepts_audio_of_exactly_the_limit(service):
-    service.get_converted_audio.return_value = (b'flac', MAX_AUDIO_LENGTH)
+def test_process_data_fails_when_gemini_does_not_answer_in_time(service):
+    """
+    Gemini has the audio by then: retrying for hours could bill it each time
+    """
+    service.client.models.generate_content.side_effect = httpx2.ReadTimeout('Slow')
 
     result = service.process_data('audio', {'language': 'fr'}, **RUN)
 
-    assert result['status'] == 'complete'
+    assert result == {
+        'status': 'failed',
+        'error': 'Transcription failed: the service took too long to answer',
+    }
+    service.update_counters.assert_not_called()
+
+
+def test_process_data_fails_when_the_audio_cannot_be_converted(service):
+    service.convert_audio_to_file.side_effect = FFMpegException
+
+    result = service.process_data('audio', {'language': 'fr'}, **RUN)
+
+    assert result == {
+        'status': 'failed',
+        'error': 'Transcription failed: the audio file could not be processed',
+    }
+    service.client.models.generate_content.assert_not_called()
+
+
+def test_the_run_lock_outlives_the_task_holding_it(service, settings):
+    """
+    Converting and uploading a long recording comes on top of the request: a
+    lock that expired meanwhile would let a second poll send the audio again
+    """
+    with patch(f'{MODULE}.cache') as mock_cache:
+        mock_cache.get.return_value = None
+        service.process_data('audio', {'language': 'fr'}, **RUN)
+
+    _, _, timeout = mock_cache.add.call_args.args
+    assert timeout >= settings.CELERY_TASK_TIME_LIMIT
 
 
 def test_process_data_defers_when_our_own_quota_is_exhausted(service):
@@ -520,7 +628,7 @@ def test_process_data_fails_when_gemini_rejects_the_request(service):
     'error',
     [
         _get_api_error(genai_errors.ServerError, 503),
-        httpx2.ReadTimeout('Timed out'),
+        RetryError('Timeout of 120.0s exceeded', cause=None),
         httpx2.ConnectError('Unreachable'),
     ],
 )

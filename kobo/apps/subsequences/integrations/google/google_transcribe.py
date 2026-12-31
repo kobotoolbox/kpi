@@ -10,17 +10,14 @@ from typing import Any, Union
 
 import constance
 from django.apps import apps
-from django.conf import settings
 from django.core.cache import cache
 from google.api_core import client_options
 from google.api_core.exceptions import (
     DeadlineExceeded,
     GoogleAPIError,
     InvalidArgument,
-    NotFound,
     PermissionDenied,
     ResourceExhausted,
-    RetryError,
     Unauthenticated,
 )
 from google.cloud import speech_v2 as speech
@@ -41,16 +38,9 @@ from kpi.exceptions import (
     XPathNotFoundException,
 )
 from kpi.utils.audio_duration import get_audio_duration
-from kpi.utils.ffmpeg import convert_to_flac
 from kpi.utils.log import logging
-from ...constants import (
-    CANCELLED_ERROR,
-    GCS_UPLOAD_CHUNK_SIZE,
-    GOOGLE_CACHE_TIMEOUT,
-)
+from ...constants import CANCELLED_ERROR, GOOGLE_CACHE_TIMEOUT
 from ...exceptions import (
-    ChunkStorageError,
-    ChunkStorageRefusedError,
     GoogleTranscriptionServiceNotConfigured,
     ServiceQuotaExceededError,
     TranscriptionResultNotFound,
@@ -101,6 +91,7 @@ class GoogleTranscriptionService(
     API_VERSION = 'v2'
     API_RESOURCE = 'projects.locations.operations'
     USAGE_TYPE = UsageType.ASR_SECONDS
+    STORAGE_FOLDER = 'speech-v2'
 
     # Longest piece of audio, in seconds, this engine is sent in one request: a
     # longer recording is cut into chunks first (see `kpi.utils.audio_chunking`),
@@ -182,25 +173,10 @@ class GoogleTranscriptionService(
         # Check Redis bucket and halt locally if we are exceeding allowed requests
         require_service_quota(SPEECH_BATCH_RECOGNIZE_QUOTA)
         self._cleanup_batch_files(xpath, source_lang)
-        self.bucket.blob(
-            input_path, chunk_size=GCS_UPLOAD_CHUNK_SIZE
-        ).upload_from_filename(flac_path, content_type='audio/flac')
-        gcs_input_uri = self._get_gcs_uri(input_path)
+        gcs_input_uri = self.store_file(flac_path, input_path)
 
         operation = self._batch_recognize(gcs_input_uri, output_prefix, config)
         return operation, int(duration)
-
-    def convert_audio_to_file(self, attachment: Attachment, output_path: str) -> float:
-        """
-        Convert the attachment to a FLAC file at `output_path`, and return its
-        duration in seconds, for a recording sent to Google whole
-        """
-
-        return convert_to_flac(
-            attachment.absolute_path,
-            output_path,
-            timeout=settings.TRANSCRIPTION_SILENCE_DETECT_TIMEOUT,
-        )
 
     @property
     def counter_name(self):
@@ -603,39 +579,6 @@ class GoogleTranscriptionService(
 
         return JobReport('complete', transcript=transcript)
 
-    def store_chunk_file(self, local_path: str, version_uuid: str, index: int) -> str:
-        """
-        Upload one chunk of a long recording to GCS, where `BatchRecognize`
-        reads it, and return its `gs://` URI
-
-        Streamed from disk rather than loaded into memory. Chunks live under
-        `chunks/<version_uuid>/`, apart from the whole-file paths that
-        `_cleanup_batch_files()` empties. They are deleted once the run ends
-        (`delete_chunk_files()`), and whatever that misses by the same bucket
-        lifecycle rule as every other input
-        """
-        destination_path = posixpath.join(
-            constance.config.ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX,
-            'speech-v2',
-            'chunks',
-            version_uuid,
-            f'{index:03d}.flac',
-        )
-        try:
-            self.bucket.blob(
-                destination_path, chunk_size=GCS_UPLOAD_CHUNK_SIZE
-            ).upload_from_filename(local_path, content_type='audio/flac')
-        except RetryError as err:
-            # The client already retried what may pass (timeouts, lost
-            # connections, 429 and 5xx responses) until its deadline, then
-            # raised this: storage may be back by the next poll
-            raise ChunkStorageError(str(err)) from err
-        except GoogleAPIError as err:
-            # Anything else is a refusal (permissions, missing bucket, etc.)
-            # that the next poll would meet again
-            raise ChunkStorageRefusedError(str(err)) from err
-        return self._get_gcs_uri(destination_path)
-
     def start_chunk(self, chunk, config: SpeechConfig) -> JobReport:
         """
         Submit the batch job of `chunk`, without waiting for it as the whole
@@ -709,36 +652,6 @@ class GoogleTranscriptionService(
     def charge_usage(self, seconds: int) -> None:
         self.update_counters(seconds)
 
-    def delete_chunk_files(self, file_paths: list[str]) -> None:
-        """
-        Delete the folder each chunk file is in
-
-        A chunk's folder holds its audio file and Google's results of every
-        attempt at it (see `_get_chunk_output_prefix()`), so emptying the
-        folder removes both.
-
-        The folder is taken from the saved path, not from the settings, so it
-        is still found if `ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX` changes while
-        the run is going.
-        """
-        folders = {
-            posixpath.dirname(file_path.removeprefix('gs://').partition('/')[2])
-            for file_path in file_paths
-        }
-        for folder in sorted(folders):
-            if not folder:
-                # A file at the root of the bucket: its folder is the whole
-                # bucket, never deleted
-                continue
-            # Within the folder only: a bare prefix would also match its
-            # siblings sharing the same start
-            for blob in self.bucket.list_blobs(prefix=f'{folder}/'):
-                try:
-                    blob.delete()
-                except NotFound:
-                    # Deleted meanwhile, e.g. by another caller ending the run
-                    pass
-
     @staticmethod
     def _get_chunk_output_prefix(chunk) -> str:
         """
@@ -808,7 +721,7 @@ class GoogleTranscriptionService(
         """
         Build deterministic GCS paths for the input file and batch output
         """
-        base_dir = self._get_storage_dir('speech-v2', xpath, source_lang)
+        base_dir = self._get_storage_dir(xpath, source_lang)
         return (
             posixpath.join(base_dir, 'input.flac'),
             posixpath.join(base_dir, 'output'),

@@ -166,6 +166,12 @@ class SourceLanguageNotFound(DependencyNotFound):
         )
 
 
+class TranscriptIncompleteError(Exception):
+    """
+    Raised when a transcription service stopped before the end of the audio
+    """
+
+
 class TranscriptionResultNotFound(Exception):
     """
     Raised when no transcription output files are found in GCS
