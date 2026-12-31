@@ -48,6 +48,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.all == 'true' || needs.changes.outputs.npm-test == 'true'
     uses: ./.github/workflows/npm-test.yml
+    # Firefox only, to keep PR runs short. Main and release branches test every browser.
+    with:
+      storybook-browsers: firefox
 
   locale:
     needs: changes

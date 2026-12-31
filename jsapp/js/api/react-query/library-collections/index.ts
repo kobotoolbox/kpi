@@ -321,7 +321,7 @@ export type assetSubscriptionsRetrieveResponse =
   | assetSubscriptionsRetrieveResponseSuccess
   | assetSubscriptionsRetrieveResponseError
 
-export const getAssetSubscriptionsRetrieveUrl = (uidAssetSubscription: string) => {
+export const getAssetSubscriptionsRetrieveUrl = (uidAssetSubscription: string | undefined | null) => {
   return `/api/v2/asset_subscriptions/${encodeURIComponent(String(uidAssetSubscription))}/`
 }
 
@@ -329,7 +329,7 @@ export const getAssetSubscriptionsRetrieveUrl = (uidAssetSubscription: string) =
  * ## Retrieve an asset subscription
  */
 export const assetSubscriptionsRetrieve = async (
-  uidAssetSubscription: string,
+  uidAssetSubscription: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetSubscriptionsRetrieveResponse> => {
   return fetchWithAuth<assetSubscriptionsRetrieveResponse>(getAssetSubscriptionsRetrieveUrl(uidAssetSubscription), {
@@ -338,7 +338,7 @@ export const assetSubscriptionsRetrieve = async (
   })
 }
 
-export const getAssetSubscriptionsRetrieveQueryKey = (uidAssetSubscription: string) => {
+export const getAssetSubscriptionsRetrieveQueryKey = (uidAssetSubscription: string | undefined | null) => {
   return ['api', 'v2', 'asset_subscriptions', uidAssetSubscription] as const
 }
 
@@ -346,7 +346,7 @@ export const getAssetSubscriptionsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAssetSubscription: string,
+  uidAssetSubscription: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -376,7 +376,7 @@ export function useAssetSubscriptionsRetrieve<
   TData = Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAssetSubscription: string,
+  uidAssetSubscription: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>> &
       Pick<
@@ -395,7 +395,7 @@ export function useAssetSubscriptionsRetrieve<
   TData = Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAssetSubscription: string,
+  uidAssetSubscription: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>> &
       Pick<
@@ -414,7 +414,7 @@ export function useAssetSubscriptionsRetrieve<
   TData = Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAssetSubscription: string,
+  uidAssetSubscription: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -426,7 +426,7 @@ export function useAssetSubscriptionsRetrieve<
   TData = Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAssetSubscription: string,
+  uidAssetSubscription: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetSubscriptionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -463,7 +463,7 @@ export type assetSubscriptionsDestroyResponse =
   | assetSubscriptionsDestroyResponseSuccess
   | assetSubscriptionsDestroyResponseError
 
-export const getAssetSubscriptionsDestroyUrl = (uidAssetSubscription: string) => {
+export const getAssetSubscriptionsDestroyUrl = (uidAssetSubscription: string | undefined | null) => {
   return `/api/v2/asset_subscriptions/${encodeURIComponent(String(uidAssetSubscription))}/`
 }
 
@@ -473,7 +473,7 @@ export const getAssetSubscriptionsDestroyUrl = (uidAssetSubscription: string) =>
  * Unsubscribe from a public asset.
  */
 export const assetSubscriptionsDestroy = async (
-  uidAssetSubscription: string,
+  uidAssetSubscription: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetSubscriptionsDestroyResponse> => {
   return fetchWithAuth<assetSubscriptionsDestroyResponse>(getAssetSubscriptionsDestroyUrl(uidAssetSubscription), {
