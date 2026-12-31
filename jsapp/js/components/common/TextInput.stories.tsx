@@ -25,7 +25,6 @@ export default {
     },
     size: {
       description: 'Changes the size of the component (similar sizing as Button)',
-      defaultValue: 'md',
       options: inputSizes,
       control: { type: 'radio' },
     },

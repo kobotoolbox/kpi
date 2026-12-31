@@ -19,9 +19,15 @@ const cssModulesLoader = {
 
 export default {
   stories: ['../jsapp/**/*.stories.@(js|jsx|ts|tsx)'],
+  storySorts: [
+    {
+      method: 'alphabetical',
+      order: ['Design system', 'Design system old', 'Components', '*'],
+    },
+  ],
   addons: [
     '@storybook/addon-a11y',
-    'storybook-dark-mode',
+    '@storybook-community/storybook-dark-mode',
     '@storybook/addon-webpack5-compiler-babel',
     'storybook-addon-remix-react-router',
     '@storybook/addon-docs',
@@ -30,9 +36,6 @@ export default {
   framework: {
     name: '@storybook/react-webpack5',
     options: {},
-  },
-  typescript: {
-    reactDocgen: 'react-docgen-typescript-plugin',
   },
   webpackFinal: async (config, { configType }) => {
     config.plugins.push(new webpack.ProvidePlugin({ $: ['jquery', 'default'] }))
