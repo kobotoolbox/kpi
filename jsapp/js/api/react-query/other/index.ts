@@ -11,9 +11,14 @@
  */
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
+  QueryClient,
   QueryFunction,
   QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
@@ -168,7 +173,7 @@ export const getLanguagesListQueryKey = (params?: LanguagesListParams) => {
 export const getLanguagesListQueryOptions = <TData = Awaited<ReturnType<typeof languagesList>>, TError = ErrorDetail>(
   params?: LanguagesListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof languagesList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof languagesList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -183,22 +188,66 @@ export const getLanguagesListQueryOptions = <TData = Awaited<ReturnType<typeof l
     Awaited<ReturnType<typeof languagesList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type LanguagesListQueryResult = NonNullable<Awaited<ReturnType<typeof languagesList>>>
 export type LanguagesListQueryError = ErrorDetail
 
 export function useLanguagesList<TData = Awaited<ReturnType<typeof languagesList>>, TError = ErrorDetail>(
-  params?: LanguagesListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof languagesList>>, TError, TData>
+  params: undefined | LanguagesListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof languagesList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof languagesList>>,
+          TError,
+          Awaited<ReturnType<typeof languagesList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLanguagesList<TData = Awaited<ReturnType<typeof languagesList>>, TError = ErrorDetail>(
+  params?: LanguagesListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof languagesList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof languagesList>>,
+          TError,
+          Awaited<ReturnType<typeof languagesList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLanguagesList<TData = Awaited<ReturnType<typeof languagesList>>, TError = ErrorDetail>(
+  params?: LanguagesListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof languagesList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useLanguagesList<TData = Awaited<ReturnType<typeof languagesList>>, TError = ErrorDetail>(
+  params?: LanguagesListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof languagesList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getLanguagesListQueryOptions(params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -258,7 +307,7 @@ export const getLanguagesRetrieveQueryOptions = <
 >(
   code: string,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof languagesRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof languagesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -273,7 +322,7 @@ export const getLanguagesRetrieveQueryOptions = <
     Awaited<ReturnType<typeof languagesRetrieve>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type LanguagesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof languagesRetrieve>>>
@@ -281,14 +330,58 @@ export type LanguagesRetrieveQueryError = ErrorDetail
 
 export function useLanguagesRetrieve<TData = Awaited<ReturnType<typeof languagesRetrieve>>, TError = ErrorDetail>(
   code: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof languagesRetrieve>>, TError, TData>
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof languagesRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof languagesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof languagesRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLanguagesRetrieve<TData = Awaited<ReturnType<typeof languagesRetrieve>>, TError = ErrorDetail>(
+  code: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof languagesRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof languagesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof languagesRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLanguagesRetrieve<TData = Awaited<ReturnType<typeof languagesRetrieve>>, TError = ErrorDetail>(
+  code: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof languagesRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useLanguagesRetrieve<TData = Awaited<ReturnType<typeof languagesRetrieve>>, TError = ErrorDetail>(
+  code: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof languagesRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getLanguagesRetrieveQueryOptions(code, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -345,7 +438,7 @@ export const getPermissionsListQueryKey = (params?: PermissionsListParams) => {
 export const getPermissionsListQueryOptions = <TData = Awaited<ReturnType<typeof permissionsList>>, TError = unknown>(
   params?: PermissionsListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof permissionsList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -360,22 +453,66 @@ export const getPermissionsListQueryOptions = <TData = Awaited<ReturnType<typeof
     Awaited<ReturnType<typeof permissionsList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type PermissionsListQueryResult = NonNullable<Awaited<ReturnType<typeof permissionsList>>>
 export type PermissionsListQueryError = unknown
 
 export function usePermissionsList<TData = Awaited<ReturnType<typeof permissionsList>>, TError = unknown>(
-  params?: PermissionsListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof permissionsList>>, TError, TData>
+  params: undefined | PermissionsListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof permissionsList>>,
+          TError,
+          Awaited<ReturnType<typeof permissionsList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePermissionsList<TData = Awaited<ReturnType<typeof permissionsList>>, TError = unknown>(
+  params?: PermissionsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof permissionsList>>,
+          TError,
+          Awaited<ReturnType<typeof permissionsList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePermissionsList<TData = Awaited<ReturnType<typeof permissionsList>>, TError = unknown>(
+  params?: PermissionsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function usePermissionsList<TData = Awaited<ReturnType<typeof permissionsList>>, TError = unknown>(
+  params?: PermissionsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getPermissionsListQueryOptions(params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -418,7 +555,7 @@ export const getPermissionsRetrieveQueryOptions = <
 >(
   codename: string,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -434,7 +571,9 @@ export const getPermissionsRetrieveQueryOptions = <
     queryFn,
     enabled: codename !== null && codename !== undefined,
     ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData> & { queryKey: QueryKey }
+  } as UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 }
 
 export type PermissionsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof permissionsRetrieve>>>
@@ -442,14 +581,58 @@ export type PermissionsRetrieveQueryError = unknown
 
 export function usePermissionsRetrieve<TData = Awaited<ReturnType<typeof permissionsRetrieve>>, TError = unknown>(
   codename: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData>
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof permissionsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof permissionsRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePermissionsRetrieve<TData = Awaited<ReturnType<typeof permissionsRetrieve>>, TError = unknown>(
+  codename: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof permissionsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof permissionsRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePermissionsRetrieve<TData = Awaited<ReturnType<typeof permissionsRetrieve>>, TError = unknown>(
+  codename: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function usePermissionsRetrieve<TData = Awaited<ReturnType<typeof permissionsRetrieve>>, TError = unknown>(
+  codename: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getPermissionsRetrieveQueryOptions(codename, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -499,7 +682,7 @@ export const getStripeAddonsListQueryKey = (params?: StripeAddonsListParams) => 
 export const getStripeAddonsListQueryOptions = <TData = Awaited<ReturnType<typeof stripeAddonsList>>, TError = unknown>(
   params?: StripeAddonsListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -514,22 +697,66 @@ export const getStripeAddonsListQueryOptions = <TData = Awaited<ReturnType<typeo
     Awaited<ReturnType<typeof stripeAddonsList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type StripeAddonsListQueryResult = NonNullable<Awaited<ReturnType<typeof stripeAddonsList>>>
 export type StripeAddonsListQueryError = unknown
 
 export function useStripeAddonsList<TData = Awaited<ReturnType<typeof stripeAddonsList>>, TError = unknown>(
-  params?: StripeAddonsListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsList>>, TError, TData>
+  params: undefined | StripeAddonsListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stripeAddonsList>>,
+          TError,
+          Awaited<ReturnType<typeof stripeAddonsList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStripeAddonsList<TData = Awaited<ReturnType<typeof stripeAddonsList>>, TError = unknown>(
+  params?: StripeAddonsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stripeAddonsList>>,
+          TError,
+          Awaited<ReturnType<typeof stripeAddonsList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStripeAddonsList<TData = Awaited<ReturnType<typeof stripeAddonsList>>, TError = unknown>(
+  params?: StripeAddonsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useStripeAddonsList<TData = Awaited<ReturnType<typeof stripeAddonsList>>, TError = unknown>(
+  params?: StripeAddonsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getStripeAddonsListQueryOptions(params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -572,7 +799,7 @@ export const getStripeAddonsRetrieveQueryOptions = <
 >(
   id: string,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -587,7 +814,7 @@ export const getStripeAddonsRetrieveQueryOptions = <
     Awaited<ReturnType<typeof stripeAddonsRetrieve>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type StripeAddonsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof stripeAddonsRetrieve>>>
@@ -595,14 +822,58 @@ export type StripeAddonsRetrieveQueryError = unknown
 
 export function useStripeAddonsRetrieve<TData = Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError = unknown>(
   id: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError, TData>
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stripeAddonsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof stripeAddonsRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStripeAddonsRetrieve<TData = Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError = unknown>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stripeAddonsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof stripeAddonsRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStripeAddonsRetrieve<TData = Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError = unknown>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useStripeAddonsRetrieve<TData = Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError = unknown>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeAddonsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getStripeAddonsRetrieveQueryOptions(id, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -667,7 +938,7 @@ export const getStripeChangePlanRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof stripeChangePlanRetrieve>>,
   TError = unknown,
 >(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof stripeChangePlanRetrieve>>, TError, TData>
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeChangePlanRetrieve>>, TError, TData>>
   request?: SecondParameter<typeof fetchWithAuth>
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {}
@@ -681,7 +952,7 @@ export const getStripeChangePlanRetrieveQueryOptions = <
     Awaited<ReturnType<typeof stripeChangePlanRetrieve>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type StripeChangePlanRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof stripeChangePlanRetrieve>>>
@@ -690,13 +961,65 @@ export type StripeChangePlanRetrieveQueryError = unknown
 export function useStripeChangePlanRetrieve<
   TData = Awaited<ReturnType<typeof stripeChangePlanRetrieve>>,
   TError = unknown,
->(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof stripeChangePlanRetrieve>>, TError, TData>
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeChangePlanRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stripeChangePlanRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof stripeChangePlanRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStripeChangePlanRetrieve<
+  TData = Awaited<ReturnType<typeof stripeChangePlanRetrieve>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeChangePlanRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stripeChangePlanRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof stripeChangePlanRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStripeChangePlanRetrieve<
+  TData = Awaited<ReturnType<typeof stripeChangePlanRetrieve>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeChangePlanRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useStripeChangePlanRetrieve<
+  TData = Awaited<ReturnType<typeof stripeChangePlanRetrieve>>,
+  TError = unknown,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeChangePlanRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getStripeChangePlanRetrieveQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -782,21 +1105,24 @@ export type StripeCheckoutLinkCreateMutationBody = CheckoutLink
 export type StripeCheckoutLinkCreateMutationError = unknown
 export type StripeCheckoutLinkCreateMutationVariables = { data: CheckoutLink }
 
-export const useStripeCheckoutLinkCreate = <TError = unknown, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof stripeCheckoutLinkCreate>>,
-    TError,
-    StripeCheckoutLinkCreateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useStripeCheckoutLinkCreate = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof stripeCheckoutLinkCreate>>,
+      TError,
+      StripeCheckoutLinkCreateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof stripeCheckoutLinkCreate>>,
   TError,
   StripeCheckoutLinkCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getStripeCheckoutLinkCreateMutationOptions(options))
+  return useMutation(getStripeCheckoutLinkCreateMutationOptions(options), queryClient)
 }
 export type stripeCustomerPortalRetrieveResponse200 = {
   data: CustomerBillingDetailsResponse
@@ -875,7 +1201,7 @@ export const getStripeCustomerPortalRetrieveQueryOptions = <
 >(
   params: StripeCustomerPortalRetrieveParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -890,7 +1216,7 @@ export const getStripeCustomerPortalRetrieveQueryOptions = <
     Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type StripeCustomerPortalRetrieveQueryResult = NonNullable<
@@ -903,14 +1229,67 @@ export function useStripeCustomerPortalRetrieve<
   TError = ErrorValidation | ErrorDetail,
 >(
   params: StripeCustomerPortalRetrieveParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>, TError, TData>
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStripeCustomerPortalRetrieve<
+  TData = Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>,
+  TError = ErrorValidation | ErrorDetail,
+>(
+  params: StripeCustomerPortalRetrieveParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStripeCustomerPortalRetrieve<
+  TData = Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>,
+  TError = ErrorValidation | ErrorDetail,
+>(
+  params: StripeCustomerPortalRetrieveParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useStripeCustomerPortalRetrieve<
+  TData = Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>,
+  TError = ErrorValidation | ErrorDetail,
+>(
+  params: StripeCustomerPortalRetrieveParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeCustomerPortalRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getStripeCustomerPortalRetrieveQueryOptions(params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1019,21 +1398,24 @@ export type StripeCustomerPortalCreateMutationBody = CustomerPortal
 export type StripeCustomerPortalCreateMutationError = ErrorValidation | ErrorDetail
 export type StripeCustomerPortalCreateMutationVariables = { data: CustomerPortal }
 
-export const useStripeCustomerPortalCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof stripeCustomerPortalCreate>>,
-    TError,
-    StripeCustomerPortalCreateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useStripeCustomerPortalCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof stripeCustomerPortalCreate>>,
+      TError,
+      StripeCustomerPortalCreateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof stripeCustomerPortalCreate>>,
   TError,
   StripeCustomerPortalCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getStripeCustomerPortalCreateMutationOptions(options))
+  return useMutation(getStripeCustomerPortalCreateMutationOptions(options), queryClient)
 }
 export type stripeProductsListResponse200 = {
   data: PaginatedProductList
@@ -1136,7 +1518,7 @@ export const getStripeProductsListQueryOptions = <
 >(
   params?: StripeProductsListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof stripeProductsList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeProductsList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -1151,22 +1533,66 @@ export const getStripeProductsListQueryOptions = <
     Awaited<ReturnType<typeof stripeProductsList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type StripeProductsListQueryResult = NonNullable<Awaited<ReturnType<typeof stripeProductsList>>>
 export type StripeProductsListQueryError = unknown
 
 export function useStripeProductsList<TData = Awaited<ReturnType<typeof stripeProductsList>>, TError = unknown>(
-  params?: StripeProductsListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof stripeProductsList>>, TError, TData>
+  params: undefined | StripeProductsListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeProductsList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stripeProductsList>>,
+          TError,
+          Awaited<ReturnType<typeof stripeProductsList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStripeProductsList<TData = Awaited<ReturnType<typeof stripeProductsList>>, TError = unknown>(
+  params?: StripeProductsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeProductsList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stripeProductsList>>,
+          TError,
+          Awaited<ReturnType<typeof stripeProductsList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStripeProductsList<TData = Awaited<ReturnType<typeof stripeProductsList>>, TError = unknown>(
+  params?: StripeProductsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeProductsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useStripeProductsList<TData = Awaited<ReturnType<typeof stripeProductsList>>, TError = unknown>(
+  params?: StripeProductsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeProductsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getStripeProductsListQueryOptions(params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1228,7 +1654,7 @@ export const getStripeSubscriptionsListQueryOptions = <
 >(
   params?: StripeSubscriptionsListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -1243,7 +1669,7 @@ export const getStripeSubscriptionsListQueryOptions = <
     Awaited<ReturnType<typeof stripeSubscriptionsList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type StripeSubscriptionsListQueryResult = NonNullable<Awaited<ReturnType<typeof stripeSubscriptionsList>>>
@@ -1253,15 +1679,68 @@ export function useStripeSubscriptionsList<
   TData = Awaited<ReturnType<typeof stripeSubscriptionsList>>,
   TError = ErrorDetail,
 >(
-  params?: StripeSubscriptionsListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsList>>, TError, TData>
+  params: undefined | StripeSubscriptionsListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stripeSubscriptionsList>>,
+          TError,
+          Awaited<ReturnType<typeof stripeSubscriptionsList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStripeSubscriptionsList<
+  TData = Awaited<ReturnType<typeof stripeSubscriptionsList>>,
+  TError = ErrorDetail,
+>(
+  params?: StripeSubscriptionsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stripeSubscriptionsList>>,
+          TError,
+          Awaited<ReturnType<typeof stripeSubscriptionsList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStripeSubscriptionsList<
+  TData = Awaited<ReturnType<typeof stripeSubscriptionsList>>,
+  TError = ErrorDetail,
+>(
+  params?: StripeSubscriptionsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useStripeSubscriptionsList<
+  TData = Awaited<ReturnType<typeof stripeSubscriptionsList>>,
+  TError = ErrorDetail,
+>(
+  params?: StripeSubscriptionsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getStripeSubscriptionsListQueryOptions(params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1301,7 +1780,7 @@ export const getStripeSubscriptionsRetrieveQueryOptions = <
 >(
   id: string,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -1316,7 +1795,7 @@ export const getStripeSubscriptionsRetrieveQueryOptions = <
     Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type StripeSubscriptionsRetrieveQueryResult = NonNullable<
@@ -1329,14 +1808,67 @@ export function useStripeSubscriptionsRetrieve<
   TError = unknown,
 >(
   id: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>, TError, TData>
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStripeSubscriptionsRetrieve<
+  TData = Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>,
+  TError = unknown,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStripeSubscriptionsRetrieve<
+  TData = Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>,
+  TError = unknown,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useStripeSubscriptionsRetrieve<
+  TData = Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>,
+  TError = unknown,
+>(
+  id: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof stripeSubscriptionsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getStripeSubscriptionsRetrieveQueryOptions(id, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1384,7 +1916,7 @@ export const getTermsOfServiceListQueryOptions = <
   TData = Awaited<ReturnType<typeof termsOfServiceList>>,
   TError = ErrorDetail,
 >(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceList>>, TError, TData>
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceList>>, TError, TData>>
   request?: SecondParameter<typeof fetchWithAuth>
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {}
@@ -1398,22 +1930,62 @@ export const getTermsOfServiceListQueryOptions = <
     Awaited<ReturnType<typeof termsOfServiceList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type TermsOfServiceListQueryResult = NonNullable<Awaited<ReturnType<typeof termsOfServiceList>>>
 export type TermsOfServiceListQueryError = ErrorDetail
 
-export function useTermsOfServiceList<
-  TData = Awaited<ReturnType<typeof termsOfServiceList>>,
-  TError = ErrorDetail,
->(options?: {
-  query?: UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceList>>, TError, TData>
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+export function useTermsOfServiceList<TData = Awaited<ReturnType<typeof termsOfServiceList>>, TError = ErrorDetail>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof termsOfServiceList>>,
+          TError,
+          Awaited<ReturnType<typeof termsOfServiceList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTermsOfServiceList<TData = Awaited<ReturnType<typeof termsOfServiceList>>, TError = ErrorDetail>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof termsOfServiceList>>,
+          TError,
+          Awaited<ReturnType<typeof termsOfServiceList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTermsOfServiceList<TData = Awaited<ReturnType<typeof termsOfServiceList>>, TError = ErrorDetail>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useTermsOfServiceList<TData = Awaited<ReturnType<typeof termsOfServiceList>>, TError = ErrorDetail>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getTermsOfServiceListQueryOptions(options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1472,7 +2044,7 @@ export const getTermsOfServiceRetrieveQueryOptions = <
 >(
   slug: string,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -1487,7 +2059,7 @@ export const getTermsOfServiceRetrieveQueryOptions = <
     Awaited<ReturnType<typeof termsOfServiceRetrieve>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type TermsOfServiceRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof termsOfServiceRetrieve>>>
@@ -1498,14 +2070,67 @@ export function useTermsOfServiceRetrieve<
   TError = ErrorDetail,
 >(
   slug: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceRetrieve>>, TError, TData>
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof termsOfServiceRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof termsOfServiceRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTermsOfServiceRetrieve<
+  TData = Awaited<ReturnType<typeof termsOfServiceRetrieve>>,
+  TError = ErrorDetail,
+>(
+  slug: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof termsOfServiceRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof termsOfServiceRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTermsOfServiceRetrieve<
+  TData = Awaited<ReturnType<typeof termsOfServiceRetrieve>>,
+  TError = ErrorDetail,
+>(
+  slug: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useTermsOfServiceRetrieve<
+  TData = Awaited<ReturnType<typeof termsOfServiceRetrieve>>,
+  TError = ErrorDetail,
+>(
+  slug: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof termsOfServiceRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getTermsOfServiceRetrieveQueryOptions(slug, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1576,7 +2201,7 @@ export const getTranscriptionServicesListQueryOptions = <
 >(
   params?: TranscriptionServicesListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -1591,7 +2216,7 @@ export const getTranscriptionServicesListQueryOptions = <
     Awaited<ReturnType<typeof transcriptionServicesList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type TranscriptionServicesListQueryResult = NonNullable<Awaited<ReturnType<typeof transcriptionServicesList>>>
@@ -1601,15 +2226,68 @@ export function useTranscriptionServicesList<
   TData = Awaited<ReturnType<typeof transcriptionServicesList>>,
   TError = ErrorDetail,
 >(
-  params?: TranscriptionServicesListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesList>>, TError, TData>
+  params: undefined | TranscriptionServicesListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof transcriptionServicesList>>,
+          TError,
+          Awaited<ReturnType<typeof transcriptionServicesList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTranscriptionServicesList<
+  TData = Awaited<ReturnType<typeof transcriptionServicesList>>,
+  TError = ErrorDetail,
+>(
+  params?: TranscriptionServicesListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof transcriptionServicesList>>,
+          TError,
+          Awaited<ReturnType<typeof transcriptionServicesList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTranscriptionServicesList<
+  TData = Awaited<ReturnType<typeof transcriptionServicesList>>,
+  TError = ErrorDetail,
+>(
+  params?: TranscriptionServicesListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useTranscriptionServicesList<
+  TData = Awaited<ReturnType<typeof transcriptionServicesList>>,
+  TError = ErrorDetail,
+>(
+  params?: TranscriptionServicesListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getTranscriptionServicesListQueryOptions(params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1672,7 +2350,7 @@ export const getTranscriptionServicesRetrieveQueryOptions = <
 >(
   code: string,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -1687,7 +2365,7 @@ export const getTranscriptionServicesRetrieveQueryOptions = <
     Awaited<ReturnType<typeof transcriptionServicesRetrieve>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type TranscriptionServicesRetrieveQueryResult = NonNullable<
@@ -1700,14 +2378,67 @@ export function useTranscriptionServicesRetrieve<
   TError = ErrorDetail,
 >(
   code: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesRetrieve>>, TError, TData>
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof transcriptionServicesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof transcriptionServicesRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTranscriptionServicesRetrieve<
+  TData = Awaited<ReturnType<typeof transcriptionServicesRetrieve>>,
+  TError = ErrorDetail,
+>(
+  code: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof transcriptionServicesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof transcriptionServicesRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTranscriptionServicesRetrieve<
+  TData = Awaited<ReturnType<typeof transcriptionServicesRetrieve>>,
+  TError = ErrorDetail,
+>(
+  code: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useTranscriptionServicesRetrieve<
+  TData = Awaited<ReturnType<typeof transcriptionServicesRetrieve>>,
+  TError = ErrorDetail,
+>(
+  code: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof transcriptionServicesRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getTranscriptionServicesRetrieveQueryOptions(code, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1786,7 +2517,7 @@ export const getTranslationServicesListQueryOptions = <
 >(
   params?: TranslationServicesListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof translationServicesList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof translationServicesList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -1801,7 +2532,7 @@ export const getTranslationServicesListQueryOptions = <
     Awaited<ReturnType<typeof translationServicesList>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type TranslationServicesListQueryResult = NonNullable<Awaited<ReturnType<typeof translationServicesList>>>
@@ -1811,15 +2542,68 @@ export function useTranslationServicesList<
   TData = Awaited<ReturnType<typeof translationServicesList>>,
   TError = ErrorValidation | ErrorDetail,
 >(
-  params?: TranslationServicesListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof translationServicesList>>, TError, TData>
+  params: undefined | TranslationServicesListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof translationServicesList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof translationServicesList>>,
+          TError,
+          Awaited<ReturnType<typeof translationServicesList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTranslationServicesList<
+  TData = Awaited<ReturnType<typeof translationServicesList>>,
+  TError = ErrorValidation | ErrorDetail,
+>(
+  params?: TranslationServicesListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof translationServicesList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof translationServicesList>>,
+          TError,
+          Awaited<ReturnType<typeof translationServicesList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTranslationServicesList<
+  TData = Awaited<ReturnType<typeof translationServicesList>>,
+  TError = ErrorValidation | ErrorDetail,
+>(
+  params?: TranslationServicesListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof translationServicesList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useTranslationServicesList<
+  TData = Awaited<ReturnType<typeof translationServicesList>>,
+  TError = ErrorValidation | ErrorDetail,
+>(
+  params?: TranslationServicesListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof translationServicesList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getTranslationServicesListQueryOptions(params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -1882,7 +2666,7 @@ export const getTranslationServicesRetrieveQueryOptions = <
 >(
   code: string,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof translationServicesRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof translationServicesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -1897,7 +2681,7 @@ export const getTranslationServicesRetrieveQueryOptions = <
     Awaited<ReturnType<typeof translationServicesRetrieve>>,
     TError,
     TData
-  > & { queryKey: QueryKey }
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
 export type TranslationServicesRetrieveQueryResult = NonNullable<
@@ -1910,14 +2694,67 @@ export function useTranslationServicesRetrieve<
   TError = ErrorDetail,
 >(
   code: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof translationServicesRetrieve>>, TError, TData>
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof translationServicesRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof translationServicesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof translationServicesRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTranslationServicesRetrieve<
+  TData = Awaited<ReturnType<typeof translationServicesRetrieve>>,
+  TError = ErrorDetail,
+>(
+  code: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof translationServicesRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof translationServicesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof translationServicesRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTranslationServicesRetrieve<
+  TData = Awaited<ReturnType<typeof translationServicesRetrieve>>,
+  TError = ErrorDetail,
+>(
+  code: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof translationServicesRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useTranslationServicesRetrieve<
+  TData = Awaited<ReturnType<typeof translationServicesRetrieve>>,
+  TError = ErrorDetail,
+>(
+  code: string,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof translationServicesRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getTranslationServicesRetrieveQueryOptions(code, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }

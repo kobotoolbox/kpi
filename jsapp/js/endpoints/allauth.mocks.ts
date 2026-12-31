@@ -256,6 +256,12 @@ export const sessionAuthenticatedMock = ({
     }),
   )
 
+/** A session lookup that never answers, so the screen waiting on it stays in its loading state. */
+export const sessionNeverAnswersMock = () =>
+  http.get(SESSION_URL, async () => {
+    await delay('infinite')
+  })
+
 /**
  * The session lookup itself breaking, leaving "is anybody signed in?" unanswered rather than answered with a
  * no. `once` leaves the handler behind it to answer the retry.

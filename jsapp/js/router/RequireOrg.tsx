@@ -1,8 +1,5 @@
 import type React from 'react'
-import {
-  getOrganizationsRetrieveQueryKey,
-  useOrganizationsRetrieve,
-} from '#/api/react-query/user-team-organization-usage'
+import { useOrganizationsRetrieve } from '#/api/react-query/user-team-organization-usage'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import { useProfile } from '#/stores/useProfile'
 
@@ -19,7 +16,6 @@ export const RequireOrg = ({ children }: { children: React.ReactNode }) => {
   const orgQuery = useOrganizationsRetrieve(organizationId!, {
     query: {
       staleTime: Number.POSITIVE_INFINITY, // It will refetch on refresh or 404 anyways, no need to fetch proactively.
-      queryKey: getOrganizationsRetrieveQueryKey(organizationId!), // Note: see Orval issue https://github.com/orval-labs/orval/issues/2396
       throwOnError(
         _error: unknown,
         query: {

@@ -1,8 +1,10 @@
-import React, { Suspense } from 'react'
+import React from 'react'
 
 import { Navigate, Route, createHashRouter, createRoutesFromElements } from 'react-router-dom'
 import accountRoutes from '#/account/routes'
 import App from '#/app'
+import AuthAppProviders from '#/auth/AuthAppProviders'
+import AuthChangeRedirector from '#/auth/AuthChangeRedirector'
 import authRoutes from '#/auth/routes'
 import { FormPage, LibraryAssetEditor } from '#/components/formEditors'
 import LibraryItemRoute from '#/components/library/LibraryItemRoute'
@@ -12,6 +14,7 @@ import { PERMISSIONS_CODENAMES } from '#/components/permissions/permConstants'
 import processingRoutes from '#/components/processing/routes'
 import projectsRoutes from '#/projects/routes'
 import PermProtectedRoute from '#/router/permProtectedRoute'
+import NotFoundRoute from './NotFoundRoute'
 import RouteErrorFallback from './RouteErrorFallback'
 import { injectRouter } from './legacy'
 import RequireAuth from './requireAuth'
@@ -23,11 +26,9 @@ const FormSummary = React.lazy(() => import(/* webpackPrefetch: true */ '#/proje
 const FormSubScreens = React.lazy(() => import(/* webpackPrefetch: true */ '#/project/FormSubScreens'))
 const FormXform = React.lazy(() => import(/* webpackPrefetch: true */ '#/components/formXform'))
 const FormJson = React.lazy(() => import(/* webpackPrefetch: true */ '#/components/FormJson'))
-const SectionNotFound = React.lazy(() => import(/* webpackPrefetch: true */ '#/components/sectionNotFound'))
 const SubmissionRoute = React.lazy(
   () => import(/* webpackPrefetch: true */ '#/components/submissions/single/submissionRoute'),
 )
-const FormNotFound = React.lazy(() => import(/* webpackPrefetch: true */ '#/components/formNotFound'))
 
 export const router = createHashRouter(
   createRoutesFromElements(
@@ -319,24 +320,19 @@ export const router = createHashRouter(
               }
             />
           </Route>
-          <Route
-            path='*'
-            element={
-              <Suspense fallback={null}>
-                <FormNotFound />
-              </Suspense>
-            }
-          />
         </Route>
-        <Route
-          path='*'
-          element={
-            <Suspense fallback={null}>
-              <SectionNotFound />
-            </Suspense>
-          }
-        />
       </Route>
+      {/* Anything unmatched. Outside `<App />`, so no app header and the server's theme applies */}
+      <Route
+        path='*'
+        element={
+          <AuthAppProviders>
+            {/* Reloads on a sign-in from another tab, as the app can't take on a new session without a page load */}
+            <AuthChangeRedirector />
+            <NotFoundRoute />
+          </AuthAppProviders>
+        }
+      />
     </Route>,
   ),
 )
