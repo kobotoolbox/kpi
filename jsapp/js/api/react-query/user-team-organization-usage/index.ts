@@ -2932,7 +2932,7 @@ export type organizationsMembershipLogsListResponse =
   | organizationsMembershipLogsListResponseError
 
 export const getOrganizationsMembershipLogsListUrl = (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsMembershipLogsListParams,
 ) => {
   const normalizedParams = new URLSearchParams()
@@ -2973,7 +2973,7 @@ export const getOrganizationsMembershipLogsListUrl = (
  * * `metadata.previous_role` and `metadata.new_role` are left out where they do not apply.
  */
 export const organizationsMembershipLogsList = async (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsMembershipLogsListParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<organizationsMembershipLogsListResponse> => {
@@ -2987,7 +2987,7 @@ export const organizationsMembershipLogsList = async (
 }
 
 export const getOrganizationsMembershipLogsListQueryKey = (
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsMembershipLogsListParams,
 ) => {
   return ['api', 'v2', 'organizations', uidOrganization, 'membership-logs', ...(params ? [params] : [])] as const
@@ -2997,10 +2997,10 @@ export const getOrganizationsMembershipLogsListQueryOptions = <
   TData = Awaited<ReturnType<typeof organizationsMembershipLogsList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
+  uidOrganization: string | undefined | null,
   params?: OrganizationsMembershipLogsListParams,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof organizationsMembershipLogsList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembershipLogsList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -3017,7 +3017,7 @@ export const getOrganizationsMembershipLogsListQueryOptions = <
     enabled: uidOrganization !== null && uidOrganization !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof organizationsMembershipLogsList>>, TError, TData> & {
-    queryKey: QueryKey
+    queryKey: DataTag<QueryKey, TData, TError>
   }
 }
 
@@ -3030,16 +3030,72 @@ export function useOrganizationsMembershipLogsList<
   TData = Awaited<ReturnType<typeof organizationsMembershipLogsList>>,
   TError = ErrorDetail,
 >(
-  uidOrganization: string,
-  params?: OrganizationsMembershipLogsListParams,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof organizationsMembershipLogsList>>, TError, TData>
+  uidOrganization: string | undefined | null,
+  params: undefined | OrganizationsMembershipLogsListParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembershipLogsList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsMembershipLogsList>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsMembershipLogsList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrganizationsMembershipLogsList<
+  TData = Awaited<ReturnType<typeof organizationsMembershipLogsList>>,
+  TError = ErrorDetail,
+>(
+  uidOrganization: string | undefined | null,
+  params?: OrganizationsMembershipLogsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembershipLogsList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof organizationsMembershipLogsList>>,
+          TError,
+          Awaited<ReturnType<typeof organizationsMembershipLogsList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrganizationsMembershipLogsList<
+  TData = Awaited<ReturnType<typeof organizationsMembershipLogsList>>,
+  TError = ErrorDetail,
+>(
+  uidOrganization: string | undefined | null,
+  params?: OrganizationsMembershipLogsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembershipLogsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useOrganizationsMembershipLogsList<
+  TData = Awaited<ReturnType<typeof organizationsMembershipLogsList>>,
+  TError = ErrorDetail,
+>(
+  uidOrganization: string | undefined | null,
+  params?: OrganizationsMembershipLogsListParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof organizationsMembershipLogsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getOrganizationsMembershipLogsListQueryOptions(uidOrganization, params, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
