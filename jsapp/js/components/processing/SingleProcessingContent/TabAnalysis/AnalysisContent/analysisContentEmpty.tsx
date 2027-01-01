@@ -1,7 +1,7 @@
 import React from 'react'
 
+import Alert from '#/components/common/alert'
 import Icon from '#/components/common/icon'
-import InlineMessage from '#/components/common/inlineMessage'
 import { userCan } from '#/components/permissions/utils'
 import type { AssetResponse } from '#/dataInterface'
 import styles from './analysisContentEmpty.module.scss'
@@ -15,13 +15,11 @@ export default function AnalysisContentEmpty({ asset }: Props) {
   if (userCan('manage_asset', asset)) {
     return (
       <div className={styles.root}>
-        <InlineMessage
-          icon='alert'
-          type='warning'
-          message={t(
+        <Alert mb='xl' iconName='alert' type='warning'>
+          {t(
             'Please note that any qualitative question created for this record will generate a new column in the data table, making the question available for all other records.',
           )}
-        />
+        </Alert>
 
         <p>{t('There are no qualitative analysis questions yet.')}</p>
 
