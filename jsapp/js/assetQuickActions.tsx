@@ -9,7 +9,6 @@
 import React from 'react'
 
 import alertify from 'alertifyjs'
-import { escape } from 'lodash-es'
 import { PERMISSIONS_CODENAMES } from '#/components/permissions/permConstants'
 import profileStore from '#/stores/profile'
 import { actions } from './actions'
@@ -216,7 +215,7 @@ function _cloneAssetAsNewType(params: {
   const opts = {
     title: params.promptTitle,
     message: params.promptMessage,
-    value: escape(params.sourceName),
+    value: params.sourceName,
     labels: { ok: t('Create'), cancel: t('Cancel') },
     onok: ({}, value: string) => {
       // disable buttons
