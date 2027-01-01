@@ -461,6 +461,7 @@ class SubmissionSupplementTestCase(TestCase):
         in bulk only works through that same action. When several actions have a
         pending transcript, it must be the one whose transcript is displayed
         """
+
         google_version = {
             '_data': {'language': 'en', 'status': 'complete', 'value': 'Google'},
             '_dateCreated': '2026-01-01T00:00:00Z',

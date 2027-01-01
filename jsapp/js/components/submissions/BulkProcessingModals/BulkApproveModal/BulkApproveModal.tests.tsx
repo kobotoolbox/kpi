@@ -118,19 +118,24 @@ describe('BulkApproveModal', () => {
     ])
   })
 
-  it('keeps the selection when only one of the requests fails, so it can be retried', async () => {
-    fetchMock.mockImplementation((_url, options) =>
-      JSON.parse(options.body).action_id === ActionIdEnum.automatic_gemini_transcription
-        ? Promise.reject(new Error('boom'))
-        : Promise.resolve({ status: 200, data: { accepted_count: 1 } }),
-    )
+  it('stays open to retry only the submissions of the failed request', async () => {
+    fetchMock.mockImplementationOnce(() => Promise.resolve({ status: 200, data: { accepted_count: 1 } }))
+    fetchMock.mockImplementationOnce(() => Promise.reject(new Error('boom')))
     approve([googleSubmission, geminiSubmission])
 
-    await waitFor(() => chai.expect(callsOf(onRequestClose)).to.have.length(1))
+    await screen.findByText('Do you want to approve 1 transcript?')
     chai.expect(callsOf(notify.success)).to.deep.equal([['Successfully approved 1 submission(s)']])
     chai.expect(callsOf(notify.error)).to.deep.equal([['Failed to approve submissions. Please try again.']])
     chai.expect(callsOf(actions.resources.refreshTableSubmissions)).to.have.length(1)
-    chai.expect(callsOf(onSuccess)).to.have.length(0)
+    chai.expect(callsOf(onRequestClose)).to.have.length(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+
+    await waitFor(() => chai.expect(callsOf(onSuccess)).to.have.length(1))
+    const retryRequests = getSentRequests().slice(2)
+    chai
+      .expect(retryRequests.map((request) => [request.action_id, request.submission_uids]))
+      .to.deep.equal([['automatic_gemini_transcription', ['uuid-2']]])
   })
 
   it('stays open when everything fails', async () => {

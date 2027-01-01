@@ -69,6 +69,7 @@ function getApproveRequests(fieldXpath: string, submissions: SubmissionResponse[
 export function BulkApproveModal(props: BulkApproveModalProps) {
   const [showWarningModal, setShowWarningModal] = useState<boolean>(props.showWarningModal)
   const [isApproving, setIsApproving] = useState(false)
+  const [submissionsToApprove, setSubmissionsToApprove] = useState(props.selectedSubmissions)
   const queryClient = useQueryClient()
 
   const isTranslationColumn = getSupplementalPathParts(props.fieldXpath).type === 'translation'
@@ -77,7 +78,7 @@ export function BulkApproveModal(props: BulkApproveModalProps) {
   // promise to approve more submissions than it actually will.
   const { activeAlerts, eligibleSubmissions, hasErrors } = useBulkProcessingAlerts({
     actionType: 'approve',
-    selectedSubmissions: props.selectedSubmissions,
+    selectedSubmissions: submissionsToApprove,
     fieldXpath: props.fieldXpath,
   })
 
@@ -104,11 +105,8 @@ export function BulkApproveModal(props: BulkApproveModalProps) {
 
   const handleApproveSubmissions = async () => {
     setIsApproving(true)
-    const results = await Promise.allSettled(
-      getApproveRequests(props.fieldXpath, eligibleSubmissions).map((data) =>
-        bulkApprove({ uidAsset: props.assetUid, data }),
-      ),
-    )
+    const requests = getApproveRequests(props.fieldXpath, eligibleSubmissions)
+    const results = await Promise.allSettled(requests.map((data) => bulkApprove({ uidAsset: props.assetUid, data })))
     setIsApproving(false)
 
     // `onError` above already told the user about the failed requests.
@@ -116,7 +114,9 @@ export function BulkApproveModal(props: BulkApproveModalProps) {
     if (responses.length === 0) {
       return
     }
-    const hasFailedRequests = responses.length < results.length
+    const failedUids = requests
+      .filter((_request, index) => results[index].status === 'rejected')
+      .flatMap((request) => request.submission_uids)
 
     const acceptedCount = responses.reduce(
       (total, response) => total + (response.status === 200 ? response.data.accepted_count : 0),
@@ -124,7 +124,7 @@ export function BulkApproveModal(props: BulkApproveModalProps) {
     )
     if (acceptedCount > 0) {
       notify.success(t('Successfully approved ##count## submission(s)').replace('##count##', String(acceptedCount)))
-    } else if (!hasFailedRequests) {
+    } else if (failedUids.length === 0) {
       // We only send submissions that need approval, so if we end up here they
       // got approved somewhere else while this modal was open.
       notify.warning(t('No submissions were approved. They have been approved already.'))
@@ -138,12 +138,16 @@ export function BulkApproveModal(props: BulkApproveModalProps) {
     // Trigger table refresh to show updated acceptance status
     actions.resources.refreshTableSubmissions()
 
-    props.onRequestClose()
-
-    // `onSuccess` clears the selection. Keep it when some requests failed, so the user can try again.
-    if (!hasFailedRequests) {
-      props.onSuccess()
+    if (failedUids.length > 0) {
+      // Stay open with only the submissions that still need approval, so the user can try again.
+      setSubmissionsToApprove(
+        eligibleSubmissions.filter((submission) => failedUids.includes(getSubmissionRootUuid(submission))),
+      )
+      return
     }
+
+    props.onRequestClose()
+    props.onSuccess()
   }
 
   const handleWarningContinue = () => {

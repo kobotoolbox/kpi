@@ -208,6 +208,7 @@ class BulkAcceptAPITestCase(SubsequenceBaseTestCase):
         Test that Google and Gemini transcripts of the same question are each
         accepted through their own action, and skipped by the other one
         """
+
         google_content = _transcription_supplement(self.submission_uuid)
         gemini_content = _transcription_supplement(self.second_submission_uuid)
         gemini_content['q1']['automatic_gemini_transcription'] = gemini_content[
