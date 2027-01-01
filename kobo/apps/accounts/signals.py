@@ -3,7 +3,7 @@ from datetime import timedelta
 import constance
 from allauth.account.internal.flows.login import record_authentication
 from allauth.account.models import EmailAddress
-from allauth.account.signals import email_confirmed
+from allauth.account.signals import email_confirmed, password_reset
 from allauth.account.utils import cleanup_email_addresses
 from allauth.mfa.models import Authenticator
 from allauth.mfa.signals import authenticator_added
@@ -24,6 +24,7 @@ from ..help.models import InAppMessage, InAppMessageUsers, MessageType
 from .models import SocialAppCustomData, SocialAppManagedDomain
 from .reauthentication import MFA_METHOD
 from .tasks import update_linked_user
+from .throttling import clear_login_failed_rate
 from .utils import (
     SOCIAL_APP_IDENTIFIER,
     remove_managed_sso_reminders,
@@ -240,3 +241,8 @@ def handle_sso_exempt_toggle(sender=None, instance=None, raw=None, **kwargs):
         InAppMessageUsers.objects.create(user=user, in_app_message=message)
         message.valid_until = timezone.now() + timedelta(days=365)
         message.save()
+
+
+@receiver(password_reset)
+def clear_login_failed_rate_for_user(sender=None, request=None, user=None, **kwargs):
+    clear_login_failed_rate(username=user.username, request=request)

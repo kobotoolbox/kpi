@@ -2,6 +2,7 @@ import dataclasses
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import requests
+from allauth.account import app_settings
 from allauth.account import app_settings as allauth_account_settings
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.internal.flows.login import AUTHENTICATION_METHODS_SESSION_KEY
@@ -34,6 +35,7 @@ from .models import (
     get_normalized_domain,
 )
 from .signup_fields import SignupExtraFieldsForm
+from .throttling import _clear
 
 
 class AccountAdapter(DefaultAccountAdapter):
@@ -318,6 +320,18 @@ class AccountAdapter(DefaultAccountAdapter):
         timeout = 3600 if value else 300
         cache.set(cache_key, value, timeout=timeout)
         return value or None
+
+    # TODO: remove this we upgrade past allauth@65.23.4
+    def _delete_login_attempts_cached_email(self, request, **credentials) -> None:
+        cache_key = self._get_login_attempts_cache_key(request, **credentials)
+        _clear(
+            request,
+            config=app_settings.RATE_LIMITS,
+            action='login_failed',
+            key=cache_key,
+            app='allauth.account',
+            per='key',
+        )
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):

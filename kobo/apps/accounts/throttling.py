@@ -3,14 +3,16 @@ from contextlib import contextmanager
 
 import constance
 from allauth.account.adapter import get_adapter
+from allauth.core import context
 from allauth.core.internal import ratelimit
-from allauth.core.internal.ratelimit import (
-    get_rates,
-)
+from allauth.core.internal.ratelimit import cache_lock, get_cache_key, get_rates
+from django.core.cache import cache
 from django.http import JsonResponse
 from rest_framework import status
 from rest_framework.exceptions import APIException, Throttled
 from rest_framework.throttling import SimpleRateThrottle
+
+from kobo.apps.kobo_auth.shortcuts import User
 
 
 class EmailConfirmationRequestEmailThrottle(SimpleRateThrottle):
@@ -99,6 +101,21 @@ class EmailConfirmationRequestEmailThrottle(SimpleRateThrottle):
         return self.cache_format % {'scope': self.scope, 'ident': ident}
 
 
+def clear_login_failed_rate(request, username):
+    user = User.objects.get(username=username)
+    password_cache_key = get_adapter()._get_login_attempts_cache_key(
+        request, username=username
+    )
+    _clear(
+        request,
+        app='allauth.account',
+        action='login_failed',
+        key=password_cache_key,
+        per='key',
+        user=user,
+    )
+
+
 def create_429_response(exc):
     # imitate drf handling of throttled exception for non-drf endpoints
     headers = {}
@@ -134,3 +151,45 @@ def rate_limit_login_failed(request, username):
     if not login_failed_history_manager:
         raise Throttled(wait=get_login_failed_retry_after())
     yield login_failed_history_manager.rollback
+
+
+# TODO: replace these with allauth's methods once we upgrade past 65.23.4
+def _check_rate_limit(user, error_key: str | None = None):
+    key = f'mfa-auth-user-{str(user.pk)}'
+    request = context.request
+    usage = ratelimit.consume(
+        request, app='allauth.account', action='login_failed', key=key
+    )
+    if not usage:
+        raise get_adapter().validation_error(error_key or 'too_many_login_attempts')
+
+    def clear_usage() -> None:
+        # Undo this successful attempt, preserving earlier failures for the IP.
+        usage.rollback()
+        _clear(
+            request, app='allauth.account', action='login_failed', per='key', key=key
+        )
+
+    return clear_usage
+
+
+def _clear(
+    request,
+    *,
+    app: str,
+    action: str,
+    config: dict[str, str] | None = None,
+    per: str | None = None,
+    key=None,
+    user=None,
+) -> None:
+    rates = get_rates(app=app, action=action, config=config)
+    for rate in rates:
+        if per is not None and rate.per != per:
+            continue
+        cache_key = get_cache_key(
+            request, app=app, action=action, rate=rate, key=key, user=user
+        )
+        with cache_lock(cache_key) as locked:
+            if locked:
+                cache.delete(cache_key)

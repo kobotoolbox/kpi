@@ -4,6 +4,8 @@ import uuid
 from dataclasses import dataclass
 from typing import Protocol
 
+from allauth.account.forms import default_token_generator
+from allauth.account.utils import user_pk_to_url_str
 from django.core.files.base import ContentFile
 from django.urls import reverse
 from django_digest.test import Client as DigestClient
@@ -63,6 +65,12 @@ class BaseRateLimitedTestConfig(Protocol):
     def request_with_rate_limited_credential(
         self, client, username, ip, valid_creds=True, bad_data=False
     ) -> Response: ...
+
+
+class BaseResetPasswordTestConfig(Protocol):
+    simple_configs: RateLimitedTestSimpleConfigs
+
+    def reset_password(self, client, user, ip, password): ...
 
 
 class BasicAuthTestConfig(OpenRosaEndpointMixin, BaseRateLimitedTestConfig):
@@ -220,7 +228,7 @@ class Oauth2TestConfig(RestEndpointMixin, BaseRateLimitedTestConfig):
         )
 
 
-# Login flows
+# Allauth endpoints
 class HeadlessLoginTestConfig(HeadlessLoginMixin, BaseRateLimitedTestConfig):
     simple_configs = RateLimitedTestSimpleConfigs(
         requires_cleanup=True, has_other_data=False
@@ -248,8 +256,26 @@ class HeadlessLoginWithMfaTestConfig(
         self.assert_failure(response, 'incorrect_code')
 
 
+class HeadlessPasswordResetTestConfig(BaseResetPasswordTestConfig):
+    simple_configs = RateLimitedTestSimpleConfigs()
+
+    def reset_password(self, client, user, ip, password):
+        key = self._get_password_reset_key(user)
+        url = reverse('headless:browser:account:reset_password')
+        return client.post(
+            url,
+            data={'key': key, 'password': password},
+            content_type='application/json',
+            REMOTE_ADDR=ip,
+        )
+
+    @staticmethod
+    def _get_password_reset_key(user):
+        return f'{user_pk_to_url_str(user)}-{default_token_generator.make_token(user)}'
+
+
 # additional flows that require credentials:
-# adding emails, changing passwords
+# adding emails, changing passwords via /me
 class AddEmailTestConfig(KpiRestEndpointMixin, BaseRateLimitedTestConfig):
     simple_configs = RateLimitedTestSimpleConfigs()
     url = reverse('emailaddress-list')
@@ -264,12 +290,14 @@ class AddEmailWithMfaTestConfig(KpiRestEndpointMixin, BaseRateLimitedTestConfig)
     bad_request_data = {'email': 'not_an_email'}
 
 
-class ChangePasswordTestConfig(ChangePasswordEndpointMixin, BaseRateLimitedTestConfig):
+class ChangePasswordTestConfig(
+    ChangePasswordEndpointMixin, BaseRateLimitedTestConfig, BaseResetPasswordTestConfig
+):
     simple_configs = RateLimitedTestSimpleConfigs()
 
 
 class ChangePasswordWithMfaTestConfig(
-    ChangePasswordEndpointMixin, BaseRateLimitedTestConfig
+    ChangePasswordEndpointMixin, BaseRateLimitedTestConfig, BaseResetPasswordTestConfig
 ):
     simple_configs = RateLimitedTestSimpleConfigs(mfa=True)
 
@@ -397,4 +425,10 @@ ALL_TEST_CONFIGS = [
     HeadlessLoginWithMfaTestConfig,
     HttpsOnlyBasicAuthTestConfig,
     Oauth2TestConfig,
+]
+
+PASSWORD_RESET_TEST_CONFIGS = [
+    ChangePasswordTestConfig,
+    ChangePasswordWithMfaTestConfig,
+    HeadlessPasswordResetTestConfig,
 ]
