@@ -3,7 +3,7 @@ import { useDisclosure } from '@mantine/hooks'
 import { IconSearch } from '@tabler/icons-react'
 import { keepPreviousData } from '@tanstack/react-query'
 import { observer } from 'mobx-react-lite'
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import UniversalTable, { DEFAULT_PAGE_SIZE, type UniversalTableColumn } from '#/UniversalTable'
 import InviteModal from '#/account/organization/InviteModal'
 import { getSimpleMMOLabel } from '#/account/organization/organization.utils'
@@ -64,6 +64,11 @@ const ORDERABLE_FIELDS: MembersTableOrderableField[] = [
   'role',
   'user__has_sso_enabled',
 ]
+
+/** Members have a `url` of their own; pending invitations only have the invite's. */
+function getMemberRowId(row: MemberListResponse, index: number) {
+  return row.url ?? row.invite?.url ?? String(index)
+}
 
 function MembersRoute() {
   const [organization] = useOrganizationAssumed()
@@ -171,154 +176,159 @@ function MembersRoute() {
     )
   }
 
-  const columns: Array<UniversalTableColumn<MemberListResponse>> = [
-    {
-      key: 'user__extra_details__name',
-      label: renderSortableHeader('user__username', t('Name')),
-      cellFormatter: (obj: MemberListResponse) => {
-        const { invite, member } = getMemberOrInviteDetails(obj)
-        return (
-          <Avatar
-            size='m'
-            username={member ? member.user__username! : invite!.invitee!}
-            isUsernameVisible
-            email={member ? (member.user__email ?? undefined) : undefined}
-            // We pass `undefined` for the case it's an empty string
-            fullName={invite ? undefined : member?.user__extra_details__name || undefined}
-            isEmpty={!member}
-          />
-        )
+  // A new array would remount every cell and close any open row menu.
+  const columns = useMemo(() => {
+    const memberColumns: Array<UniversalTableColumn<MemberListResponse>> = [
+      {
+        key: 'user__extra_details__name',
+        label: renderSortableHeader('user__username', t('Name')),
+        cellFormatter: (obj: MemberListResponse) => {
+          const { invite, member } = getMemberOrInviteDetails(obj)
+          return (
+            <Avatar
+              size='m'
+              username={member ? member.user__username! : invite!.invitee!}
+              isUsernameVisible
+              email={member ? (member.user__email ?? undefined) : undefined}
+              // We pass `undefined` for the case it's an empty string
+              fullName={invite ? undefined : member?.user__extra_details__name || undefined}
+              isEmpty={!member}
+            />
+          )
+        },
+        size: 360,
       },
-      size: 360,
-    },
-    {
-      key: 'invite',
-      label: renderSortableHeader('status', t('Status')),
-      size: 120,
-      cellFormatter: (obj: MemberListResponse) => {
-        const { invite } = getMemberOrInviteDetails(obj)
-        if (invite) {
-          return <Badge color='light-blue' size='s' label={t('Invited')} />
-        }
-        if (obj.pending_transfer?.status === OrganizationOwnershipTransferStatusEnum.pending) {
-          return <Badge color='light-blue' size='s' label={t('Pending owner')} />
-        }
-        // Accepted or in progress: they're the owner already, while the team's projects move to them
-        if (obj.pending_transfer) {
-          return <Badge color='light-blue' size='s' label={t('Transfer in progress')} />
-        }
-        return <Badge color='light-green' size='s' label={t('Active')} />
-      },
-    },
-    {
-      key: 'date_joined',
-      label: renderSortableHeader('date_joined', t('Date added')),
-      size: 140,
-      cellFormatter: (obj: MemberListResponse) => {
-        const { invite, member } = getMemberOrInviteDetails(obj)
-        return invite ? formatDate(invite.created) : formatDate(member!.date_joined!)
-      },
-    },
-    {
-      key: 'role',
-      label: renderSortableHeader('role', t('Role')),
-      size: 140,
-      cellFormatter: (obj: MemberListResponse) => {
-        const { invite, member } = getMemberOrInviteDetails(obj)
-        if (member?.role === MemberRoleEnum.owner || !isUserAdminOrOwner) {
-          // If the member is the Owner or
-          // If the user is not an owner or admin, we don't show the selector
-          switch (member?.role || invite?.invitee_role) {
-            case MemberRoleEnum.owner:
-              return t('Owner')
-            case MemberRoleEnum.admin:
-              return t('Admin')
-            case MemberRoleEnum.member:
-              return t('Member')
-            default:
-              return t('Unknown')
+      {
+        key: 'invite',
+        label: renderSortableHeader('status', t('Status')),
+        size: 120,
+        cellFormatter: (obj: MemberListResponse) => {
+          const { invite } = getMemberOrInviteDetails(obj)
+          if (invite) {
+            return <Badge color='light-blue' size='s' label={t('Invited')} />
           }
-        }
-        if (invite) {
+          if (obj.pending_transfer?.status === OrganizationOwnershipTransferStatusEnum.pending) {
+            return <Badge color='light-blue' size='s' label={t('Pending owner')} />
+          }
+          // Accepted or in progress: they're the owner already, while the team's projects move to them
+          if (obj.pending_transfer) {
+            return <Badge color='light-blue' size='s' label={t('Transfer in progress')} />
+          }
+          return <Badge color='light-green' size='s' label={t('Active')} />
+        },
+      },
+      {
+        key: 'date_joined',
+        label: renderSortableHeader('date_joined', t('Date added')),
+        size: 140,
+        cellFormatter: (obj: MemberListResponse) => {
+          const { invite, member } = getMemberOrInviteDetails(obj)
+          return invite ? formatDate(invite.created) : formatDate(member!.date_joined!)
+        },
+      },
+      {
+        key: 'role',
+        label: renderSortableHeader('role', t('Role')),
+        size: 140,
+        cellFormatter: (obj: MemberListResponse) => {
+          const { invite, member } = getMemberOrInviteDetails(obj)
+          if (member?.role === MemberRoleEnum.owner || !isUserAdminOrOwner) {
+            // If the member is the Owner or
+            // If the user is not an owner or admin, we don't show the selector
+            switch (member?.role || invite?.invitee_role) {
+              case MemberRoleEnum.owner:
+                return t('Owner')
+              case MemberRoleEnum.admin:
+                return t('Admin')
+              case MemberRoleEnum.member:
+                return t('Member')
+              default:
+                return t('Unknown')
+            }
+          }
+          if (invite) {
+            return (
+              <MemberRoleSelector
+                username={invite.invitee!}
+                role={invite.invitee_role}
+                currentUserRole={organization.request_user_role}
+                inviteUrl={invite.url}
+              />
+            )
+          }
           return (
             <MemberRoleSelector
-              username={invite.invitee!}
-              role={invite.invitee_role}
+              username={member!.user__username!}
+              role={member!.role!}
               currentUserRole={organization.request_user_role}
-              inviteUrl={invite.url}
+              disabled={!!obj.pending_transfer}
             />
           )
-        }
-        return (
-          <MemberRoleSelector
-            username={member!.user__username!}
-            role={member!.role!}
-            currentUserRole={organization.request_user_role}
-            disabled={!!obj.pending_transfer}
-          />
-        )
+        },
       },
-    },
-    {
-      key: 'user__has_mfa_enabled',
-      label: <span className={styles.plainColumnHeader}>{t('2FA')}</span>,
-      size: 90,
-      cellFormatter: (obj: MemberListResponse) => {
-        const { member } = getMemberOrInviteDetails(obj)
-        return member ? renderStatusBadge(member.user__has_mfa_enabled) : undefined
+      {
+        key: 'user__has_mfa_enabled',
+        label: <span className={styles.plainColumnHeader}>{t('2FA')}</span>,
+        size: 90,
+        cellFormatter: (obj: MemberListResponse) => {
+          const { member } = getMemberOrInviteDetails(obj)
+          return member ? renderStatusBadge(member.user__has_mfa_enabled) : undefined
+        },
       },
-    },
-    {
-      // Every team gets this column, whether or not it has the SSO add-on. Without the add-on nobody can have an SSO
-      // account, so it simply reads as inactive for everyone.
-      key: 'user__has_sso_enabled',
-      label: renderSortableHeader('user__has_sso_enabled', t('SSO')),
-      size: 90,
-      cellFormatter: (obj: MemberListResponse) => {
-        const { member } = getMemberOrInviteDetails(obj)
-        return member ? renderStatusBadge(member.user__has_sso_enabled) : undefined
+      {
+        // Every team gets this column, whether or not it has the SSO add-on. Without the add-on nobody can have an SSO
+        // account, so it simply reads as inactive for everyone.
+        key: 'user__has_sso_enabled',
+        label: renderSortableHeader('user__has_sso_enabled', t('SSO')),
+        size: 90,
+        cellFormatter: (obj: MemberListResponse) => {
+          const { member } = getMemberOrInviteDetails(obj)
+          return member ? renderStatusBadge(member.user__has_sso_enabled) : undefined
+        },
       },
-    },
-  ]
+    ]
 
-  // Actions column is only for owner and admins.
-  if (isUserAdminOrOwner) {
-    columns.push({
-      key: 'url',
-      label: '',
-      size: 64,
-      isPinned: 'right',
-      cellFormatter: (obj: MemberListResponse) => {
-        const { invite, member } = getMemberOrInviteDetails(obj)
-        // There is no action that can be done on an owner
-        if (member?.role === MemberRoleEnum.owner) {
+    // Actions column is only for owner and admins.
+    if (isUserAdminOrOwner) {
+      memberColumns.push({
+        key: 'url',
+        label: '',
+        size: 64,
+        isPinned: 'right',
+        cellFormatter: (obj: MemberListResponse) => {
+          const { invite, member } = getMemberOrInviteDetails(obj)
+          // There is no action that can be done on an owner
+          if (member?.role === MemberRoleEnum.owner) {
+            return null
+          }
+
+          const target = <ActionIcon variant='transparent' size='md' iconName='more' />
+
+          if (member) {
+            return (
+              <MemberActionsDropdown
+                target={target}
+                targetUsername={member?.user__username ?? invite!.invitee}
+                targetRole={member.role}
+                currentUserRole={organization.request_user_role}
+                targetFullName={member.user__extra_details__name}
+                orgName={organization.name}
+                orgId={organization.id}
+                targetOwnershipTransfer={member.pending_transfer}
+                teamHasActiveOwnershipTransfer={organization.has_pending_ownership_transfer}
+              />
+            )
+          } else if (invite) {
+            return <InviteeActionsDropdown target={target} invite={invite} />
+          }
+
           return null
-        }
+        },
+      })
+    }
 
-        const target = <ActionIcon variant='transparent' size='md' iconName='more' />
-
-        if (member) {
-          return (
-            <MemberActionsDropdown
-              target={target}
-              targetUsername={member?.user__username ?? invite!.invitee}
-              targetRole={member.role}
-              currentUserRole={organization.request_user_role}
-              targetFullName={member.user__extra_details__name}
-              orgName={organization.name}
-              orgId={organization.id}
-              targetOwnershipTransfer={member.pending_transfer}
-              teamHasActiveOwnershipTransfer={organization.has_pending_ownership_transfer}
-            />
-          )
-        } else if (invite) {
-          return <InviteeActionsDropdown target={target} invite={invite} />
-        }
-
-        return null
-      },
-    })
-  }
+    return memberColumns
+  }, [organization, order])
 
   /**
    * Shown in place of the rows when there are none. Only the searching case is realistically reachable - an
@@ -386,6 +396,7 @@ function MembersRoute() {
       ) : (
         <UniversalTable<MemberListResponse, ErrorDetail>
           columns={columns}
+          getRowId={getMemberRowId}
           queryResult={membersQuery}
           pagination={pagination}
           setPagination={setPagination}

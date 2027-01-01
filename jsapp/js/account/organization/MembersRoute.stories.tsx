@@ -3,9 +3,14 @@ import { http, HttpResponse } from 'msw'
 import { getWorker } from 'msw-storybook-addon'
 import { toast } from 'react-hot-toast'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { InviteStatusChoicesEnum } from '#/api/models/inviteStatusChoicesEnum'
+import { InviteeRoleEnum } from '#/api/models/inviteeRoleEnum'
 import { MemberRoleEnum } from '#/api/models/memberRoleEnum'
 import { OrganizationOwnershipTransferStatusEnum } from '#/api/models/organizationOwnershipTransferStatusEnum'
-import { getOrganizationsOwnershipTransfersCancelPartialUpdateMockHandler } from '#/api/react-query/user-team-organization-usage/msw'
+import {
+  getOrganizationsInvitesDestroyMockHandler,
+  getOrganizationsOwnershipTransfersCancelPartialUpdateMockHandler,
+} from '#/api/react-query/user-team-organization-usage/msw'
 import { TOO_SHORT_SEARCH_WARNING } from '#/components/common/searchPhrase.constants'
 import organizationMock from '#/endpoints/organization.mocks'
 import organizationMembersMock, { buildMember } from '#/endpoints/organizationMembers.mocks'
@@ -222,8 +227,8 @@ const transferMembersMocks = (status: OrganizationOwnershipTransferStatusEnum | 
 ]
 
 /**
- * Opens the actions menu on `fullName`'s row and waits for `itemName` in it to pass `check`. Any re-render of the route
- * rebuilds the table's cells, which closes an open menu, so it reopens the menu whenever that happens.
+ * Opens the actions menu on `fullName`'s row and waits for `itemName` in it to pass `check`. An organization change
+ * remounts the table's cells and closes the menu, so it reopens it when that happens.
  *
  * Returns the item, its row, and the page, which the menu renders into.
  */
@@ -323,6 +328,65 @@ export const CancelOwnerTransfer: Story = {
     await findRowMenuItem(canvasElement, 'Alvin Ailey', 'Make owner', (item) =>
       expect(item).not.toHaveAttribute('aria-disabled'),
     )
+  },
+}
+
+/** Returning to the tab refetches the members, which must not close an open actions menu. */
+export const MenuSurvivesRefetch: Story = {
+  parameters: { msw: { handlers: transferMembersMocks(null) } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const { page } = await findRowMenuItem(canvasElement, 'Alvin Ailey', 'Make owner')
+
+    // A changed list, so we can tell when the refetch has rendered
+    getWorker().use(...transferMembersMocks(OrganizationOwnershipTransferStatusEnum.pending))
+    // What react-query listens to for `refetchOnWindowFocus`
+    window.dispatchEvent(new Event('visibilitychange'))
+
+    await canvas.findByText('Pending owner')
+    expect(page.getByRole('menuitem', { name: 'Make owner' })).toBeInTheDocument()
+  },
+}
+
+/** A pending invitation row, which the backend sends without a member `url`. */
+const buildInvite = (invitee: string) =>
+  buildMember(invitee, '', {
+    url: null,
+    invite: {
+      url: `http://kf.kobo.local/api/v2/organizations/org_id/invites/${invitee}-guid/`,
+      invitee,
+      invitee_role: InviteeRoleEnum.member,
+      status: InviteStatusChoicesEnum.pending,
+      invited_by: 'http://kf.kobo.local/api/v2/users/someuser/',
+      organization_name: 'mocked organization',
+      created: '2025-01-15T10:00:00Z',
+      modified: '2025-01-15T10:00:00Z',
+    },
+  })
+
+/** Removing an invitation drops its row at once. The confirmation must go with it, not move to the next invitation. */
+export const RemoveInvitation: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        organizationMock(),
+        organizationMembersMock([buildInvite('carol'), buildInvite('dave')]),
+        getOrganizationsInvitesDestroyMockHandler(() => {
+          getWorker().use(organizationMembersMock([buildInvite('dave')]))
+        }),
+        helpBubbleMock,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const { item, page } = await findRowMenuItem(canvasElement, 'carol', 'Remove invitation')
+    await userEvent.click(item)
+    await userEvent.click(await page.findByRole('button', { name: 'Remove invitation' }))
+
+    await waitFor(() => expect(canvas.queryByText('carol')).not.toBeInTheDocument())
+    expect(canvas.getByText('dave')).toBeInTheDocument()
+    await waitFor(() => expect(page.queryByRole('dialog')).not.toBeInTheDocument())
   },
 }
 

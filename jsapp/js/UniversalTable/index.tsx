@@ -52,6 +52,8 @@ interface UniversalTableProps<Datum, TError = Error | ErrorDetail> {
   // component (these are kind of "configuration" props). The other
   // `UniversalTable` props are being handled here internally.
   columns: Array<UniversalTableColumn<Datum>>
+  /** See `UniversalTableCore`. */
+  getRowId?: (row: Datum, index: number) => string
   queryResult: UseQueryResult<PaginatedListResponse<Datum>, TError>
   pagination: Pagination
   setPagination: (pagination: Pagination) => unknown
@@ -107,6 +109,7 @@ export const DEFAULT_PAGE_SIZE = PAGE_SIZES[0]
  */
 export default function UniversalTable<Datum, TError = Error>({
   columns,
+  getRowId,
   pagination,
   queryResult,
   setPagination,
@@ -145,6 +148,7 @@ export default function UniversalTable<Datum, TError = Error>({
   return (
     <UniversalTableCore<Datum>
       columns={columns}
+      getRowId={getRowId}
       data={queryResult.data?.data.results ?? []}
       isSpinnerVisible={isSpinnerVisible}
       maxHeight={maxHeight}
