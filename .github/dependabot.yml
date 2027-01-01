@@ -70,7 +70,7 @@ updates:
   - package-ecosystem: "uv"
     # Our locks are compiled by `uv pip compile` (see pip-compile.sh); the pip
     # ecosystem would regenerate them with pip-tools instead.
-    directory: "/dependencies/pip"
+    directory: "/requirements"
     schedule:
       # dependabot doesn't support cron
       interval: "weekly"

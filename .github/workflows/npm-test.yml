@@ -1,6 +1,12 @@
 name: npm-test
 
-on: workflow_call
+on:
+  workflow_call:
+    inputs:
+      storybook-browsers:
+        description: 'Browsers to test stories in, comma-separated (e.g. `firefox`). Empty tests in all of them.'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -135,12 +141,16 @@ jobs:
         # Some WebKit dependencies seem to lay outside the cache and will need to be installed separately
         # See bug: https://github.com/microsoft/playwright/issues/30538
         # It will add around 1 minute to total run-time
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        if: >
+          steps.playwright-cache.outputs.cache-hit == 'true' &&
+          (inputs.storybook-browsers == '' || contains(inputs.storybook-browsers, 'webkit'))
         run: npx playwright install-deps webkit
 
       # Storybook
       - name: Build and serve Storybook, test stories.
         run: npm run test:storybook
+        env:
+          STORYBOOK_BROWSERS: ${{ inputs.storybook-browsers }}
 
       # Erase ./node_modules/.cache (used by Storybook)
       - name: >

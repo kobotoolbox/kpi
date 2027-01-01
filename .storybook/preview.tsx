@@ -10,10 +10,10 @@ import '#/bemComponents'
 import { FeatureFlag } from '../jsapp/js/featureFlags'
 import { MantineProvider, useMantineColorScheme } from '@mantine/core'
 import { Notifications } from '@mantine/notifications';
+import { DARK_MODE_EVENT_NAME } from '@storybook-community/storybook-dark-mode'
 import type { Preview } from '@storybook/react'
 import * as mswAddon from 'msw-storybook-addon'
 import { useEffect } from 'react'
-import { DARK_MODE_EVENT_NAME } from 'storybook-dark-mode'
 import { addons } from 'storybook/preview-api'
 import environmentMock from '#/endpoints/environment.mocks'
 import meMock from '#/endpoints/me.mocks'
@@ -58,6 +58,10 @@ const preview: Preview = {
     ),
   ],
   loaders: [mswAddon.mswLoader],
+  // Waits for MSW before any story file loads, since stores like `envStore` fetch on import.
+  beforeAll: async () => {
+    await mswAddon.mswLoader({ parameters: {} })
+  },
   // `profileStore` is a singleton that kicks off its `/me/` request on import,
   // which can lose the race against the MSW worker starting up. Re-apply a
   // settled logged-in state before each story so components gated on the session
@@ -67,12 +71,6 @@ const preview: Preview = {
   },
   tags: ['autodocs'],
   parameters: {
-    options: {
-      storySort: {
-        method: 'alphabetical',
-        order: ['Design system', 'Design system old', 'Components', '*'],
-      },
-    },
     actions: { argTypesRegex: '^on[A-Z].*' },
     controls: {
       matchers: {

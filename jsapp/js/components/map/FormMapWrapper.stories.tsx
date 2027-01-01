@@ -197,6 +197,61 @@ const submissionsAcrossAntimeridian: SubmissionResponse[] = [
   }),
 ]
 
+/** Asset with a `select_one` the map can be coloured by, in the colour set given */
+function assetColoredByAnswer(colorSet: string) {
+  return getAssetsRetrieveResponseMock({
+    uid: mockAssetUid,
+    name: 'Test Form Coloured by Answer',
+    deployment__active: true,
+    deployment__submission_count: 4,
+    has_deployment: true,
+    map_styles: { colorSet },
+    summary: {
+      geo: true,
+      labels: ['Where are you?', 'Favourite colour'],
+      columns: ['type', 'label'],
+      lock_all: false,
+      lock_any: false,
+      languages: [],
+      row_count: 2,
+      name_quality: { ok: 2, bad: 0, good: 0, total: 2, firsts: {} },
+      default_translation: undefined,
+    },
+    content: {
+      survey: [
+        {
+          $kuid: 'q1',
+          type: QuestionTypeName.geopoint,
+          name: 'location',
+          label: ['Where are you?'],
+          required: false,
+        },
+        {
+          $kuid: 'q2',
+          type: QuestionTypeName.select_one,
+          name: 'colour',
+          $autoname: 'colour',
+          label: ['Favourite colour'],
+          select_from_list_name: 'colours',
+          required: false,
+        },
+      ],
+      choices: [
+        { $kuid: 'c1', name: 'red', $autoname: 'red', $autovalue: 'red', list_name: 'colours', label: ['Red'] },
+        { $kuid: 'c2', name: 'blue', $autoname: 'blue', $autovalue: 'blue', list_name: 'colours', label: ['Blue'] },
+      ],
+    },
+  }) as unknown as AssetResponse
+}
+
+// Far enough apart not to be clustered together. The last one did not answer the colour question.
+const submissionsColoredByAnswer: SubmissionResponse[] = [
+  assetDataFactory(1, { colour: 'red', location: '30.0087 31.2484 0 0', _geolocation: [30.0087, 31.2484] }), // Cairo
+  assetDataFactory(2, { colour: 'blue', location: '-34.3536 18.4939 0 0', _geolocation: [-34.3536, 18.4939] }), // Cape Town
+  assetDataFactory(3, { colour: 'red', location: '35.6762 139.6503 0 0', _geolocation: [35.6762, 139.6503] }), // Tokyo
+  assetDataFactory(4, { location: '-33.8688 151.2093 0 0', _geolocation: [-33.8688, 151.2093] }), // Sydney
+]
+
 /** Everything a map story needs mocked: the asset, its submissions and the tiles the map is drawn on. */
 function mapHandlers(asset: AssetResponse, submissions: SubmissionResponse[]) {
   return [
@@ -352,6 +407,53 @@ async function waitForPlottedPoints(canvasElement: HTMLElement) {
     WAIT,
   )
   await waitFor(() => expect(plottedMarkers(canvasElement).length, describeMap(canvasElement)).toBeGreaterThan(0), WAIT)
+}
+
+/** The `map-marker-*` colour class of an element, which is what ties a marker to its legend entry */
+const colorClassOf = (element: Element) =>
+  Array.from(element.classList).find((className) => className.startsWith('map-marker-')) ?? 'none'
+
+/**
+ * Checks every marker on the map is drawn in the colour the legend gives its answer, and that the unanswered ones
+ * have a legend entry of their own.
+ */
+async function verifyMarkersMatchLegend(
+  canvasElement: HTMLElement,
+  step: (label: string, run: () => void | Promise<void>) => Promise<void> | void,
+  colorSet: string,
+) {
+  const page = within(document.body)
+
+  await step('Verify the points are plotted', () => waitForPlottedPoints(canvasElement))
+
+  await step('Open the legend', async () => {
+    within(canvasElement)
+      .getByRole('button', { name: /legend/i })
+      .click()
+    await waitFor(() => expect(page.getByText('not set')).toBeInTheDocument(), WAIT)
+  })
+
+  await step('Verify the markers use the colours of the legend', async () => {
+    const legendColors = Array.from(document.querySelectorAll('.map-legend-dialog span.map-marker'), colorClassOf)
+    const markerColors = Array.from(
+      canvasElement.querySelectorAll('#data-map .leaflet-marker-icon.map-marker'),
+      colorClassOf,
+    )
+
+    // Red, blue and not set
+    expect(legendColors).toHaveLength(3)
+    expect(new Set(markerColors).size).toBe(3)
+    for (const markerColor of markerColors) {
+      expect(legendColors).toContain(markerColor)
+    }
+
+    const notSetColor = colorClassOf(page.getByText('not set').previousElementSibling as Element)
+    if (colorSet === 'a') {
+      expect(notSetColor).toMatch(/^map-marker-a\d+$/)
+    } else {
+      expect(notSetColor).toBe(`map-marker-${colorSet}-novalue`)
+    }
+  })
 }
 
 /**
@@ -537,6 +639,28 @@ export const WithBothGeopointTypes: Story = {
       }, WAIT)
     })
   },
+}
+
+export const ColoredByAnswerInDefaultColorSet: Story = {
+  parameters: {
+    msw: { handlers: mapHandlers(assetColoredByAnswer('a'), submissionsColoredByAnswer) },
+  },
+  args: {
+    asset: assetColoredByAnswer('a'),
+    viewby: 'colour',
+  },
+  play: async ({ canvasElement, step }) => verifyMarkersMatchLegend(canvasElement, step, 'a'),
+}
+
+export const ColoredByAnswerInAnotherColorSet: Story = {
+  parameters: {
+    msw: { handlers: mapHandlers(assetColoredByAnswer('d'), submissionsColoredByAnswer) },
+  },
+  args: {
+    asset: assetColoredByAnswer('d'),
+    viewby: 'colour',
+  },
+  play: async ({ canvasElement, step }) => verifyMarkersMatchLegend(canvasElement, step, 'd'),
 }
 
 export const WithPointsAcrossAntimeridian: Story = {

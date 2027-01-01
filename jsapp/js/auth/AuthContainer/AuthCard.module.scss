@@ -31,7 +31,7 @@
 }
 
 // Keyed off the card's width, not the viewport, so a story can force this layout by narrowing the
-// wrapper - `test-storybook` can't resize the preview iframe. No `--twoColumns` scoping needed: a
+// wrapper - the story tests can't resize the preview iframe. No `--twoColumns` scoping needed: a
 // single column card matches too, but stacking a lone child and hiding an absent divider are no-ops.
 @container (width < #{breakpoints.$b600}) {
   .card {

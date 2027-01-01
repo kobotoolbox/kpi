@@ -8,6 +8,7 @@ module.exports = {
       target: './react-query',
       schemas: './models',
       clean: true,
+      allParamsOptional: true,
 
       client: (generatorClients) => {
         // Note: With a "custom" client schema gets generated with simpler types and is more readable.
@@ -36,7 +37,7 @@ module.exports = {
         },
         query: {
           shouldSplitQueryKey: true,
-          // Fixes https://github.com/orval-labs/orval/issues/2396
+          // Fixes https://github.com/orval-labs/orval/issues/2396 and https://github.com/orval-labs/orval/issues/2397
           version: 5
         },
         tags: {
@@ -66,6 +67,7 @@ module.exports = {
       // Run Biome last to format and organize imports after all modifications
       afterAllFilesWrite: [
         'node scripts/orval-rename-to-index.js',
+        'node scripts/orval-require-mutation-params.js',
         'node scripts/orval-fix-referenced-additional-properties.js',
         'node scripts/orval-fix-mock-factory-type-assertions.js',
         'node scripts/orval-make-trailing-slash-optional.js',
