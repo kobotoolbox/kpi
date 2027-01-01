@@ -1,6 +1,6 @@
 import React from 'react'
 import bem from '#/bem'
-import InlineMessage from '#/components/common/inlineMessage'
+import Alert from '#/components/common/alert'
 import ExportTypeSelector from '#/components/projectDownloads/ExportTypeSelector'
 import {
   EXPORT_TYPES,
@@ -31,13 +31,11 @@ export default function LegacyExports(props: LegacyExportsProps) {
       </bem.ProjectDownloads__selectorRow>
 
       {exportType !== EXPORT_TYPES.zip_legacy.value && (
-        <InlineMessage
-          type='warning'
-          icon='alert'
-          message={t(
+        <Alert mb='xl' type='warning' iconName='alert'>
+          {t(
             'This export format will not be supported in the future. Please consider using one of the other export types available.',
           )}
-        />
+        </Alert>
       )}
 
       <div className='project-downloads__legacy-iframe-wrapper'>
