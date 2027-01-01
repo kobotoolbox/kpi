@@ -428,7 +428,7 @@ export type assetsRetrieveResponseError = assetsRetrieveResponse404 & {
 
 export type assetsRetrieveResponse = assetsRetrieveResponseSuccess | assetsRetrieveResponseError
 
-export const getAssetsRetrieveUrl = (uidAsset: string, params?: AssetsRetrieveParams) => {
+export const getAssetsRetrieveUrl = (uidAsset: string | undefined | null, params?: AssetsRetrieveParams) => {
   const normalizedParams = new URLSearchParams()
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -448,7 +448,7 @@ export const getAssetsRetrieveUrl = (uidAsset: string, params?: AssetsRetrievePa
  * ## Get a user's current asset
  */
 export const assetsRetrieve = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsRetrieveParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsRetrieveResponse> => {
@@ -458,12 +458,12 @@ export const assetsRetrieve = async (
   })
 }
 
-export const getAssetsRetrieveQueryKey = (uidAsset: string, params?: AssetsRetrieveParams) => {
+export const getAssetsRetrieveQueryKey = (uidAsset: string | undefined | null, params?: AssetsRetrieveParams) => {
   return ['api', 'v2', 'assets', uidAsset, ...(params ? [params] : [])] as const
 }
 
 export const getAssetsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof assetsRetrieve>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsRetrieve>>, TError, TData>>
@@ -491,7 +491,7 @@ export type AssetsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof as
 export type AssetsRetrieveQueryError = ErrorDetail
 
 export function useAssetsRetrieve<TData = Awaited<ReturnType<typeof assetsRetrieve>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params: undefined | AssetsRetrieveParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsRetrieve>>, TError, TData>> &
@@ -508,7 +508,7 @@ export function useAssetsRetrieve<TData = Awaited<ReturnType<typeof assetsRetrie
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useAssetsRetrieve<TData = Awaited<ReturnType<typeof assetsRetrieve>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsRetrieve>>, TError, TData>> &
@@ -525,7 +525,7 @@ export function useAssetsRetrieve<TData = Awaited<ReturnType<typeof assetsRetrie
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useAssetsRetrieve<TData = Awaited<ReturnType<typeof assetsRetrieve>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsRetrieve>>, TError, TData>>
@@ -535,7 +535,7 @@ export function useAssetsRetrieve<TData = Awaited<ReturnType<typeof assetsRetrie
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useAssetsRetrieve<TData = Awaited<ReturnType<typeof assetsRetrieve>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsRetrieveParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsRetrieve>>, TError, TData>>
@@ -585,7 +585,7 @@ export type assetsPartialUpdateResponseError = (
 
 export type assetsPartialUpdateResponse = assetsPartialUpdateResponseSuccess | assetsPartialUpdateResponseError
 
-export const getAssetsPartialUpdateUrl = (uidAsset: string) => {
+export const getAssetsPartialUpdateUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/`
 }
 
@@ -602,7 +602,7 @@ export const getAssetsPartialUpdateUrl = (uidAsset: string) => {
  * `group/subgroup/question_name`.
  */
 export const assetsPartialUpdate = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   patchedAssetPatchRequest?: PatchedAssetPatchRequest,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsPartialUpdateResponse> => {
@@ -714,7 +714,7 @@ export type assetsDestroyResponseError = (assetsDestroyResponse401 | assetsDestr
 
 export type assetsDestroyResponse = assetsDestroyResponseSuccess | assetsDestroyResponseError
 
-export const getAssetsDestroyUrl = (uidAsset: string) => {
+export const getAssetsDestroyUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/`
 }
 
@@ -722,7 +722,7 @@ export const getAssetsDestroyUrl = (uidAsset: string) => {
  * ## Delete a user's asset
  */
 export const assetsDestroy = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsDestroyResponse> => {
   return fetchWithAuth<assetsDestroyResponse>(getAssetsDestroyUrl(uidAsset), {
@@ -803,7 +803,7 @@ export type assetsCountsListResponseError = (assetsCountsListResponse401 | asset
 
 export type assetsCountsListResponse = assetsCountsListResponseSuccess | assetsCountsListResponseError
 
-export const getAssetsCountsListUrl = (uidAsset: string, params?: AssetsCountsListParams) => {
+export const getAssetsCountsListUrl = (uidAsset: string | undefined | null, params?: AssetsCountsListParams) => {
   const normalizedParams = new URLSearchParams()
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -834,7 +834,7 @@ export const getAssetsCountsListUrl = (uidAsset: string, params?: AssetsCountsLi
  * ```
  */
 export const assetsCountsList = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsCountsListParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsCountsListResponse> => {
@@ -844,7 +844,7 @@ export const assetsCountsList = async (
   })
 }
 
-export const getAssetsCountsListQueryKey = (uidAsset: string, params?: AssetsCountsListParams) => {
+export const getAssetsCountsListQueryKey = (uidAsset: string | undefined | null, params?: AssetsCountsListParams) => {
   return ['api', 'v2', 'assets', uidAsset, 'counts', ...(params ? [params] : [])] as const
 }
 
@@ -852,7 +852,7 @@ export const getAssetsCountsListQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsCountsList>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsCountsListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsCountsList>>, TError, TData>>
@@ -880,7 +880,7 @@ export type AssetsCountsListQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type AssetsCountsListQueryError = ErrorDetail
 
 export function useAssetsCountsList<TData = Awaited<ReturnType<typeof assetsCountsList>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params: undefined | AssetsCountsListParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsCountsList>>, TError, TData>> &
@@ -897,7 +897,7 @@ export function useAssetsCountsList<TData = Awaited<ReturnType<typeof assetsCoun
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useAssetsCountsList<TData = Awaited<ReturnType<typeof assetsCountsList>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsCountsListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsCountsList>>, TError, TData>> &
@@ -914,7 +914,7 @@ export function useAssetsCountsList<TData = Awaited<ReturnType<typeof assetsCoun
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useAssetsCountsList<TData = Awaited<ReturnType<typeof assetsCountsList>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsCountsListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsCountsList>>, TError, TData>>
@@ -924,7 +924,7 @@ export function useAssetsCountsList<TData = Awaited<ReturnType<typeof assetsCoun
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useAssetsCountsList<TData = Awaited<ReturnType<typeof assetsCountsList>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsCountsListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsCountsList>>, TError, TData>>
@@ -962,7 +962,7 @@ export type assetsDeploymentRetrieveResponse =
   | assetsDeploymentRetrieveResponseSuccess
   | assetsDeploymentRetrieveResponseError
 
-export const getAssetsDeploymentRetrieveUrl = (uidAsset: string) => {
+export const getAssetsDeploymentRetrieveUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/deployment/`
 }
 
@@ -970,7 +970,7 @@ export const getAssetsDeploymentRetrieveUrl = (uidAsset: string) => {
  * ## Retrieve the existing deployment (if any)
  */
 export const assetsDeploymentRetrieve = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsDeploymentRetrieveResponse> => {
   return fetchWithAuth<assetsDeploymentRetrieveResponse>(getAssetsDeploymentRetrieveUrl(uidAsset), {
@@ -979,7 +979,7 @@ export const assetsDeploymentRetrieve = async (
   })
 }
 
-export const getAssetsDeploymentRetrieveQueryKey = (uidAsset: string) => {
+export const getAssetsDeploymentRetrieveQueryKey = (uidAsset: string | undefined | null) => {
   return ['api', 'v2', 'assets', uidAsset, 'deployment'] as const
 }
 
@@ -987,7 +987,7 @@ export const getAssetsDeploymentRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsDeploymentRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsDeploymentRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1017,7 +1017,7 @@ export function useAssetsDeploymentRetrieve<
   TData = Awaited<ReturnType<typeof assetsDeploymentRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsDeploymentRetrieve>>, TError, TData>> &
       Pick<
@@ -1036,7 +1036,7 @@ export function useAssetsDeploymentRetrieve<
   TData = Awaited<ReturnType<typeof assetsDeploymentRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsDeploymentRetrieve>>, TError, TData>> &
       Pick<
@@ -1055,7 +1055,7 @@ export function useAssetsDeploymentRetrieve<
   TData = Awaited<ReturnType<typeof assetsDeploymentRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsDeploymentRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1067,7 +1067,7 @@ export function useAssetsDeploymentRetrieve<
   TData = Awaited<ReturnType<typeof assetsDeploymentRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsDeploymentRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1116,7 +1116,7 @@ export type assetsDeploymentCreateResponseError = (
 
 export type assetsDeploymentCreateResponse = assetsDeploymentCreateResponseSuccess | assetsDeploymentCreateResponseError
 
-export const getAssetsDeploymentCreateUrl = (uidAsset: string) => {
+export const getAssetsDeploymentCreateUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/deployment/`
 }
 
@@ -1126,7 +1126,7 @@ export const getAssetsDeploymentCreateUrl = (uidAsset: string) => {
  * Deploy a new form or re-deploy an existing one.
  */
 export const assetsDeploymentCreate = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   deploymentCreateRequest: DeploymentCreateRequest,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsDeploymentCreateResponse> => {
@@ -1249,7 +1249,7 @@ export type assetsDeploymentPartialUpdateResponse =
   | assetsDeploymentPartialUpdateResponseSuccess
   | assetsDeploymentPartialUpdateResponseError
 
-export const getAssetsDeploymentPartialUpdateUrl = (uidAsset: string) => {
+export const getAssetsDeploymentPartialUpdateUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/deployment/`
 }
 
@@ -1261,7 +1261,7 @@ export const getAssetsDeploymentPartialUpdateUrl = (uidAsset: string) => {
  * To overwrite the entire deployment (including the form contents), use a PUT request.
  */
 export const assetsDeploymentPartialUpdate = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   patchedDeploymentPatchRequest?: PatchedDeploymentPatchRequest,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsDeploymentPartialUpdateResponse> => {
@@ -1370,7 +1370,7 @@ export type assetsVersionsListResponseError = assetsVersionsListResponse404 & {
 
 export type assetsVersionsListResponse = assetsVersionsListResponseSuccess | assetsVersionsListResponseError
 
-export const getAssetsVersionsListUrl = (uidAsset: string, params?: AssetsVersionsListParams) => {
+export const getAssetsVersionsListUrl = (uidAsset: string | undefined | null, params?: AssetsVersionsListParams) => {
   const normalizedParams = new URLSearchParams()
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -1390,7 +1390,7 @@ export const getAssetsVersionsListUrl = (uidAsset: string, params?: AssetsVersio
  * ## List the versions of forms
  */
 export const assetsVersionsList = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsVersionsListParams,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsVersionsListResponse> => {
@@ -1400,7 +1400,10 @@ export const assetsVersionsList = async (
   })
 }
 
-export const getAssetsVersionsListQueryKey = (uidAsset: string, params?: AssetsVersionsListParams) => {
+export const getAssetsVersionsListQueryKey = (
+  uidAsset: string | undefined | null,
+  params?: AssetsVersionsListParams,
+) => {
   return ['api', 'v2', 'assets', uidAsset, 'versions', ...(params ? [params] : [])] as const
 }
 
@@ -1408,7 +1411,7 @@ export const getAssetsVersionsListQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsVersionsList>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsVersionsListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsVersionsList>>, TError, TData>>
@@ -1436,7 +1439,7 @@ export type AssetsVersionsListQueryResult = NonNullable<Awaited<ReturnType<typeo
 export type AssetsVersionsListQueryError = ErrorDetail
 
 export function useAssetsVersionsList<TData = Awaited<ReturnType<typeof assetsVersionsList>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params: undefined | AssetsVersionsListParams,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsVersionsList>>, TError, TData>> &
@@ -1453,7 +1456,7 @@ export function useAssetsVersionsList<TData = Awaited<ReturnType<typeof assetsVe
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useAssetsVersionsList<TData = Awaited<ReturnType<typeof assetsVersionsList>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsVersionsListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsVersionsList>>, TError, TData>> &
@@ -1470,7 +1473,7 @@ export function useAssetsVersionsList<TData = Awaited<ReturnType<typeof assetsVe
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useAssetsVersionsList<TData = Awaited<ReturnType<typeof assetsVersionsList>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsVersionsListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsVersionsList>>, TError, TData>>
@@ -1480,7 +1483,7 @@ export function useAssetsVersionsList<TData = Awaited<ReturnType<typeof assetsVe
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useAssetsVersionsList<TData = Awaited<ReturnType<typeof assetsVersionsList>>, TError = ErrorDetail>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   params?: AssetsVersionsListParams,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsVersionsList>>, TError, TData>>
@@ -1516,7 +1519,10 @@ export type assetsVersionsRetrieveResponseError = assetsVersionsRetrieveResponse
 
 export type assetsVersionsRetrieveResponse = assetsVersionsRetrieveResponseSuccess | assetsVersionsRetrieveResponseError
 
-export const getAssetsVersionsRetrieveUrl = (uidAsset: string, uidVersion: string) => {
+export const getAssetsVersionsRetrieveUrl = (
+  uidAsset: string | undefined | null,
+  uidVersion: string | undefined | null,
+) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/versions/${encodeURIComponent(String(uidVersion))}/`
 }
 
@@ -1526,8 +1532,8 @@ export const getAssetsVersionsRetrieveUrl = (uidAsset: string, uidVersion: strin
  * Returns the details of an asset version
  */
 export const assetsVersionsRetrieve = async (
-  uidAsset: string,
-  uidVersion: string,
+  uidAsset: string | undefined | null,
+  uidVersion: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsVersionsRetrieveResponse> => {
   return fetchWithAuth<assetsVersionsRetrieveResponse>(getAssetsVersionsRetrieveUrl(uidAsset, uidVersion), {
@@ -1536,7 +1542,10 @@ export const assetsVersionsRetrieve = async (
   })
 }
 
-export const getAssetsVersionsRetrieveQueryKey = (uidAsset: string, uidVersion: string) => {
+export const getAssetsVersionsRetrieveQueryKey = (
+  uidAsset: string | undefined | null,
+  uidVersion: string | undefined | null,
+) => {
   return ['api', 'v2', 'assets', uidAsset, 'versions', uidVersion] as const
 }
 
@@ -1544,8 +1553,8 @@ export const getAssetsVersionsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsVersionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
-  uidVersion: string,
+  uidAsset: string | undefined | null,
+  uidVersion: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsVersionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1575,8 +1584,8 @@ export function useAssetsVersionsRetrieve<
   TData = Awaited<ReturnType<typeof assetsVersionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
-  uidVersion: string,
+  uidAsset: string | undefined | null,
+  uidVersion: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsVersionsRetrieve>>, TError, TData>> &
       Pick<
@@ -1595,8 +1604,8 @@ export function useAssetsVersionsRetrieve<
   TData = Awaited<ReturnType<typeof assetsVersionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
-  uidVersion: string,
+  uidAsset: string | undefined | null,
+  uidVersion: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsVersionsRetrieve>>, TError, TData>> &
       Pick<
@@ -1615,8 +1624,8 @@ export function useAssetsVersionsRetrieve<
   TData = Awaited<ReturnType<typeof assetsVersionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
-  uidVersion: string,
+  uidAsset: string | undefined | null,
+  uidVersion: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsVersionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1628,8 +1637,8 @@ export function useAssetsVersionsRetrieve<
   TData = Awaited<ReturnType<typeof assetsVersionsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
-  uidVersion: string,
+  uidAsset: string | undefined | null,
+  uidVersion: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsVersionsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1664,7 +1673,7 @@ export type assetsXformRetrieveResponseError = assetsXformRetrieveResponse404 & 
 
 export type assetsXformRetrieveResponse = assetsXformRetrieveResponseSuccess | assetsXformRetrieveResponseError
 
-export const getAssetsXformRetrieveUrl = (uidAsset: string) => {
+export const getAssetsXformRetrieveUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/xform/`
 }
 
@@ -1674,7 +1683,7 @@ export const getAssetsXformRetrieveUrl = (uidAsset: string) => {
  * It is useful for debugging pyxform transformations
  */
 export const assetsXformRetrieve = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsXformRetrieveResponse> => {
   return fetchWithAuth<assetsXformRetrieveResponse>(getAssetsXformRetrieveUrl(uidAsset), {
@@ -1683,7 +1692,7 @@ export const assetsXformRetrieve = async (
   })
 }
 
-export const getAssetsXformRetrieveQueryKey = (uidAsset: string) => {
+export const getAssetsXformRetrieveQueryKey = (uidAsset: string | undefined | null) => {
   return ['api', 'v2', 'assets', uidAsset, 'xform'] as const
 }
 
@@ -1691,7 +1700,7 @@ export const getAssetsXformRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsXformRetrieve>>,
   TError = void,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsXformRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1718,7 +1727,7 @@ export type AssetsXformRetrieveQueryResult = NonNullable<Awaited<ReturnType<type
 export type AssetsXformRetrieveQueryError = void
 
 export function useAssetsXformRetrieve<TData = Awaited<ReturnType<typeof assetsXformRetrieve>>, TError = void>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsXformRetrieve>>, TError, TData>> &
       Pick<
@@ -1734,7 +1743,7 @@ export function useAssetsXformRetrieve<TData = Awaited<ReturnType<typeof assetsX
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useAssetsXformRetrieve<TData = Awaited<ReturnType<typeof assetsXformRetrieve>>, TError = void>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsXformRetrieve>>, TError, TData>> &
       Pick<
@@ -1750,7 +1759,7 @@ export function useAssetsXformRetrieve<TData = Awaited<ReturnType<typeof assetsX
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useAssetsXformRetrieve<TData = Awaited<ReturnType<typeof assetsXformRetrieve>>, TError = void>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsXformRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -1759,7 +1768,7 @@ export function useAssetsXformRetrieve<TData = Awaited<ReturnType<typeof assetsX
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useAssetsXformRetrieve<TData = Awaited<ReturnType<typeof assetsXformRetrieve>>, TError = void>(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsXformRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -2663,7 +2672,7 @@ export type importsRetrieveResponseError = (importsRetrieveResponse401 | imports
 
 export type importsRetrieveResponse = importsRetrieveResponseSuccess | importsRetrieveResponseError
 
-export const getImportsRetrieveUrl = (uidImport: string) => {
+export const getImportsRetrieveUrl = (uidImport: string | undefined | null) => {
   return `/api/v2/imports/${encodeURIComponent(String(uidImport))}/`
 }
 
@@ -2671,7 +2680,7 @@ export const getImportsRetrieveUrl = (uidImport: string) => {
  * ## Retrieve imported files
  */
 export const importsRetrieve = async (
-  uidImport: string,
+  uidImport: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<importsRetrieveResponse> => {
   return fetchWithAuth<importsRetrieveResponse>(getImportsRetrieveUrl(uidImport), {
@@ -2680,7 +2689,7 @@ export const importsRetrieve = async (
   })
 }
 
-export const getImportsRetrieveQueryKey = (uidImport: string) => {
+export const getImportsRetrieveQueryKey = (uidImport: string | undefined | null) => {
   return ['api', 'v2', 'imports', uidImport] as const
 }
 
@@ -2688,7 +2697,7 @@ export const getImportsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof importsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidImport: string,
+  uidImport: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof importsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -2715,7 +2724,7 @@ export type ImportsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof i
 export type ImportsRetrieveQueryError = ErrorDetail
 
 export function useImportsRetrieve<TData = Awaited<ReturnType<typeof importsRetrieve>>, TError = ErrorDetail>(
-  uidImport: string,
+  uidImport: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof importsRetrieve>>, TError, TData>> &
       Pick<
@@ -2731,7 +2740,7 @@ export function useImportsRetrieve<TData = Awaited<ReturnType<typeof importsRetr
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useImportsRetrieve<TData = Awaited<ReturnType<typeof importsRetrieve>>, TError = ErrorDetail>(
-  uidImport: string,
+  uidImport: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof importsRetrieve>>, TError, TData>> &
       Pick<
@@ -2747,7 +2756,7 @@ export function useImportsRetrieve<TData = Awaited<ReturnType<typeof importsRetr
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useImportsRetrieve<TData = Awaited<ReturnType<typeof importsRetrieve>>, TError = ErrorDetail>(
-  uidImport: string,
+  uidImport: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof importsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -2756,7 +2765,7 @@ export function useImportsRetrieve<TData = Awaited<ReturnType<typeof importsRetr
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useImportsRetrieve<TData = Awaited<ReturnType<typeof importsRetrieve>>, TError = ErrorDetail>(
-  uidImport: string,
+  uidImport: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof importsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -3090,7 +3099,7 @@ export type projectOwnershipInvitesRetrieveResponse =
   | projectOwnershipInvitesRetrieveResponseSuccess
   | projectOwnershipInvitesRetrieveResponseError
 
-export const getProjectOwnershipInvitesRetrieveUrl = (uidInvite: string) => {
+export const getProjectOwnershipInvitesRetrieveUrl = (uidInvite: string | undefined | null) => {
   return `/api/v2/project-ownership/invites/${encodeURIComponent(String(uidInvite))}/`
 }
 
@@ -3100,7 +3109,7 @@ export const getProjectOwnershipInvitesRetrieveUrl = (uidInvite: string) => {
  * It can be useful to monitor the invite status while the transfer is being processed
  */
 export const projectOwnershipInvitesRetrieve = async (
-  uidInvite: string,
+  uidInvite: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<projectOwnershipInvitesRetrieveResponse> => {
   return fetchWithAuth<projectOwnershipInvitesRetrieveResponse>(getProjectOwnershipInvitesRetrieveUrl(uidInvite), {
@@ -3109,7 +3118,7 @@ export const projectOwnershipInvitesRetrieve = async (
   })
 }
 
-export const getProjectOwnershipInvitesRetrieveQueryKey = (uidInvite: string) => {
+export const getProjectOwnershipInvitesRetrieveQueryKey = (uidInvite: string | undefined | null) => {
   return ['api', 'v2', 'project-ownership', 'invites', uidInvite] as const
 }
 
@@ -3117,7 +3126,7 @@ export const getProjectOwnershipInvitesRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof projectOwnershipInvitesRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidInvite: string,
+  uidInvite: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectOwnershipInvitesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -3149,7 +3158,7 @@ export function useProjectOwnershipInvitesRetrieve<
   TData = Awaited<ReturnType<typeof projectOwnershipInvitesRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidInvite: string,
+  uidInvite: string | undefined | null,
   options: {
     query: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectOwnershipInvitesRetrieve>>, TError, TData>> &
       Pick<
@@ -3168,7 +3177,7 @@ export function useProjectOwnershipInvitesRetrieve<
   TData = Awaited<ReturnType<typeof projectOwnershipInvitesRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidInvite: string,
+  uidInvite: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectOwnershipInvitesRetrieve>>, TError, TData>> &
       Pick<
@@ -3187,7 +3196,7 @@ export function useProjectOwnershipInvitesRetrieve<
   TData = Awaited<ReturnType<typeof projectOwnershipInvitesRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidInvite: string,
+  uidInvite: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectOwnershipInvitesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -3199,7 +3208,7 @@ export function useProjectOwnershipInvitesRetrieve<
   TData = Awaited<ReturnType<typeof projectOwnershipInvitesRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidInvite: string,
+  uidInvite: string | undefined | null,
   options?: {
     query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof projectOwnershipInvitesRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
@@ -3250,7 +3259,7 @@ export type projectOwnershipInvitesPartialUpdateResponse =
   | projectOwnershipInvitesPartialUpdateResponseSuccess
   | projectOwnershipInvitesPartialUpdateResponseError
 
-export const getProjectOwnershipInvitesPartialUpdateUrl = (uidInvite: string) => {
+export const getProjectOwnershipInvitesPartialUpdateUrl = (uidInvite: string | undefined | null) => {
   return `/api/v2/project-ownership/invites/${encodeURIComponent(String(uidInvite))}/`
 }
 
@@ -3269,7 +3278,7 @@ export const getProjectOwnershipInvitesPartialUpdateUrl = (uidInvite: string) =>
  * - _Only the recipient can accept or decline, **if and only if** the invite is still pending._
  */
 export const projectOwnershipInvitesPartialUpdate = async (
-  uidInvite: string,
+  uidInvite: string | undefined | null,
   patchedInviteUpdatePayload?: PatchedInviteUpdatePayload,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<projectOwnershipInvitesPartialUpdateResponse> => {
@@ -3395,7 +3404,7 @@ export type projectOwnershipInvitesDestroyResponse =
   | projectOwnershipInvitesDestroyResponseSuccess
   | projectOwnershipInvitesDestroyResponseError
 
-export const getProjectOwnershipInvitesDestroyUrl = (uidInvite: string) => {
+export const getProjectOwnershipInvitesDestroyUrl = (uidInvite: string | undefined | null) => {
   return `/api/v2/project-ownership/invites/${encodeURIComponent(String(uidInvite))}/`
 }
 
@@ -3403,7 +3412,7 @@ export const getProjectOwnershipInvitesDestroyUrl = (uidInvite: string) => {
  * ## Delete invite
  */
 export const projectOwnershipInvitesDestroy = async (
-  uidInvite: string,
+  uidInvite: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<projectOwnershipInvitesDestroyResponse> => {
   return fetchWithAuth<projectOwnershipInvitesDestroyResponse>(getProjectOwnershipInvitesDestroyUrl(uidInvite), {
@@ -3509,7 +3518,10 @@ export type projectOwnershipInvitesTransfersRetrieveResponse =
   | projectOwnershipInvitesTransfersRetrieveResponseSuccess
   | projectOwnershipInvitesTransfersRetrieveResponseError
 
-export const getProjectOwnershipInvitesTransfersRetrieveUrl = (uidInvite: string, uidTransfer: string) => {
+export const getProjectOwnershipInvitesTransfersRetrieveUrl = (
+  uidInvite: string | undefined | null,
+  uidTransfer: string | undefined | null,
+) => {
   return `/api/v2/project-ownership/invites/${encodeURIComponent(String(uidInvite))}/transfers/${encodeURIComponent(String(uidTransfer))}/`
 }
 
@@ -3517,8 +3529,8 @@ export const getProjectOwnershipInvitesTransfersRetrieveUrl = (uidInvite: string
  * ## Retrieve transfer details
  */
 export const projectOwnershipInvitesTransfersRetrieve = async (
-  uidInvite: string,
-  uidTransfer: string,
+  uidInvite: string | undefined | null,
+  uidTransfer: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<projectOwnershipInvitesTransfersRetrieveResponse> => {
   return fetchWithAuth<projectOwnershipInvitesTransfersRetrieveResponse>(
@@ -3530,7 +3542,10 @@ export const projectOwnershipInvitesTransfersRetrieve = async (
   )
 }
 
-export const getProjectOwnershipInvitesTransfersRetrieveQueryKey = (uidInvite: string, uidTransfer: string) => {
+export const getProjectOwnershipInvitesTransfersRetrieveQueryKey = (
+  uidInvite: string | undefined | null,
+  uidTransfer: string | undefined | null,
+) => {
   return ['api', 'v2', 'project-ownership', 'invites', uidInvite, 'transfers', uidTransfer] as const
 }
 
@@ -3538,8 +3553,8 @@ export const getProjectOwnershipInvitesTransfersRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof projectOwnershipInvitesTransfersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidInvite: string,
-  uidTransfer: string,
+  uidInvite: string | undefined | null,
+  uidTransfer: string | undefined | null,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof projectOwnershipInvitesTransfersRetrieve>>, TError, TData>
@@ -3573,8 +3588,8 @@ export function useProjectOwnershipInvitesTransfersRetrieve<
   TData = Awaited<ReturnType<typeof projectOwnershipInvitesTransfersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidInvite: string,
-  uidTransfer: string,
+  uidInvite: string | undefined | null,
+  uidTransfer: string | undefined | null,
   options: {
     query: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof projectOwnershipInvitesTransfersRetrieve>>, TError, TData>
@@ -3595,8 +3610,8 @@ export function useProjectOwnershipInvitesTransfersRetrieve<
   TData = Awaited<ReturnType<typeof projectOwnershipInvitesTransfersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidInvite: string,
-  uidTransfer: string,
+  uidInvite: string | undefined | null,
+  uidTransfer: string | undefined | null,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof projectOwnershipInvitesTransfersRetrieve>>, TError, TData>
@@ -3617,8 +3632,8 @@ export function useProjectOwnershipInvitesTransfersRetrieve<
   TData = Awaited<ReturnType<typeof projectOwnershipInvitesTransfersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidInvite: string,
-  uidTransfer: string,
+  uidInvite: string | undefined | null,
+  uidTransfer: string | undefined | null,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof projectOwnershipInvitesTransfersRetrieve>>, TError, TData>
@@ -3632,8 +3647,8 @@ export function useProjectOwnershipInvitesTransfersRetrieve<
   TData = Awaited<ReturnType<typeof projectOwnershipInvitesTransfersRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidInvite: string,
-  uidTransfer: string,
+  uidInvite: string | undefined | null,
+  uidTransfer: string | undefined | null,
   options?: {
     query?: Partial<
       UseQueryOptions<Awaited<ReturnType<typeof projectOwnershipInvitesTransfersRetrieve>>, TError, TData>

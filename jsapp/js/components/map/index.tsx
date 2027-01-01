@@ -646,22 +646,15 @@ class FormMap extends React.Component<FormMapProps, FormMapState> {
       if (viewby && mM) {
         const vb = this.nameOfFieldInGroup(viewby)
         const itemId = String(item[vb])
-        let index: number | IconNoValue = mM.findIndex((m) => m.value === itemId)
+        let index: number | IconNoValue = mM.findIndex((m) => (m.value ?? 'undefined') === itemId)
 
         // spread indexes to use full colorset gamut if necessary
         if (colorSet !== undefined && colorSet !== 'a') {
           index = this.calculateIconIndex(index, mM)
         }
 
-        // Previously it was possible that `'-novalue' + 1` would happen resulting in code not knowing what to do.
-        // I've changed it to default to 1 in case `index` is not a number.
-        let iconNumber = 1
-        if (typeof index === 'number') {
-          iconNumber = index + 1
-        }
-
         markerProps = {
-          icon: this.buildIcon(iconNumber),
+          icon: this.buildIcon(typeof index === 'number' ? index + 1 : index),
           sId: item._id,
           typeId: mapMarkers[itemId].id,
         }
@@ -788,8 +781,9 @@ class FormMap extends React.Component<FormMapProps, FormMapState> {
     return Math.round(num)
   }
 
-  buildIcon(index: number | boolean = false) {
+  buildIcon(index: number | boolean | IconNoValue = false) {
     const colorSet = this.calcColorSet() || 'a'
+    // `-novalue` matches the neutral `[class*='map-marker-']` style in map.marker-colors.scss
     const iconClass = index ? `map-marker-${colorSet}${index}` : 'map-marker-a'
 
     return L.divIcon({
@@ -1445,10 +1439,7 @@ class FormMap extends React.Component<FormMapProps, FormMapState> {
                         index = this.calculateIconIndex(index, this.state.markerMap)
                       }
 
-                      let markerItemSpanClass = ''
-                      if (typeof index === 'number') {
-                        markerItemSpanClass = `map-marker-${colorSet}${index + 1}`
-                      }
+                      const markerItemSpanClass = `map-marker-${colorSet}${typeof index === 'number' ? index + 1 : index}`
 
                       return (
                         <div key={`m-${i}`} className={markerItemClass}>

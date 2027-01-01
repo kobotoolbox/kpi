@@ -79,7 +79,7 @@ jobs:
         gdal-bin gettext libproj-dev postgresql-client ffmpeg
         gcc libc-dev build-essential
     - name: Install Python dependencies
-      run: uv pip sync --system dependencies/pip/dev_requirements.txt
+      run: uv pip sync --system requirements/dev_requirements.txt
     - name: Update translations
       run: python manage.py compilemessages
     - name: Test back-end code (parallel)
