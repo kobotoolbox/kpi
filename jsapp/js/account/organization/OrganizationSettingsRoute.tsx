@@ -14,8 +14,8 @@ import {
 } from '#/api/react-query/user-team-organization-usage'
 import Select from '#/components/common/Select'
 import TextInput from '#/components/common/TextInput'
+import Alert from '#/components/common/alert'
 import Button from '#/components/common/button'
-import InlineMessage from '#/components/common/inlineMessage'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import envStore from '#/envStore'
 import useWhenStripeIsEnabled from '#/hooks/useWhenStripeIsEnabled.hook'
@@ -172,7 +172,9 @@ export default function OrganizationSettingsRoute() {
         />
       </section>
 
-      <InlineMessage type='default' message={deletionMessage} />
+      <Alert mt='xl' mb='xl' type='default'>
+        {deletionMessage}
+      </Alert>
     </form>
   )
 }
