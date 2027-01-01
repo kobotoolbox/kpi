@@ -10,7 +10,7 @@
  * OpenAPI spec version: 2.0.0 (api_v2)
  */
 import { useMutation } from '@tanstack/react-query'
-import type { MutationFunction, UseMutationOptions, UseMutationResult } from '@tanstack/react-query'
+import type { MutationFunction, QueryClient, UseMutationOptions, UseMutationResult } from '@tanstack/react-query'
 
 import type { SocialAccountProvisioningResponse } from '../../models/socialAccountProvisioningResponse'
 
@@ -126,9 +126,12 @@ export type SocialAccountsProvisioningCreateMutationResult = NonNullable<
 
 export type SocialAccountsProvisioningCreateMutationError = unknown
 
-export const useSocialAccountsProvisioningCreate = <TError = unknown, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<Awaited<ReturnType<typeof socialAccountsProvisioningCreate>>, TError, void, TContext>
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<Awaited<ReturnType<typeof socialAccountsProvisioningCreate>>, TError, void, TContext> => {
-  return useMutation(getSocialAccountsProvisioningCreateMutationOptions(options))
+export const useSocialAccountsProvisioningCreate = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof socialAccountsProvisioningCreate>>, TError, void, TContext>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof socialAccountsProvisioningCreate>>, TError, void, TContext> => {
+  return useMutation(getSocialAccountsProvisioningCreateMutationOptions(options), queryClient)
 }

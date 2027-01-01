@@ -11,9 +11,14 @@
  */
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
+  QueryClient,
   QueryFunction,
   QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
   UseMutationResult,
   UseQueryOptions,
@@ -80,7 +85,7 @@ export type assetsPermissionAssignmentsListResponse =
   | assetsPermissionAssignmentsListResponseSuccess
   | assetsPermissionAssignmentsListResponseError
 
-export const getAssetsPermissionAssignmentsListUrl = (uidAsset: string) => {
+export const getAssetsPermissionAssignmentsListUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/permission-assignments/`
 }
 
@@ -88,7 +93,7 @@ export const getAssetsPermissionAssignmentsListUrl = (uidAsset: string) => {
  * ## List permission assignments
  */
 export const assetsPermissionAssignmentsList = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsPermissionAssignmentsListResponse> => {
   return fetchWithAuth<assetsPermissionAssignmentsListResponse>(getAssetsPermissionAssignmentsListUrl(uidAsset), {
@@ -97,7 +102,7 @@ export const assetsPermissionAssignmentsList = async (
   })
 }
 
-export const getAssetsPermissionAssignmentsListQueryKey = (uidAsset: string) => {
+export const getAssetsPermissionAssignmentsListQueryKey = (uidAsset: string | undefined | null) => {
   return ['api', 'v2', 'assets', uidAsset, 'permission-assignments'] as const
 }
 
@@ -105,9 +110,9 @@ export const getAssetsPermissionAssignmentsListQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -124,7 +129,7 @@ export const getAssetsPermissionAssignmentsListQueryOptions = <
     enabled: uidAsset !== null && uidAsset !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>, TError, TData> & {
-    queryKey: QueryKey
+    queryKey: DataTag<QueryKey, TData, TError>
   }
 }
 
@@ -137,15 +142,68 @@ export function useAssetsPermissionAssignmentsList<
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>, TError, TData>
+  uidAsset: string | undefined | null,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>,
+          TError,
+          Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetsPermissionAssignmentsList<
+  TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>,
+  TError = ErrorDetail,
+>(
+  uidAsset: string | undefined | null,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>,
+          TError,
+          Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetsPermissionAssignmentsList<
+  TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>,
+  TError = ErrorDetail,
+>(
+  uidAsset: string | undefined | null,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useAssetsPermissionAssignmentsList<
+  TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>,
+  TError = ErrorDetail,
+>(
+  uidAsset: string | undefined | null,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsList>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAssetsPermissionAssignmentsListQueryOptions(uidAsset, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -185,7 +243,7 @@ export type assetsPermissionAssignmentsCreateResponse =
   | assetsPermissionAssignmentsCreateResponseSuccess
   | assetsPermissionAssignmentsCreateResponseError
 
-export const getAssetsPermissionAssignmentsCreateUrl = (uidAsset: string) => {
+export const getAssetsPermissionAssignmentsCreateUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/permission-assignments/`
 }
 
@@ -198,7 +256,7 @@ export const getAssetsPermissionAssignmentsCreateUrl = (uidAsset: string) => {
  *   - Implied permissions will be also assigned. (e.g. `change_asset` will add `view_asset` too)
  */
 export const assetsPermissionAssignmentsCreate = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   permissionAssignmentCreateRequest?: PermissionAssignmentCreateRequest,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsPermissionAssignmentsCreateResponse> => {
@@ -272,24 +330,24 @@ export type AssetsPermissionAssignmentsCreateMutationVariables = {
   data?: PermissionAssignmentCreateRequest
 }
 
-export const useAssetsPermissionAssignmentsCreate = <
-  TError = ErrorValidation | ErrorDetail,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof assetsPermissionAssignmentsCreate>>,
-    TError,
-    AssetsPermissionAssignmentsCreateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useAssetsPermissionAssignmentsCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof assetsPermissionAssignmentsCreate>>,
+      TError,
+      AssetsPermissionAssignmentsCreateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof assetsPermissionAssignmentsCreate>>,
   TError,
   AssetsPermissionAssignmentsCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getAssetsPermissionAssignmentsCreateMutationOptions(options))
+  return useMutation(getAssetsPermissionAssignmentsCreateMutationOptions(options), queryClient)
 }
 export type assetsPermissionAssignmentsRetrieveResponse200 = {
   data: PermissionAssignmentResponse
@@ -320,7 +378,10 @@ export type assetsPermissionAssignmentsRetrieveResponse =
   | assetsPermissionAssignmentsRetrieveResponseSuccess
   | assetsPermissionAssignmentsRetrieveResponseError
 
-export const getAssetsPermissionAssignmentsRetrieveUrl = (uidAsset: string, uidPermissionAssignment: string) => {
+export const getAssetsPermissionAssignmentsRetrieveUrl = (
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
+) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/permission-assignments/${encodeURIComponent(String(uidPermissionAssignment))}/`
 }
 
@@ -328,8 +389,8 @@ export const getAssetsPermissionAssignmentsRetrieveUrl = (uidAsset: string, uidP
  * ## Retrieve assignments
  */
 export const assetsPermissionAssignmentsRetrieve = async (
-  uidAsset: string,
-  uidPermissionAssignment: string,
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsPermissionAssignmentsRetrieveResponse> => {
   return fetchWithAuth<assetsPermissionAssignmentsRetrieveResponse>(
@@ -341,7 +402,10 @@ export const assetsPermissionAssignmentsRetrieve = async (
   )
 }
 
-export const getAssetsPermissionAssignmentsRetrieveQueryKey = (uidAsset: string, uidPermissionAssignment: string) => {
+export const getAssetsPermissionAssignmentsRetrieveQueryKey = (
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
+) => {
   return ['api', 'v2', 'assets', uidAsset, 'permission-assignments', uidPermissionAssignment] as const
 }
 
@@ -349,10 +413,10 @@ export const getAssetsPermissionAssignmentsRetrieveQueryOptions = <
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
-  uidPermissionAssignment: string,
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
   options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>, TError, TData>
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>, TError, TData>>
     request?: SecondParameter<typeof fetchWithAuth>
   },
 ) => {
@@ -374,7 +438,7 @@ export const getAssetsPermissionAssignmentsRetrieveQueryOptions = <
       uidPermissionAssignment !== undefined,
     ...queryOptions,
   } as UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>, TError, TData> & {
-    queryKey: QueryKey
+    queryKey: DataTag<QueryKey, TData, TError>
   }
 }
 
@@ -387,16 +451,72 @@ export function useAssetsPermissionAssignmentsRetrieve<
   TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>,
   TError = ErrorDetail,
 >(
-  uidAsset: string,
-  uidPermissionAssignment: string,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>, TError, TData>
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>
+        >,
+        'initialData'
+      >
     request?: SecondParameter<typeof fetchWithAuth>
   },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetsPermissionAssignmentsRetrieve<
+  TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>,
+  TError = ErrorDetail,
+>(
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAssetsPermissionAssignmentsRetrieve<
+  TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>,
+  TError = ErrorDetail,
+>(
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useAssetsPermissionAssignmentsRetrieve<
+  TData = Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>,
+  TError = ErrorDetail,
+>(
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof assetsPermissionAssignmentsRetrieve>>, TError, TData>>
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getAssetsPermissionAssignmentsRetrieveQueryOptions(uidAsset, uidPermissionAssignment, options)
 
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey }
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>
+  }
 
   return withQueryKey(query, queryOptions.queryKey)
 }
@@ -430,7 +550,10 @@ export type assetsPermissionAssignmentsDestroyResponse =
   | assetsPermissionAssignmentsDestroyResponseSuccess
   | assetsPermissionAssignmentsDestroyResponseError
 
-export const getAssetsPermissionAssignmentsDestroyUrl = (uidAsset: string, uidPermissionAssignment: string) => {
+export const getAssetsPermissionAssignmentsDestroyUrl = (
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
+) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/permission-assignments/${encodeURIComponent(String(uidPermissionAssignment))}/`
 }
 
@@ -438,8 +561,8 @@ export const getAssetsPermissionAssignmentsDestroyUrl = (uidAsset: string, uidPe
  * ## Remove a permission assignment
  */
 export const assetsPermissionAssignmentsDestroy = async (
-  uidAsset: string,
-  uidPermissionAssignment: string,
+  uidAsset: string | undefined | null,
+  uidPermissionAssignment: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsPermissionAssignmentsDestroyResponse> => {
   return fetchWithAuth<assetsPermissionAssignmentsDestroyResponse>(
@@ -496,21 +619,24 @@ export type AssetsPermissionAssignmentsDestroyMutationResult = NonNullable<
 export type AssetsPermissionAssignmentsDestroyMutationError = ErrorDetail
 export type AssetsPermissionAssignmentsDestroyMutationVariables = { uidAsset: string; uidPermissionAssignment: string }
 
-export const useAssetsPermissionAssignmentsDestroy = <TError = ErrorDetail, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof assetsPermissionAssignmentsDestroy>>,
-    TError,
-    AssetsPermissionAssignmentsDestroyMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useAssetsPermissionAssignmentsDestroy = <TError = ErrorDetail, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof assetsPermissionAssignmentsDestroy>>,
+      TError,
+      AssetsPermissionAssignmentsDestroyMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof assetsPermissionAssignmentsDestroy>>,
   TError,
   AssetsPermissionAssignmentsDestroyMutationVariables,
   TContext
 > => {
-  return useMutation(getAssetsPermissionAssignmentsDestroyMutationOptions(options))
+  return useMutation(getAssetsPermissionAssignmentsDestroyMutationOptions(options), queryClient)
 }
 export type assetsPermissionAssignmentsBulkCreateResponse200 = {
   data: PermissionAssignmentResponse[]
@@ -547,7 +673,7 @@ export type assetsPermissionAssignmentsBulkCreateResponse =
   | assetsPermissionAssignmentsBulkCreateResponseSuccess
   | assetsPermissionAssignmentsBulkCreateResponseError
 
-export const getAssetsPermissionAssignmentsBulkCreateUrl = (uidAsset: string) => {
+export const getAssetsPermissionAssignmentsBulkCreateUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/permission-assignments/bulk/`
 }
 
@@ -557,7 +683,7 @@ export const getAssetsPermissionAssignmentsBulkCreateUrl = (uidAsset: string) =>
  * * Can put both regular and partial permission in the payload
  */
 export const assetsPermissionAssignmentsBulkCreate = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   permissionAssignmentBulkRequest: PermissionAssignmentBulkRequest[],
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsPermissionAssignmentsBulkCreateResponse> => {
@@ -635,24 +761,24 @@ export type AssetsPermissionAssignmentsBulkCreateMutationVariables = {
   data: PermissionAssignmentBulkRequest[]
 }
 
-export const useAssetsPermissionAssignmentsBulkCreate = <
-  TError = ErrorValidation | ErrorDetail,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof assetsPermissionAssignmentsBulkCreate>>,
-    TError,
-    AssetsPermissionAssignmentsBulkCreateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useAssetsPermissionAssignmentsBulkCreate = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof assetsPermissionAssignmentsBulkCreate>>,
+      TError,
+      AssetsPermissionAssignmentsBulkCreateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof assetsPermissionAssignmentsBulkCreate>>,
   TError,
   AssetsPermissionAssignmentsBulkCreateMutationVariables,
   TContext
 > => {
-  return useMutation(getAssetsPermissionAssignmentsBulkCreateMutationOptions(options))
+  return useMutation(getAssetsPermissionAssignmentsBulkCreateMutationOptions(options), queryClient)
 }
 export type assetsPermissionAssignmentsBulkDestroyResponse204 = {
   data: void
@@ -690,7 +816,7 @@ export type assetsPermissionAssignmentsBulkDestroyResponse =
   | assetsPermissionAssignmentsBulkDestroyResponseSuccess
   | assetsPermissionAssignmentsBulkDestroyResponseError
 
-export const getAssetsPermissionAssignmentsBulkDestroyUrl = (uidAsset: string) => {
+export const getAssetsPermissionAssignmentsBulkDestroyUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/permission-assignments/bulk/`
 }
 
@@ -711,7 +837,7 @@ export const getAssetsPermissionAssignmentsBulkDestroyUrl = (uidAsset: string) =
  * _Due to limitations with DRF-Spectacular current version, `DELETE` actions do not support showing a request body OR a response body. This is due to the 'vague' nature of the action which generally does *not* recommend the use of a payload. To still document this endpoint, example for the payload and response will be included but it will not be possible to test this endpoint. The HTTP code and the errors example are, for their part, factual and can be considered when working with the endpoint._
  */
 export const assetsPermissionAssignmentsBulkDestroy = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsPermissionAssignmentsBulkDestroyResponse> => {
   return fetchWithAuth<assetsPermissionAssignmentsBulkDestroyResponse>(
@@ -769,24 +895,24 @@ export type AssetsPermissionAssignmentsBulkDestroyMutationResult = NonNullable<
 export type AssetsPermissionAssignmentsBulkDestroyMutationError = ErrorValidation | ErrorDetail
 export type AssetsPermissionAssignmentsBulkDestroyMutationVariables = { uidAsset: string }
 
-export const useAssetsPermissionAssignmentsBulkDestroy = <
-  TError = ErrorValidation | ErrorDetail,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof assetsPermissionAssignmentsBulkDestroy>>,
-    TError,
-    AssetsPermissionAssignmentsBulkDestroyMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+export const useAssetsPermissionAssignmentsBulkDestroy = <TError = ErrorValidation | ErrorDetail, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof assetsPermissionAssignmentsBulkDestroy>>,
+      TError,
+      AssetsPermissionAssignmentsBulkDestroyMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof assetsPermissionAssignmentsBulkDestroy>>,
   TError,
   AssetsPermissionAssignmentsBulkDestroyMutationVariables,
   TContext
 > => {
-  return useMutation(getAssetsPermissionAssignmentsBulkDestroyMutationOptions(options))
+  return useMutation(getAssetsPermissionAssignmentsBulkDestroyMutationOptions(options), queryClient)
 }
 export type assetsPermissionAssignmentsClonePartialUpdateResponse200 = {
   data: PermissionAssignmentResponse[]
@@ -824,7 +950,7 @@ export type assetsPermissionAssignmentsClonePartialUpdateResponse =
   | assetsPermissionAssignmentsClonePartialUpdateResponseSuccess
   | assetsPermissionAssignmentsClonePartialUpdateResponseError
 
-export const getAssetsPermissionAssignmentsClonePartialUpdateUrl = (uidAsset: string) => {
+export const getAssetsPermissionAssignmentsClonePartialUpdateUrl = (uidAsset: string | undefined | null) => {
   return `/api/v2/assets/${encodeURIComponent(String(uidAsset))}/permission-assignments/clone/`
 }
 
@@ -834,7 +960,7 @@ export const getAssetsPermissionAssignmentsClonePartialUpdateUrl = (uidAsset: st
  * Where `clone_from` is the source uid.
  */
 export const assetsPermissionAssignmentsClonePartialUpdate = async (
-  uidAsset: string,
+  uidAsset: string | undefined | null,
   patchedPermissionAssignmentCloneRequest?: PatchedPermissionAssignmentCloneRequest,
   options?: Parameters<typeof fetchWithAuth>[1],
 ): Promise<assetsPermissionAssignmentsClonePartialUpdateResponse> => {
@@ -917,19 +1043,22 @@ export type AssetsPermissionAssignmentsClonePartialUpdateMutationVariables = {
 export const useAssetsPermissionAssignmentsClonePartialUpdate = <
   TError = ErrorValidation | ErrorDetail,
   TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof assetsPermissionAssignmentsClonePartialUpdate>>,
-    TError,
-    AssetsPermissionAssignmentsClonePartialUpdateMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof fetchWithAuth>
-}): UseMutationResult<
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof assetsPermissionAssignmentsClonePartialUpdate>>,
+      TError,
+      AssetsPermissionAssignmentsClonePartialUpdateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof fetchWithAuth>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
   Awaited<ReturnType<typeof assetsPermissionAssignmentsClonePartialUpdate>>,
   TError,
   AssetsPermissionAssignmentsClonePartialUpdateMutationVariables,
   TContext
 > => {
-  return useMutation(getAssetsPermissionAssignmentsClonePartialUpdateMutationOptions(options))
+  return useMutation(getAssetsPermissionAssignmentsClonePartialUpdateMutationOptions(options), queryClient)
 }

@@ -52,10 +52,10 @@
 #### Backend section
 
 # Default owner
-/dependencies/                      @kobotoolbox/backend
 /hub/                               @kobotoolbox/backend
 /kobo/                              @kobotoolbox/backend
 /kpi/                               @kobotoolbox/backend
+/requirements/                      @kobotoolbox/backend
 /.coveragerc                        @kobotoolbox/backend
 /.dockerignore                      @kobotoolbox/backend
 /format-python.sh                   @kobotoolbox/backend

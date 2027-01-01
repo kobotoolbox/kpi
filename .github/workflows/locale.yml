@@ -42,7 +42,7 @@ jobs:
       run: sudo DEBIAN_FRONTEND=noninteractive apt-get -y install gdal-bin gettext libproj-dev postgresql-client ffmpeg gcc libc-dev build-essential
 
     - name: Install Python dependencies
-      run: uv pip sync --system dependencies/pip/dev_requirements.txt
+      run: uv pip sync --system requirements/dev_requirements.txt
 
     ## Testing: see if source file builds and log the diff.
 
@@ -58,7 +58,11 @@ jobs:
     # entry), otherwise makemessages fails to import the base's settings.
     - name: Install base Python dependencies
       if: ${{ !!inputs.base }}
-      run: uv pip sync --system dependencies/pip/dev_requirements.txt
+      run: |
+        requirements=requirements/dev_requirements.txt
+        # Older base commits keep it in `dependencies/pip/`.
+        [ -f "$requirements" ] || requirements=dependencies/pip/dev_requirements.txt
+        uv pip sync --system "$requirements"
 
     - name: Extract translatable strings from Python code.
       if: ${{ !!inputs.base }}
@@ -82,7 +86,7 @@ jobs:
     # mirroring the base re-sync above.
     - name: Re-install Python dependencies
       if: ${{ !!inputs.base }}
-      run: uv pip sync --system dependencies/pip/dev_requirements.txt
+      run: uv pip sync --system requirements/dev_requirements.txt
 
     - name: Extract translatable strings from Python code.
       run: python manage.py makemessages --locale en
