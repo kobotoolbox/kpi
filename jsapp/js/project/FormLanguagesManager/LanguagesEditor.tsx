@@ -5,7 +5,7 @@ import { Anchor, Badge, Box, Group, Paper, Stack, Text } from '@mantine/core'
 import { IconPencilFilled, IconTrashFilled, IconWorldCog, IconWorldStar } from '@tabler/icons-react'
 import ActionIcon from '#/components/common/ActionIcon'
 import ButtonNew from '#/components/common/ButtonNew'
-import InlineMessage from '#/components/common/inlineMessage'
+import Alert from '#/components/common/alert'
 import { LockingRestrictionName } from '#/components/locking/lockingConstants'
 import { hasAssetRestriction } from '#/components/locking/lockingUtils'
 import type { AssetResponse } from '#/dataInterface'
@@ -79,13 +79,11 @@ export default function LanguagesEditor(props: LanguagesEditorProps) {
           <Text fw={600}>{t('Current languages')}</Text>
 
           {props.translations[0] === null && (
-            <InlineMessage
-              type='warning'
-              icon='alert'
-              message={t(
+            <Alert mb='8' type='warning' iconName='alert'>
+              {t(
                 'You have named translations in your form but the default translation is unnamed. Please specify a default translation or make an existing one default.',
               )}
-            />
+            </Alert>
           )}
 
           {props.translations.map((lang, index) => (

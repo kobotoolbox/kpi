@@ -3,8 +3,8 @@ import '#/components/common/audioPlayer.scss'
 import React from 'react'
 
 import bem, { makeBem } from '#/bem'
+import Alert from '#/components/common/alert'
 import Button from '#/components/common/button'
-import InlineMessage from '#/components/common/inlineMessage'
 import KoboRange from '#/components/common/koboRange'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import Icon from './icon'
@@ -187,7 +187,9 @@ class AudioPlayer extends React.Component<AudioPlayerProps, AudioPlayerState> {
       <bem.AudioPlayer>
         {this.state.isLoading && <LoadingSpinner />}
         {!this.state.isLoading && this.state.isBroken && (
-          <InlineMessage type='error' message={t('Could not load media file')} />
+          <Alert type='error' mt='xl' mb='xl' w='100%'>
+            {t('Could not load media file')}
+          </Alert>
         )}
         {!this.state.isLoading && !this.state.isBroken && this.renderPlayer()}
       </bem.AudioPlayer>

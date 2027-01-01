@@ -16,8 +16,8 @@ import {
   useAssetsDataSupplementRetrieve,
 } from '#/api/react-query/survey-data'
 import { findRowByXpath } from '#/assetUtils'
+import Alert from '#/components/common/alert'
 import Icon from '#/components/common/icon'
-import InlineMessage from '#/components/common/inlineMessage'
 import { userCan } from '#/components/permissions/utils'
 import { LOCALLY_EDITED_PLACEHOLDER_UUID, SUBSEQUENCES_SCHEMA_VERSION } from '#/components/processing/common/constants'
 import type { QualVersionItem } from '#/components/processing/common/types'
@@ -483,11 +483,9 @@ export default function AnalysisQuestionListItem({
       }
       default: {
         return (
-          <InlineMessage
-            icon='alert'
-            type='warning'
-            message={t('Unknown question type ##type_name##').replace('##type_name##', qaQuestion['type'])}
-          />
+          <Alert iconName='alert' type='warning'>
+            {t('Unknown question type ##type_name##').replace('##type_name##', qaQuestion['type'])}
+          </Alert>
         )
       }
     }

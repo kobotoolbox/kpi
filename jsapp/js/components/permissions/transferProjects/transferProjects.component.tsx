@@ -2,8 +2,8 @@ import React, { useMemo, useState } from 'react'
 import { UsageLimitTypes } from '#/account/stripe.types'
 import { useOrganizationsServiceUsageSummary } from '#/account/usage/useOrganizationsServiceUsageSummary'
 import TextInput from '#/components/common/TextInput'
+import Alert from '#/components/common/alert'
 import Button from '#/components/common/button'
-import InlineMessage from '#/components/common/inlineMessage'
 import KoboModal from '#/components/modals/koboModal'
 import KoboModalFooter from '#/components/modals/koboModalFooter'
 import KoboModalHeader from '#/components/modals/koboModalHeader'
@@ -227,25 +227,21 @@ export default function TransferProjects(props: TransferProjectsProps) {
                 )}
               </p>
 
-              <InlineMessage
-                type='error'
-                icon='warning'
-                message={
-                  <div>
-                    {t('You will be the owner of the project until the transfer is accepted.')}
-                    <br />
-                    <strong>{t('Once the transfer is accepted, you will not be able to undo this action.')}</strong>
-                    {getSupportUrl('projectOwnershipTransfer') && (
-                      <>
-                        &nbsp;
-                        <a href={getSupportUrl('projectOwnershipTransfer')} target='_blank'>
-                          {t('Learn more')}
-                        </a>
-                      </>
-                    )}
-                  </div>
-                }
-              />
+              <Alert mt='xl' mb='xl' type='error' iconName='warning'>
+                <div>
+                  {t('You will be the owner of the project until the transfer is accepted.')}
+                  <br />
+                  <strong>{t('Once the transfer is accepted, you will not be able to undo this action.')}</strong>
+                  {getSupportUrl('projectOwnershipTransfer') && (
+                    <>
+                      &nbsp;
+                      <a href={getSupportUrl('projectOwnershipTransfer')} target='_blank'>
+                        {t('Learn more')}
+                      </a>
+                    </>
+                  )}
+                </div>
+              </Alert>
 
               {/* Unused element to prevent firefox autocomplete suggestions on username field */}
               <input type='text' style={{ display: 'none' }} />

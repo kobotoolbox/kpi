@@ -9,9 +9,9 @@ import { flattenErrorBody } from '#/api/flattenErrorBody'
 import { getAssetsRetrieveQueryKey, useAssetsRetrieve } from '#/api/react-query/manage-projects-and-library-content'
 import bem from '#/bem'
 import Select from '#/components/common/Select'
+import Alert from '#/components/common/alert'
 import Button from '#/components/common/button'
 import CenteredMessage from '#/components/common/centeredMessage.component'
-import InlineMessage from '#/components/common/inlineMessage'
 import LoadingSpinner from '#/components/common/loadingSpinner'
 import { userCan } from '#/components/permissions/utils'
 import { dataInterface } from '#/dataInterface'
@@ -564,7 +564,9 @@ export default function Reports(props: ReportsProps) {
 
           {!hasAnyProvidedData(reportData) && (
             <bem.ReportView__wrap>
-              <InlineMessage type='warning' message={noDataMessage} />
+              <Alert mt='xl' type='warning'>
+                {noDataMessage}
+              </Alert>
             </bem.ReportView__wrap>
           )}
 
@@ -578,35 +580,30 @@ export default function Reports(props: ReportsProps) {
                 state.reportLimit &&
                 reportData.length &&
                 state.reportData.length > state.reportLimit && (
-                  <InlineMessage
-                    type='warning'
-                    message={
-                      <div className='report-view__limit-message'>
-                        <p>
-                          {t('For performance reasons, this report only includes the first ## questions.').replace(
-                            '##',
-                            String(state.reportLimit || '-'),
-                          )}
-                        </p>
+                  <Alert mt='xl' type='warning'>
+                    <div className='report-view__limit-message'>
+                      <p>
+                        {t('For performance reasons, this report only includes the first ## questions.').replace(
+                          '##',
+                          String(state.reportLimit || '-'),
+                        )}
+                      </p>
 
-                        <Button
-                          type='secondary'
-                          size='s'
-                          onClick={resetReportLimit}
-                          label={t('Show all (##)').replace('##', String(state.reportData.length))}
-                        />
-                      </div>
-                    }
-                  />
+                      <Button
+                        type='secondary'
+                        size='s'
+                        onClick={resetReportLimit}
+                        label={t('Show all (##)').replace('##', String(state.reportData.length))}
+                      />
+                    </div>
+                  </Alert>
                 )}
 
-              <InlineMessage
-                type='warning'
-                icon='alert'
-                message={t(
+              <Alert mt='xl' mb='xl' type='warning' iconName='alert'>
+                {t(
                   'This is an automated report based on raw data submitted to this project. Please conduct proper data cleaning prior to using the graphs and figures used on this page.',
                 )}
-              />
+              </Alert>
 
               <ReportContents
                 parentState={state}

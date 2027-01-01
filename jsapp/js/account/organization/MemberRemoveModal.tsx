@@ -1,8 +1,8 @@
 import subscriptionStore from '#/account/subscriptionStore'
 import { useOrganizationsMembersDestroy } from '#/api/react-query/user-team-organization-usage'
 import { useOrganizationAssumed } from '#/api/useOrganizationAssumed'
+import Alert from '#/components/common/alert'
 import Button from '#/components/common/button'
-import InlineMessage from '#/components/common/inlineMessage'
 import KoboModal from '#/components/modals/koboModal'
 import KoboModalContent from '#/components/modals/koboModalContent'
 import KoboModalFooter from '#/components/modals/koboModalFooter'
@@ -79,8 +79,9 @@ export default function MemberRemoveModal({
 
       <KoboModalContent>
         <p>{textToDisplay.description}</p>
-
-        <InlineMessage type='error' icon='alert' message={textToDisplay.dangerMessage} />
+        <Alert mt='xl' mb='xl' type='error' iconName='alert'>
+          {textToDisplay.dangerMessage}
+        </Alert>
       </KoboModalContent>
 
       <KoboModalFooter>
