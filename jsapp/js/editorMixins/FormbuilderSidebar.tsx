@@ -71,7 +71,7 @@ export default function FormbuilderSidebar(props: FormbuilderSidebarProps) {
                 hasSettings
                   ? t('Select the form style that you would like to use. This will only affect web forms.')
                   : t(
-                      'Select the form style. This will only affect the Enketo preview, and it will not be saved with the question or block.',
+                      'Select the form style. This will only affect the preview, and it will not be saved with the question or block.',
                     )
               }
               value={getStyleSelectVal(props.settings__style)}

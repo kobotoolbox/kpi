@@ -35,18 +35,18 @@ fi
 WSGI="${WSGI:-uWSGI}"
 if [[ "${WSGI}" == 'uWSGI' ]]; then
     # `diff` returns exit code 1 if it finds a difference between the files
-    if ! diff -q "${KPI_SRC_DIR}/dependencies/pip/requirements.txt" "${TMP_DIR}/pip_dependencies.txt"
+    if ! diff -q "${KPI_SRC_DIR}/requirements/requirements.txt" "${TMP_DIR}/pip_dependencies.txt"
     then
         echo "Syncing production pip dependencies…"
-        uv pip sync dependencies/pip/requirements.txt 1>/dev/null
-        cp "dependencies/pip/requirements.txt" "${TMP_DIR}/pip_dependencies.txt"
+        uv pip sync requirements/requirements.txt 1>/dev/null
+        cp "requirements/requirements.txt" "${TMP_DIR}/pip_dependencies.txt"
     fi
 else
-    if ! diff -q "${KPI_SRC_DIR}/dependencies/pip/dev_requirements.txt" "${TMP_DIR}/pip_dependencies.txt"
+    if ! diff -q "${KPI_SRC_DIR}/requirements/dev_requirements.txt" "${TMP_DIR}/pip_dependencies.txt"
     then
         echo "Syncing development pip dependencies…"
-        uv pip sync dependencies/pip/dev_requirements.txt 1>/dev/null
-        cp "dependencies/pip/dev_requirements.txt" "${TMP_DIR}/pip_dependencies.txt"
+        uv pip sync requirements/dev_requirements.txt 1>/dev/null
+        cp "requirements/dev_requirements.txt" "${TMP_DIR}/pip_dependencies.txt"
     fi
 fi
 

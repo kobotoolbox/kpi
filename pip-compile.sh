@@ -2,7 +2,7 @@
 
 set -x  # give the human some hope of progress
 
-for in_file in dependencies/pip/*.in
+for in_file in requirements/*.in
 do
     out_file="${in_file%.*}.txt"
 
