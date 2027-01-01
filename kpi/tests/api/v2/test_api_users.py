@@ -59,6 +59,22 @@ class UserListTests(BaseTestCase):
         self.assertIn('username', response.data)
         self.assertEqual(response.data['username'], username)
 
+    def test_user_page_succeeds_with_dots_in_username(self):
+        username = 'john.doe@example.org'
+        User.objects.create_user(username=username)
+        url = reverse(self._get_endpoint('user-kpi-detail'), args=[username])
+
+        for detail_url in (url, f'{url.rstrip("/")}.json'):
+            response = self.client.get(detail_url)
+            assert response.status_code == status.HTTP_200_OK
+            assert response.data['username'] == username
+
+    def test_user_page_supports_format_suffix(self):
+        url = reverse(self._get_endpoint('user-kpi-detail'), args=['adminuser'])
+        response = self.client.get(f'{url.rstrip("/")}.json')
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['username'] == 'adminuser'
+
     def test_invalid_user_fails(self):
         """
         verify that a 404 is returned when trying to retrieve details for an

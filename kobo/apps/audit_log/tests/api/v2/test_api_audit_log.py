@@ -346,6 +346,27 @@ class ApiAuditLogTestCase(BaseAuditLogTestCase, LookbackTestMixin):
         assert response.data['results'][0]['username'] is None
         assert response.data['results'][0]['user'] is None
 
+    def test_list_with_dots_in_username(self):
+        username = 'john.doe@example.org'
+        AuditLog.objects.create(
+            user=User.objects.create_user(username=username),
+            app_label='kobo_auth',
+            model_name='user',
+            action=AuditAction.PROVISIONING,
+            log_type=AuditType.USER_MANAGEMENT,
+        )
+        self.login_user(username='adminuser', password='pass')
+
+        user_url = f'http://testserver/api/v2/users/{username}'
+        for url, expected_user_url in (
+            (self.url, f'{user_url}/'),
+            (f'{self.url.rstrip("/")}.json', f'{user_url}.json'),
+        ):
+            response = self.client.get(url)
+            assert response.status_code == status.HTTP_200_OK
+            assert response.data['results'][0]['username'] == username
+            assert response.data['results'][0]['user'] == expected_user_url
+
 
 class ApiAccessLogTestCase(BaseAccessLogTestCase, LookbackTestMixin):
 
@@ -371,6 +392,15 @@ class ApiAccessLogTestCase(BaseAccessLogTestCase, LookbackTestMixin):
         response = self.client.get(self.url)
         self.assertEqual(len(response.data['results']), 1)
         self.assertEqual(response.data['results'][0]['username'], 'someuser')
+
+    def test_list_with_dots_in_username(self):
+        user = User.objects.create_user(username='john.doe@example.org')
+        AccessLog.objects.create(user=user)
+        self.force_login_user(user)
+
+        response = self.client.get(self.url)
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['results'][0]['username'] == user.username
 
     def test_endpoint_ignores_querystring(self):
         # make sure a user can't get someone else's access logs
@@ -459,6 +489,15 @@ class AllApiAccessLogsTestCase(BaseAccessLogTestCase, LookbackTestMixin):
         self.force_login_user(User.objects.get(username='adminuser'))
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_show_all_access_logs_with_dots_in_username(self):
+        user = User.objects.create_user(username='john.doe@example.org')
+        AccessLog.objects.create(user=user)
+        self.force_login_user(User.objects.get(username='adminuser'))
+
+        response = self.client.get(self.url)
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['results'][0]['username'] == user.username
 
     def test_show_all_access_logs_includes_all_users(self):
         user1 = User.objects.get(username='someuser')

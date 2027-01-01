@@ -263,12 +263,12 @@ OPENAPI_KNOWN_MISMATCHES = frozenset(
         ),
         (
             'response-validation',
-            'api/v2/organizations/(?P<uid_organization>[^/.]+)/members/(?P<username>[^/.]+)/',
+            'api/v2/organizations/(?P<uid_organization>[^/.]+)/members/(?P<username>[^/]+)/',
             'GET',
         ),
         (
             'response-validation',
-            'api/v2/organizations/(?P<uid_organization>[^/.]+)/members/(?P<username>[^/.]+)/',
+            'api/v2/organizations/(?P<uid_organization>[^/.]+)/members/(?P<username>[^/]+)/',
             'PATCH',
         ),
         ('response-validation', 'api/v2/project-ownership/invites/', 'POST'),

@@ -67,6 +67,8 @@ class UserViewSet(
     filter_backends = (SearchFilter,)
     serializer_class = UserSerializer
     lookup_field = 'username'
+    # SCIM usernames can contain dots, which DRF's default pattern excludes
+    lookup_value_regex = '[^/]+'
     permission_classes = (IsAuthenticated,)
     search_default_field_lookups = [
         'username__icontains',
