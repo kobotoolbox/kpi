@@ -1,15 +1,24 @@
-name: Destroy PR preview environment on close
+name: Destroy preview environment on PR close or branch delete
 
 on:
   pull_request_target:
     types: [closed]
+  delete:
 
 permissions:
   contents: read
 
 jobs:
   destroy:
+    if: >-
+      github.actor != 'dependabot[bot]' && (
+        (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository)
+        || (github.event_name == 'delete' && github.event.ref_type == 'branch')
+      )
     runs-on: ubuntu-latest
+    env:
+      DESTROY_TYPE: ${{ github.event_name == 'delete' && 'Branch' || 'PR' }}
+      DESTROY_VALUE: ${{ github.event_name == 'delete' && github.event.ref || github.event.pull_request.number }}
     steps:
       - name: Generate GitHub App Token
         id: app_token
@@ -29,6 +38,6 @@ jobs:
           token: ${{ steps.app_token.outputs.token }}
           inputs: |
             {
-              "input_type": "PR",
-              "input_value": "${{ github.event.pull_request.number }}"
+              "input_type": "${{ env.DESTROY_TYPE }}",
+              "input_value": ${{ toJSON(env.DESTROY_VALUE) }}
             }
