@@ -111,7 +111,11 @@ export default function routes() {
           path={ACCOUNT_ROUTES.ORGANIZATION_MEMBERS_ACTIVITY}
           element={
             <RequireAuth>
-              <RequireOrgPermissions mmoOnly redirectRoute={ACCOUNT_ROUTES.ACCOUNT_SETTINGS}>
+              <RequireOrgPermissions
+                validRoles={[MemberRoleEnum.owner, MemberRoleEnum.admin]}
+                mmoOnly
+                redirectRoute={ACCOUNT_ROUTES.ACCOUNT_SETTINGS}
+              >
                 <MembersDetails activeRoute={ACCOUNT_ROUTES.ORGANIZATION_MEMBERS_ACTIVITY} />
               </RequireOrgPermissions>
             </RequireAuth>
