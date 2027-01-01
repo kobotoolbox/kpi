@@ -1,5 +1,5 @@
 import { Anchor } from '@mantine/core'
-import CheckboxNew, { type CheckboxProps } from '#/components/common/CheckboxNew'
+import Checkbox, { type CheckboxProps } from '#/components/common/Checkbox'
 
 /**
  * Turns every `[...]` marker into a link, taking the URLs in the order they are given. A marker with no URL
@@ -61,5 +61,5 @@ export function TermsOfServiceCheckbox({
   if (!isRequired) {
     return null
   }
-  return <CheckboxNew label={legalSentence(termsOfServiceUrl, privacyPolicyUrl)} required {...checkboxProps} />
+  return <Checkbox label={legalSentence(termsOfServiceUrl, privacyPolicyUrl)} required {...checkboxProps} />
 }

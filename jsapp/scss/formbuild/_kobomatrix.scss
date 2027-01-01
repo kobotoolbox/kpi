@@ -104,8 +104,9 @@
   margin: 0 auto;
   padding: 0 20px;
 
-  .checkbox {
+  .mantine-Checkbox-root {
     display: inline-block;
+    vertical-align: middle;
   }
 
   label {

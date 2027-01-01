@@ -1,0 +1,67 @@
+@use 'scss/mixins';
+
+// The form builder's CoffeeScript templates can't render React. These styles copy the Mantine checkbox from
+// `theme/kobo/Checkbox`, so keep them in step with it.
+.params-view .checkbox,
+.settings__input .checkbox {
+  .checkbox__wrapper {
+    display: flex;
+    align-items: flex-start;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .checkbox__label {
+    padding-inline-start: 8px;
+    color: var(--mantine-color-gray-8);
+    font-size: var(--mantine-font-size-md);
+    line-height: 20px;
+  }
+
+  .checkbox__input {
+    appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    background-color: var(--mantine-color-white);
+    border: 1px solid var(--mantine-color-gray-4);
+    border-radius: 5px;
+    cursor: pointer;
+    transition:
+      border-color 100ms ease,
+      background-color 100ms ease;
+
+    // Mantine's check icon
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 12px;
+      height: 8.4px;
+      margin: auto;
+      background-color: var(--mantine-color-white);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M4 4.586L1.707 2.293A1 1 0 1 0 .293 3.707l3 3a.997.997 0 0 0 1.414 0l5-5A1 1 0 1 0 8.293.293L4 4.586z'/%3E%3C/svg%3E") center / contain no-repeat;
+      opacity: 0;
+      transform: translateY(5px) scale(0.5);
+      transition:
+        transform 100ms ease,
+        opacity 100ms ease;
+    }
+
+    &:checked {
+      background-color: var(--mantine-color-blue-filled);
+      border-color: var(--mantine-color-blue-filled);
+
+      &::after {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    &:focus-visible {
+      @include mixins.default-ui-focus;
+    }
+  }
+}

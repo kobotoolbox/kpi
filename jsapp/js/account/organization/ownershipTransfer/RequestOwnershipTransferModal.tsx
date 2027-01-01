@@ -1,7 +1,7 @@
 import { Anchor, Group, Stack, Text } from '@mantine/core'
 import { useState } from 'react'
 import ButtonNew from '#/components/common/ButtonNew'
-import CheckboxNew from '#/components/common/CheckboxNew'
+import Checkbox from '#/components/common/Checkbox'
 import Modal from '#/components/common/Modal'
 import Alert from '#/components/common/alert'
 import envStore from '#/envStore'
@@ -81,7 +81,7 @@ export default function RequestOwnershipTransferModal({
           </Alert>
 
           {envStore.data.stripe_public_key && (
-            <CheckboxNew
+            <Checkbox
               checked={showBillingDetails}
               label={t('Display billing details for the new owner to review')}
               onChange={(event) => setShowBillingDetails(event.currentTarget.checked)}

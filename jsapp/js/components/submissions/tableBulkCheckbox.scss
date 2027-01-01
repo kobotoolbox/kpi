@@ -8,19 +8,14 @@
   line-height: 20px;
   width: 60px;
 
-  > .checkbox {
+  > .mantine-Checkbox-root {
     position: absolute;
     z-index: 1;
     top: calc(50% - 10px);
     left: 8px;
 
-    .checkbox__wrapper {
-      padding: 0;
-      display: block;
-    }
-
     // Fix react-table agressive styles
-    input.checkbox__input {
+    input.mantine-Checkbox-input {
       padding: 0;
     }
   }

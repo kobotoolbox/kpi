@@ -9,10 +9,9 @@ export interface CheckboxProps extends CheckboxPropsMantine {
 }
 
 /**
- * Mantine's checkbox with the red asterisk Mantine inputs get on their label when required. Named `New` because the
- * deprecated `checkbox.tsx` already takes the name.
+ * Mantine's checkbox with the red asterisk Mantine inputs get on their label when required.
  */
-const CheckboxNew = forwardRef<HTMLInputElement, CheckboxProps>(
+const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
   ({ label, required, withAsterisk = required, ...props }, ref) => (
     <CheckboxMantine
       ref={ref}
@@ -34,6 +33,6 @@ const CheckboxNew = forwardRef<HTMLInputElement, CheckboxProps>(
     />
   ),
 )
-CheckboxNew.displayName = 'CheckboxNew'
+Checkbox.displayName = 'Checkbox'
 
-export default CheckboxNew
+export default Checkbox

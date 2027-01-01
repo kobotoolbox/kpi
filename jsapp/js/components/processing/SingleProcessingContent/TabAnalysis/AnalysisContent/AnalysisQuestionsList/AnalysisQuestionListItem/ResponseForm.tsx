@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react'
 
-import { Box, Checkbox, Group, Modal, Stack, Text, ThemeIcon } from '@mantine/core'
+import { Box, Group, Modal, Stack, Text, ThemeIcon } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import ActionIcon from '#/components/common/ActionIcon'
 import ButtonNew from '#/components/common/ButtonNew'
+import Checkbox from '#/components/common/Checkbox'
 import Icon from '#/components/common/icon'
 
 import type { ResponseManualQualActionParams } from '#/api/models/responseManualQualActionParams'

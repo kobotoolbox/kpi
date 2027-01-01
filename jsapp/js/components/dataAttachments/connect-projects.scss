@@ -30,7 +30,7 @@
       flex-wrap: wrap;
       gap: 12px;
 
-      .checkbox {
+      .mantine-Checkbox-root {
         min-width: 200px;
         width: 100%;
       }
@@ -128,7 +128,7 @@
 }
 
 @include breakpoints.breakpoint(mediumAndUp) {
-  .connect-projects__export .connect-projects__export-option .checkbox {
+  .connect-projects__export .connect-projects__export-options .mantine-Checkbox-root {
     max-width: 50%;
   }
 }

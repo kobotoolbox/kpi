@@ -21,8 +21,9 @@ import type {
   ValidationStatusOptionName,
 } from '#/components/submissions/validationStatus.constants'
 import type { AssetResponse, BulkSubmissionsRequest, SubmissionResponse } from '#/dataInterface'
-import { recordKeys, renderCheckbox } from '#/utils'
+import { recordKeys } from '#/utils'
 import openDataAttachmentColumnsModal from '../modalForms/openBulkEditSubmissionsFormModal'
+import { openBulkDeleteSubmissionsModal } from './BulkDeleteSubmissionsModal'
 import { buildFilterQuery } from './tableUtils'
 
 interface TableBulkOptionsProps {
@@ -45,8 +46,6 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
     actions.submissions.bulkDeleteStatus.failed.listen(this.closeCurrentDialog.bind(this))
     actions.submissions.bulkPatchStatus.completed.listen(this.closeCurrentDialog.bind(this))
     actions.submissions.bulkPatchStatus.failed.listen(this.closeCurrentDialog.bind(this))
-    actions.submissions.bulkDelete.completed.listen(this.closeCurrentDialog.bind(this))
-    actions.submissions.bulkDelete.failed.listen(this.closeCurrentDialog.bind(this))
   }
 
   closeCurrentDialog() {
@@ -135,40 +134,7 @@ class TableBulkOptions extends React.Component<TableBulkOptionsProps> {
           'You are about to permanently delete ##count## submissions. It is not possible to recover deleted submissions.',
         ).replace('##count##', String(recordKeys(this.props.selectedRows).length))
 
-    this.closeCurrentDialog() // just for safety sake
-    this.currentDialog = alertify.dialog('confirm')
-    const onshow = () => {
-      const ok_button = this.currentDialog?.elements.buttons.primary.firstChild as HTMLButtonElement
-      const $els = $('.alertify-toggle input')
-
-      ok_button.disabled = true
-
-      $els.each(function () {
-        $(this).prop('checked', false)
-      })
-      $els.change(() => {
-        ok_button.disabled = false
-        $els.each(function () {
-          if (!$(this).prop('checked')) {
-            ok_button.disabled = true
-          }
-        })
-      })
-    }
-
-    const opts = {
-      title: t('Delete selected submissions'),
-      message: renderCheckbox('dt1', msg),
-      labels: { ok: t('Delete selected'), cancel: t('Cancel') },
-      onshow: onshow,
-      onok: () => {
-        actions.submissions.bulkDelete(this.props.asset.uid, requestObj)
-        // keep the dialog open
-        return false
-      },
-      oncancel: this.closeCurrentDialog.bind(this),
-    }
-    this.currentDialog?.set(opts).show()
+    openBulkDeleteSubmissionsModal({ assetUid: this.props.asset.uid, request: requestObj, message: msg })
   }
 
   onEdit() {

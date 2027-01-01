@@ -12,11 +12,11 @@ import {
 } from '#/api/react-query/survey-data'
 import { getFlatQuestionsList, getSurveyFlatPaths, injectSupplementalRowsIntoListOfRows } from '#/assetUtils'
 import bem from '#/bem'
+import Checkbox from '#/components/common/Checkbox'
 import DateRangeInputs from '#/components/common/DateRangeInputs'
 import Select from '#/components/common/Select'
 import TextInput from '#/components/common/TextInput'
 import Button from '#/components/common/button'
-import Checkbox from '#/components/common/checkbox'
 import MultiCheckbox, { type MultiCheckboxItem } from '#/components/common/multiCheckbox'
 import { PERMISSIONS_CODENAMES } from '#/components/permissions/permConstants'
 import { userCan } from '#/components/permissions/utils'
@@ -551,9 +551,9 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
           <bem.ProjectDownloads__columnRow>
             <Checkbox
               checked={state.isIncludeAllVersionsEnabled}
-              onChange={(newValue) => {
+              onChange={(evt) => {
                 clearSelectedDefinedExport()
-                mergeState({ isIncludeAllVersionsEnabled: newValue })
+                mergeState({ isIncludeAllVersionsEnabled: evt.currentTarget.checked })
               }}
               label={includeAllVersionsLabel}
             />
@@ -562,9 +562,9 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
           <bem.ProjectDownloads__columnRow>
             <Checkbox
               checked={state.isIncludeGroupsEnabled}
-              onChange={(newValue) => {
+              onChange={(evt) => {
                 clearSelectedDefinedExport()
-                mergeState({ isIncludeGroupsEnabled: newValue })
+                mergeState({ isIncludeGroupsEnabled: evt.currentTarget.checked })
               }}
               label={t('Include groups in headers')}
             />
@@ -594,9 +594,9 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
             <bem.ProjectDownloads__columnRow>
               <Checkbox
                 checked={state.isFlattenGeoJsonEnabled}
-                onChange={(newValue) => {
+                onChange={(evt) => {
                   clearSelectedDefinedExport()
-                  mergeState({ isFlattenGeoJsonEnabled: newValue })
+                  mergeState({ isFlattenGeoJsonEnabled: evt.currentTarget.checked })
                 }}
                 label={t('Flatten GeoJSON')}
               />
@@ -607,9 +607,9 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
             <bem.ProjectDownloads__columnRow>
               <Checkbox
                 checked={state.isXlsTypesAsTextEnabled}
-                onChange={(newValue) => {
+                onChange={(evt) => {
                   clearSelectedDefinedExport()
-                  mergeState({ isXlsTypesAsTextEnabled: newValue })
+                  mergeState({ isXlsTypesAsTextEnabled: evt.currentTarget.checked })
                 }}
                 label={t('Store date and number responses as text')}
               />
@@ -622,9 +622,9 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
             <bem.ProjectDownloads__columnRow>
               <Checkbox
                 checked={state.isIncludeMediaUrlEnabled}
-                onChange={(newValue) => {
+                onChange={(evt) => {
                   clearSelectedDefinedExport()
-                  mergeState({ isIncludeMediaUrlEnabled: newValue })
+                  mergeState({ isIncludeMediaUrlEnabled: evt.currentTarget.checked })
                 }}
                 label={t('Include media URLs')}
               />
@@ -634,9 +634,9 @@ export default function ProjectExportsCreator(props: ProjectExportsCreatorProps)
           <bem.ProjectDownloads__columnRow>
             <Checkbox
               checked={state.isDateEnabled}
-              onChange={(newValue) => {
+              onChange={(evt) => {
                 clearSelectedDefinedExport()
-                mergeState({ isDateEnabled: newValue })
+                mergeState({ isDateEnabled: evt.currentTarget.checked })
               }}
               label={t('Date range')}
             />

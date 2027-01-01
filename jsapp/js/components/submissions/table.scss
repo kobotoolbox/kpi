@@ -1,7 +1,6 @@
 @use 'scss/colors';
 @use 'scss/z-indexes';
 @use 'scss/breakpoints';
-@use 'js/components/common/checkbox';
 @use 'sass:color';
 @use 'scss/mixins';
 
@@ -144,9 +143,22 @@ $c-sorted-hover-bg: color.mix(colors.$kobo-light-teal, colors.$kobo-bg-teal, 75%
         margin-right: 2px;
       }
 
-      input.checkbox__input {
-        // override the very specific styles that react-table gives to header filter `input`s that is causing our Checkbox component to fail
-        @extend .checkbox__input;
+      // react-table styles every `input` in the filter row, which outranks Mantine's own classes
+      input.mantine-Checkbox-input[type='checkbox'] {
+        padding: 0;
+        border: 1px solid var(--mantine-color-gray-4);
+        border-radius: var(--checkbox-radius);
+        background: var(--mantine-color-white);
+
+        &:checked {
+          border-color: var(--checkbox-color);
+          background: var(--checkbox-color);
+        }
+
+        &:focus-visible {
+          outline: var(--kobo-focus-ring);
+          outline-offset: var(--kobo-focus-ring-offset);
+        }
       }
     }
 
@@ -252,11 +264,11 @@ $c-sorted-hover-bg: color.mix(colors.$kobo-light-teal, colors.$kobo-bg-teal, 75%
     align-items: center;
     justify-content: flex-start;
 
-    .checkbox {
+    .mantine-Checkbox-root {
       margin-right: 7px;
     }
 
-    .checkbox__input {
+    .mantine-Checkbox-input {
       display: block;
     }
 

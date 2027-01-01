@@ -1,8 +1,8 @@
 import './tableBulkCheckbox.scss'
 import React from 'react'
 import { type LimitedCount, formatCount } from '#/api/limitedCount'
+import Checkbox from '#/components/common/Checkbox'
 import Menu from '#/components/common/Menu'
-import Checkbox from '#/components/common/checkbox'
 import Icon from '#/components/common/icon'
 
 interface TableBulkCheckboxProps {

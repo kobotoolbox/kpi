@@ -13,7 +13,7 @@ import { getGenericAllauthErrorMessage, isPendingEmailVerification, splitAllauth
 import { validatePassword, validatePasswordConfirm } from '#/auth/authValidation'
 import { TermsOfServiceCheckbox } from '#/auth/legalAgreement'
 import ButtonNew from '#/components/common/ButtonNew'
-import CheckboxNew from '#/components/common/CheckboxNew'
+import Checkbox from '#/components/common/Checkbox'
 import PasswordInput from '#/components/common/PasswordInput'
 import TextInput from '#/components/common/TextInput'
 import Alert from '#/components/common/alert'
@@ -202,7 +202,7 @@ export default function RegisterForm({
 
             <Stack gap='sm'>
               {newsletterField && (
-                <CheckboxNew
+                <Checkbox
                   label={newsletterField.label}
                   required={newsletterField.required}
                   key={form.key('newsletterSubscription')}

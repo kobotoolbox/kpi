@@ -1,15 +1,15 @@
 import { type MantineSize, Stack } from '@mantine/core'
 import type { Meta, StoryObj } from '@storybook/react-webpack5'
 import { expect, within } from 'storybook/test'
-import CheckboxNew from './CheckboxNew'
+import Checkbox from './Checkbox'
 
 const SIZES: MantineSize[] = ['xs', 'sm', 'md', 'lg', 'xl']
 
-type Story = StoryObj<typeof CheckboxNew>
+type Story = StoryObj<typeof Checkbox>
 
-const meta: Meta<typeof CheckboxNew> = {
-  title: 'Design system/CheckboxNew',
-  component: CheckboxNew,
+const meta: Meta<typeof Checkbox> = {
+  title: 'Design system/Checkbox',
+  component: Checkbox,
   args: { label: 'I agree with the Terms of Service' },
 }
 
@@ -34,7 +34,7 @@ export const AllSizes: Story = {
   render: () => (
     <Stack gap='md'>
       {SIZES.map((size) => (
-        <CheckboxNew key={size} size={size} label={`Size ${size}`} required />
+        <Checkbox key={size} size={size} label={`Size ${size}`} required />
       ))}
     </Stack>
   ),

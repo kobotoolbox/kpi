@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { Checkbox, type SelectProps } from '@mantine/core'
+import type { SelectProps } from '@mantine/core'
 import {
   type Icon,
   IconBrandInstagramFilled,
@@ -8,6 +8,7 @@ import {
   IconBrandTwitterFilled,
 } from '@tabler/icons-react'
 import cx from 'classnames'
+import Checkbox from '#/components/common/Checkbox'
 import KoboIcon from '#/components/common/KoboIcon'
 import Select from '#/components/common/Select'
 import TextInput from '#/components/common/TextInput'
