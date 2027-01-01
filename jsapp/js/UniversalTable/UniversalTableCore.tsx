@@ -67,6 +67,8 @@ interface UniversalTableProps<DataItem> {
   /** A list of column definitions */
   columns: Array<UniversalTableColumn<DataItem>>
   data: DataItem[]
+  /** Unique row id, so cell state (an open menu or modal) stays with its row when rows shift. Defaults to the index. */
+  getRowId?: (row: DataItem, index: number) => string
   /**
    * When set to `true`, a spinner with overlay will be displayed over the table
    * rows.
@@ -211,6 +213,7 @@ export default function UniversalTableCore<DataItem>(props: UniversalTableProps<
   const options: TableOptions<DataItem> = {
     columns: columns,
     data: props.data,
+    getRowId: props.getRowId,
     getCoreRowModel: getCoreRowModel(),
     columnResizeMode: 'onChange',
     // Override default column sizing
