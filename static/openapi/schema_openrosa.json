@@ -1420,10 +1420,11 @@
                 ],
                 "summary": "Verify an email",
                 "description": "Complete the email verification process. Depending on the configuration,\nemail addresses are either verified by opening a link that is sent to\ntheir email address, or, by inputting a code that is sent. On the API,\nboth cases are handled identically. Meaning, the required key is either\nthe one from the link, or, the code itself.\n\nNote that a status code of 401 does not imply failure. It indicates that\nthe email verification was successful, yet, the user is still not signed\nin. For example, in case `ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION` is set to\n`False`, a 401 is returned when verifying as part of login/signup.\n",
-                "parameters": [
+                "security": [
                     {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
+                        "SessionToken": []
+                    },
+                    {}
                 ],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/VerifyEmail"
@@ -1471,10 +1472,11 @@
                 ],
                 "summary": "Reauthenticate",
                 "description": "In order to safeguard the account, some actions require the user to be\nrecently authenticated.  If you try to perform such an action without\nhaving been recently authenticated, a `401` status is returned, listing\nflows that can be performed to reauthenticate. One such flow is the flow\nwith ID `reauthenticate`, which allows for the user to input the\npassword. This is the endpoint related towards that flow.\n",
-                "parameters": [
+                "security": [
                     {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
+                        "SessionToken": []
+                    },
+                    {}
                 ],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/Reauthenticate"
@@ -1497,9 +1499,145 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
                     }
                 },
                 "operationId": "api_v2_allauth_browser_v1_auth_reauthenticate_post"
+            }
+        },
+        "/api/v2/allauth/browser/v1/auth/reauthenticate/code/request": {
+            "post": {
+                "tags": [
+                    "Authentication (Allauth Headless)"
+                ],
+                "summary": "Request a reauthentication code",
+                "description": "Send a reauthentication code to one of the verified email addresses or\nthe verified phone number listed on the `reauthenticate_by_code` flow.\n",
+                "security": [
+                    {
+                        "SessionToken": []
+                    },
+                    {}
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/RequestReauthenticationCode"
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/StatusOK"
+                    },
+                    "400": {
+                        "description": "An input error occurred.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Authentication"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                },
+                "operationId": "api_v2_allauth_browser_v1_auth_reauthenticate_code_request_post"
+            }
+        },
+        "/api/v2/allauth/browser/v1/auth/reauthenticate/code/confirm": {
+            "post": {
+                "tags": [
+                    "Authentication (Allauth Headless)"
+                ],
+                "summary": "Confirm a reauthentication code",
+                "description": "Complete the pending `reauthenticate_by_code` flow using the code sent\nto the selected email address or phone number.\n",
+                "security": [
+                    {
+                        "SessionToken": []
+                    },
+                    {}
+                ],
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/ConfirmLoginCode"
+                },
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/AuthenticatedByCode"
+                    },
+                    "400": {
+                        "description": "An input error occurred.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Authentication"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "409": {
+                        "description": "Conflict. The reauthentication by code flow is not pending.\n",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConflictResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "operationId": "api_v2_allauth_browser_v1_auth_reauthenticate_code_confirm_post"
+            }
+        },
+        "/api/v2/allauth/browser/v1/auth/reauthenticate/code/resend": {
+            "post": {
+                "tags": [
+                    "Authentication (Allauth Headless)"
+                ],
+                "summary": "Resend a reauthentication code",
+                "description": "Send a new code for the pending `reauthenticate_by_code` flow.\nRequires `ACCOUNT_LOGIN_BY_CODE_SUPPORTS_RESEND` to be enabled.\n",
+                "security": [
+                    {
+                        "SessionToken": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/StatusOK"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Authentication"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "409": {
+                        "description": "Conflict. The reauthentication by code flow is not pending or can\nno longer be resent.\n",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConflictResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/TooManyRequests"
+                    }
+                },
+                "operationId": "api_v2_allauth_browser_v1_auth_reauthenticate_code_resend_post"
             }
         },
         "/api/v2/allauth/browser/v1/auth/password/request": {
@@ -1614,7 +1752,7 @@
                         "$ref": "#/components/responses/Authentication"
                     },
                     "409": {
-                        "description": "Conflict. There is no password reset (by code) flow pending.\n",
+                        "description": "Conflict. No password reset by code is pending, or the email address\nthat received the code can no longer be verified for this account.\nThe password was not changed. Request a new reset code.\n",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1751,10 +1889,11 @@
                 ],
                 "summary": "Two-factor authentication",
                 "description": "If, during authentication,  a response with status 401 is encountered where one of the pending\nflows has ID `mfa_authenticate`, that indicates that the Two-Factor Authentication stage needs to\nbe completed.\n",
-                "parameters": [
+                "security": [
                     {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
+                        "SessionToken": []
+                    },
+                    {}
                 ],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/MFAAuthenticate"
@@ -1848,10 +1987,11 @@
                 ],
                 "summary": "Reauthenticate using 2FA",
                 "description": "In order to safeguard the account, some actions require the user to be\nrecently authenticated.  If you try to perform such an action without\nhaving been recently authenticated, a `401` status is returned, listing\nflows that can be performed to reauthenticate. One such flow is the flow\nwith ID `mfa_reauthenticate`, which allows for the user to input an\nauthenticator code (e.g. TOTP or recovery code). This is the endpoint\nrelated towards that flow.\n",
-                "parameters": [
+                "security": [
                     {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
+                        "SessionToken": []
+                    },
+                    {}
                 ],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/MFAAuthenticate"
@@ -1874,6 +2014,9 @@
                                 }
                             }
                         }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
                     }
                 },
                 "operationId": "api_v2_allauth_browser_v1_auth_2fa_reauthenticate_post"
@@ -1885,10 +2028,11 @@
                     "Authentication (Allauth Headless)"
                 ],
                 "summary": "List the connected third-party provider accounts",
-                "parameters": [
+                "security": [
                     {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
+                        "SessionToken": []
+                    },
+                    {}
                 ],
                 "responses": {
                     "200": {
@@ -1903,10 +2047,11 @@
                 ],
                 "summary": "Disconnect a third-party provider account\n",
                 "description": "Disconnect a third-party provider account, returning the remaining\naccounts that are still connected. The disconnect is not allowed if it\nwould leave the account unusable. For example, if no password was\nset up yet.\n",
-                "parameters": [
+                "security": [
                     {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
+                        "SessionToken": []
+                    },
+                    {}
                 ],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/ProviderAccount"
@@ -1943,10 +2088,11 @@
                     "Authentication (Allauth Headless)"
                 ],
                 "summary": "List authenticators",
-                "parameters": [
+                "security": [
                     {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
+                        "SessionToken": []
+                    },
+                    {}
                 ],
                 "responses": {
                     "200": {
@@ -1969,10 +2115,11 @@
                 ],
                 "summary": "TOTP authenticator status",
                 "description": "Retrieve the information about the current TOTP authenticator, if any.\n",
-                "parameters": [
+                "security": [
                     {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
+                        "SessionToken": []
+                    },
+                    {}
                 ],
                 "responses": {
                     "404": {
@@ -1993,10 +2140,11 @@
                 ],
                 "summary": "Activate TOTP",
                 "description": "The code should be provided from the consuming TOTP authenticator\napplication which was generated using the TOTP authenticator secret\nretrieved from the TOTP authenticator status endpoint.\n",
-                "parameters": [
+                "security": [
                     {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
+                        "SessionToken": []
+                    },
+                    {}
                 ],
                 "requestBody": {
                     "$ref": "#/components/requestBodies/SetupTOTP"
@@ -2035,10 +2183,11 @@
                 ],
                 "summary": "Deactivate TOTP",
                 "description": "Deactivates TOTP authentication. If the user authentication is not\nsufficiently recent, a reauthentication flow (`401`) will is presented.\n",
-                "parameters": [
+                "security": [
                     {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
+                        "SessionToken": []
+                    },
+                    {}
                 ],
                 "responses": {
                     "200": {
@@ -2058,10 +2207,11 @@
                 ],
                 "summary": "List recovery codes",
                 "description": "List recovery codes.\n",
-                "parameters": [
+                "security": [
                     {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
+                        "SessionToken": []
+                    },
+                    {}
                 ],
                 "responses": {
                     "200": {
@@ -2081,10 +2231,11 @@
                     "Authentication (Allauth Headless)"
                 ],
                 "summary": "Regenerate recovery codes",
-                "parameters": [
+                "security": [
                     {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
+                        "SessionToken": []
+                    },
+                    {}
                 ],
                 "responses": {
                     "400": {
@@ -2116,10 +2267,11 @@
                 ],
                 "summary": "Get authentication status\n",
                 "description": "Retrieve information about the authentication status for the current\nsession.\n",
-                "parameters": [
+                "security": [
                     {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
+                        "SessionToken": []
+                    },
+                    {}
                 ],
                 "responses": {
                     "200": {
@@ -2140,10 +2292,11 @@
                 ],
                 "summary": "Logout",
                 "description": "Logs out the user from the current session.\n",
-                "parameters": [
+                "security": [
                     {
-                        "$ref": "#/components/parameters/SessionToken"
-                    }
+                        "SessionToken": []
+                    },
+                    {}
                 ],
                 "responses": {
                     "401": {
@@ -2773,6 +2926,7 @@
                             "provider_signup",
                             "provider_token",
                             "reauthenticate",
+                            "reauthenticate_by_code",
                             "signup",
                             "verify_email",
                             "verify_phone"
@@ -2792,6 +2946,13 @@
                         "description": "Matches `settings.MFA_SUPPORTED_TYPES`.",
                         "items": {
                             "$ref": "#/components/schemas/AuthenticatorType"
+                        }
+                    },
+                    "recipients": {
+                        "type": "array",
+                        "description": "Verified destinations that can receive a reauthentication code.\n",
+                        "items": {
+                            "$ref": "#/components/schemas/ReauthenticationCodeRecipient"
                         }
                     }
                 },
@@ -2896,7 +3057,7 @@
                     },
                     {
                         "type": "object",
-                        "title": "Authenticated by confirming a code sent by email.\n",
+                        "title": "(Re)authenticated by confirming a code sent by email.\n",
                         "properties": {
                             "method": {
                                 "type": "string",
@@ -2909,6 +3070,12 @@
                             },
                             "email": {
                                 "$ref": "#/components/schemas/Email"
+                            },
+                            "reauthenticated": {
+                                "type": "boolean",
+                                "enum": [
+                                    true
+                                ]
                             }
                         },
                         "required": [
@@ -2919,7 +3086,7 @@
                     },
                     {
                         "type": "object",
-                        "title": "Authenticated by confirming a code sent by phone.\n",
+                        "title": "(Re)authenticated by confirming a code sent by phone.\n",
                         "properties": {
                             "method": {
                                 "type": "string",
@@ -2932,6 +3099,12 @@
                             },
                             "phone": {
                                 "$ref": "#/components/schemas/Phone"
+                            },
+                            "reauthenticated": {
+                                "type": "boolean",
+                                "enum": [
+                                    true
+                                ]
                             }
                         },
                         "required": [
@@ -3173,6 +3346,67 @@
                         "required": [
                             "email"
                         ]
+                    }
+                ]
+            },
+            "RequestReauthenticationCode": {
+                "type": "object",
+                "oneOf": [
+                    {
+                        "title": "Request reauthentication code by phone",
+                        "type": "object",
+                        "properties": {
+                            "phone": {
+                                "$ref": "#/components/schemas/Phone"
+                            }
+                        },
+                        "required": [
+                            "phone"
+                        ],
+                        "additionalProperties": false
+                    },
+                    {
+                        "title": "Request reauthentication code by email",
+                        "type": "object",
+                        "properties": {
+                            "email": {
+                                "$ref": "#/components/schemas/Email"
+                            }
+                        },
+                        "required": [
+                            "email"
+                        ],
+                        "additionalProperties": false
+                    }
+                ]
+            },
+            "ReauthenticationCodeRecipient": {
+                "oneOf": [
+                    {
+                        "title": "Email recipient",
+                        "type": "object",
+                        "properties": {
+                            "email": {
+                                "$ref": "#/components/schemas/Email"
+                            }
+                        },
+                        "required": [
+                            "email"
+                        ],
+                        "additionalProperties": false
+                    },
+                    {
+                        "title": "Phone recipient",
+                        "type": "object",
+                        "properties": {
+                            "phone": {
+                                "$ref": "#/components/schemas/Phone"
+                            }
+                        },
+                        "required": [
+                            "phone"
+                        ],
+                        "additionalProperties": false
                     }
                 ]
             },
@@ -3960,6 +4194,12 @@
                 "in": "header",
                 "name": "Authorization",
                 "description": "Token-based authentication. Use the format: `Token <your-token>`"
+            },
+            "SessionToken": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "X-Session-Token",
+                "description": "Session token. Only needed when `client` is equal to `app`."
             }
         },
         "examples": {
@@ -4412,6 +4652,14 @@
                                 "id": "reauthenticate"
                             },
                             {
+                                "id": "reauthenticate_by_code",
+                                "recipients": [
+                                    {
+                                        "email": "email@domain.org"
+                                    }
+                                ]
+                            },
+                            {
                                 "id": "mfa_reauthenticate"
                             }
                         ]
@@ -4645,6 +4893,17 @@
                     }
                 }
             },
+            "RequestReauthenticationCode": {
+                "description": "Request a reauthentication code.",
+                "required": true,
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/RequestReauthenticationCode"
+                        }
+                    }
+                }
+            },
             "SetupTOTP": {
                 "content": {
                     "application/json": {
@@ -4864,15 +5123,6 @@
                 "required": true,
                 "description": "The password reset key"
             },
-            "SessionToken": {
-                "in": "header",
-                "name": "X-Session-Token",
-                "required": false,
-                "description": "Session token. Only needed when `client` is equal to `app`.\n",
-                "schema": {
-                    "type": "string"
-                }
-            },
             "PasswordLess": {
                 "in": "query",
                 "name": "passwordless",
@@ -4881,7 +5131,7 @@
                     "type": "boolean"
                 },
                 "allowEmptyValue": true,
-                "description": "When present (regardless of its value), enables passwordless sign-in via a WebAuthn credential (Passkey),\nbut may enforce additional multi-factor authentication (MFA) requirements. Omit the parameter to disable.\n"
+                "description": "When present (regardless of its value), enables passwordless sign-in via a WebAuthn credential (Passkey),\nwhich requires PIN, biometric, or equivalent user verification. Omit the parameter to disable.\n"
             }
         },
         "responses": {
@@ -5232,6 +5482,14 @@
                                         "flows": [
                                             {
                                                 "id": "reauthenticate"
+                                            },
+                                            {
+                                                "id": "reauthenticate_by_code",
+                                                "recipients": [
+                                                    {
+                                                        "email": "email@domain.org"
+                                                    }
+                                                ]
                                             },
                                             {
                                                 "id": "mfa_reauthenticate"

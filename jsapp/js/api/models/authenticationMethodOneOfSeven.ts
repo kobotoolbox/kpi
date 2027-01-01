@@ -17,4 +17,5 @@ export type AuthenticationMethodOneOfSeven = {
   method: AuthenticationMethodOneOfSevenMethod
   at: Timestamp
   phone: Phone
+  reauthenticated?: true
 }

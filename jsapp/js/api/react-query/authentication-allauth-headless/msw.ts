@@ -14,6 +14,8 @@ import { faker } from '@faker-js/faker'
 import { http, HttpResponse } from 'msw'
 import type { HttpResponseResolver, PathParams, RequestHandlerOptions } from 'msw'
 
+import type { AuthenticatedByCodeResponse } from '../../models/authenticatedByCodeResponse'
+
 import type { AuthenticatedByPasswordAnd2FAResponse } from '../../models/authenticatedByPasswordAnd2FAResponse'
 
 import type { AuthenticatedByPasswordResponse } from '../../models/authenticatedByPasswordResponse'
@@ -23,6 +25,8 @@ import type { AuthenticatedResponse } from '../../models/authenticatedResponse'
 import { AuthenticatorType } from '../../models/authenticatorType'
 
 import type { AuthenticatorsResponse } from '../../models/authenticatorsResponse'
+
+import type { ConfirmLoginCodeBody } from '../../models/confirmLoginCodeBody'
 
 import type { EmailVerificationInfoResponse } from '../../models/emailVerificationInfoResponse'
 
@@ -49,6 +53,8 @@ import type { RecoveryCodesAuthenticator } from '../../models/recoveryCodesAuthe
 import type { RecoveryCodesResponse } from '../../models/recoveryCodesResponse'
 
 import type { RequestPasswordBody } from '../../models/requestPasswordBody'
+
+import type { RequestReauthenticationCodeBody } from '../../models/requestReauthenticationCodeBody'
 
 import type { ResetPasswordBody } from '../../models/resetPasswordBody'
 
@@ -96,11 +102,13 @@ export const getAllauthBrowserV1AuthLoginPostResponseMock = (
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           phone: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['password'] as const),
@@ -162,11 +170,13 @@ export const getAllauthBrowserV1AuthSignupPostResponseMock = (
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           phone: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['password'] as const),
@@ -247,11 +257,13 @@ export const getAllauthBrowserV1AuthEmailVerifyPostResponseMock = (
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           phone: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['password'] as const),
@@ -313,11 +325,13 @@ export const getAllauthBrowserV1AuthReauthenticatePostResponseMock = (
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           phone: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['password'] as const),
@@ -348,6 +362,82 @@ export const getAllauthBrowserV1AuthReauthenticatePostResponseMock = (
   },
   ...overrideResponse,
 })
+
+export const getAllauthBrowserV1AuthReauthenticateCodeRequestPostResponseMock = (
+  overrideResponse: Partial<Extract<StatusOKResponse, object>> = {},
+): StatusOKResponse => ({ status: faker.helpers.arrayElement([200] as const), ...overrideResponse })
+
+export const getAllauthBrowserV1AuthReauthenticateCodeConfirmPostResponseMock = (
+  overrideResponse: Partial<Extract<AuthenticatedByCodeResponse, object>> = {},
+): AuthenticatedByCodeResponse => ({
+  status: faker.helpers.arrayElement([200] as const),
+  data: {
+    user: {
+      id: faker.helpers.arrayElement([faker.number.int(), undefined]),
+      display: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      has_usable_password: faker.datatype.boolean(),
+      username: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      has_validated_password: faker.datatype.boolean(),
+    },
+    methods: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.helpers.arrayElement([
+        {
+          method: faker.helpers.arrayElement(['password'] as const),
+          at: faker.number.float({ fractionDigits: 2 }),
+          email: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+          username: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        },
+        {
+          method: faker.helpers.arrayElement(['password_reset'] as const),
+          at: faker.number.float({ fractionDigits: 2 }),
+          email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        },
+        {
+          method: faker.helpers.arrayElement(['code'] as const),
+          at: faker.number.float({ fractionDigits: 2 }),
+          email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
+        },
+        {
+          method: faker.helpers.arrayElement(['code'] as const),
+          at: faker.number.float({ fractionDigits: 2 }),
+          phone: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
+        },
+        {
+          method: faker.helpers.arrayElement(['password'] as const),
+          at: faker.number.float({ fractionDigits: 2 }),
+          reauthenticated: faker.helpers.arrayElement([true] as const),
+        },
+        {
+          method: faker.helpers.arrayElement(['socialaccount'] as const),
+          at: faker.number.float({ fractionDigits: 2 }),
+          provider: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          uid: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        },
+        {
+          method: faker.helpers.arrayElement(['mfa'] as const),
+          at: faker.number.float({ fractionDigits: 2 }),
+          type: faker.helpers.arrayElement(Object.values(AuthenticatorType)),
+          reauthenticated: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+        },
+      ]),
+    ),
+  },
+  meta: {
+    ...{
+      session_token: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      access_token: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+    },
+    ...{ is_authenticated: faker.datatype.boolean() },
+  },
+  ...overrideResponse,
+})
+
+export const getAllauthBrowserV1AuthReauthenticateCodeResendPostResponseMock = (
+  overrideResponse: Partial<Extract<StatusOKResponse, object>> = {},
+): StatusOKResponse => ({ status: faker.helpers.arrayElement([200] as const), ...overrideResponse })
 
 export const getAllauthBrowserV1AuthPasswordRequestPostResponseMock = (
   overrideResponse: Partial<Extract<StatusOKResponse, object>> = {},
@@ -403,11 +493,13 @@ export const getAllauthBrowserV1AuthPasswordResetPostResponseMock = (
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           phone: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['password'] as const),
@@ -505,11 +597,13 @@ export const getAllauthBrowserV1AuthProviderSignupPostResponseMock = (
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           phone: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['password'] as const),
@@ -571,11 +665,13 @@ export const getAllauthBrowserV1Auth2faAuthenticatePostResponseMock = (
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           phone: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['password'] as const),
@@ -637,11 +733,13 @@ export const getAllauthBrowserV1Auth2faReauthenticatePostResponseMock = (
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           phone: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['password'] as const),
@@ -872,11 +970,13 @@ export const getAllauthBrowserV1AuthSessionGetResponseMock = (
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           email: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['code'] as const),
           at: faker.number.float({ fractionDigits: 2 }),
           phone: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          reauthenticated: faker.helpers.arrayElement([faker.helpers.arrayElement([true] as const), undefined]),
         },
         {
           method: faker.helpers.arrayElement(['password'] as const),
@@ -1021,6 +1121,76 @@ export const getAllauthBrowserV1AuthReauthenticatePostMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getAllauthBrowserV1AuthReauthenticatePostResponseMock(),
+        { status: 200 },
+      )
+    },
+    options,
+  )
+}
+
+export const getAllauthBrowserV1AuthReauthenticateCodeRequestPostMockHandler = (
+  overrideResponse?:
+    | StatusOKResponse
+    | ((
+        info: Parameters<HttpResponseResolver<PathParams, RequestReauthenticationCodeBody>>[0],
+      ) => Promise<StatusOKResponse> | StatusOKResponse),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post<PathParams, RequestReauthenticationCodeBody>(
+    '*/api/v2/allauth/browser/v1/auth/reauthenticate/code/request',
+    async (info: Parameters<HttpResponseResolver<PathParams, RequestReauthenticationCodeBody>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAllauthBrowserV1AuthReauthenticateCodeRequestPostResponseMock(),
+        { status: 200 },
+      )
+    },
+    options,
+  )
+}
+
+export const getAllauthBrowserV1AuthReauthenticateCodeConfirmPostMockHandler = (
+  overrideResponse?:
+    | AuthenticatedByCodeResponse
+    | ((
+        info: Parameters<HttpResponseResolver<PathParams, ConfirmLoginCodeBody>>[0],
+      ) => Promise<AuthenticatedByCodeResponse> | AuthenticatedByCodeResponse),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post<PathParams, ConfirmLoginCodeBody>(
+    '*/api/v2/allauth/browser/v1/auth/reauthenticate/code/confirm',
+    async (info: Parameters<HttpResponseResolver<PathParams, ConfirmLoginCodeBody>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAllauthBrowserV1AuthReauthenticateCodeConfirmPostResponseMock(),
+        { status: 200 },
+      )
+    },
+    options,
+  )
+}
+
+export const getAllauthBrowserV1AuthReauthenticateCodeResendPostMockHandler = (
+  overrideResponse?:
+    | StatusOKResponse
+    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<StatusOKResponse> | StatusOKResponse),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    '*/api/v2/allauth/browser/v1/auth/reauthenticate/code/resend',
+    async (info: Parameters<HttpResponseResolver>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAllauthBrowserV1AuthReauthenticateCodeResendPostResponseMock(),
         { status: 200 },
       )
     },
@@ -1430,6 +1600,9 @@ export const getAuthenticationAllauthHeadlessMock = () => [
   getAllauthBrowserV1AuthEmailVerifyGetMockHandler(),
   getAllauthBrowserV1AuthEmailVerifyPostMockHandler(),
   getAllauthBrowserV1AuthReauthenticatePostMockHandler(),
+  getAllauthBrowserV1AuthReauthenticateCodeRequestPostMockHandler(),
+  getAllauthBrowserV1AuthReauthenticateCodeConfirmPostMockHandler(),
+  getAllauthBrowserV1AuthReauthenticateCodeResendPostMockHandler(),
   getAllauthBrowserV1AuthPasswordRequestPostMockHandler(),
   getAllauthBrowserV1AuthPasswordResetGetMockHandler(),
   getAllauthBrowserV1AuthPasswordResetPostMockHandler(),
