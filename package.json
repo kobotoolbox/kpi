@@ -185,7 +185,7 @@
       "htmlparser2": "^12.0.0"
     },
     "html-webpack-plugin": {
-      "html-minifier-terser": "npm:html-minifier@^5.8.1"
+      "html-minifier-terser": "npm:html-minifier@^5.8.9"
     },
     "glob@>=10 <14": "^14.0.9",
     "test-exclude@7": {

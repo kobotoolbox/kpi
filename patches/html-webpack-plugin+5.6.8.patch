@@ -1,16 +1,27 @@
 diff --git a/node_modules/html-webpack-plugin/index.js b/node_modules/html-webpack-plugin/index.js
-index 34df47f..41548cf 100644
+index 34df47f..54b506e 100644
 --- a/node_modules/html-webpack-plugin/index.js
 +++ b/node_modules/html-webpack-plugin/index.js
-@@ -926,7 +926,10 @@ class HtmlWebpackPlugin {
+@@ -814,7 +814,7 @@ class HtmlWebpackPlugin {
+    * @param {{headTags: HtmlTagObject[], bodyTags: HtmlTagObject[]}} assetTags The asset tags to inject
+    * @returns {Promise<string>}
+    */
+-  postProcessHtml(
++  async postProcessHtml(
+     compiler,
+     originalHtml,
+     assetsInformationByGroups,
+@@ -926,9 +926,11 @@ class HtmlWebpackPlugin {
            };
  
      try {
 -      html = require("html-minifier-terser").minify(html, minifyOptions);
 +      // Overridden with the ESM-only html-minifier, which require() can't load
-+      return import("html-minifier-terser").then(({ minify }) =>
-+        minify(html, minifyOptions),
-+      );
++      const { minify } = await import("html-minifier-terser");
++      html = await minify(html, minifyOptions);
      } catch (e) {
-       const isParseError = String(e.message).indexOf("Parse Error") === 0;
+-      const isParseError = String(e.message).indexOf("Parse Error") === 0;
++      const isParseError = String(e.message).indexOf("Parse error") === 0;
  
+       if (isParseError) {
+         e.message =
