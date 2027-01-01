@@ -573,6 +573,7 @@ def test_transform_data_for_output():
             '_sortByDate': retrieved_data['_versions'][0]['_dateCreated'],
             'pendingReview': True,
             'value': '',
+            'actionId': 'automatic_google_transcription',
         },
     }
 

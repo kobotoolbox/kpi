@@ -14,6 +14,7 @@ import type {
   AnalysisQuestionSchema,
   SubmissionAnalysisResponse,
 } from '#/components/processing/SingleProcessingContent/TabAnalysis/common/constants'
+import type { AutomaticTranscriptionAction } from '#/components/processing/common/utils'
 import type {
   AssetResponseReportCustom,
   AssetResponseReportStyles,
@@ -202,6 +203,8 @@ export interface TransxObject {
    * manually accepted yet. When pendingReview is true, the value field is omitted.
    */
   pendingReview?: boolean
+  /** The action that made the transcript, and the one to approve it with. Only sent for transcripts pending review. */
+  actionId?: AutomaticTranscriptionAction
 
   // TODO: see if these below should be removed
   dateCreated?: string

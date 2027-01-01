@@ -1,9 +1,11 @@
 import { Group, Stack, Text } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
+import { groupBy } from 'lodash-es'
 import { useState } from 'react'
 import { actions } from '#/actions'
 import type { ServerError } from '#/api/ServerError'
 import { ActionIdEnum } from '#/api/models/actionIdEnum'
+import type { BulkAcceptRequest } from '#/api/models/bulkAcceptRequest'
 import { OperationEnum } from '#/api/models/operationEnum'
 import {
   getAssetsAdvancedFeaturesBulkActionsListQueryKey,
@@ -11,10 +13,11 @@ import {
 } from '#/api/react-query/survey-data'
 import ButtonNew from '#/components/common/ButtonNew'
 import Alert from '#/components/common/alert'
+import type { AutomaticTranscriptionAction } from '#/components/processing/common/utils'
 import { getSupplementalPathParts } from '#/components/processing/processingUtils'
 import { BulkProcessingWarningModal } from '#/components/submissions/BulkProcessingModals/BulkProcessingWarningModal'
 import type { SubmissionResponse } from '#/dataInterface'
-import { notify } from '#/utils'
+import { getSubmissionRootUuid, notify } from '#/utils'
 import BulkProcessingAlerts from '../alerts/BulkProcessingAlerts'
 import { useBulkProcessingAlerts } from '../alerts/useBulkProcessingAlerts'
 
@@ -28,48 +31,58 @@ export interface BulkApproveModalProps {
   selectedSubmissions: SubmissionResponse[]
 }
 
+/**
+ * Builds the requests that approve given submissions in given column.
+ *
+ * A request approves the results of a single action. Transcripts can come from different ones (e.g. Google, Gemini), so
+ * they get one request per action.
+ */
+function getApproveRequests(fieldXpath: string, submissions: SubmissionResponse[]): BulkAcceptRequest[] {
+  // e.g., "_supplementalDetails/q1/transcript_en" -> "q1"
+  // or "_supplementalDetails/q1/translation_fr" -> "q1"
+  const { sourceRowPath, type, languageCode } = getSupplementalPathParts(fieldXpath)
+
+  if (type === 'translation') {
+    return [
+      {
+        submission_uids: submissions.map(getSubmissionRootUuid),
+        question_xpath: sourceRowPath,
+        action_id: ActionIdEnum.automatic_google_translation,
+        language: languageCode,
+        operation: OperationEnum.accept,
+      },
+    ]
+  }
+
+  const submissionsByAction = groupBy(
+    submissions,
+    (submission) => submission._supplementalDetails?.[sourceRowPath]?.transcript?.actionId,
+  )
+  return Object.entries(submissionsByAction).map(([actionId, actionSubmissions]) => ({
+    submission_uids: actionSubmissions.map(getSubmissionRootUuid),
+    question_xpath: sourceRowPath,
+    action_id: actionId as AutomaticTranscriptionAction,
+    operation: OperationEnum.accept,
+  }))
+}
+
 export function BulkApproveModal(props: BulkApproveModalProps) {
   const [showWarningModal, setShowWarningModal] = useState<boolean>(props.showWarningModal)
+  const [isApproving, setIsApproving] = useState(false)
   const queryClient = useQueryClient()
 
-  // Determine if this is a transcript or translation column
-  const supplementalPathParts = getSupplementalPathParts(props.fieldXpath)
-  const isTranslationColumn = supplementalPathParts.type === 'translation'
-  const language = supplementalPathParts.languageCode
+  const isTranslationColumn = getSupplementalPathParts(props.fieldXpath).type === 'translation'
 
   // Both the count we show and the uuids we send come from here, so the modal can't
   // promise to approve more submissions than it actually will.
-  const { activeAlerts, eligibleSubmissions, eligibleSubmissionUuids, hasErrors } = useBulkProcessingAlerts({
+  const { activeAlerts, eligibleSubmissions, hasErrors } = useBulkProcessingAlerts({
     actionType: 'approve',
     selectedSubmissions: props.selectedSubmissions,
     fieldXpath: props.fieldXpath,
   })
 
-  const { mutate: bulkApprove, isPending } = useAssetsDataSupplementsBulkCreate({
+  const { mutateAsync: bulkApprove } = useAssetsDataSupplementsBulkCreate({
     mutation: {
-      onSuccess: (response) => {
-        const acceptedCount = response.status === 200 ? response.data.accepted_count : 0
-
-        if (acceptedCount > 0) {
-          notify.success(t('Successfully approved ##count## submission(s)').replace('##count##', String(acceptedCount)))
-        } else {
-          // We only send submissions that need approval, so if we end up here they
-          // got approved somewhere else while this modal was open.
-          notify.warning(t('No submissions were approved. They have been approved already.'))
-        }
-
-        // Invalidate the bulk actions list so React Query refetches it.
-        queryClient.invalidateQueries({
-          queryKey: getAssetsAdvancedFeaturesBulkActionsListQueryKey(props.assetUid),
-        })
-
-        // Trigger table refresh to show updated acceptance status
-        actions.resources.refreshTableSubmissions()
-
-        props.onRequestClose()
-        props.onSuccess()
-      },
-
       onError: (error) => {
         // This custom error handler overrides the default onErrorDefaultHandler,
         // preventing the generic "400 Bad Request" notification from showing.
@@ -89,29 +102,48 @@ export function BulkApproveModal(props: BulkApproveModalProps) {
     },
   })
 
-  const handleApproveSubmissions = () => {
-    // Extract the source row path from the transcript/translation column path
-    // e.g., "_supplementalDetails/q1/transcript_en" -> "q1"
-    // or "_supplementalDetails/q1/translation_fr" -> "q1"
-    const { sourceRowPath } = getSupplementalPathParts(props.fieldXpath)
+  const handleApproveSubmissions = async () => {
+    setIsApproving(true)
+    const results = await Promise.allSettled(
+      getApproveRequests(props.fieldXpath, eligibleSubmissions).map((data) =>
+        bulkApprove({ uidAsset: props.assetUid, data }),
+      ),
+    )
+    setIsApproving(false)
 
-    // Determine action_id based on column type
-    const actionId = isTranslationColumn
-      ? ActionIdEnum.automatic_google_translation
-      : ActionIdEnum.automatic_google_transcription
+    // `onError` above already told the user about the failed requests.
+    const responses = results.filter((result) => result.status === 'fulfilled').map((result) => result.value)
+    if (responses.length === 0) {
+      return
+    }
+    const hasFailedRequests = responses.length < results.length
 
-    bulkApprove({
-      uidAsset: props.assetUid,
-      data: {
-        // Only the submissions that still need approval. The backend skips the rest
-        // anyway, and sending them would make the count we showed wrong.
-        submission_uids: eligibleSubmissionUuids,
-        question_xpath: sourceRowPath,
-        action_id: actionId,
-        ...(isTranslationColumn && language ? { language } : {}),
-        operation: OperationEnum.accept,
-      },
+    const acceptedCount = responses.reduce(
+      (total, response) => total + (response.status === 200 ? response.data.accepted_count : 0),
+      0,
+    )
+    if (acceptedCount > 0) {
+      notify.success(t('Successfully approved ##count## submission(s)').replace('##count##', String(acceptedCount)))
+    } else if (!hasFailedRequests) {
+      // We only send submissions that need approval, so if we end up here they
+      // got approved somewhere else while this modal was open.
+      notify.warning(t('No submissions were approved. They have been approved already.'))
+    }
+
+    // Invalidate the bulk actions list so React Query refetches it.
+    queryClient.invalidateQueries({
+      queryKey: getAssetsAdvancedFeaturesBulkActionsListQueryKey(props.assetUid),
     })
+
+    // Trigger table refresh to show updated acceptance status
+    actions.resources.refreshTableSubmissions()
+
+    props.onRequestClose()
+
+    // `onSuccess` clears the selection. Keep it when some requests failed, so the user can try again.
+    if (!hasFailedRequests) {
+      props.onSuccess()
+    }
   }
 
   const handleWarningContinue = () => {
@@ -167,10 +199,10 @@ export function BulkApproveModal(props: BulkApproveModalProps) {
           <BulkProcessingAlerts activeAlerts={activeAlerts} />
 
           <Group justify='flex-end' mt='md'>
-            <ButtonNew onClick={props.onRequestClose} variant='light' disabled={isPending}>
+            <ButtonNew onClick={props.onRequestClose} variant='light' disabled={isApproving}>
               {t('Cancel')}
             </ButtonNew>
-            <ButtonNew loading={isPending} onClick={handleApproveSubmissions} disabled={hasErrors}>
+            <ButtonNew loading={isApproving} onClick={handleApproveSubmissions} disabled={hasErrors}>
               {t('Approve')}
             </ButtonNew>
           </Group>

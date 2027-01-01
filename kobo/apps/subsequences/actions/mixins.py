@@ -201,6 +201,8 @@ class TranscriptionActionMixin:
             # leak an unreviewed result
             entry['pendingReview'] = True
             entry['value'] = ''
+            # Accepting a transcript in bulk needs the action that made it
+            entry['actionId'] = self.ID
         else:
             entry['value'] = version_data.get('value')
 
