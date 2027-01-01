@@ -4,6 +4,7 @@ import math
 import os
 import posixpath
 from collections.abc import Callable
+from dataclasses import dataclass
 from tempfile import TemporaryDirectory
 from typing import Any
 
@@ -62,6 +63,17 @@ GEMINI_TRANSCRIBE_QUOTA = 'gemini_transcribe'
 GOOGLE_CLOUD_SCOPES = ['https://www.googleapis.com/auth/cloud-platform']
 
 
+@dataclass(frozen=True)
+class GeminiChunkConfig:
+    """
+    How the chunks of a run are sent, and the bulk action the run belongs to,
+    if any, whose cancellation stops it
+    """
+
+    language_code: str
+    bulk_action_uid: str | None
+
+
 class GeminiTranscriptionService(
     GoogleStorageAudioMixin, GoogleService, ChunkedTranscriptionEngine
 ):
@@ -97,6 +109,7 @@ class GeminiTranscriptionService(
         end of the audio, rather than passing off what it returned as the whole
         transcript.
         """
+
         if not response.candidates:
             return ''
         candidate = response.candidates[0]
@@ -121,6 +134,7 @@ class GeminiTranscriptionService(
         `content` is the converted file's path on disk and its duration in
         seconds
         """
+
         flac_path, duration = content
         logging.info(
             'Starting Gemini automatic transcription for '
@@ -139,6 +153,7 @@ class GeminiTranscriptionService(
         """
         Nothing to cancel, see `cancel_google_operation()`
         """
+
         return
 
     def cancel_google_operation(self, operation_name: str) -> None:
@@ -155,6 +170,7 @@ class GeminiTranscriptionService(
         Never called: `start_chunk()` waits for the transcript, so it leaves no
         job to check on
         """
+
         raise NotImplementedError
 
     @property
@@ -207,6 +223,7 @@ class GeminiTranscriptionService(
         Usage is counted once the transcript is back: a failed or retried
         request must not be charged.
         """
+
         requested_language = params.get('locale') or params['language']
         try:
             language_service = TranscriptionService.objects.get(code=self.SERVICE_CODE)
@@ -266,7 +283,9 @@ class GeminiTranscriptionService(
                 return {'status': 'failed', 'error': CANCELLED_ERROR}
 
             # Chunk rows mean this run's recording was long and is already split
-            result = chunked_run.get_status(self, source_language)
+            result = chunked_run.get_status(
+                self, GeminiChunkConfig(source_language, bulk_action_uid)
+            )
             if result is None:
                 result = self._transcribe(
                     xpath, source_language, chunked_run, is_launch=is_launch
@@ -277,17 +296,25 @@ class GeminiTranscriptionService(
         finally:
             cache.delete(lock_key)
 
-    def start_chunk(self, chunk, config: str) -> JobReport:
+    def start_chunk(self, chunk, config: GeminiChunkConfig) -> JobReport:
         """
-        Transcribe `chunk` and report on it at once, `config` being the language
-        code sent to Gemini
+        Transcribe `chunk` and report on it at once
 
         Never charged here: a chunked run is charged once it is transcribed
         """
+
+        # One poll sends every chunk, which leaves time to cancel in between.
+        # Reported as not sent: the next poll finds the bulk action cancelled,
+        # and ends the run
+        if self._is_bulk_action_cancelled(config.bulk_action_uid):
+            return JobReport('in_progress')
+
         require_service_quota(GEMINI_TRANSCRIBE_QUOTA)
         return self._get_report(
             lambda: self._generate_transcript(
-                chunk.file_path, chunk.end_offset - chunk.start_offset, config
+                chunk.file_path,
+                chunk.end_offset - chunk.start_offset,
+                config.language_code,
             ),
             f'chunk {chunk.index} of version {chunk.version_uuid}',
         )
@@ -299,6 +326,7 @@ class GeminiTranscriptionService(
         Send the `duration` seconds of audio at `gcs_uri` to Gemini and wait for
         the response
         """
+
         max_output_tokens = math.ceil(duration * MAX_OUTPUT_TOKENS_PER_SECOND)
         max_output_tokens = max(
             MIN_OUTPUT_TOKENS_CAP, min(max_output_tokens, MAX_OUTPUT_TOKENS_CAP)
@@ -346,6 +374,7 @@ class GeminiTranscriptionService(
         Raises `ServiceQuotaExceededError` when our own token bucket or Google
         refuses the request.
         """
+
         try:
             return JobReport('complete', transcript=self.adapt_response(send()))
         except ServiceRateLimitExceeded as err:
@@ -439,6 +468,7 @@ class GeminiTranscriptionService(
 
         Called with the run lock held, see `process_data()`.
         """
+
         try:
             attachment = self._get_attachment(xpath)
             attachment.validate_transcodable()
@@ -470,6 +500,7 @@ class GeminiTranscriptionService(
         """
         Convert the whole file, send it to Gemini and count the usage
         """
+
         # On disk, not in memory: up to an hour of audio converts to a few
         # hundred MB
         with TemporaryDirectory() as work_dir:

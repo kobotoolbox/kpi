@@ -15,6 +15,7 @@ from kobo.apps.subsequences.constants import CANCELLED_ERROR, GCS_UPLOAD_CHUNK_S
 from kobo.apps.subsequences.exceptions import ServiceQuotaExceededError
 from kobo.apps.subsequences.integrations.gemini.gemini_transcribe import (
     GOOGLE_CLOUD_SCOPES,
+    GeminiChunkConfig,
     GeminiTranscriptionService,
 )
 from kobo.apps.subsequences.integrations.rate_limit import ServiceRateLimitExceeded
@@ -72,6 +73,7 @@ def service():
 
     It runs as in a Celery worker, the only place a request is sent from
     """
+
     service = object.__new__(GeminiTranscriptionService)
     service.submission_root_uuid = 'submission-1'
     service.asset = MagicMock(owner_id=1)
@@ -472,6 +474,7 @@ def test_process_data_sends_a_recording_whole_up_to_the_limit(service, duration)
     """
     Or when its duration is not known
     """
+
     service.mock_get_audio_duration.return_value = duration
 
     result = service.process_data('audio', {'language': 'fr'}, **RUN)
@@ -486,7 +489,9 @@ def test_process_data_reports_on_a_run_already_cut(service):
     result = service.process_data('audio', {'language': 'fr'}, **RUN)
 
     assert result == {'status': 'in_progress'}
-    service.mock_chunked_run.get_status.assert_called_once_with(service, 'fr-CA')
+    service.mock_chunked_run.get_status.assert_called_once_with(
+        service, GeminiChunkConfig('fr-CA', None)
+    )
     service._get_attachment.assert_not_called()
 
 
@@ -505,6 +510,7 @@ def test_process_data_caps_the_output(service, duration, expected):
     """
     On unclear audio the model can run on, billed all along, without text
     """
+
     service.convert_audio_to_file.return_value = duration
 
     service.process_data('audio', {'language': 'fr'}, **RUN)
@@ -518,6 +524,7 @@ def test_process_data_fails_when_gemini_stops_before_the_end(service, finish_rea
     """
     Part of a transcript must not be saved as if it were the whole
     """
+
     response = _get_response('Hello')
     response.candidates[0].finish_reason = genai_types.FinishReason[finish_reason]
     service.client.models.generate_content.return_value = response
@@ -535,6 +542,7 @@ def test_process_data_fails_when_gemini_does_not_answer_in_time(service):
     """
     Gemini has the audio by then: retrying for hours could bill it each time
     """
+
     service.client.models.generate_content.side_effect = httpx2.ReadTimeout('Slow')
 
     result = service.process_data('audio', {'language': 'fr'}, **RUN)
@@ -563,6 +571,7 @@ def test_the_run_lock_outlives_the_task_holding_it(service, settings):
     Converting and uploading a long recording comes on top of the request: a
     lock that expired meanwhile would let a second poll send the audio again
     """
+
     with patch(f'{MODULE}.cache') as mock_cache:
         mock_cache.get.return_value = None
         service.process_data('audio', {'language': 'fr'}, **RUN)

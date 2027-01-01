@@ -1003,6 +1003,28 @@ class GeminiChunkedTranscriptionTestCase(TestCase):
         assert self.generate_content.call_count == 3
         self.service.update_counters.assert_not_called()
 
+    def test_a_bulk_action_cancelled_between_two_chunks_sends_nothing_more(self):
+        self._prepare()
+        self.service._is_bulk_action_cancelled = MagicMock(return_value=False)
+
+        def cancelled_meanwhile(**kwargs):
+            self.service._is_bulk_action_cancelled.return_value = True
+            return self._response('one')
+
+        self.generate_content.side_effect = cancelled_meanwhile
+
+        assert self._process(is_launch=False) == IN_PROGRESS
+        self.generate_content.assert_called_once()
+        assert self._statuses() == [('complete', 0), ('pending', 0), ('pending', 0)]
+
+        # The next poll ends the run
+        result = self._process(is_launch=False)
+
+        assert result == {'status': 'failed', 'error': CANCELLED_ERROR}
+        self.generate_content.assert_called_once()
+        self.service.update_counters.assert_not_called()
+        self.service.bucket.list_blobs.assert_called_once()
+
     def test_a_chunk_transcribed_in_part_fails_the_run(self):
         self._prepare()
         self.generate_content.side_effect = [

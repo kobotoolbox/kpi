@@ -31,6 +31,7 @@ class GoogleStorageAudioMixin:
         Convert the attachment to a FLAC file at `output_path`, and return its
         duration in seconds, for a recording sent to Google whole
         """
+
         return convert_to_flac(
             attachment.absolute_path,
             output_path,
@@ -49,6 +50,7 @@ class GoogleStorageAudioMixin:
         is still found if `ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX` changes while
         the run is going.
         """
+
         folders = {
             posixpath.dirname(file_path.removeprefix('gs://').partition('/')[2])
             for file_path in file_paths
@@ -77,6 +79,7 @@ class GoogleStorageAudioMixin:
         deleted once the run ends (`delete_chunk_files()`), and whatever that
         misses by the same bucket lifecycle rule as every other input
         """
+
         destination_path = posixpath.join(
             constance.config.ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX,
             self.STORAGE_FOLDER,
@@ -104,6 +107,7 @@ class GoogleStorageAudioMixin:
         lifecycle rule that deletes these temporary files after 1 day
         https://cloud.google.com/storage/docs/lifecycle
         """
+
         self.bucket.blob(
             destination_path, chunk_size=GCS_UPLOAD_CHUNK_SIZE
         ).upload_from_filename(local_path, content_type='audio/flac')
@@ -131,6 +135,7 @@ class GoogleStorageAudioMixin:
         Using a stable hash lets later requests find the same directory
         without storing a path in the database.
         """
+
         base_hash = hashlib.md5(
             ':'.join(
                 [
