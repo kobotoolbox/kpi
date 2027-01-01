@@ -21,6 +21,7 @@ interface Props {
   questionXpath: string
   submission: DataResponse
   activeBulkActions: BulkActionResponse[]
+  hasUnsavedWork: boolean
   onUnsavedWorkChange: (hasUnsavedWork: boolean) => void
   supplement: DataSupplementResponse
   advancedFeatures: AdvancedFeatureResponse[]
@@ -31,6 +32,7 @@ export default function TranscriptTab({
   questionXpath,
   submission,
   activeBulkActions,
+  hasUnsavedWork,
   onUnsavedWorkChange,
   supplement,
   advancedFeatures,
@@ -74,12 +76,13 @@ export default function TranscriptTab({
 
   return (
     <TranscriptCreate
-      key={submissionKey}
+      key={`${submissionKey}-${questionXpath}`}
       asset={asset}
       questionXpath={questionXpath}
       submission={submission}
       supplement={supplement}
       activeBulkActions={activeBulkActions}
+      hasUnsavedWork={hasUnsavedWork}
       onUnsavedWorkChange={onUnsavedWorkChange}
       advancedFeatures={advancedFeatures}
     />

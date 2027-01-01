@@ -10,12 +10,14 @@ import { userCan } from '#/components/permissions/utils'
 import { isConflictingOngoingJobForSubmission } from '#/components/processing/common/conflictingOngoingJob'
 import { getProcessingQuestionType } from '#/components/processing/common/questionType'
 import { CreateSteps } from '#/components/processing/common/types'
-import { getSuggestedLanguages } from '#/components/processing/common/utils'
+import { getLatestTranscriptVersionItem, getSuggestedLanguages } from '#/components/processing/common/utils'
 import type { AssetResponse } from '#/dataInterface'
 import envStore from '#/envStore'
 import { getSubmissionRootUuid } from '#/utils'
+import ProcessingError from '../../components/ProcessingError'
 import StepSelectLanguage from '../../components/StepSelectLanguage'
 import NlpUsageLimitBlockModal from '../../components/nlpUsageLimitBlockModal'
+import { useProcessingError } from '../../components/useProcessingError'
 import { getProcessedFileLabel } from '../common/utils'
 import { getAttachmentForProcessing } from '../transcript.utils'
 import StepBegin from './StepBegin'
@@ -28,6 +30,7 @@ interface Props {
   submission: DataResponse
   activeBulkActions: BulkActionResponse[]
   supplement: DataSupplementResponse
+  hasUnsavedWork: boolean
   onUnsavedWorkChange: (hasUnsavedWork: boolean) => void
   advancedFeatures: AdvancedFeatureResponse[]
 }
@@ -38,6 +41,7 @@ export default function TranscriptCreate({
   submission,
   activeBulkActions,
   supplement,
+  hasUnsavedWork,
   onUnsavedWorkChange,
   advancedFeatures,
 }: Props) {
@@ -45,6 +49,11 @@ export default function TranscriptCreate({
   const [languageCode, setLanguageCode] = useState<null | LanguageCode>(null)
   const [isLimitBlockModalOpen, setIsLimitBlockModalOpen] = useState<boolean>(false)
   const { billingPeriod } = useBillingPeriod()
+
+  const { errorMessage, dismissError } = useProcessingError(
+    getLatestTranscriptVersionItem(supplement, questionXpath),
+    hasUnsavedWork,
+  )
 
   const processedFileLabel = getProcessedFileLabel(getProcessingQuestionType(asset, questionXpath, submission))
 
@@ -78,6 +87,10 @@ export default function TranscriptCreate({
     // Clear the selected language when returning to the language selection step
     setLanguageCode(null)
     setStep(CreateSteps.Language)
+  }
+
+  if (errorMessage) {
+    return <ProcessingError message={errorMessage} onTryAgain={dismissError} />
   }
 
   return (
