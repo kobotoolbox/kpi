@@ -58,7 +58,8 @@ const RegionSelector = ({
         if (serviceLanguageCode && label) {
           outcome.push({
             label: label,
-            value: serviceLanguageCode,
+            // Not the service's own code: the back end looks up our region code and maps it itself
+            value: ourLanguageCode,
           })
         }
       }
