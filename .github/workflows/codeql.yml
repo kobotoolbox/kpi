@@ -6,6 +6,7 @@ on:
 
 jobs:
   analyze:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     name: Analyze (${{ matrix.language }})
     runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || 'ubuntu-latest' }}
     permissions:

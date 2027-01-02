@@ -13,6 +13,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     runs-on: ubuntu-latest
     container:
       image: node:22.23.1

@@ -22,6 +22,7 @@ permissions:
 
 jobs:
   build:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -133,7 +134,7 @@ jobs:
   notify-failure:
     needs:
       - build
-    if: ${{ !cancelled() && failure() }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' && (!cancelled() && failure()) }}
     uses: './.github/workflows/zulip.yml'
     secrets: inherit
     with:

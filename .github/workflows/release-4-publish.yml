@@ -19,11 +19,13 @@ permissions:
 jobs:
 
   resolve-actor:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     uses: './.github/workflows/resolve-actor.yml'
 
   # Resolve the tag (selected in the 'Use workflow from' dropdown, or passed by
   # the tag workflow) and its release branch.
   current-branch:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     runs-on: ubuntu-24.04
     outputs:
       current_branch: ${{ steps.branch.outputs.current_branch }}
@@ -59,6 +61,7 @@ jobs:
 
 
   version:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     needs:
       - current-branch
     uses: './.github/workflows/find-releases.yml'
@@ -70,6 +73,7 @@ jobs:
   # but a human may have edited it since (to fix mistakes, reword entries, etc.)
   # — that's expected and the edited version takes precedence.
   changelog:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     runs-on: ubuntu-24.04
     needs:
       - current-branch
@@ -104,6 +108,7 @@ jobs:
 
   # Create GitHub Release on kpi with the full changelog body.
   github-release-kpi:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     runs-on: ubuntu-24.04
     needs:
       - current-branch
@@ -132,6 +137,7 @@ jobs:
 
   # Create GitHub Release on kobo-docker that links back to the kpi release.
   github-release-kobo-docker:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     runs-on: ubuntu-24.04
     needs:
       - current-branch
@@ -166,6 +172,7 @@ jobs:
 
   # Create GitHub Release on kobo-install that links back to the kpi release.
   github-release-kobo-install:
+    if: ${{ github.repository == 'kobotoolbox/kpi' }}
     runs-on: ubuntu-24.04
     needs:
       - current-branch
@@ -207,7 +214,7 @@ jobs:
       - github-release-kpi
       - github-release-kobo-docker
       - github-release-kobo-install
-    if: ${{ !cancelled() && !failure() }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' && (!cancelled() && !failure()) }}
     steps:
     - uses: actions/checkout@v7
       with:
@@ -228,7 +235,7 @@ jobs:
       - github-release-kobo-docker
       - github-release-kobo-install
       - linear
-    if: ${{ !cancelled() && !failure() }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' && (!cancelled() && !failure()) }}
     uses: './.github/workflows/zulip.yml'
     secrets: inherit
     with:
@@ -246,7 +253,7 @@ jobs:
       - github-release-kobo-docker
       - github-release-kobo-install
       - linear
-    if: ${{ !cancelled() && (needs.version.result == 'failure' || needs.changelog.result == 'failure' || needs.github-release-kpi.result == 'failure' || needs.github-release-kobo-docker.result == 'failure' || needs.github-release-kobo-install.result == 'failure' || needs.linear.result == 'failure') }}
+    if: ${{ github.repository == 'kobotoolbox/kpi' && (!cancelled() && (needs.version.result == 'failure' || needs.changelog.result == 'failure' || needs.github-release-kpi.result == 'failure' || needs.github-release-kobo-docker.result == 'failure' || needs.github-release-kobo-install.result == 'failure' || needs.linear.result == 'failure')) }}
     secrets: inherit
     uses: './.github/workflows/zulip.yml'
     with:
