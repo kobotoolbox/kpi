@@ -9,6 +9,7 @@ import Icon from './icon'
 
 type StoryArgs = ComponentProps<typeof Menu> & {
   onDeleteClick?: () => void
+  onDisabledClick?: () => void
   ['data-testid']?: string
 }
 
@@ -72,6 +73,63 @@ export const Default: Story = {
         </Menu.Dropdown>
       </Menu>
     )
+  },
+}
+
+export const DisabledReason: Story = {
+  args: {
+    width: 220,
+    withinPortal: false,
+    onDisabledClick: fn(),
+  },
+  render: ({ onDisabledClick, ...args }) => {
+    return (
+      <Menu {...args}>
+        <Menu.Target>
+          <ActionIcon iconName='more' size='md' variant='transparent' aria-label='Open menu' />
+        </Menu.Target>
+
+        <Menu.Dropdown>
+          <Menu.Item leftSection={<Icon name='edit' size='s' />}>Edit</Menu.Item>
+          <Menu.Item
+            leftSection={<Icon name='user' size='s' />}
+            disabledReason='Team transfer in progress'
+            onClick={onDisabledClick}
+          >
+            Make owner
+          </Menu.Item>
+          <Menu.Item
+            component='a'
+            href='#disabled-link'
+            leftSection={<Icon name='download' size='s' />}
+            disabledReason='Nothing to download'
+          >
+            Download
+          </Menu.Item>
+          <Menu.Item leftSection={<Icon name='close' size='s' />}>Delete</Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    )
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Open menu' }))
+    const buttonItem = await canvas.findByRole('menuitem', { name: 'Make owner' })
+    const linkItem = canvas.getByRole('menuitem', { name: 'Download' })
+
+    canvas.getByRole('menuitem', { name: 'Edit' }).focus()
+    await userEvent.keyboard('{ArrowDown}')
+    await expect(buttonItem).toHaveFocus()
+    await userEvent.keyboard('{Enter}[Space]')
+    await expect(args.onDisabledClick).not.toHaveBeenCalled()
+
+    await userEvent.keyboard('{ArrowDown}')
+    await expect(linkItem).toHaveFocus()
+    await userEvent.keyboard('{Enter}[Space]')
+    await expect(window.location.hash).not.toBe('#disabled-link')
+
+    // Still focused, so neither item closed the menu
+    await expect(linkItem).toHaveFocus()
   },
 }
 

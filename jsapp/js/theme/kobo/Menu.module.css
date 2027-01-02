@@ -23,6 +23,13 @@
   &[data-variant='light'] {
     color: var(--mantine-color-blue-7);
   }
+
+  /* Items with a `disabledReason` can be focused, so they miss Mantine's own disabled styles */
+  &[aria-disabled='true'] {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background-color: transparent;
+  }
 }
 
 .itemSection[data-position='left'] {

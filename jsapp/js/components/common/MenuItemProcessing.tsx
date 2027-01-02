@@ -1,6 +1,6 @@
 import { IconPencilStar } from '@tabler/icons-react'
 import KoboIcon from '#/components/common/KoboIcon'
-import MenuItemWithDisabledReason from '#/components/common/MenuItemWithDisabledReason'
+import Menu from '#/components/common/Menu'
 import { getProcessingActionLabel } from '#/components/processing/common/utils'
 import { goToProcessing } from '#/components/processing/routes.utils'
 import type { AnyRowTypeName } from '#/constants'
@@ -24,12 +24,12 @@ export default function MenuItemProcessing({
   disabledReason,
 }: MenuItemProcessingProps) {
   return (
-    <MenuItemWithDisabledReason
+    <Menu.Item
       leftSection={<KoboIcon icon={IconPencilStar} size={16} />}
       disabledReason={disabledReason}
       onClick={() => goToProcessing(assetUid, xpath, submissionEditId)}
     >
       {getProcessingActionLabel(questionType)}
-    </MenuItemWithDisabledReason>
+    </Menu.Item>
   )
 }

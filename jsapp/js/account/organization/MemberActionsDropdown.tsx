@@ -10,7 +10,6 @@ import {
   useOrganizationsOwnershipTransfersResendCreate,
 } from '#/api/react-query/user-team-organization-usage'
 import Menu from '#/components/common/Menu'
-import MenuItemWithDisabledReason from '#/components/common/MenuItemWithDisabledReason'
 import envStore from '#/envStore'
 import router from '#/router/router'
 import { ROUTES } from '#/router/routerConstants'
@@ -126,11 +125,7 @@ export default function MemberActionsDropdown({
     }
 
     if (targetOwnershipTransfer) {
-      return (
-        <MenuItemWithDisabledReason disabledReason={transferInProgressReason}>
-          {t('Cancel request')}
-        </MenuItemWithDisabledReason>
-      )
+      return <Menu.Item disabledReason={transferInProgressReason}>{t('Cancel request')}</Menu.Item>
     }
 
     if (targetRole !== MemberRoleEnum.admin) {
@@ -138,11 +133,7 @@ export default function MemberActionsDropdown({
     }
 
     if (teamHasActiveOwnershipTransfer) {
-      return (
-        <MenuItemWithDisabledReason disabledReason={transferInProgressReason}>
-          {t('Make owner')}
-        </MenuItemWithDisabledReason>
-      )
+      return <Menu.Item disabledReason={transferInProgressReason}>{t('Make owner')}</Menu.Item>
     }
 
     return (
