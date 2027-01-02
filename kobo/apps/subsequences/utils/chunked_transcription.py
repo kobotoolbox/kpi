@@ -58,8 +58,8 @@ class ChunkedTranscriptionEngine(ABC):
 
     The chunking code never talks to Google (or any other service) directly:
     it only calls the methods below, and each service fills them in its own
-    way. Adding a new service, e.g. Gemini, then means writing one class,
-    without touching the chunking code.
+    way. Adding a new service then means writing one class, without touching
+    the chunking code.
 
     The methods are abstract on purpose: a service that forgets one fails as
     soon as it is created, instead of quietly never charging the user or never

@@ -49,6 +49,7 @@ from kpi.exceptions import (
 LAUNCH = {'version_uuid': 'version-1', 'is_launch': True}
 POLL = {'version_uuid': 'version-1', 'is_launch': False}
 
+AUDIO_MODULE = 'kobo.apps.subsequences.integrations.google.audio'
 SERVICE_MODULE = 'kobo.apps.subsequences.integrations.google.google_transcribe'
 HARD_LIMIT = GoogleTranscriptionService.CHUNK_HARD_LIMIT_SECONDS
 
@@ -780,7 +781,7 @@ def test_store_chunk_file_uploads_to_a_place_fixed_by_version_and_index():
     service = object.__new__(GoogleTranscriptionService)
     service.bucket = MagicMock()
 
-    with patch(f'{SERVICE_MODULE}.constance') as constance:
+    with patch(f'{AUDIO_MODULE}.constance') as constance:
         constance.config.ASR_MT_GOOGLE_STORAGE_BUCKET_PREFIX = 'asr'
         uri = service.store_chunk_file('/tmp/work/chunk_002.flac', 'version-1', 2)
 
@@ -814,7 +815,7 @@ def test_store_chunk_file_tells_errors_that_may_pass_from_refusals(error, expect
     service.bucket = MagicMock()
     service.bucket.blob.return_value.upload_from_filename.side_effect = error
 
-    with patch(f'{SERVICE_MODULE}.constance'), pytest.raises(expected):
+    with patch(f'{AUDIO_MODULE}.constance'), pytest.raises(expected):
         service.store_chunk_file('/tmp/work/chunk_000.flac', 'version-1', 0)
 
 
