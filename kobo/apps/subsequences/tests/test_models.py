@@ -455,6 +455,54 @@ class SubmissionSupplementTestCase(TestCase):
         assert transcript['value'] == ''
         assert transcript['languageCode'] == 'en'
 
+    def test_retrieve_data_for_output_pending_transcript_names_its_action(self):
+        """
+        A pending transcript must say which action made it, because accepting it
+        in bulk only works through that same action. When several actions have a
+        pending transcript, it must be the one whose transcript is displayed
+        """
+
+        google_version = {
+            '_data': {'language': 'en', 'status': 'complete', 'value': 'Google'},
+            '_dateCreated': '2026-01-01T00:00:00Z',
+            '_uuid': '123e4567-e89b-12d3-a456-426614174001',
+        }
+        gemini_version = {
+            '_data': {'language': 'en', 'status': 'complete', 'value': 'Gemini'},
+            '_dateCreated': '2026-01-02T00:00:00Z',
+            '_uuid': '123e4567-e89b-12d3-a456-426614174002',
+        }
+        versions_by_action = {
+            'automatic_google_transcription': google_version,
+            'automatic_gemini_transcription': gemini_version,
+        }
+        for action_id in versions_by_action:
+            self._enable_nlp_action(action_id, ['en'])
+
+        for action_ids, displayed_action_id in (
+            (['automatic_google_transcription'], 'automatic_google_transcription'),
+            (['automatic_gemini_transcription'], 'automatic_gemini_transcription'),
+            (list(versions_by_action), 'automatic_gemini_transcription'),
+        ):
+            with self.subTest(action_ids=action_ids):
+                supplement = {
+                    '_version': '20250820',
+                    self.xpath: {
+                        action_id: {
+                            '_dateCreated': '2026-01-01T00:00:00Z',
+                            '_dateModified': '2026-01-01T00:00:00Z',
+                            '_versions': [versions_by_action[action_id]],
+                        }
+                        for action_id in action_ids
+                    },
+                }
+                output = SubmissionSupplement.retrieve_data(
+                    self.asset, prefetched_supplement=supplement, for_output=True
+                )
+                transcript = output[self.xpath]['transcript']
+                assert transcript['pendingReview'] is True
+                assert transcript['actionId'] == displayed_action_id
+
     def test_retrieve_data_for_output_accepted_transcript_has_no_pending_review(self):
         """
         An accepted transcription must not include `pendingReview` and must
@@ -469,6 +517,7 @@ class SubmissionSupplementTestCase(TestCase):
 
         assert transcript is not None
         assert 'pendingReview' not in transcript
+        assert 'actionId' not in transcript
         assert transcript['value'] == 'Hello World'
         assert transcript['languageCode'] == 'en'
 

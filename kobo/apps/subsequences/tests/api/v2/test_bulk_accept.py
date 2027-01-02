@@ -203,6 +203,40 @@ class BulkAcceptAPITestCase(SubsequenceBaseTestCase):
         assert response.status_code == status.HTTP_200_OK
         assert response.data['accepted_count'] == 1
 
+    def test_bulk_accept_only_accepts_transcripts_of_the_given_action(self):
+        """
+        Test that Google and Gemini transcripts of the same question are each
+        accepted through their own action, and skipped by the other one
+        """
+
+        google_content = _transcription_supplement(self.submission_uuid)
+        gemini_content = _transcription_supplement(self.second_submission_uuid)
+        gemini_content['q1']['automatic_gemini_transcription'] = gemini_content[
+            'q1'
+        ].pop('automatic_google_transcription')
+        content_by_uuid = {
+            self.submission_uuid: google_content,
+            self.second_submission_uuid: gemini_content,
+        }
+        for submission_uuid, content in content_by_uuid.items():
+            SubmissionSupplement.objects.create(
+                asset=self.asset, submission_uuid=submission_uuid, content=content
+            )
+
+        for action_id in (
+            'automatic_google_transcription',
+            'automatic_gemini_transcription',
+        ):
+            response = self._post_accept(
+                {
+                    'submission_uids': list(content_by_uuid),
+                    'question_xpath': 'q1',
+                    'action_id': action_id,
+                    'operation': 'accept',
+                }
+            )
+            assert response.data['accepted_count'] == 1
+
     def test_bulk_accept_translation_stamps_date_accepted(self):
         """
         Test that translation bulk-accept correctly navigates the language-keyed
