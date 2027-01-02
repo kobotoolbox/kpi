@@ -187,7 +187,7 @@
     "html-webpack-plugin": {
       "html-minifier-terser": "npm:html-minifier@^5.8.9"
     },
-    "glob@>=10 <14": "^14.0.9",
+    "glob@>=10 <15": "^15.0.5",
     "test-exclude@7": {
       "minimatch": "^11.0.8"
     }
