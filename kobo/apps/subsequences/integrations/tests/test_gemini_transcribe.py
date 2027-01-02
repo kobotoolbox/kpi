@@ -94,7 +94,7 @@ def service():
     ) as mock_raise_if_exceeded, patch(
         f'{MODULE}.require_service_quota'
     ) as mock_require_quota, patch(
-        f'{MODULE}.get_gemini_location', return_value='global'
+        f'{MODULE}.get_gemini_location', return_value='us'
     ), patch(
         'kobo.apps.subsequences.integrations.google.audio.constance'
     ) as mock_constance, patch(
@@ -144,9 +144,9 @@ def test_process_data_returns_the_transcript(service):
         service._get_attachment.return_value
     )
 
-    service._get_client.assert_called_once_with('global')
+    service._get_client.assert_called_once_with('us')
     call = service.client.models.generate_content.call_args
-    assert call.kwargs['model'] == 'gemini-3.5-transcribe'
+    assert call.kwargs['model'] == 'gemini-transcribe-1'
     (part,) = call.kwargs['contents']
     assert part.file_data.mime_type == 'audio/flac'
     assert part.file_data.file_uri.startswith('gs://bucket/prefix/gemini/')
@@ -572,7 +572,7 @@ def test_get_client_scopes_service_account_credentials(mock_client, mock_constan
     service.credentials = MagicMock()
 
     with patch(f'{MODULE}.with_scopes_if_required') as mock_with_scopes:
-        service._get_client('global')
+        service._get_client('us')
 
     mock_with_scopes.assert_called_once_with(service.credentials, GOOGLE_CLOUD_SCOPES)
     assert mock_client.call_args.kwargs['credentials'] == (

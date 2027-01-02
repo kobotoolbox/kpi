@@ -1436,7 +1436,7 @@ BULK_ACTION_RATE_LIMITS = {
 
 # Model called for automatic transcription with Gemini. Deliberately not in
 # Constance: changing the model must go through a release
-GEMINI_MODEL = 'gemini-3.5-transcribe'
+GEMINI_MODEL = 'gemini-transcribe-1'
 
 # Longest a transcription request to Gemini may take, in seconds. A request
 # blocks its Celery worker, and a bulk item is restarted as stuck after

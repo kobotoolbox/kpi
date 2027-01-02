@@ -34,8 +34,9 @@ from ..google.locations import get_gemini_location
 from ..google.rate_limit import get_google_retry_after_seconds
 from ..rate_limit import ServiceRateLimitExceeded, require_service_quota
 
-# Longest audio the model accepts in one request
-# https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-5-transcribe
+# Longest audio sent in one request. The model accepts up to 8 hours, but a
+# request blocks its Celery worker and must end within `GEMINI_REQUEST_TIMEOUT`
+# https://docs.cloud.google.com/gemini/platform/models/gemini/transcribe-1
 MAX_AUDIO_LENGTH = timedelta(minutes=15)
 
 GOOGLE_CLOUD_SCOPES = ['https://www.googleapis.com/auth/cloud-platform']
